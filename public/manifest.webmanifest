@@ -1,0 +1,10 @@
+{
+  "name": "圣符国度",
+  "short_name": "圣符国度",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1b130c",
+  "theme_color": "#1b130c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

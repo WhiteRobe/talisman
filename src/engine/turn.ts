@@ -1,0 +1,525 @@
+// 一个回合：回合开始 → 移动 → 遭遇 → 回合结束。
+import { BRIDGE, CARD, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, VALLEY } from '../data';
+import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
+import {
+  alive, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
+} from './stats';
+import type { Option, Player } from './types';
+import { encounterPhase, questCheck } from './encounter';
+import { fightCreature } from './combat';
+import { spellMenu, castFromMenu, immobilityWindow } from './spells';
+
+export function* turn(g: Game, p: Player): Gen {
+  const s = g.s;
+  for (const q of s.players) q.cast = 0;
+  p.castMax = p.spells.length;
+  p.potion = 0;
+  p.ditched = [];
+  if (s.destroyMagic === p.seat) {
+    s.destroyMagic = null;
+    g.log('毁灭魔法的效果结束了');
+  }
+  if (s.blizzard?.seat === p.seat && --s.blizzard.left <= 0) {
+    s.blizzard = null;
+    g.log('暴风雪停了');
+  }
+  for (const [id, st] of Object.entries(s.spaces)) {
+    for (const c of [...st.cards]) {
+      if (c.id === 'hex' && c.owner === p.seat && --c.n! <= 0) {
+        st.cards = st.cards.filter((x) => x !== c);
+        g.discard(c);
+        g.log(`${spaceName(id)}上的妖咒消散了`);
+      }
+    }
+  }
+  if (p.char === null) {
+    g.log(`—— ${p.name} 的回合 ——`, { kind: 'turn', seat: p.seat });
+    yield* g.respawn(p);
+    return;
+  }
+  g.log(`—— ${p.name}（${charName(p)}）的回合 ——`, { kind: 'turn', seat: p.seat });
+  try {
+    if (p.miss > 0) {
+      p.miss--;
+      g.log(`${p.name} 失去这一回合`, { seat: p.seat });
+    } else if (yield* immobilityWindow(g, p)) {
+      g.log(`${p.name} 被定身，本回合什么也不能做`, { seat: p.seat });
+    } else {
+      yield* questCheck(g, p);
+      const landed = yield* startAndMove(g, p);
+      // 木筏只能用在拿到它之后的下一回合，移动阶段结束后放回
+      for (const o of [...p.objects]) if (kindOf(o.id) === 'raft') {
+        p.objects = p.objects.filter((x) => x !== o);
+        g.discard(o);
+      }
+      if (landed) {
+        yield* afterMoveSpells(g, p);
+        yield* encounterPhase(g, p);
+      }
+    }
+  } catch (e) {
+    if (!(e instanceof EndTurn)) throw e;
+  }
+  if (alive(p)) yield* endOfTurn(g, p);
+}
+
+
+function* endOfTurn(g: Game, p: Player): Gen {
+  const s = g.s;
+  // 战利品兑换
+  for (const kind of ['str', 'craft'] as const) {
+    const cards = p.trophies.filter((c) => (kind === 'str' ? CARD[c.id].str : CARD[c.id].craft));
+    const val = (c: typeof cards[number]) => (kind === 'str' ? CARD[c.id].str! : CARD[c.id].craft!);
+    let total = cards.reduce((a, c) => a + val(c), 0);
+    while (total >= s.options.trophy) {
+      const ok = yield* g.yesNo(p.seat, `战利品（${kind === 'str' ? '力量' : '技巧'}）累计 ${total} 点，兑换 1 点${kind === 'str' ? '力量' : '技巧'}？`, '兑换', '暂不', [0.8, 0]);
+      if (!ok) break;
+      const pick = minimalSubset(cards.filter((c) => p.trophies.includes(c)).map((c) => ({ c, v: val(c) })), s.options.trophy);
+      for (const { c } of pick) {
+        p.trophies = p.trophies.filter((x) => x !== c);
+        g.discard(c);
+      }
+      if (kind === 'str') g.gainStr(p, 1);
+      else yield* g.gainCraft(p, 1);
+      total = p.trophies.filter((c) => (kind === 'str' ? CARD[c.id].str : CARD[c.id].craft)).reduce((a, c) => a + val(c), 0);
+    }
+  }
+  // 回合结束时可以施放毁灭魔法
+  const dm = p.spells.find((c) => c.id === 'destroy_magic');
+  if (dm && canCastNow(g, p) && s.destroyMagic === null) {
+    const ok = yield* g.yesNo(p.seat, '回合结束：施放【毁灭魔法】？（直到你下回合开始，所有人都不能施法或使用魔法物品）', '施放', '不施放', [-0.3, 0]);
+    if (ok && (yield* castSpell(g, p, dm))) s.destroyMagic = p.seat;
+  }
+  // 蟾蜍倒数
+  if (p.toad > 0 && --p.toad === 0) {
+    p.tStr = 0;
+    p.tCraft = 0;
+    g.log(`${p.name} 恢复了原形`, { seat: p.seat });
+  }
+}
+
+/** 选出总和 ≥ need 且浪费最少的一组 */
+function minimalSubset<T extends { v: number }>(items: T[], need: number): T[] {
+  let best: T[] = items;
+  let bestSum = Infinity;
+  const n = Math.min(items.length, 14);
+  for (let mask = 1; mask < 1 << n; mask++) {
+    let sum = 0;
+    const pick: T[] = [];
+    for (let i = 0; i < n; i++) if (mask & (1 << i)) {
+      sum += items[i].v;
+      pick.push(items[i]);
+    }
+    if (sum >= need && sum < bestSum) {
+      bestSum = sum;
+      best = pick;
+    }
+  }
+  return best;
+}
+
+// =====================================================================
+// 回合开始菜单与移动
+// =====================================================================
+
+/** 每回合只能走 1 格：蟾蜍、骚灵、暴风雪 */
+export function oneStep(g: Game, p: Player) {
+  return p.toad > 0 || hasFol(p, 'poltergeist') || g.s.blizzard !== null;
+}
+
+/** 返回 true 表示落在某格、需要遭遇 */
+function* startAndMove(g: Game, p: Player): Gen<boolean> {
+  const s = g.s;
+  for (;;) {
+    const region = regionOf(p.space);
+    const opts: Option[] = [];
+    const alone = region === 'crown' && !g.others(p).some((q) => q.space === 'crown');
+    if (region === 'crown') {
+      if (alone) opts.push({ v: 'command', label: '施放谕令术', hint: hasObj(p, 'amulet') ? '要先丢下护身符才能施法' : '掷 4–6：其他所有角色各失去 1 条生命', rate: 1 });
+      else opts.push({ v: 'crownfight', label: '遭遇王冠上的其他角色', rate: 1 });
+    } else if (p.enslaved) {
+      opts.push({ v: 'roll', label: '掷骰挣脱奴役', hint: '掷出 4–6 才能脱身并移动', rate: 0.5 });
+    } else if (region === 'inner') {
+      opts.push({ v: 'inner', label: '移动', hint: '内域每回合走 1 格', rate: 0.5 });
+    } else {
+      const one = oneStep(g, p);
+      opts.push({ v: 'roll', label: one ? '移动 1 格' : '掷骰移动', rate: 0.5 });
+      if (p.objects.some((o) => kindOf(o.id) === 'raft') && RAFT_OPPOSITE[p.space]) opts.push({ v: 'raft', label: '乘木筏渡河', hint: '到正对面的格子', rate: 0.4 });
+      if (p.next === 'teleport') opts.push({ v: 'tavern', label: '接受巫师传送', hint: '到外域任意其他格', rate: 0.45 });
+      if (p.next === 'ferry') opts.push({ v: 'ferry', label: '乘船夫的船去神殿', rate: 0.4 });
+      if (!one) {
+        const tp = p.spells.find((c) => c.id === 'teleport');
+        if (tp && canCastNow(g, p)) opts.push({ v: 'teleport', label: '施放【传送】', hint: '代替掷骰，传送到本区域任意其他格', rate: 0.3 });
+        if (isChar(p, 'elf') && SPACE[p.space].kind === 'woods') opts.push({ v: 'elfwoods', label: '穿行到同区域的另一片树林', rate: 0.2 });
+      }
+      const kind = SPACE[p.space].kind;
+      if ((kind === 'woods' || kind === 'forest') && hasObj(p, 'axe') && s.purchase['p_raft'] > 0 && !p.objects.some((o) => kindOf(o.id) === 'raft')) {
+        opts.push({ v: 'buildraft', label: '用斧头造木筏', hint: '本回合不移动，下回合可渡河', rate: 0.1 });
+      }
+    }
+    opts.push(...spellMenu(g, p, 'start'));
+    opts.push(...extraMenu(g, p));
+    const v = yield* g.ask(p.seat, 'turnMenu', '你的回合', opts, { spaces: [p.space] });
+    if (v.startsWith('cast:')) {
+      yield* castFromMenu(g, p, v.slice(5), 'start');
+      continue;
+    }
+    if (yield* doExtra(g, p, v)) continue;
+    switch (v) {
+      case 'command':
+        yield* commandSpell(g, p);
+        return false;
+      case 'crownfight':
+        return true;
+      case 'inner':
+        return yield* innerMove(g, p);
+      case 'roll':
+        return yield* rollMove(g, p);
+      case 'raft': {
+        const dest = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '乘木筏渡河到');
+        crossRiver(g, p);
+        g.moveTo(p, dest, '乘木筏渡河');
+        return true;
+      }
+      case 'tavern': {
+        p.next = null;
+        const dest = yield* pickSpace(g, p, OUTER.filter((x) => x !== p.space), '巫师把你传送到');
+        g.moveTo(p, dest, '被巫师传送');
+        return true;
+      }
+      case 'ferry':
+        p.next = null;
+        crossRiver(g, p);
+        g.moveTo(p, 'm12', '乘船夫的船');
+        return true;
+      case 'teleport': {
+        const c = p.spells.find((x) => x.id === 'teleport')!;
+        if (!(yield* castSpell(g, p, c))) continue;
+        const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
+        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
+        g.moveTo(p, dest, '传送');
+        return true;
+      }
+      case 'elfwoods': {
+        const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
+        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space && SPACE[x].kind === 'woods'), '穿行到');
+        g.moveTo(p, dest, '穿过密林');
+        return true;
+      }
+      case 'buildraft': {
+        const raft = g.takePurchase('p_raft');
+        if (raft) {
+          p.objects.push(raft);
+          g.log(`${p.name} 用斧头造了一只木筏`, { seat: p.seat, card: 'p_raft' });
+          yield* g.fixObjects(p);
+        }
+        return false;
+      }
+    }
+  }
+}
+
+/** 回合开始的其他行动：德鲁伊改阵营、炼金术士、丢弃物品 */
+function extraMenu(g: Game, p: Player): Option[] {
+  const opts: Option[] = [];
+  if (isChar(p, 'druid') && p.alignTurn !== g.s.turn) {
+    for (const a of ['good', 'neutral', 'evil'] as const) if (a !== p.align) opts.push({ v: 'align:' + a, label: `改为${a === 'good' ? '善良' : a === 'evil' ? '邪恶' : '中立'}阵营`, rate: -0.5 });
+  }
+  if (hasFol(p, 'alchemist') && p.objects.length) opts.push({ v: 'alchemist', label: '让炼金术士把物品换成金币', rate: -0.5 });
+  if (p.objects.length || p.followers.some((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist')) opts.push({ v: 'ditch', label: '丢下物品或随从', rate: -1 });
+  return opts;
+}
+
+function* doExtra(g: Game, p: Player, v: string): Gen<boolean> {
+  if (v.startsWith('align:')) {
+    g.setAlign(p, v.slice(6) as Player['align']);
+    return true;
+  }
+  if (v === 'alchemist') {
+    yield* sellObjects(g, p, '炼金术士');
+    return true;
+  }
+  if (v === 'ditch') {
+    const items = [...p.objects, ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist')];
+    const pick = yield* g.ask(p.seat, 'drop', '丢下哪一件？（本回合不能捡回）', [
+      ...items.map((c) => ({ v: String(c.uid), label: cardName(c.id) })),
+      { v: 'cancel', label: '取消' },
+    ]);
+    const c = items.find((x) => String(x.uid) === pick);
+    if (c) {
+      g.ditch(p, c);
+      if (kindOf(c.id) === 'mule') yield* g.fixObjects(p);
+      yield* g.fixSpells(p);
+    }
+    return true;
+  }
+  return false;
+}
+
+/** 把任意件物品换成金币（炼金术士、城市的炼金师、炼金术法术） */
+export function* sellObjects(g: Game, p: Player, who: string, atLeastOne = false): Gen<number> {
+  let sold = 0;
+  for (;;) {
+    if (!p.objects.length) break;
+    const opts: Option[] = p.objects.map((c) => ({ v: String(c.uid), label: `卖掉【${cardName(c.id)}】`, rate: kindOf(c.id) === 'talisman' ? -1 : -0.3 }));
+    if (!atLeastOne || sold > 0) opts.push({ v: 'done', label: '完成', rate: 0 });
+    const v = yield* g.ask(p.seat, 'choice', `${who}：每件物品换 1 金币`, opts);
+    if (v === 'done') break;
+    const c = p.objects.find((x) => String(x.uid) === v)!;
+    p.objects = p.objects.filter((x) => x !== c);
+    g.discard(c);
+    g.gainGold(p, 1);
+    sold++;
+  }
+  yield* g.fixSpells(p);
+  return sold;
+}
+
+export function* pickSpace(g: Game, p: Player, spaces: string[], prompt: string): Gen<string> {
+  if (spaces.length === 1) return spaces[0];
+  return yield* g.ask(p.seat, 'target', prompt, spaces.map((x) => ({ v: x, label: spaceName(x) })), { spaces });
+}
+
+/** 渡过风暴河：甩掉骚灵 */
+function crossRiver(g: Game, p: Player) {
+  const pg = p.followers.find((f) => f.id === 'poltergeist');
+  if (pg) {
+    p.followers = p.followers.filter((f) => f !== pg);
+    g.discard(pg);
+    g.log(`${p.name} 渡过风暴河，甩掉了骚灵`, { seat: p.seat });
+  }
+}
+
+// ---------- 外域 / 中域：掷骰移动 ----------
+
+export interface Dest {
+  v: string;
+  space: string;
+  via: 'walk' | 'out' | 'in';
+  portal?: boolean;
+}
+
+const ringOf = (space: string) => (space.startsWith('o') ? OUTER : MIDDLE);
+const step = (space: string, dir: number) => {
+  const r = ringOf(space);
+  return r[(r.indexOf(space) + dir + r.length) % r.length];
+};
+
+/** 列出掷出 steps 点后所有可停的格子（含过桥、尝试开威能之门） */
+export function destinations(start: string, steps: number, canPortal: boolean): Dest[] {
+  const found = new Map<string, Dest>();
+  const add = (d: Dest) => {
+    const prev = found.get(d.v);
+    // 同一目的地优先不打哨兵的走法
+    if (!prev || (prev.via === 'out' && d.via !== 'out')) found.set(d.v, d);
+  };
+  const at = (space: string, left: number, dirs: number[], crossed: boolean, via: Dest['via']) => {
+    if (left === 0) {
+      add({ v: space, space, via });
+      return;
+    }
+    if (space === PORTAL && canPortal) add({ v: 'portal', space: PORTAL, via, portal: true });
+    if (!crossed && space === BRIDGE.outer) at(BRIDGE.middle, left - 1, [1, -1], true, 'out');
+    if (!crossed && space === BRIDGE.middle) at(BRIDGE.outer, left - 1, [1, -1], true, 'in');
+    for (const d of dirs) at(step(space, d), left - 1, [d], crossed, via);
+  };
+  at(start, steps, [1, -1], false, 'walk');
+  found.delete(start);
+  return [...found.values()];
+}
+
+function* rollMove(g: Game, p: Player): Gen<boolean> {
+  let steps = 1;
+  if (!oneStep(g, p) || p.enslaved) {
+    const [d] = yield* g.roll(p, 1, p.enslaved ? '挣脱奴役' : '移动', p.enslaved ? { rate: (x) => (x[0] >= 4 ? 1 : -1) } : { fate: false });
+    steps = d;
+    if (isChar(p, 'troll') && d === 6 && !p.enslaved) {
+      const regen = yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2]);
+      if (regen) {
+        g.heal(p, 1);
+        throw new EndTurn('再生');
+      }
+    }
+    if (p.enslaved) {
+      if (d < 4) {
+        g.log(`${p.name} 仍被神殿奴役`, { seat: p.seat });
+        throw new EndTurn('奴役');
+      }
+      p.enslaved = false;
+      g.log(`${p.name} 挣脱了奴役`, { seat: p.seat });
+      if (oneStep(g, p)) steps = 1;
+    }
+  }
+  let rerolled = steps === 1 && oneStep(g, p);
+  let dests: Dest[];
+  let v: string;
+  for (;;) {
+    dests = destinations(p.space, steps, !p.quest);
+    const opts: Option[] = dests.map((d) => ({
+      v: d.v,
+      label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
+      hint: d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : undefined,
+    }));
+    if (!rerolled && p.fate > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${p.fate} 点）`, rate: -0.2 });
+    v = yield* g.ask(p.seat, 'move', `移动 ${steps} 格：选择目的地`, opts, { spaces: dests.map((d) => d.space) });
+    if (v !== 'reroll') break;
+    rerolled = true;
+    p.fate--;
+    steps = g.d6();
+    g.log(`${p.name} 花 1 点命运重掷移动骰：${steps}`, { kind: 'roll', seat: p.seat, dice: [steps] });
+    if (isChar(p, 'troll') && steps === 6 && (yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2]))) {
+      g.heal(p, 1);
+      throw new EndTurn('再生');
+    }
+  }
+  const dest = dests.find((d) => d.v === v)!;
+  if (dest.via === 'out') {
+    g.moveTo(p, BRIDGE.outer, '走');
+    const r = yield* fightCreature(g, p, { name: '哨兵', value: 9, psychic: false }, {});
+    if (r === 'lose' || r === 'tie') {
+      g.log(`${p.name} 没能通过哨兵，停在桥头`, { seat: p.seat });
+      throw new EndTurn('哨兵');
+    }
+    crossRiver(g, p);
+  }
+  if (dest.via === 'in') crossRiver(g, p);
+  if (dest.portal) {
+    g.moveTo(p, PORTAL, '来');
+    return yield* openPortal(g, p);
+  }
+  g.moveTo(p, dest.space, '移动');
+  return true;
+}
+
+function* openPortal(g: Game, p: Player): Gen<boolean> {
+  const st = strength(g.s, p);
+  const cr = craft(g.s, p);
+  const oneDie = isChar(p, 'dwarf') || hasFol(p, 'gnome');
+  const prob = (attr: number, n: number) => {
+    let ok = 0;
+    let all = 0;
+    for (let a = 1; a <= 6; a++) for (let b = 1; b <= (n === 2 ? 6 : 1); b++) {
+      all++;
+      if (a + (n === 2 ? b : 0) <= attr) ok++;
+    }
+    return ok / all;
+  };
+  const v = yield* g.ask(p.seat, 'choice', '威能之门：选择用力量破门还是用技巧撬锁（掷骰总和 ≤ 属性则成功，失败则该属性 −1）', [
+    { v: 'str', label: `力量破门（${st}，2 颗骰）`, rate: prob(st, 2) },
+    { v: 'craft', label: `技巧撬锁（${cr}，${oneDie ? 1 : 2} 颗骰）`, rate: prob(cr, oneDie ? 1 : 2) },
+  ], { spaces: [PORTAL] });
+  const attr = v === 'str' ? st : cr;
+  const n = v === 'craft' && oneDie ? 1 : 2;
+  const dice = yield* g.roll(p, n, '威能之门', { rate: (d) => (d.reduce((a, b) => a + b, 0) <= attr ? 1 : -1) });
+  const sum = dice.reduce((a, b) => a + b, 0);
+  if (sum <= attr) {
+    g.moveTo(p, PLAIN, '穿过威能之门');
+    p.inner = { done: true };
+    return true;
+  }
+  g.log(`${p.name} 没能打开威能之门`, { seat: p.seat });
+  if (v === 'str') g.loseStr(p, 1);
+  else yield* g.loseCraft(p, 1);
+  throw new EndTurn('威能之门');
+}
+
+// ---------- 内域 ----------
+
+/** 内域里朝王冠方向的下一格 */
+function forward(space: string): string[] {
+  if (space === PLAIN) return [INNER_PATHS[0][1], INNER_PATHS[1][1]];
+  if (space === VALLEY) return ['crown'];
+  for (const path of INNER_PATHS) {
+    const i = path.indexOf(space);
+    if (i > 0) return [path[i + 1]];
+  }
+  return [];
+}
+
+function backward(space: string): string {
+  if (space === VALLEY) return INNER_PATHS[0][3]; // 从烈焰谷回头：任一路线都可以，取顺时针一侧
+  for (const path of INNER_PATHS) {
+    const i = path.indexOf(space);
+    if (i > 0) return path[i - 1];
+  }
+  return PLAIN;
+}
+
+const INNER_TASK = new Set(['werewolf', 'pits', 'death']);
+
+function* innerMove(g: Game, p: Player): Gen<boolean> {
+  const kind = SPACE[p.space].kind;
+  if (p.back) {
+    const to = backward(p.space);
+    g.moveTo(p, to, '往回走');
+    if (to === PLAIN) {
+      p.inner = { done: true };
+      return true; // 到了危难平原就自由了，可以遭遇这里的角色
+    }
+    p.back = true;
+    return false;
+  }
+  const opts: Option[] = [];
+  const pending = p.inner && !p.inner.done && INNER_TASK.has(kind);
+  if (pending) {
+    opts.push({ v: 'stay', label: `再次挑战${SPACE[p.space].name}`, rate: 0.5 });
+  } else {
+    for (const to of forward(p.space)) {
+      if (to === VALLEY && !hasTalisman(p)) continue;
+      opts.push({ v: to, label: `前往${spaceName(to)}`, rate: 0.6 });
+    }
+    if (p.space === PLAIN) opts.push({ v: PORTAL, label: '离开内域，回到威能之门', rate: 0 });
+  }
+  if (p.space !== PLAIN) opts.push({ v: 'back', label: '回头（一路走回危难平原，忽略沿途格子）', rate: -0.3 });
+  if (!opts.length) opts.push({ v: 'back', label: '回头', rate: 0 });
+  const v = yield* g.ask(p.seat, 'move', '内域：每回合走 1 格', opts, { spaces: opts.map((o) => o.v).filter((x) => SPACE[x]) });
+  if (v === 'stay') return true;
+  if (v === 'back') {
+    const to = backward(p.space);
+    g.moveTo(p, to, '回头，走');
+    if (to === PLAIN) {
+      p.inner = { done: true };
+      return true;
+    }
+    p.back = true;
+    return false;
+  }
+  g.moveTo(p, v, '前进');
+  if (v === PORTAL) return true;
+  p.inner = { done: v === PLAIN || v === VALLEY || v === 'crown' };
+  return true;
+}
+
+// ---------- 谕令王冠 ----------
+
+function* commandSpell(g: Game, p: Player): Gen {
+  const s = g.s;
+  for (const a of p.objects.filter((o) => o.id === 'amulet')) g.ditch(p, a);
+  if (p.toad > 0 || hasAmulet(s, p) || s.destroyMagic !== null) {
+    g.log(`${p.name} 此刻无法施放谕令术`, { seat: p.seat });
+    return;
+  }
+  g.log(`${p.name} 施放谕令术！`, { kind: 'card', seat: p.seat });
+  if (yield* counterWindow(g, p, '谕令术')) return;
+  const [d] = yield* g.roll(p, 1, '谕令术', { rate: (x) => (x[0] >= 4 ? 1 : -1) });
+  if (d <= 3) {
+    g.log('谕令术没有生效');
+    return;
+  }
+  for (const q of g.others(p)) {
+    yield* g.loseLife(q, 1, '谕令术');
+  }
+}
+
+/** 移动结束后可以施放的法术（毁灭术） */
+function* afterMoveSpells(g: Game, p: Player): Gen {
+  for (;;) {
+    const opts = spellMenu(g, p, 'afterMove');
+    if (!opts.length) return;
+    const v = yield* g.ask(p.seat, 'turnMenu', `移动结束（${spaceName(p.space)}）`, [{ v: 'go', label: '开始遭遇', rate: 0.5 }, ...opts], { spaces: [p.space] });
+    if (v === 'go') return;
+    yield* castFromMenu(g, p, v.slice(5), 'afterMove');
+  }
+}
+
+export { alive };

@@ -1,0 +1,292 @@
+// 冒险牌效果：事件、陌生人、地点。
+import { CARD, MIDDLE, OUTER, SPACE } from '../data';
+import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from './game';
+import { alive, craft, hasFol, isChar, lifeValue, regionOf, spellLimit, strength } from './stats';
+import type { CardInst, Option, Player } from './types';
+import { fightCreature } from './combat';
+import { shop } from './encounter';
+import { pickSpace } from './turn';
+
+const MARKET: [string, number][] = [['p_sword', 1], ['p_helmet', 1], ['p_water_bottle', 1], ['p_shield', 2], ['p_mule', 2], ['p_raft', 3]];
+
+function removeFrom(g: Game, p: Player, c: CardInst) {
+  const st = g.s.spaces[p.space];
+  st.cards = st.cards.filter((x) => x !== c);
+}
+
+/** 失去回合：当前角色立即结束回合；若没有其他牌要遭遇，则改为跳过下一回合 */
+function* missTurn(g: Game, q: Player, rest: boolean): Gen {
+  if (q.seat === g.s.active) {
+    if (!rest) q.miss++;
+    g.log(`${q.name} 失去一回合`, { seat: q.seat });
+    throw new EndTurn('失去回合');
+  }
+  q.miss++;
+  g.log(`${q.name} 将失去下一回合`, { seat: q.seat });
+}
+
+const inRegion = (g: Game, region: string) => g.living().filter((q) => regionOf(q.space) === region);
+
+export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
+  const s = g.s;
+  const d = CARD[c.id];
+  if (d.type === 'follower') {
+    // 老妖婆 / 骚灵：必须带走
+    removeFrom(g, p, c);
+    if (c.id === 'cursed_by_a_hag') {
+      for (const f of p.followers) g.discard(f);
+      p.followers = [c];
+      g.log(`${p.name} 被老妖婆缠上了，其他随从全都离开了`, { kind: 'warn', seat: p.seat, card: c.id });
+      yield* g.fixObjects(p);
+      yield* g.fixSpells(p);
+    } else {
+      p.followers.push(c);
+      g.log(`${p.name} 被骚灵缠上了，每回合只能走 1 格`, { kind: 'warn', seat: p.seat, card: c.id });
+    }
+    return;
+  }
+  removeFrom(g, p, c);
+  g.discard(c);
+  g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
+  switch (c.id) {
+    case 'angel':
+      if (p.align === 'good') g.gainLife(p, 1);
+      else if (p.align === 'evil') yield* g.loseLife(p, 1, '天使');
+      return;
+    case 'devil':
+      if (p.align === 'evil') g.gainLife(p, 1);
+      else if (p.align === 'good') yield* g.loseLife(p, 1, '魔鬼');
+      return;
+    case 'blizzard':
+      s.blizzard = { seat: p.seat, left: 2 };
+      g.log('暴风雪笼罩大地：两轮之内所有角色每回合只能走 1 格', { kind: 'warn' });
+      return;
+    case 'book_of_spells':
+      yield* g.fillSpells(p);
+      return;
+    case 'evil_darkness': {
+      const hit = g.living().filter((q) => q.align !== 'evil');
+      for (const q of hit.filter((x) => x !== p)) yield* missTurn(g, q, rest);
+      if (hit.includes(p)) yield* missTurn(g, p, rest);
+      return;
+    }
+    case 'siren':
+    case 'storm': {
+      const hit = inRegion(g, regionOf(p.space));
+      for (const q of hit.filter((x) => x !== p)) yield* missTurn(g, q, rest);
+      if (hit.includes(p)) yield* missTurn(g, p, rest);
+      return;
+    }
+    case 'pestilence':
+      for (const q of inRegion(g, regionOf(p.space))) yield* g.loseLife(q, 1, '瘟疫');
+      return;
+    case 'imp': {
+      const to = ['o8', 'o22', 'o18', 'o20', 'm2', 'm4'];
+      const [r] = yield* g.roll(p, 1, '小恶魔传送', {});
+      g.moveTo(p, to[r - 1], '被小恶魔传送');
+      throw new Moved(true);
+    }
+    case 'magical_vortex':
+      for (const q of g.living()) {
+        for (const sp of q.spells) g.discard(sp);
+        q.spells = [];
+      }
+      g.log('所有角色的法术都被卷走了', { kind: 'warn' });
+      return;
+    case 'market_day': {
+      const order = [...s.players.slice(p.seat), ...s.players.slice(0, p.seat)].filter(alive);
+      for (const q of order) {
+        yield* shop(g, q, MARKET, '集市日');
+      }
+      return;
+    }
+    case 'mephistopheles':
+      if (p.align === 'evil') yield* g.gainCraft(p, 1);
+      else g.setAlign(p, 'evil');
+      return;
+    case 'raiders':
+      if (p.gold > 0) {
+        s.spaces['m10'].gold += p.gold;
+        g.log(`劫掠者抢走了 ${p.name} 的 ${p.gold} 金币，藏到了绿洲`, { kind: 'loss', seat: p.seat });
+        p.gold = 0;
+      }
+      return;
+  }
+}
+
+/** 抽到时就要换地方的牌：幽灵、隐士。返回 true 表示已放到别处 */
+export function* relocate(g: Game, p: Player, c: CardInst): Gen<boolean> {
+  let to: string[] | null = null;
+  if (c.id === 'ghost') to = ['o12', 'o0', 'o2', 'o6', 'm15', 'm12'];
+  if (c.id === 'hermit') to = ['i7', 'i0', 'm4', 'm10', 'o8', 'o22'];
+  if (!to) return false;
+  const r = g.d6();
+  const dest = to[r - 1];
+  g.log(`${cardName(c.id)}（掷骰 ${r}）出现在${spaceName(dest)}`, { kind: 'roll', dice: [r], card: c.id, space: dest });
+  if (dest === p.space) return false;
+  g.s.spaces[dest].cards.push(c);
+  return true;
+}
+
+/** 许愿：法术、金币、力量、技巧、生命、命运各 1，或传送到本区域任意一格 */
+function* wish(g: Game, p: Player, who: string): Gen {
+  const opts: Option[] = [
+    { v: 'str', label: '获得 1 点力量', rate: 0.7 },
+    { v: 'craft', label: '获得 1 点技巧', rate: 0.65 },
+    { v: 'life', label: '获得 1 条生命', rate: p.lives <= 2 ? 0.8 : 0.5 },
+    { v: 'fate', label: '获得 1 点命运', rate: 0.3 },
+    { v: 'gold', label: '获得 1 金币', rate: 0.3 },
+  ];
+  if (spellLimit(g.s, p) > p.spells.length) opts.push({ v: 'spell', label: '获得 1 个法术', rate: 0.5 });
+  if (regionOf(p.space) !== 'inner') opts.push({ v: 'tp', label: '传送到本区域任意一格', rate: 0.1 });
+  const v = yield* g.ask(p.seat, 'choice', `${who}：许一个愿望`, opts);
+  if (v === 'str') g.gainStr(p, 1);
+  else if (v === 'craft') yield* g.gainCraft(p, 1);
+  else if (v === 'life') g.gainLife(p, 1);
+  else if (v === 'fate') g.gainFate(p, 1);
+  else if (v === 'gold') g.gainGold(p, 1);
+  else if (v === 'spell') yield* g.gainSpell(p, 1);
+  else {
+    const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
+    const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
+    g.moveTo(p, dest, '被传送');
+    throw new Moved(true);
+  }
+}
+
+export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
+  const s = g.s;
+  g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  switch (c.id) {
+    case 'enchanter':
+    case 'fairy':
+    case 'phantom': {
+      const ok = c.id === 'enchanter' ? craft(s, p) >= 4 : c.id === 'fairy' ? p.align === 'good' : p.align === 'evil';
+      if (!ok) {
+        g.log(`${cardName(c.id)}对你不感兴趣`);
+        return;
+      }
+      removeFrom(g, p, c);
+      g.discard(c);
+      yield* wish(g, p, cardName(c.id));
+      return;
+    }
+    case 'healer':
+      if (!g.heal(p, 2)) g.log('你不需要治疗');
+      return;
+    case 'hermit':
+      yield* hermitVisit(g, p, c);
+      return;
+    case 'mage':
+      if (p.align === 'good' && p.spells.length < spellLimit(s, p)) yield* g.gainSpell(p, 1);
+      else g.log('法师没有给你法术');
+      return;
+    case 'sorcerer':
+      if (p.gold >= 1 && p.spells.length < spellLimit(s, p) && (yield* g.yesNo(p.seat, '术士：1 金币买一个法术？', '买', '不买', [0.4, 0]))) {
+        p.gold--;
+        yield* g.gainSpell(p, 1);
+      }
+      return;
+    case 'witch': {
+      const [d] = yield* g.roll(p, 1, '女巫', { rate: (x) => [0, -1, -0.5, 0.6, 0.6, 0.5, 0.2][x[0]] });
+      if (d === 1) g.toadify(p);
+      else if (d === 2) yield* g.loseLife(p, 1, '女巫');
+      else if (d === 3) g.gainStr(p, 1);
+      else if (d === 4) yield* g.gainCraft(p, 1);
+      else if (d === 5) yield* g.gainSpell(p, 1);
+      else g.replenishFate(p);
+      return;
+    }
+  }
+}
+
+/** 隐士：把护符送给第一个拜访他的角色 */
+export function* hermitVisit(g: Game, p: Player, c: CardInst): Gen {
+  const st = g.s.spaces[p.space];
+  st.cards = st.cards.filter((x) => x !== c);
+  g.discard(c);
+  const t = g.takeTalisman();
+  if (!t) {
+    g.log('隐士想送你护符，可惜已经没有了');
+    return;
+  }
+  g.log('隐士送给你一枚护符');
+  yield* g.give(p, t);
+}
+
+const POOLS: Record<string, string> = { fountain_of_wisdom: 'craft', magic_stream: 'str', pool_of_life: 'life' };
+
+export function* resolvePlace(g: Game, p: Player, c: CardInst): Gen {
+  const s = g.s;
+  g.log(`来到地点【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  if (POOLS[c.id]) {
+    if (c.n === undefined) c.n = 4;
+    const what = POOLS[c.id];
+    if (what === 'str') g.gainStr(p, 1);
+    else if (what === 'craft') yield* g.gainCraft(p, 1);
+    else g.gainLife(p, 1);
+    if (--c.n <= 0) {
+      removeFrom(g, p, c);
+      g.discard(c);
+      g.log(`${cardName(c.id)}枯竭了`);
+    }
+    return;
+  }
+  switch (c.id) {
+    case 'cave': {
+      const dwarf = isChar(p, 'dwarf');
+      const val = (x: number) => [0, -1, -0.2, -0.6, 0.5, 0.5, 0.8][Math.min(6, x)];
+      const [d0] = yield* g.roll(p, 1, '洞穴', { rate: (x) => val(x[0] + (dwarf ? 1 : 0)) });
+      let d = d0;
+      if (dwarf && d < 6 && (yield* g.yesNo(p.seat, `洞穴：掷出 ${d}，矮人可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [val(d + 1), val(d)]))) d++;
+      if (d === 1 || d === 2) {
+        const r = yield* fightCreature(g, p, d === 1 ? { name: '洞穴里的龙', value: 7, psychic: false, dragon: true } : { name: '洞穴里的哥布林', value: 2, psychic: false }, {});
+        if (r === 'lose' || r === 'tie') throw new EndTurn();
+      } else if (d === 3) {
+        const rest = s.spaces[p.space].cards.some((x) => x !== c && CARD[x.id].type === 'place');
+        yield* missTurn(g, p, rest);
+      } else g.gainGold(p, d === 6 ? 3 : 2);
+      return;
+    }
+    case 'magic_portal': {
+      if (!(yield* g.yesNo(p.seat, '魔法传送门：要穿过去吗？（掷骰决定去向）', '穿过', '不穿', [0.1, 0]))) return;
+      const to = ['o8', 'o0', 'o12', 'm8', 'm12', 'i0'];
+      const [r] = yield* g.roll(p, 1, '魔法传送门', {});
+      g.moveTo(p, to[r - 1], '穿过传送门');
+      if (to[r - 1] === 'i0') p.inner = { done: true };
+      throw new Moved(true);
+    }
+    case 'market':
+      yield* shop(g, p, MARKET, '集市');
+      return;
+    case 'marsh':
+      if (strength(s, p) < 5) {
+        g.log('力量不足 5，陷进了沼泽');
+        yield* missTurn(g, p, s.spaces[p.space].cards.some((x) => x !== c && CARD[x.id].type === 'place'));
+      }
+      return;
+    case 'maze':
+      if (isChar(p, 'dwarf')) return;
+      if (craft(s, p) < 5) {
+        g.log('技巧不足 5，在迷宫里迷了路');
+        yield* missTurn(g, p, s.spaces[p.space].cards.some((x) => x !== c && CARD[x.id].type === 'place'));
+      }
+      return;
+    case 'shrine': {
+      const [d] = yield* g.roll(p, 1, '神龛祈祷', { rate: (x) => [0, -0.3, 0.2, 0.3, 0.4, 0.4, 0][x[0]] });
+      if (d === 2) g.gainFate(p, 1);
+      else if (d === 3) g.gainGold(p, 1);
+      else if (d === 4) yield* g.gainSpell(p, 1);
+      else if (d === 5) g.gainLife(p, 1);
+      else if (d === 6) {
+        const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
+        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '神龛把你传送到');
+        g.moveTo(p, dest, '被传送');
+        throw new Moved(true);
+      } else g.log('祈祷没有得到回应');
+      return;
+    }
+  }
+}
+
+export { lifeValue, hasFol, SPACE };

@@ -1,0 +1,62 @@
+import { CARD, CHARACTER } from '../../data';
+import { ALIGN_ZH } from '../../engine/types';
+import { cardArt, charArt, hasCardArt, hideOnError } from '../art';
+
+export const TYPE_ZH: Record<string, string> = {
+  event: '事件', enemy: '敌人', stranger: '陌生人', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
+};
+export const SUB_ZH: Record<string, string> = { animal: '动物', dragon: '龙', monster: '怪物', spirit: '灵体', weapon: '武器', armour: '护甲' };
+
+export function typeLine(id: string) {
+  const d = CARD[id];
+  if (!d) return '';
+  return TYPE_ZH[d.type] + (d.sub ? ' · ' + SUB_ZH[d.sub] : '');
+}
+
+/** 卡面：插画 + 名称 + 类型 + 数值 + 文字 */
+export function CardView({ id, size = 'md', extra }: { id: string; size?: 'sm' | 'md' | 'lg'; extra?: string }) {
+  const d = CARD[id];
+  if (!d) return null;
+  const stat = d.str !== undefined ? { k: '力量', v: d.str } : d.craft !== undefined ? { k: '技巧', v: d.craft } : null;
+  return (
+    <div class={`card card-${size} type-${d.type}`}>
+      <div class="card-head">
+        <span class="card-name">{d.name}</span>
+        {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={stat.k}>{stat.v}</span>}
+      </div>
+      <div class="card-art">
+        {hasCardArt(id) ? <img src={cardArt(id, size === 'sm')} alt="" loading="lazy" onError={hideOnError} /> : <span class="art-ph" />}
+      </div>
+      <div class="card-type">
+        <span>{typeLine(id)}</span>
+        <span class="card-en">{d.en}</span>
+        {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先结算">{d.enc}</span>}
+      </div>
+      {size !== 'sm' && (
+        <div class="card-text">
+          {d.when && <p class="card-when">{d.when}</p>}
+          {d.text.split('\n').map((t) => <p>{t}</p>)}
+          {extra && <p class="card-extra">{extra}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CharacterCard({ id }: { id: string }) {
+  const c = CHARACTER[id];
+  return (
+    <div class="card card-lg type-character">
+      <div class="card-head"><span class="card-name">{c.name}</span><span class="card-en">{c.en}</span></div>
+      <div class="card-art tall"><img src={charArt(id)} alt="" onError={hideOnError} /></div>
+      <div class="char-stats">
+        <span class="st-str">力量 {c.str}</span>
+        <span class="st-craft">技巧 {c.craft}</span>
+        <span class="st-life">生命 {c.life}</span>
+        <span class="st-fate">命运 {c.fate}</span>
+        <span>{ALIGN_ZH[c.align]}</span>
+      </div>
+      <div class="card-text">{c.abilities.map((a) => <p>{a}</p>)}</div>
+    </div>
+  );
+}

@@ -1,0 +1,122 @@
+import { CARD, CHARACTER, SPACE } from '../../data';
+import type { GameView } from '../../engine/view';
+import { alive } from '../../engine/stats';
+import { SEAT_COLORS, cardArt, charArt, hasCardArt } from '../art';
+import { BOARD_H, BOARD_W, RECTS, center } from './layout';
+
+const small = typeof window !== 'undefined' && window.innerWidth < 900;
+
+/** 版图：扫描图 + 可点击的格子 + 角色棋子 + 格上的牌 */
+export function BoardMap({ view, onSpace, hover, setHover, mark }: {
+  view: GameView;
+  onSpace: (id: string) => void;
+  hover: string | null;
+  setHover: (id: string | null) => void;
+  /** 决策面板里鼠标悬停的选项对应的格子 */
+  mark?: string | null;
+}) {
+  const d = view.decision;
+  const targets = new Set(d && (d.tag === 'move' || d.tag === 'target') ? d.spaces ?? [] : []);
+  // 同一格的棋子错开
+  const bySpace = new Map<string, number[]>();
+  for (const p of view.players) if (alive(p)) {
+    const list = bySpace.get(p.space) ?? [];
+    list.push(p.seat);
+    bySpace.set(p.space, list);
+  }
+  return (
+    <div class="map">
+      <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <clipPath id="tok"><circle r="55" /></clipPath>
+          <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
+          <clipPath id="frame"><rect x="16" y="26" width={BOARD_W - 44} height={BOARD_H - 52} rx="18" /></clipPath>
+        </defs>
+        <image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={BOARD_W} height={BOARD_H} clip-path="url(#frame)" />
+        {Object.entries(RECTS).map(([id, r]) => {
+          const on = targets.has(id);
+          const cur = view.players[view.active]?.space === id;
+          return (
+            <rect
+              key={id}
+              class={`sp ${on ? 'sp-target' : ''} ${hover === id ? 'sp-hover' : ''} ${cur ? 'sp-cur' : ''} ${mark === id ? 'sp-mark' : ''}`}
+              x={r[0] + 4} y={r[1] + 4} width={r[2] - r[0] - 8} height={r[3] - r[1] - 8} rx="14"
+              onClick={() => onSpace(id)}
+              onMouseEnter={() => setHover(id)}
+              onMouseLeave={() => setHover(null)}
+            />
+          );
+        })}
+        {Object.entries(view.spaces).map(([id, st]) => {
+          if (!st.cards.length && !st.gold) return null;
+          const r = RECTS[id];
+          if (!r) return null;
+          const top = st.cards[st.cards.length - 1];
+          return (
+            <g key={'c' + id} transform={`translate(${r[2] - 92},${r[1] + 14})`} class="sp-cards" pointer-events="none">
+              {st.cards.length > 0 && (
+                <>
+                  {st.cards.length > 1 && <rect x="8" y="-6" width="70" height="70" rx="10" fill="#2b1d10" stroke="#e8d7a8" stroke-width="3" />}
+                  <rect x="0" y="0" width="70" height="70" rx="10" fill={top.id === 'hex' ? '#5a1f6b' : '#3a2814'} stroke={CARD[top.id]?.type === 'enemy' ? '#ff5a3c' : '#f3e2b0'} stroke-width="4" />
+                  {top.id === 'hex' ? <text x="35" y="50" class="badge-ic">☠</text> : hasCardArt(top.id) ? <image href={cardArt(top.id, true)} width="70" height="70" clip-path="url(#badge)" preserveAspectRatio="xMidYMid slice" /> : <rect x="4" y="4" width="62" height="62" rx="8" fill="#fff" />}
+                  <circle cx="66" cy="66" r="20" fill="#1c130a" stroke="#f3e2b0" stroke-width="3" />
+                  <text x="66" y="75" class="badge-n">{st.cards.length}</text>
+                </>
+              )}
+              {st.gold > 0 && (
+                <g transform={`translate(${st.cards.length ? -50 : 20},40)`}>
+                  <circle r="24" fill="#e8b830" stroke="#7a5a10" stroke-width="4" />
+                  <text y="10" class="badge-n dark">{st.gold}</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+        {[...bySpace.entries()].map(([id, seats]) => seats.map((seat, k) => {
+          const p = view.players[seat];
+          const [cx, cy] = center(id);
+          const n = seats.length;
+          // 1 个居中；2 个并排；3–6 个两行
+          const sc = n <= 2 ? 1.15 : 0.85;
+          const cols = n <= 2 ? n : Math.ceil(n / 2);
+          const row = n <= 2 ? 0 : Math.floor(k / cols);
+          const col = n <= 2 ? k : k % cols;
+          const ox = (col - (cols - 1) / 2) * 150 * sc;
+          const oy = n <= 2 ? 0 : (row - 0.5) * 150 * sc;
+          const name = CHARACTER[p.char!]?.name ?? '';
+          const color = SEAT_COLORS[seat];
+          return (
+            <g key={'p' + seat} class={`token ${view.active === seat ? 'tok-active' : ''}`} style={{ transform: `translate(${cx + ox}px, ${cy + oy - 6}px) scale(${sc})` }}>
+              {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
+              <circle r="66" fill={color} />
+              <circle r="57" fill="#1b130c" />
+              <g clip-path="url(#tok)" class={p.toad > 0 ? 'tok-toad' : ''}>
+                <image href={charArt(p.char!, true)} x="-80" y="-60" width="160" height="214" preserveAspectRatio="xMidYMin slice" />
+              </g>
+              {p.toad > 0 && <text y="24" class="toad">🐸</text>}
+              <rect x="-62" y="44" width="124" height="38" rx="10" fill={color} stroke="#1b130c" stroke-width="3" />
+              <text y="73" class="tok-name">{name}</text>
+            </g>
+          );
+        }))}
+      </svg>
+      {hover && <SpaceTip id={hover} view={view} />}
+    </div>
+  );
+}
+
+function SpaceTip({ id, view }: { id: string; view: GameView }) {
+  const sp = SPACE[id];
+  const st = view.spaces[id];
+  const r = RECTS[id];
+  const left = ((r[0] + r[2]) / 2 / BOARD_W) * 100;
+  const top = (r[3] / BOARD_H) * 100;
+  return (
+    <div class="sp-tip" style={{ left: `${Math.min(80, Math.max(20, left))}%`, top: `${Math.min(88, top)}%` }}>
+      <b>{sp.name}</b> <span class="muted">{sp.en}</span>
+      <div class="sp-tip-text">{sp.text}</div>
+      {st.cards.length > 0 && <div class="sp-tip-cards">格上：{st.cards.map((c) => (c.id === 'hex' ? '妖咒' : CARD[c.id]?.name)).join('、')}</div>}
+      {st.gold > 0 && <div class="sp-tip-cards">金币 {st.gold}</div>}
+    </div>
+  );
+}

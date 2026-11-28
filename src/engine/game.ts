@@ -1,0 +1,710 @@
+// 引擎核心：对局状态机。整局是一个生成器，每次需要玩家选择就 yield 一组 Decision；
+// 对局可以由 setup + 选择历史完整重建（回放、断线恢复、存档都靠这一点）。
+import { CARD, CARDS, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
+import { nextRandom, randInt, shuffle } from './rng';
+import {
+  alive, canOwn, capacity, charDef, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, spellLimit, strength,
+} from './stats';
+import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
+import { ALIGN_ZH, type Alignment } from './types';
+import { turn } from './turn';
+
+export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
+
+export const ENGINE_VERSION = 1;
+
+/** 结束当前角色的回合 */
+export class EndTurn {
+  constructor(public why = '') {}
+}
+/** 角色被移动到别的格子；encounter = 是否在新格继续遭遇 */
+export class Moved {
+  constructor(public encounter: boolean) {}
+}
+export class GameOver {
+  constructor(public winner: number | null, public reason: string) {}
+}
+
+export interface HistoryEntry {
+  seat: number;
+  v: Choice;
+}
+
+export const cardName = (id: string) => CARD[id]?.name ?? id;
+export const spaceName = (id: string) => SPACE[id]?.name ?? id;
+
+function initialState(setup: GameSetup): GameState {
+  const spaces: GameState['spaces'] = {};
+  for (const sp of SPACES) spaces[sp.id] = { cards: [], gold: 0 };
+  const purchase: Record<string, number> = {};
+  const adventure: string[] = [];
+  const spellDeck: string[] = [];
+  let talismans = 0;
+  for (const c of CARDS) {
+    if (!setup.options.packs.includes(c.pack)) continue;
+    if (c.deck === 'adventure') for (let i = 0; i < c.copies; i++) adventure.push(c.id);
+    else if (c.deck === 'spell') for (let i = 0; i < c.copies; i++) spellDeck.push(c.id);
+    else if (c.deck === 'purchase') purchase[c.id] = c.copies;
+    else if (c.deck === 'talisman') talismans += c.copies;
+  }
+  return {
+    options: setup.options,
+    rng: setup.seed | 0,
+    rngCount: 0,
+    phase: 'setup',
+    turn: 0,
+    round: 1,
+    active: 0,
+    players: setup.seats.map((st, seat) => ({
+      seat, name: st.name, ai: !!st.ai, char: null, out: false, space: 'o0', str: 0, craft: 0, lives: 0, fate: 0, gold: 0,
+      objects: [], followers: [], spells: [], trophies: [], align: 'neutral' as Alignment, alignTurn: -1, toad: 0, tStr: 0, tCraft: 0,
+      miss: 0, quest: null, next: null, enslaved: false, inner: null, back: false, potion: 0, mercTurn: -1, cast: 0, castMax: 0,
+      ditched: [], used: [],
+    })),
+    spaces,
+    adventure,
+    advDiscard: [],
+    spellDeck,
+    spellDiscard: [],
+    purchase,
+    talismans,
+    uid: 1,
+    crownReached: false,
+    blizzard: null,
+    destroyMagic: null,
+    extraTurns: 0,
+    log: [],
+  };
+}
+
+export class Game {
+  s: GameState;
+  history: HistoryEntry[] = [];
+  waiting: Decision[] = [];
+  answers: (Choice | undefined)[] = [];
+  private gen: Gen;
+
+  constructor(public setup: GameSetup) {
+    this.s = initialState(setup);
+    this.gen = this.main();
+    this.resume(undefined);
+  }
+
+  static replay(setup: GameSetup, history: HistoryEntry[]): Game {
+    const g = new Game(setup);
+    for (const h of history) {
+      const err = g.submit(h.seat, h.v);
+      if (err) throw new Error(`回放失败（第 ${g.history.length} 步）：${err}`);
+    }
+    return g;
+  }
+
+  get over() {
+    return this.s.phase === 'over';
+  }
+
+  pendingFor(seat: number): Decision | undefined {
+    return this.waiting.find((d, i) => d.seat === seat && this.answers[i] === undefined);
+  }
+
+  submit(seat: number, v: Choice): string | null {
+    if (this.over) return '对局已结束';
+    const i = this.waiting.findIndex((d, j) => d.seat === seat && this.answers[j] === undefined);
+    if (i < 0) return '现在不是你的选择';
+    if (!this.waiting[i].options.some((o) => o.v === v)) return '非法选项';
+    this.answers[i] = v;
+    this.history.push({ seat, v });
+    if (this.answers.every((a) => a !== undefined)) this.resume(this.answers as Choice[]);
+    return null;
+  }
+
+  private resume(input: Choice[] | undefined) {
+    try {
+      const r = this.gen.next(input as Choice[]);
+      if (r.done) this.waiting = [];
+      else {
+        this.waiting = r.value;
+        this.answers = new Array(r.value.length).fill(undefined);
+      }
+    } catch (e) {
+      if (!(e instanceof GameOver)) throw e;
+      this.finish(e);
+    }
+  }
+
+  private finish(e: GameOver) {
+    this.waiting = [];
+    this.s.phase = 'over';
+    this.s.winner = e.winner;
+    this.s.winReason = e.reason;
+    this.s.focus = undefined;
+    const w = e.winner === null ? null : this.s.players[e.winner];
+    this.log(w ? `${w.name}（${charName(w)}）获胜：${e.reason}` : `对局结束：${e.reason}`, { kind: 'end' });
+  }
+
+  // =====================================================================
+  // 基础工具
+  // =====================================================================
+
+  log(t: string, extra: Partial<LogEntry> = {}) {
+    this.s.log.push({ t, ...extra });
+  }
+
+  p(seat: number) {
+    return this.s.players[seat];
+  }
+
+  get cur() {
+    return this.s.players[this.s.active];
+  }
+
+  rand(n: number) {
+    return randInt(this.s, n);
+  }
+
+  random() {
+    return nextRandom(this.s);
+  }
+
+  d6() {
+    return this.rand(6) + 1;
+  }
+
+  /** AI 的随机性：不能动对局随机数（回放只重放选择，不重跑 AI） */
+  aiRandom() {
+    return Math.random();
+  }
+
+  *ask(seat: number, tag: DecisionTag, prompt: string, options: Option[], extra: Partial<Decision> = {}): Gen<Choice> {
+    if (options.length === 0) throw new Error(`没有选项：${prompt}`);
+    const [v] = yield [{ seat, tag, prompt, options, ...extra }];
+    return v;
+  }
+
+  /** 是 / 否 */
+  *yesNo(seat: number, prompt: string, yes = '是', no = '否', rate?: [number, number], extra: Partial<Decision> = {}): Gen<boolean> {
+    const v = yield* this.ask(seat, 'yesno', prompt, [
+      { v: 'yes', label: yes, rate: rate?.[0] },
+      { v: 'no', label: no, rate: rate?.[1] },
+    ], extra);
+    return v === 'yes';
+  }
+
+  /** 同时询问多名玩家 */
+  *askAll(decs: Decision[]): Gen<Choice[]> {
+    if (!decs.length) return [];
+    return yield decs;
+  }
+
+  /**
+   * 角色掷骰（可花命运重掷其中一颗）。rate 估计结果好坏，供 AI 判断是否重掷。
+   * fate=false 用于不允许重掷的掷骰（如替别人掷）。
+   */
+  *roll(p: Player, n: number, why: string, opts: { rate?: (dice: number[]) => number; fate?: boolean } = {}): Gen<number[]> {
+    const dice = Array.from({ length: n }, () => this.d6());
+    this.log(`${p.name} 掷骰（${why}）：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
+    // 结果已经是最好的就不问了
+    const best = opts.rate && dice.every((_, i) => [1, 2, 3, 4, 5, 6].every((f) => opts.rate!(dice.map((x, j) => (j === i ? f : x))) <= opts.rate!(dice)));
+    if (opts.fate !== false && p.fate > 0 && alive(p) && !best) {
+      const rate = opts.rate;
+      const cur = rate ? rate(dice) : 0;
+      const options: Option[] = [{ v: 'keep', label: '接受结果', rate: cur }];
+      const seen = new Set<number>();
+      dice.forEach((d, i) => {
+        if (seen.has(d)) return;
+        seen.add(d);
+        let avg = 0;
+        if (rate) for (let f = 1; f <= 6; f++) avg += rate(dice.map((x, j) => (j === i ? f : x))) / 6;
+        options.push({ v: String(i), label: n > 1 ? `花 1 点命运重掷 ${d}` : '花 1 点命运重掷', rate: rate ? avg - 0.15 : -1 });
+      });
+      const v = yield* this.ask(p.seat, 'reroll', `${why}：掷出 ${dice.join('、')}`, options);
+      if (v !== 'keep') {
+        const i = Number(v);
+        p.fate--;
+        dice[i] = this.d6();
+        this.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
+      }
+    }
+    return dice;
+  }
+
+  // ---------- 卡牌 ----------
+
+  inst(id: string): CardInst {
+    return { uid: this.s.uid++, id };
+  }
+
+  drawAdventure(): CardInst | null {
+    const s = this.s;
+    if (!s.adventure.length) {
+      if (!s.advDiscard.length) return null;
+      s.adventure = shuffle(s, s.advDiscard);
+      s.advDiscard = [];
+      this.log('冒险牌堆用完，弃牌洗回成为新牌堆');
+    }
+    return this.inst(s.adventure.pop()!);
+  }
+
+  drawSpellCard(): CardInst | null {
+    const s = this.s;
+    if (!s.spellDeck.length) {
+      if (!s.spellDiscard.length) return null;
+      s.spellDeck = shuffle(s, s.spellDiscard);
+      s.spellDiscard = [];
+    }
+    return this.inst(s.spellDeck.pop()!);
+  }
+
+  /** 卡牌离开角色或格子：回到各自的牌堆 */
+  discard(c: CardInst) {
+    const d = CARD[c.id];
+    if (!d) return;
+    if (d.deck === 'purchase') this.s.purchase[c.id] = (this.s.purchase[c.id] ?? 0) + 1;
+    else if (d.deck === 'talisman') this.s.talismans++;
+    else if (d.deck === 'spell') this.s.spellDiscard.push(c.id);
+    else this.s.advDiscard.push(c.id);
+  }
+
+  takePurchase(id: string): CardInst | null {
+    if (!this.s.purchase[id]) return null;
+    this.s.purchase[id]--;
+    return this.inst(id);
+  }
+
+  takeTalisman(): CardInst | null {
+    if (this.s.talismans <= 0) return null;
+    this.s.talismans--;
+    return this.inst('talisman_card');
+  }
+
+  others(p: Player) {
+    return this.s.players.filter((q) => q !== p && alive(q));
+  }
+
+  living() {
+    return this.s.players.filter(alive);
+  }
+
+  // =====================================================================
+  // 属性增减
+  // =====================================================================
+
+  gainStr(p: Player, n = 1) {
+    if (p.toad > 0) p.tStr += n;
+    else p.str += n;
+    this.log(`${p.name} 获得 ${n} 点力量`, { kind: 'gain', seat: p.seat });
+  }
+
+  /** 失去力量：只移除标记，不会低于印刷值 */
+  loseStr(p: Player, n = 1) {
+    if (p.toad > 0) p.tStr = Math.max(0, p.tStr - n);
+    else if (p.str > 0) {
+      p.str = Math.max(0, p.str - n);
+      this.log(`${p.name} 失去 ${n} 点力量`, { kind: 'loss', seat: p.seat });
+    }
+  }
+
+  *gainCraft(p: Player, n = 1): Gen {
+    if (p.toad > 0) p.tCraft += n;
+    else p.craft += n;
+    this.log(`${p.name} 获得 ${n} 点技巧`, { kind: 'gain', seat: p.seat });
+  }
+
+  *loseCraft(p: Player, n = 1): Gen {
+    if (p.toad > 0) p.tCraft = Math.max(0, p.tCraft - n);
+    else if (p.craft > 0) {
+      p.craft = Math.max(0, p.craft - n);
+      this.log(`${p.name} 失去 ${n} 点技巧`, { kind: 'loss', seat: p.seat });
+    }
+    yield* this.fixSpells(p);
+  }
+
+  gainGold(p: Player, n = 1) {
+    p.gold += n;
+    this.log(`${p.name} 获得 ${n} 金币`, { kind: 'gain', seat: p.seat });
+  }
+
+  loseGold(p: Player, n = 1) {
+    const k = Math.min(n, p.gold);
+    if (k <= 0) return;
+    p.gold -= k;
+    this.log(`${p.name} 失去 ${k} 金币`, { kind: 'loss', seat: p.seat });
+  }
+
+  gainFate(p: Player, n = 1) {
+    p.fate += n;
+    this.log(`${p.name} 获得 ${n} 点命运`, { kind: 'gain', seat: p.seat });
+  }
+
+  /** 恢复命运到命运值 */
+  replenishFate(p: Player, max = 99): number {
+    const k = Math.min(max, Math.max(0, fateValue(p) - p.fate));
+    if (k > 0) {
+      p.fate += k;
+      this.log(`${p.name} 恢复 ${k} 点命运`, { kind: 'gain', seat: p.seat });
+    }
+    return k;
+  }
+
+  gainLife(p: Player, n = 1) {
+    p.lives += n;
+    this.log(`${p.name} 获得 ${n} 点生命`, { kind: 'gain', seat: p.seat });
+  }
+
+  /** 治疗：不超过生命值 */
+  heal(p: Player, n = 99): number {
+    const k = Math.min(n, Math.max(0, lifeValue(p) - p.lives));
+    if (k > 0) {
+      p.lives += k;
+      this.log(`${p.name} 治疗 ${k} 点生命`, { kind: 'gain', seat: p.seat });
+    }
+    return k;
+  }
+
+  /**
+   * 失去生命。armour：战斗失败失去的 1 点生命，可以用护甲抵消。
+   * 每点生命都可以用守护法术抵消。生命归零立即阵亡。
+   */
+  *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean } = {}): Gen<number> {
+    let lost = 0;
+    for (let i = 0; i < n && alive(p); i++) {
+      if (opts.armour && n === 1 && !isChar(p, 'monk')) {
+        const best = bestArmour(p);
+        if (best) {
+          const [d] = yield* this.roll(p, 1, `${cardName(best.id)}抵挡`, { rate: (x) => (x[0] >= armourNeed(best.id) ? 1 : -1) });
+          if (d >= armourNeed(best.id)) {
+            this.log(`${cardName(best.id)}挡住了这次伤害`, { seat: p.seat });
+            continue;
+          }
+        }
+      }
+      if (yield* preserve(this, p, why)) continue;
+      p.lives--;
+      lost++;
+      this.log(`${p.name} 失去 1 点生命（${why}）`, { kind: 'loss', seat: p.seat });
+      if (p.lives <= 0) {
+        yield* this.die(p, why);
+        break;
+      }
+    }
+    return lost;
+  }
+
+  /** 阵亡：物品、随从、金币留在格上，其余回到牌堆 */
+  *die(p: Player, why: string): Gen {
+    const sp = this.s.spaces[p.space];
+    this.log(`${p.name} 的${charName(p)}阵亡了（${why}）`, { kind: 'warn', seat: p.seat });
+    for (const o of p.objects) sp.cards.push(o);
+    for (const f of p.followers) {
+      if (f.raised || f.charmed || f.id === 'cursed_by_a_hag' || f.id === 'poltergeist') this.discard(f);
+      else sp.cards.push(f);
+    }
+    sp.gold += p.gold;
+    for (const c of [...p.spells, ...p.trophies]) this.discard(c);
+    Object.assign(p, {
+      objects: [], followers: [], spells: [], trophies: [], gold: 0, str: 0, craft: 0, fate: 0, lives: 0, toad: 0, tStr: 0, tCraft: 0,
+      quest: null, next: null, enslaved: false, inner: null, back: false, miss: 0, potion: 0,
+    });
+    p.char = null;
+    if (this.s.crownReached || this.s.options.raceToCrown) {
+      p.out = true;
+      this.log(`${p.name} 出局`, { kind: 'warn', seat: p.seat });
+    }
+    this.checkWin();
+    if (p.seat === this.s.active) throw new EndTurn('阵亡');
+  }
+
+  checkWin() {
+    const left = this.s.players.filter((q) => !q.out);
+    if (left.length <= 1) throw new GameOver(left[0]?.seat ?? null, '其他角色全部出局');
+  }
+
+  // ---------- 法术、物品上限 ----------
+
+  *gainSpell(p: Player, n = 1): Gen {
+    if (p.toad > 0) return;
+    for (let i = 0; i < n; i++) {
+      const c = this.drawSpellCard();
+      if (!c) return;
+      p.spells.push(c);
+      this.log(`${p.name} 获得 1 个法术`, { kind: 'gain', seat: p.seat });
+      this.log(`你获得了法术【${cardName(c.id)}】`, { to: p.seat, card: c.id });
+    }
+    yield* this.fixSpells(p);
+  }
+
+  /** 补满法术 */
+  *fillSpells(p: Player): Gen {
+    const k = spellLimit(this.s, p) - p.spells.length;
+    if (k > 0) yield* this.gainSpell(p, k);
+  }
+
+  /** 法术超出上限：立即弃到上限 */
+  *fixSpells(p: Player, glade = false): Gen {
+    while (p.spells.length > spellLimit(this.s, p, { glade })) {
+      const v = yield* this.ask(p.seat, 'drop', `法术超出上限（${spellLimit(this.s, p, { glade })} 个），弃掉一个`, p.spells.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
+      const c = p.spells.find((x) => String(x.uid) === v)!;
+      p.spells = p.spells.filter((x) => x !== c);
+      this.discard(c);
+      this.log(`${p.name} 弃掉了一个法术`, { seat: p.seat });
+    }
+  }
+
+  /** 物品超出携带上限：选择留在格上的 */
+  *fixObjects(p: Player): Gen {
+    while (p.objects.length > capacity(p)) {
+      const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选一件留在格上`, p.objects.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
+      const c = p.objects.find((x) => String(x.uid) === v)!;
+      this.ditch(p, c);
+    }
+  }
+
+  /** 丢下物品或随从：正面朝上放在所在格，本回合不能捡回 */
+  ditch(p: Player, c: CardInst) {
+    p.objects = p.objects.filter((x) => x !== c);
+    p.followers = p.followers.filter((x) => x !== c);
+    if (c.raised || c.charmed) {
+      this.discard(c);
+      return;
+    }
+    this.s.spaces[p.space].cards.push(c);
+    p.ditched.push(c.uid);
+    this.log(`${p.name} 把【${cardName(c.id)}】留在了${spaceName(p.space)}`, { seat: p.seat, card: c.id });
+  }
+
+  /** 获得一件物品或随从（检查能否拥有、上限、特殊卡）。拿不了的放在所在格。 */
+  *give(p: Player, c: CardInst): Gen<boolean> {
+    const d = CARD[c.id];
+    const k = kindOf(c.id);
+    if (k === 'bag_of_gold' || k === 'two_bags_of_gold') {
+      this.gainGold(p, k === 'bag_of_gold' ? 1 : 2);
+      this.discard(c);
+      return true;
+    }
+    if (!canOwn(p, c.id)) {
+      this.log(`${ALIGN_ZH[p.align]}角色不能拥有【${d.name}】`, { seat: p.seat });
+      this.s.spaces[p.space].cards.push(c);
+      return false;
+    }
+    if (d.type === 'follower') {
+      if (hasFol(p, 'cursed_by_a_hag') && c.id !== 'cursed_by_a_hag') {
+        this.log('被老妖婆缠着，不能有其他随从', { seat: p.seat });
+        this.s.spaces[p.space].cards.push(c);
+        return false;
+      }
+      p.followers.push(c);
+    } else p.objects.push(c);
+    this.log(`${p.name} 获得【${d.name}】`, { kind: 'gain', seat: p.seat, card: c.id });
+    yield* this.fixObjects(p);
+    yield* this.fixSpells(p);
+    return true;
+  }
+
+  /** 改变阵营（每回合最多一次）；阵营不允许的物品立即丢下 */
+  setAlign(p: Player, a: Alignment): boolean {
+    if (p.align === a) return false;
+    if (p.alignTurn === this.s.turn) {
+      this.log(`${p.name} 本回合已改变过阵营，不能再变`, { seat: p.seat });
+      return false;
+    }
+    p.align = a;
+    p.alignTurn = this.s.turn;
+    this.log(`${p.name} 变为${ALIGN_ZH[a]}阵营`, { kind: 'warn', seat: p.seat });
+    for (const o of [...p.objects]) if (!canOwn(p, o.id)) this.ditch(p, o);
+    return true;
+  }
+
+  /** 变成蟾蜍 3 回合：物品、随从、金币留在格上 */
+  toadify(p: Player) {
+    const sp = this.s.spaces[p.space];
+    for (const o of p.objects) sp.cards.push(o);
+    for (const f of p.followers) {
+      if (f.raised || f.charmed) this.discard(f);
+      else sp.cards.push(f);
+    }
+    sp.gold += p.gold;
+    p.objects = [];
+    p.followers = [];
+    p.gold = 0;
+    p.toad = 3;
+    p.tStr = 0;
+    p.tCraft = 0;
+    this.log(`${p.name} 变成了蟾蜍（3 回合）`, { kind: 'warn', seat: p.seat });
+  }
+
+  /** 移动到另一格（传送等）。调用方随后 throw new Moved(...) */
+  moveTo(p: Player, space: string, how: string) {
+    p.space = space;
+    p.inner = null;
+    p.back = false;
+    this.log(`${p.name} ${how}到了${spaceName(space)}`, { kind: 'move', seat: p.seat, space });
+  }
+
+  // =====================================================================
+  // 主流程
+  // =====================================================================
+
+  private *main(): Gen {
+    const s = this.s;
+    yield* this.pickCharacters();
+    s.phase = 'play';
+    for (;;) {
+      const p = this.cur;
+      s.turn++;
+      yield* turn(this, p);
+      this.checkWin();
+      if (s.extraTurns > 0) {
+        s.extraTurns--;
+        continue;
+      }
+      // 轮到左手边（下一个座位）
+      let next = s.active;
+      do {
+        next = (next + 1) % s.players.length;
+        if (next === 0) s.round++;
+      } while (s.players[next].out);
+      s.active = next;
+    }
+  }
+
+  private *pickCharacters(): Gen {
+    const s = this.s;
+    const pool = shuffle(s, CHARACTERS.filter((c) => s.options.packs.includes(c.pack)).map((c) => c.id));
+    const n = s.options.charPick === 'choose3' ? Math.max(1, Math.min(3, Math.floor(pool.length / s.players.length))) : 1;
+    const offers = s.players.map(() => pool.splice(0, n));
+    const decs: Decision[] = s.players.map((p, i) => ({
+      seat: p.seat,
+      tag: 'pickChar',
+      prompt: n > 1 ? '选择你的角色' : '你的角色',
+      options: offers[i].map((id) => ({ v: id, label: CHARACTER[id].name, hint: charHint(id) })),
+    }));
+    const picks = yield* this.askAll(decs);
+    picks.forEach((id, i) => {
+      // 没选的放回，阵亡后还能抽到
+      for (const o of offers[i]) if (o !== id) pool.push(o);
+    });
+    for (const p of s.players) yield* this.startCharacter(p, picks[p.seat]);
+  }
+
+  /** 新角色登场（开局 / 阵亡后换角色） */
+  *startCharacter(p: Player, id: string): Gen {
+    const c = CHARACTER[id];
+    p.char = id;
+    p.used.push(id);
+    p.space = c.start;
+    p.lives = c.life;
+    p.fate = c.fate;
+    p.gold = 1;
+    p.align = c.align;
+    p.str = 0;
+    p.craft = 0;
+    this.log(`${p.name} 选择了${c.name}，从${spaceName(c.start)}出发`, { kind: 'turn', seat: p.seat, space: c.start });
+    if (this.s.options.bonusStat) {
+      const v = yield* this.ask(p.seat, 'bonus', '开局额外获得 1 点', [
+        { v: 'str', label: '力量', rate: c.str <= c.craft ? 0.1 : 0.2 },
+        { v: 'craft', label: '技巧', rate: c.craft > c.str ? 0.2 : 0.1 },
+      ]);
+      if (v === 'str') p.str++;
+      else p.craft++;
+    }
+    if (c.spells) yield* this.gainSpell(p, c.spells);
+  }
+
+  /** 阵亡后换新角色：从未用过的角色里抽 */
+  *respawn(p: Player): Gen {
+    const used = new Set(this.s.players.flatMap((q) => [...q.used, ...(q.char ? [q.char] : [])]));
+    const pool = shuffle(this.s, CHARACTERS.filter((c) => this.s.options.packs.includes(c.pack) && !used.has(c.id)).map((c) => c.id));
+    if (!pool.length) {
+      p.out = true;
+      this.log(`没有可用的角色了，${p.name} 出局`, { kind: 'warn', seat: p.seat });
+      this.checkWin();
+      return;
+    }
+    const offer = pool.slice(0, this.s.options.charPick === 'choose3' ? 3 : 1);
+    const id = yield* this.ask(p.seat, 'pickChar', '选择新角色', offer.map((x) => ({ v: x, label: CHARACTER[x].name, hint: charHint(x) })));
+    yield* this.startCharacter(p, id);
+  }
+}
+
+export function charName(p: Player) {
+  const c = charDef(p);
+  if (!c) return '（无角色）';
+  return p.toad > 0 ? `${c.name}（蟾蜍）` : c.name;
+}
+
+function charHint(id: string) {
+  const c = CHARACTER[id];
+  return `力量 ${c.str} 技巧 ${c.craft} 生命 ${c.life} 命运 ${c.fate} · ${ALIGN_ZH[c.align]} · ${SPACE[c.start].name}出发`;
+}
+
+const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6 };
+export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
+
+function bestArmour(p: Player): CardInst | null {
+  let best: CardInst | null = null;
+  for (const o of p.objects) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))) best = o;
+  return best;
+}
+
+/** 守护法术：抵消一次生命损失 */
+function* preserve(g: Game, p: Player, why: string): Gen<boolean> {
+  const sp = p.spells.find((c) => c.id === 'preservation');
+  if (!sp || !canCastNow(g, p)) return false;
+  const ok = yield* g.yesNo(p.seat, `即将失去 1 点生命（${why}），施放【守护】抵消？`, '施放守护', '不施放', [p.lives <= 1 ? 1 : 0.3, 0]);
+  if (!ok) return false;
+  if (!(yield* castSpell(g, p, sp))) return false;
+  g.log(`守护法术保住了 ${p.name} 的生命`, { seat: p.seat });
+  return true;
+}
+
+/** 此刻能否施法（蟾蜍、护身符、毁灭魔法、次数限制） */
+export function canCastNow(g: Game, p: Player): boolean {
+  const s = g.s;
+  if (!alive(p) || p.toad > 0 || hasAmulet(s, p) || s.destroyMagic !== null) return false;
+  if (p.seat === s.active) return p.cast < Math.max(p.castMax, 0);
+  return p.cast < 1;
+}
+
+/**
+ * 施放一个法术：移出手牌、问其他人是否反制。返回 false 表示被反制。
+ * 女先知、巫师、魔杖：用掉最后一个法术后补一个。
+ */
+export function* castSpell(g: Game, p: Player, c: CardInst, keep = false): Gen<boolean> {
+  p.spells = p.spells.filter((x) => x !== c);
+  p.cast++;
+  if (!keep) g.discard(c);
+  g.log(`${p.name} 施放【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  const countered = yield* counterWindow(g, p, cardName(c.id));
+  if (!p.spells.length && alive(p) && p.toad === 0) {
+    const wand = p.objects.some((o) => o.id === 'wand') && spellLimit(g.s, p) > 0;
+    if (isChar(p, 'prophetess') || isChar(p, 'wizard') || wand) yield* g.gainSpell(p, 1);
+  }
+  return !countered;
+}
+
+/** 反制窗口：持有反制法术的其他角色可以抵消刚施放的法术（含谕令术） */
+export function* counterWindow(g: Game, caster: Player, what: string): Gen<boolean> {
+  const holders = g.others(caster).filter((q) => q.spells.some((c) => c.id === 'counterspell') && canCastNow(g, q));
+  if (!holders.length) return false;
+  const answers = yield* g.askAll(holders.map((q) => ({
+    seat: q.seat,
+    tag: 'spell' as const,
+    prompt: `${caster.name} 施放了【${what}】，是否施放【反制法术】抵消？`,
+    options: [
+      { v: 'yes', label: '反制', rate: what === '谕令术' ? 1 : -0.2 },
+      { v: 'no', label: '不反制', rate: 0 },
+    ],
+  })));
+  const i = answers.indexOf('yes');
+  if (i < 0) return false;
+  const q = holders[i];
+  const c = q.spells.find((x) => x.id === 'counterspell')!;
+  q.spells = q.spells.filter((x) => x !== c);
+  q.cast++;
+  g.discard(c);
+  g.log(`${q.name} 施放【反制法术】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: 'counterspell' });
+  if (!q.spells.length && (isChar(q, 'prophetess') || isChar(q, 'wizard'))) yield* g.gainSpell(q, 1);
+  return true;
+}
+
+export { strength, craft };

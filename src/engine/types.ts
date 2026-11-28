@@ -1,0 +1,205 @@
+import type { Alignment } from '../data/types';
+
+export type { Alignment } from '../data/types';
+
+export type CharPick = 'random' | 'choose3';
+
+export interface GameOptions {
+  /** 战利品兑换所需点数 */
+  trophy: 7 | 6 | 5 | 3;
+  /** 先到谕令王冠者直接获胜 */
+  raceToCrown: boolean;
+  /** 角色分配：随机 1 个 / 3 选 1 */
+  charPick: CharPick;
+  /** 开局每人额外 1 点力量或技巧（自选） */
+  bonusStat: boolean;
+  /** 启用的内容包 */
+  packs: string[];
+}
+
+export const DEFAULT_OPTIONS: GameOptions = { trophy: 7, raceToCrown: false, charPick: 'choose3', bonusStat: false, packs: ['base'] };
+
+export interface SeatSetup {
+  name: string;
+  ai?: boolean;
+}
+
+export interface GameSetup {
+  seed: number;
+  options: GameOptions;
+  seats: SeatSetup[];
+  /** 引擎版本：存档回放用 */
+  v?: number;
+}
+
+export type Choice = string;
+
+export interface Option {
+  v: Choice;
+  label: string;
+  /** 补充说明（界面小字） */
+  hint?: string;
+  /** 引擎估计的好坏（-1..1 左右），AI 参考；界面不显示 */
+  rate?: number;
+}
+
+export type DecisionTag =
+  | 'pickChar'
+  | 'bonus'
+  | 'turnMenu' // 回合开始：掷骰移动 / 施法 / 其他行动
+  | 'move' // 选目的地
+  | 'reroll' // 是否花命运重掷
+  | 'encounter' // 遭遇格子还是角色
+  | 'fight' // 战斗前：开打 / 回避 / 施法 / 喝药……
+  | 'pvp' // 遭遇角色：攻击 / 能力
+  | 'reward' // 战胜角色后的奖励
+  | 'take' // 拿取物品
+  | 'drop' // 超出上限要丢弃
+  | 'buy'
+  | 'target' // 选目标（角色 / 格子 / 卡）
+  | 'spell' // 反应窗口：是否施放
+  | 'yesno'
+  | 'choice';
+
+export interface Decision {
+  seat: number;
+  tag: DecisionTag;
+  prompt: string;
+  options: Option[];
+  /** 正在结算的卡（界面展示） */
+  card?: string;
+  /** 涉及的格子（界面高亮） */
+  spaces?: string[];
+}
+
+export interface CardInst {
+  uid: number;
+  id: string;
+  /** 智慧之泉 / 魔法溪流 / 生命之池 剩余的标记；诅咒印记剩余轮数 */
+  n?: number;
+  /** 诅咒印记施放者 */
+  owner?: number;
+  /** 食尸鬼复活的敌人 / 吟游诗人魅惑的动物：只对拥有者算随从 */
+  raised?: boolean;
+  charmed?: boolean;
+}
+
+export interface Quest {
+  roll: number;
+  /** 任务 1（夺取生命）/ 2（杀死敌人）已达成，等待结算 */
+  done?: boolean;
+}
+
+export interface InnerState {
+  /** 本格的要求已完成（可以继续前进） */
+  done: boolean;
+  werewolf?: number;
+  pits?: number;
+}
+
+export interface Player {
+  seat: number;
+  name: string;
+  ai: boolean;
+  /** 当前角色；null 表示阵亡等待下回合换新角色 */
+  char: string | null;
+  /** 出局（不能再换角色） */
+  out: boolean;
+  space: string;
+  /** 游戏中获得的力量 / 技巧标记 */
+  str: number;
+  craft: number;
+  lives: number;
+  fate: number;
+  gold: number;
+  objects: CardInst[];
+  followers: CardInst[];
+  spells: CardInst[];
+  trophies: CardInst[];
+  align: Alignment;
+  /** 本回合是否已改变过阵营（记回合序号） */
+  alignTurn: number;
+  /** 蟾蜍剩余回合数 */
+  toad: number;
+  /** 做蟾蜍期间获得的力量 / 技巧（恢复后失去） */
+  tStr: number;
+  tCraft: number;
+  /** 需要跳过的回合数 */
+  miss: number;
+  quest: Quest | null;
+  /** 下回合可选的替代移动：酒馆巫师传送 / 船夫摆渡 */
+  next: 'teleport' | 'ferry' | null;
+  enslaved: boolean;
+  inner: InnerState | null;
+  /** 正在回头（内域） */
+  back: boolean;
+  /** 本回合内临时加成 */
+  potion: number;
+  mercTurn: number;
+  /** 本回合已施放的法术数 / 回合开始时持有数 */
+  cast: number;
+  castMax: number;
+  /** 本回合丢在格子上的卡（同一回合不能捡回） */
+  ditched: number[];
+  /** 已经用过的角色 */
+  used: string[];
+}
+
+export interface SpaceState {
+  cards: CardInst[];
+  gold: number;
+}
+
+export interface LogEntry {
+  t: string;
+  seat?: number;
+  /** 仅对该座位可见 */
+  to?: number;
+  kind?: 'roll' | 'fight' | 'turn' | 'move' | 'card' | 'warn' | 'end' | 'gain' | 'loss';
+  dice?: number[];
+  card?: string;
+  space?: string;
+  /** 战斗明细 */
+  fight?: FightInfo;
+}
+
+export interface FightInfo {
+  psychic: boolean;
+  a: { name: string; base: number; roll: number[]; total: number };
+  b: { name: string; base: number; roll: number[]; total: number };
+  result: 'win' | 'lose' | 'tie';
+}
+
+export interface GameState {
+  options: GameOptions;
+  rng: number;
+  rngCount: number;
+  phase: 'setup' | 'play' | 'over';
+  /** 全局回合计数（每个角色的一个回合 +1） */
+  turn: number;
+  round: number;
+  active: number;
+  players: Player[];
+  spaces: Record<string, SpaceState>;
+  adventure: string[];
+  advDiscard: string[];
+  spellDeck: string[];
+  spellDiscard: string[];
+  /** 购买牌和护符牌：剩余张数 */
+  purchase: Record<string, number>;
+  talismans: number;
+  /** 下一个卡牌实例 uid */
+  uid: number;
+  crownReached: boolean;
+  blizzard: { seat: number; left: number } | null;
+  destroyMagic: number | null;
+  /** 时间扭曲：额外回合数 */
+  extraTurns: number;
+  /** 当前正在结算的卡（界面展示） */
+  focus?: string;
+  winner?: number | null;
+  winReason?: string;
+  log: LogEntry[];
+}
+
+export const ALIGN_ZH: Record<Alignment, string> = { good: '善良', neutral: '中立', evil: '邪恶' };

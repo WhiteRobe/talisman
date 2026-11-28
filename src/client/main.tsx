@@ -1,0 +1,51 @@
+import { render } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import './styles.css';
+import { route, toastMsg, go } from './store';
+import { Home } from './pages/Home';
+import { Board } from './game/Board';
+import { getSave, offlineSession } from './game/offline';
+import type { GameSession } from './game/session';
+import { Online } from './pages/Online';
+import { Room } from './pages/Room';
+import { Cards } from './pages/Cards';
+import { Rules } from './pages/Rules';
+
+function OfflineGame({ id }: { id: string }) {
+  const [session, setSession] = useState<GameSession | null>(null);
+  useEffect(() => {
+    const save = getSave(id);
+    if (!save) {
+      go('/');
+      return;
+    }
+    const s = offlineSession(save);
+    setSession(s);
+    return () => s.close();
+  }, [id]);
+  if (!session) return <div class="page"><div class="empty-hint">加载中…</div></div>;
+  return <Board session={session} />;
+}
+
+function App() {
+  const r = route.value;
+  let page;
+  if (r.name === 'offline') page = <OfflineGame id={r.id} key={r.id} />;
+  else if (r.name === 'online') page = <Online />;
+  else if (r.name === 'room') page = <Room id={r.id} key={r.id} />;
+  else if (r.name === 'rules') page = <Rules />;
+  else if (r.name === 'cards') page = <Cards />;
+  else page = <Home />;
+  return (
+    <>
+      {page}
+      {toastMsg.value && <div class="toast">{toastMsg.value}</div>}
+    </>
+  );
+}
+
+render(<App />, document.getElementById('app')!);
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}

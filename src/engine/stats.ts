@@ -1,0 +1,135 @@
+// 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
+import { CARD, CHARACTER, SPACE } from '../data';
+import type { CardInst, GameState, Player } from './types';
+
+export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || c.id === 'p_' + id);
+export const hasObj = (p: Player, id: string) => has(p.objects, id);
+export const hasFol = (p: Player, id: string) => has(p.followers, id);
+/** 卡牌的“种类”：购买牌 p_sword 与冒险牌 sword 效果相同 */
+export const kindOf = (id: string) => (id.startsWith('p_') ? id.slice(2) : id === 'talisman_card' ? 'talisman' : id);
+
+export const charDef = (p: Player) => (p.char ? CHARACTER[p.char] : null);
+export const isChar = (p: Player, id: string) => p.char === id && p.toad === 0;
+export const alive = (p: Player) => !p.out && p.char !== null;
+export const regionOf = (space: string) => SPACE[space].region;
+
+export interface StatCtx {
+  battle?: boolean;
+  vsDragon?: boolean;
+  /** 正在遭遇诅咒林地：物品和魔法物品的加成都不算 */
+  glade?: boolean;
+  /** 本场战斗额外加成（心灵冲击、雇佣兵、复活的随从等） */
+  extra?: number;
+}
+
+/** 魔法物品当前是否可用（毁灭魔法 / 诅咒林地） */
+export function magicUsable(s: GameState, ctx: StatCtx = {}) {
+  return s.destroyMagic === null && !ctx.glade;
+}
+
+function objectBonus(s: GameState, p: Player, ctx: StatCtx, stat: 'str' | 'craft'): number {
+  if (ctx.glade) return 0;
+  const magic = magicUsable(s, ctx);
+  let n = 0;
+  for (const o of p.objects) {
+    const k = kindOf(o.id);
+    if (CARD[o.id]?.type === 'magic' && !magic) continue;
+    if (stat === 'str') {
+      if (k === 'magic_belt' || k === 'ring') n += 1;
+    } else {
+      if (k === 'ring' || k === 'holy_grail') n += 1;
+      if (k === 'solomons_crown') n += 2;
+    }
+  }
+  return n;
+}
+
+function followerBonus(p: Player, stat: 'str' | 'craft'): number {
+  let n = 0;
+  for (const f of p.followers) {
+    if (f.id === 'unicorn') n += 1;
+    if (stat === 'craft' && f.id === 'maiden') n += 2;
+  }
+  return n;
+}
+
+/** 当前武器加成（自动挑最好的；战士可用两件） */
+export function weaponBonus(s: GameState, p: Player, ctx: StatCtx): number {
+  if (ctx.glade || isChar(p, 'monk') || isChar(p, 'priest')) return 0;
+  const magic = magicUsable(s, ctx);
+  const vals: number[] = [];
+  for (const o of p.objects) {
+    const d = CARD[o.id];
+    if (!d || d.sub !== 'weapon') continue;
+    if (d.type === 'magic' && !magic) continue;
+    vals.push(kindOf(o.id) === 'holy_lance' && ctx.vsDragon ? 4 : 1);
+  }
+  vals.sort((a, b) => b - a);
+  const n = isChar(p, 'warrior') ? 2 : 1;
+  return vals.slice(0, n).reduce((a, b) => a + b, 0);
+}
+
+export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
+  const c = charDef(p);
+  if (!c) return 0;
+  if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
+  let n = c.str + p.str + followerBonus(p, 'str') + objectBonus(s, p, ctx, 'str') + p.potion;
+  if (ctx.battle) {
+    n += weaponBonus(s, p, ctx);
+    if (isChar(p, 'monk')) n += c.craft;
+    n += ctx.extra ?? 0;
+  }
+  return n;
+}
+
+export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
+  const c = charDef(p);
+  if (!c) return 0;
+  if (p.toad > 0) return 1 + p.tCraft + (ctx.extra ?? 0);
+  return c.craft + p.craft + followerBonus(p, 'craft') + objectBonus(s, p, ctx, 'craft') + (ctx.extra ?? 0);
+}
+
+/** 印刷的技巧值（武僧、心灵冲击用） */
+export const craftValue = (p: Player) => charDef(p)?.craft ?? 0;
+export const lifeValue = (p: Player) => charDef(p)?.life ?? 0;
+export const fateValue = (p: Player) => charDef(p)?.fate ?? 0;
+
+export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
+  if (p.toad > 0) return p.spells.length; // 蟾蜍保留原有法术，但不能获得
+  const c = craft(s, p, ctx);
+  let n = c <= 2 ? 0 : c === 3 ? 1 : c <= 5 ? 2 : 3;
+  if (isChar(p, 'prophetess') || isChar(p, 'wizard')) n = Math.max(n, 1);
+  return n;
+}
+
+export function capacity(p: Player): number {
+  return 4 + 4 * p.followers.filter((f) => kindOf(f.id) === 'mule').length;
+}
+
+export function canOwn(p: Player, id: string): boolean {
+  const k = kindOf(id);
+  if ((k === 'holy_grail' || k === 'holy_lance') && p.align === 'evil') return false;
+  if (k === 'runesword' && p.align === 'good') return false;
+  return true;
+}
+
+export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman');
+
+/** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
+export const hasAmulet = (s: GameState, p: Player) => hasObj(p, 'amulet') && magicUsable(s);
+
+export function canEvadeIn(p: Player): string | null {
+  const sp = SPACE[p.space];
+  if (!sp) return null;
+  if (sp.kind === 'woods' && (isChar(p, 'elf') || hasFol(p, 'pixie'))) return isChar(p, 'elf') ? '精灵在树林中' : '小精灵相助';
+  if (sp.kind === 'hills' && (isChar(p, 'dwarf') || hasFol(p, 'gnome'))) return isChar(p, 'dwarf') ? '矮人在丘陵中' : '侏儒相助';
+  return null;
+}
+
+/** 是否可以不掷骰（峭壁 / 深渊 / 森林） */
+export function mayNotRoll(p: Player, kind: string): boolean {
+  if (kind === 'crags') return isChar(p, 'dwarf') || isChar(p, 'troll') || hasFol(p, 'gnome') || hasFol(p, 'guide');
+  if (kind === 'chasm') return isChar(p, 'dwarf') || hasFol(p, 'guide');
+  if (kind === 'forest') return isChar(p, 'elf') || hasFol(p, 'guide') || hasFol(p, 'pixie');
+  return false;
+}

@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { Game } from '../src/engine/game';
+import { aiChoose } from '../src/ai';
+import { DEFAULT_OPTIONS } from '../src/engine/types';
+import { destinations } from '../src/engine/turn';
+import { viewFor } from '../src/engine/view';
+
+const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
+
+function play(seed: number, n: number, maxSteps = 40000) {
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS }, seats: seats(n) });
+  let steps = 0;
+  while (!g.over && steps < maxSteps) {
+    const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
+    expect(g.submit(d.seat, aiChoose(g, d))).toBeNull();
+    steps++;
+  }
+  return g;
+}
+
+describe('移动', () => {
+  it('外域掷 1：左右各一格', () => {
+    expect(destinations('o0', 1, true).map((d) => d.space).sort()).toEqual(['o1', 'o23']);
+  });
+  it('规则书范例：墓地掷 6 经哨兵桥停在威能之门', () => {
+    const d = destinations('o2', 6, true);
+    expect(d.find((x) => x.v === 'm0')?.via).toBe('out');
+    expect(d.some((x) => x.portal)).toBe(false);
+    expect(destinations('o2', 7, true).some((x) => x.portal && x.via === 'out')).toBe(true);
+  });
+  it('有任务时不能开威能之门', () => {
+    expect(destinations('m15', 2, false).some((x) => x.portal)).toBe(false);
+  });
+});
+
+describe('对局', () => {
+  it('AI 自对弈能正常结束', () => {
+    for (const [seed, n] of [[11, 2], [22, 4], [33, 6]] as const) {
+      const g = play(seed, n);
+      expect(g.over).toBe(true);
+      expect(g.s.winner).not.toBeUndefined();
+    }
+  }, 120000);
+
+  it('回放得到相同局面', () => {
+    const g = play(5, 3, 600);
+    const r = Game.replay(g.setup, g.history);
+    expect(JSON.stringify(r.s)).toBe(JSON.stringify(g.s));
+  });
+
+  it('视图不泄露牌堆和他人的法术', () => {
+    const g = play(9, 3, 400);
+    const v = viewFor(g, 0);
+    expect('adventure' in v).toBe(false);
+    for (const p of v.players) if (p.seat !== 0 && p.char !== 'prophetess' && g.s.players[0].char !== 'prophetess') expect(p.spells).toEqual([]);
+    expect(v.log.every((e) => e.to === undefined || e.to === 0)).toBe(true);
+  });
+});

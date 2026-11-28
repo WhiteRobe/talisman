@@ -1,0 +1,511 @@
+// 程序合成的背景音乐与音效（Web Audio，无音频文件，离线可用）。
+// 曲风：中世纪奇幻。鲁特琴拨弦、竖笛、风笛式持续低音、手鼓、合唱长音。
+import { signal } from '@preact/signals';
+
+export type Sfx =
+  | 'click' | 'dice' | 'card' | 'turn' | 'step' | 'clash' | 'win' | 'hit' | 'tie' | 'coin' | 'heal' | 'gain'
+  | 'spell' | 'toad' | 'death' | 'portal' | 'thunder' | 'victory' | 'defeat';
+
+/** 曲目：首页 / 外域 / 中域 / 内域 / 王冠争夺 */
+export type Track = 'menu' | 'outer' | 'middle' | 'inner' | 'crown';
+
+const KEY = 'tl.audio';
+export interface AudioPrefs {
+  music: boolean;
+  sfx: boolean;
+  musicVol: number;
+  sfxVol: number;
+}
+const DEFAULT_PREFS: AudioPrefs = { music: true, sfx: true, musicVol: 0.55, sfxVol: 0.8 };
+export const audioPrefs = signal<AudioPrefs>((() => {
+  try {
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+})());
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let musicBus: GainNode | null = null;
+let sfxBus: GainNode | null = null;
+let reverb: ConvolverNode | null = null;
+let reverbSend: GainNode | null = null;
+let noiseBuf: AudioBuffer | null = null;
+let unlocked = false;
+
+const MUSIC_MAX = 0.4;
+const musicLevel = () => MUSIC_MAX * audioPrefs.value.musicVol;
+const sfxLevel = () => audioPrefs.value.sfxVol;
+const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
+
+function ac(): AudioContext | null {
+  if (!unlocked || typeof AudioContext === 'undefined') return null;
+  if (!ctx) {
+    ctx = new AudioContext();
+    master = ctx.createGain();
+    master.gain.value = 0.9;
+    master.connect(ctx.destination);
+    // 石厅混响：衰减的噪声脉冲响应
+    reverb = ctx.createConvolver();
+    const len = ctx.sampleRate * 2.6;
+    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    }
+    reverb.buffer = ir;
+    reverbSend = ctx.createGain();
+    reverbSend.gain.value = 0.35;
+    reverbSend.connect(reverb).connect(master);
+    musicBus = ctx.createGain();
+    musicBus.gain.value = 0;
+    musicBus.connect(master);
+    musicBus.connect(reverbSend);
+    sfxBus = ctx.createGain();
+    sfxBus.gain.value = sfxLevel();
+    sfxBus.connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === 'suspended' && document.visibilityState === 'visible') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+export function setAudioPrefs(p: Partial<AudioPrefs>) {
+  audioPrefs.value = { ...audioPrefs.value, ...p };
+  localStorage.setItem(KEY, JSON.stringify(audioPrefs.value));
+  if (p.music !== undefined) syncMusic();
+  if (ctx && sfxBus && p.sfxVol !== undefined) sfxBus.gain.setTargetAtTime(sfxLevel(), ctx.currentTime, 0.05);
+  if (ctx && musicBus && p.musicVol !== undefined && current) musicBus.gain.setTargetAtTime(musicLevel(), ctx.currentTime, 0.1);
+}
+
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  ac();
+  syncMusic();
+}
+if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { once: true, capture: true });
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.visibilityState === 'hidden') ctx.suspend().catch(() => {});
+  else ctx.resume().catch(() => {});
+});
+
+// ---------------------------------------------------------------------------
+// 乐器
+// ---------------------------------------------------------------------------
+
+interface ToneOpts {
+  type?: OscillatorType;
+  vol?: number;
+  slide?: number;
+  attack?: number;
+  release?: number;
+  at?: number;
+  dest?: AudioNode;
+  filter?: number;
+  vibrato?: number;
+}
+
+function tone(freq: number, dur: number, o: ToneOpts = {}) {
+  const c = ctx;
+  if (!c) return;
+  const t = o.at ?? c.currentTime;
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = o.type ?? 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq * o.slide), t + dur);
+  if (o.vibrato) {
+    const lfo = c.createOscillator();
+    const lg = c.createGain();
+    lfo.frequency.value = 5.2;
+    lg.gain.setValueAtTime(0, t);
+    lg.gain.linearRampToValueAtTime(freq * o.vibrato, t + Math.min(0.4, dur * 0.5));
+    lfo.connect(lg).connect(osc.frequency);
+    lfo.start(t);
+    lfo.stop(t + dur + 0.05);
+  }
+  const v = o.vol ?? 0.2;
+  const a = o.attack ?? 0.01;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + a);
+  g.gain.setValueAtTime(v, t + Math.max(a, dur - (o.release ?? dur * 0.6)));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let node: AudioNode = osc;
+  if (o.filter) {
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = o.filter;
+    osc.connect(f);
+    node = f;
+  }
+  node.connect(g).connect(o.dest ?? sfxBus!);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+}
+
+function noise(dur: number, o: { vol?: number; freq?: number; q?: number; at?: number; type?: BiquadFilterType; dest?: AudioNode; attack?: number } = {}) {
+  const c = ctx;
+  if (!c || !noiseBuf) return;
+  const t = o.at ?? c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = c.createBiquadFilter();
+  f.type = o.type ?? 'bandpass';
+  f.frequency.value = o.freq ?? 1200;
+  f.Q.value = o.q ?? 1;
+  const g = c.createGain();
+  const v = o.vol ?? 0.3;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + (o.attack ?? 0.004));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(o.dest ?? sfxBus!);
+  src.start(t, Math.random() * 1.5, dur + 0.05);
+}
+
+/** 鲁特琴 / 竖琴拨弦：两个略失谐的三角波 + 快速衰减 + 拨片噪声 */
+function pluck(m: number, t: number, vol: number, dest: AudioNode, bright = 2600) {
+  const f = mtof(m);
+  tone(f, 1.1, { type: 'triangle', vol, attack: 0.004, release: 1.05, at: t, dest, filter: bright });
+  tone(f * 2.003, 0.5, { type: 'sine', vol: vol * 0.25, attack: 0.003, release: 0.48, at: t, dest });
+  noise(0.025, { freq: 3000, q: 2, vol: vol * 0.25, at: t, dest });
+}
+
+/** 竖笛：带颤音的正弦 + 气声 */
+function flute(m: number, t: number, dur: number, vol: number, dest: AudioNode) {
+  tone(mtof(m), dur, { type: 'sine', vol, attack: 0.06, release: dur * 0.4, at: t, dest, vibrato: 0.006 });
+  tone(mtof(m) * 2, dur, { type: 'sine', vol: vol * 0.12, attack: 0.08, release: dur * 0.4, at: t, dest });
+  noise(Math.min(dur, 0.25), { freq: mtof(m) * 2, q: 4, vol: vol * 0.2, at: t, dest, attack: 0.03 });
+}
+
+/** 风笛式持续低音：滤波后的锯齿波五度 */
+function drone(m: number, t: number, dur: number, vol: number, dest: AudioNode) {
+  for (const k of [0, 7]) tone(mtof(m + k), dur, { type: 'sawtooth', vol: vol * (k ? 0.6 : 1), attack: dur * 0.3, release: dur * 0.3, at: t, dest, filter: 420 });
+}
+
+/** 合唱长音：多个失谐锯齿波经过“啊”音的共振峰 */
+function choir(chord: number[], t: number, dur: number, vol: number) {
+  const c = ctx;
+  if (!c || !musicBus) return;
+  const form = c.createBiquadFilter();
+  form.type = 'bandpass';
+  form.frequency.value = 800;
+  form.Q.value = 1.2;
+  const form2 = c.createBiquadFilter();
+  form2.type = 'bandpass';
+  form2.frequency.value = 1150;
+  form2.Q.value = 2;
+  const out = c.createGain();
+  out.gain.value = 1;
+  form.connect(out);
+  form2.connect(out);
+  out.connect(musicBus);
+  for (const m of chord) for (const det of [-9, 0, 9]) {
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = mtof(m);
+    osc.detune.value = det;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4);
+    g.gain.setValueAtTime(vol, t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.6);
+    osc.connect(g);
+    g.connect(form);
+    g.connect(form2);
+    osc.start(t);
+    osc.stop(t + dur + 0.7);
+  }
+}
+
+/** 手鼓：音高下滑的正弦 + 皮面噪声 */
+function frameDrum(t: number, vol: number, dest: AudioNode, low = true) {
+  tone(low ? 90 : 160, 0.3, { type: 'sine', vol, slide: 0.6, attack: 0.002, at: t, dest });
+  noise(0.08, { freq: low ? 400 : 1200, q: 0.8, vol: vol * 0.5, at: t, dest });
+}
+
+// ---------------------------------------------------------------------------
+// 音效
+// ---------------------------------------------------------------------------
+
+const lastPlayed: Partial<Record<Sfx, number>> = {};
+
+export function sfx(name: Sfx) {
+  if (!audioPrefs.value.sfx) return;
+  const c = ac();
+  if (!c) return;
+  const now = c.currentTime;
+  if ((lastPlayed[name] ?? -1) > now - 0.08) return;
+  lastPlayed[name] = now;
+  switch (name) {
+    case 'click':
+      tone(800, 0.05, { type: 'triangle', vol: 0.05 });
+      break;
+    case 'dice':
+      // 骰子在木桌上滚动
+      for (let i = 0; i < 7; i++) noise(0.04, { freq: 1400 + Math.random() * 1400, vol: 0.22, q: 4, at: now + i * 0.06 + Math.random() * 0.02 });
+      noise(0.07, { freq: 700, q: 2, vol: 0.18, at: now + 0.45 });
+      break;
+    case 'card':
+      noise(0.12, { freq: 3800, q: 0.6, vol: 0.16 });
+      noise(0.08, { freq: 6000, q: 1.5, vol: 0.07, at: now + 0.06 });
+      break;
+    case 'turn':
+      // 号角短鸣
+      tone(392, 0.16, { type: 'sawtooth', vol: 0.05, filter: 1600 });
+      tone(587, 0.36, { type: 'sawtooth', vol: 0.055, filter: 1800, at: now + 0.13 });
+      break;
+    case 'step':
+      for (let i = 0; i < 3; i++) noise(0.06, { freq: 500, q: 1.5, vol: 0.12, at: now + i * 0.13 });
+      break;
+    case 'clash':
+      // 刀剑相击
+      noise(0.25, { freq: 5200, q: 6, vol: 0.18 });
+      tone(2400, 0.4, { type: 'square', vol: 0.025, slide: 0.98, filter: 6000 });
+      tone(3170, 0.3, { type: 'sine', vol: 0.04, slide: 0.99 });
+      break;
+    case 'win':
+      [523, 659, 784].forEach((f, i) => tone(f, 0.3, { type: 'sawtooth', vol: 0.05, filter: 2200, at: now + i * 0.1 }));
+      break;
+    case 'hit':
+      noise(0.18, { freq: 180, vol: 0.4, type: 'lowpass' });
+      tone(130, 0.3, { type: 'sine', vol: 0.18, slide: 0.5 });
+      break;
+    case 'tie':
+      noise(0.15, { freq: 2600, q: 5, vol: 0.12 });
+      tone(330, 0.25, { type: 'triangle', vol: 0.06 });
+      break;
+    case 'coin':
+      tone(1568, 0.09, { type: 'square', vol: 0.03, filter: 5000 });
+      tone(2093, 0.25, { type: 'square', vol: 0.03, filter: 5000, at: now + 0.07 });
+      break;
+    case 'heal':
+      [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.04, at: now + i * 0.06 }));
+      break;
+    case 'gain':
+      tone(660, 0.12, { type: 'triangle', vol: 0.06 });
+      tone(990, 0.3, { type: 'triangle', vol: 0.06, at: now + 0.09 });
+      break;
+    case 'spell':
+      // 法术闪光：上行琶音 + 高频沙沙声
+      [72, 76, 79, 84, 88].forEach((m, i) => tone(mtof(m), 0.6, { type: 'sine', vol: 0.035, at: now + i * 0.05 }));
+      noise(0.8, { freq: 7000, q: 1, vol: 0.05, attack: 0.2 });
+      break;
+    case 'toad':
+      for (let i = 0; i < 2; i++) {
+        tone(160, 0.14, { type: 'square', vol: 0.06, slide: 0.55, filter: 900, at: now + i * 0.22 });
+        noise(0.1, { freq: 500, q: 3, vol: 0.06, at: now + i * 0.22 });
+      }
+      break;
+    case 'death':
+      // 丧钟
+      for (const [f, v] of [[110, 0.14], [220, 0.06], [277, 0.03], [440, 0.02]] as const) tone(f, 2.6, { type: 'sine', vol: v, attack: 0.005, release: 2.5 });
+      break;
+    case 'portal':
+      noise(1.2, { freq: 400, q: 0.7, vol: 0.18, type: 'bandpass', attack: 0.3 });
+      tone(110, 1.2, { type: 'sawtooth', vol: 0.05, slide: 4, filter: 900 });
+      break;
+    case 'thunder':
+      noise(0.08, { freq: 3000, vol: 0.3, type: 'highpass' });
+      noise(2.2, { freq: 160, q: 0.4, vol: 0.5, type: 'lowpass', at: now + 0.05, attack: 0.05 });
+      tone(55, 2, { type: 'sawtooth', vol: 0.06, filter: 200, at: now + 0.05 });
+      break;
+    case 'victory':
+      [523, 659, 784].forEach((f, i) => tone(f, 0.35, { type: 'sawtooth', vol: 0.06, filter: 2400, at: now + i * 0.16 }));
+      [523, 659, 784, 1046].forEach((f) => tone(f, 1.6, { type: 'sawtooth', vol: 0.045, filter: 2600, at: now + 0.5 }));
+      frameDrum(now + 0.5, 0.3, sfxBus!);
+      break;
+    case 'defeat':
+      [440, 415, 392, 330].forEach((f, i) => tone(f, 0.55, { type: 'triangle', vol: 0.08, at: now + i * 0.38 }));
+      tone(110, 1.8, { type: 'sawtooth', vol: 0.06, filter: 400, at: now + 1.1 });
+      break;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 背景音乐：lookahead 调度，按八分音符步进
+// ---------------------------------------------------------------------------
+
+interface TrackDef {
+  bpm: number;
+  /** 每小节一个和弦（MIDI，根音在前） */
+  chords: number[][];
+  step(i: number, t: number, dur: number, chord: number[]): void;
+}
+
+/** 按和弦与小节生成旋律音：从调式音阶里挑和弦音附近的音 */
+function scaleNote(scale: number[], root: number, deg: number) {
+  const n = scale.length;
+  const o = Math.floor(deg / n);
+  return root + scale[((deg % n) + n) % n] + 12 * o;
+}
+
+const DORIAN = [0, 2, 3, 5, 7, 9, 10];
+const MIXO = [0, 2, 4, 5, 7, 9, 10];
+const AEOLIAN = [0, 2, 3, 5, 7, 8, 10];
+const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
+
+// 每首曲子 8 小节的旋律骨架（音阶级数，-99 = 休止），两小节一句
+const MELODIES: Record<Track, number[][]> = {
+  menu: [[4, -99, 3, 2, 3, -99, 4, 5], [4, -99, -99, -99, 2, -99, 0, -99], [2, -99, 3, 4, 5, -99, 4, 3], [2, -99, -99, -99, -99, -99, -99, -99],
+    [7, -99, 6, 5, 4, -99, 5, 6], [7, -99, -99, -99, 5, -99, 4, -99], [3, -99, 2, 1, 2, -99, 4, 3], [0, -99, -99, -99, -99, -99, -99, -99]],
+  outer: [[0, 2, 4, 2, 5, 4, 2, -99], [1, 2, 3, -99, 4, -99, 2, -99], [4, 5, 7, 5, 4, 2, 4, -99], [2, -99, 1, -99, 0, -99, -99, -99],
+    [4, 4, 5, 7, 8, 7, 5, -99], [4, -99, 5, 4, 2, -99, 1, -99], [0, 2, 4, 5, 4, 2, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99]],
+  middle: [[4, -99, -99, 3, 4, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99], [4, -99, 5, -99, 6, -99, 4, -99], [3, -99, -99, -99, -99, -99, -99, -99],
+    [7, -99, -99, 6, 5, -99, 4, -99], [3, -99, 1, -99, 0, -99, -99, -99], [1, -99, 3, -99, 4, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99]],
+  inner: [[0, -99, -99, -99, 1, -99, -99, -99], [0, -99, -99, -99, -99, -99, -99, -99], [3, -99, -99, -99, 1, -99, -99, -99], [0, -99, -99, -99, -1, -99, -99, -99],
+    [4, -99, -99, -99, 3, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99], [1, -99, -99, -99, 3, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99]],
+  crown: [[0, -99, 3, -99, 4, 3, 1, -99], [0, -99, -99, -99, -1, -99, 0, -99], [4, -99, 5, -99, 7, 5, 4, -99], [3, -99, -99, -99, 1, -99, -99, -99],
+    [7, -99, 8, 7, 5, -99, 4, -99], [3, -99, 4, 3, 1, -99, 0, -99], [-1, -99, 0, -99, 1, -99, 3, -99], [0, -99, -99, -99, -99, -99, -99, -99]],
+};
+
+const TRACKS: Record<Track, TrackDef> = {
+  // 首页：D 多利亚，像旅店里的鲁特琴叙事曲
+  menu: {
+    bpm: 76,
+    chords: [[50, 53, 57], [48, 52, 55], [50, 53, 57], [45, 48, 52], [46, 50, 53], [48, 52, 55], [43, 46, 50], [45, 49, 52]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) drone(38, t, dur * 8, 0.035, dest);
+      // 鲁特琴分解和弦
+      const arp = [0, 1, 2, 1, 0, 2, 1, 2][s];
+      pluck(chord[arp] + 12, t, s % 2 ? 0.05 : 0.07, dest);
+      if (s === 0 || s === 4) pluck(chord[0], t, 0.08, dest, 1200);
+      const n = MELODIES.menu[bar][s];
+      if (n !== -99) flute(scaleNote(DORIAN, 62, n) + 12, t, dur * 1.8, 0.05, dest);
+    },
+  },
+  // 外域：G 混合利底亚，田园风 6/8 舞曲（八分音符分组 3+3+2）
+  outer: {
+    bpm: 112,
+    chords: [[43, 47, 50], [41, 45, 48], [43, 47, 50], [38, 42, 45], [43, 47, 50], [36, 40, 43], [41, 45, 48], [43, 47, 50]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) drone(31, t, dur * 8, 0.03, dest);
+      if (s === 0 || s === 3 || s === 6) {
+        pluck(chord[0] + 12, t, 0.07, dest, 1600);
+        frameDrum(t, s === 0 ? 0.12 : 0.07, dest, s === 0);
+      } else pluck(chord[(s % 3)] + 24, t, 0.035, dest);
+      const n = MELODIES.outer[bar][s];
+      if (n !== -99) flute(scaleNote(MIXO, 67, n), t, dur * 1.1, 0.045, dest);
+    },
+  },
+  // 中域：E 小调（多利亚），神秘的竖琴与低音长笛，节奏放慢
+  middle: {
+    bpm: 84,
+    chords: [[40, 43, 47], [38, 42, 45], [36, 40, 43], [38, 42, 45], [40, 43, 47], [45, 48, 52], [43, 47, 50], [47, 51, 54]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) {
+        drone(28, t, dur * 8, 0.035, dest);
+        choir(chord.map((m) => m + 12), t, dur * 8, 0.006);
+      }
+      // 竖琴：上行再下行
+      const up = [0, 1, 2, 3, 4, 3, 2, 1][s];
+      const harp = [chord[0], chord[1], chord[2], chord[0] + 12, chord[1] + 12][up] + 12;
+      pluck(harp, t, 0.04, dest, 3200);
+      if (s === 0) frameDrum(t, 0.08, dest);
+      const n = MELODIES.middle[bar][s];
+      if (n !== -99) flute(scaleNote(DORIAN, 64, n), t, dur * 3, 0.04, dest);
+    },
+  },
+  // 内域：C 弗里几亚，阴沉的合唱、定音鼓、慢速
+  inner: {
+    bpm: 66,
+    chords: [[36, 39, 43], [37, 41, 44], [36, 39, 43], [34, 37, 41], [36, 39, 43], [37, 41, 44], [39, 43, 46], [36, 39, 43]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) {
+        choir(chord.map((m) => m + 12), t, dur * 8, 0.01);
+        tone(mtof(chord[0] - 12), dur * 8, { type: 'triangle', vol: 0.12, attack: 0.5, release: dur * 3, at: t, dest });
+      }
+      if (s === 0) tone(65, 1.4, { type: 'sine', vol: 0.22, slide: 0.8, at: t, dest });
+      if (s === 4 && bar % 2) tone(58, 1.2, { type: 'sine', vol: 0.15, slide: 0.8, at: t, dest });
+      if (s === 6) noise(0.4, { freq: 300, q: 0.6, vol: 0.03, at: t, dest, attack: 0.1 });
+      const n = MELODIES.inner[bar][s];
+      if (n !== -99) tone(mtof(scaleNote(PHRYGIAN, 60, n)), dur * 3.6, { type: 'sawtooth', vol: 0.022, attack: 0.2, release: dur * 2, at: t, dest, filter: 900, vibrato: 0.004 });
+    },
+  },
+  // 王冠争夺：A 小调，急促的战鼓与号角
+  crown: {
+    bpm: 126,
+    chords: [[45, 48, 52], [41, 45, 48], [43, 47, 50], [40, 44, 47], [45, 48, 52], [38, 41, 45], [40, 44, 47], [45, 48, 52]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) choir(chord.map((m) => m + 12), t, dur * 8, 0.008);
+      if (s % 2 === 0) tone(mtof(chord[0] - 12), dur * 1.6, { type: 'sawtooth', vol: 0.05, filter: 500, at: t, dest });
+      // 战鼓：咚 咚 哒咚
+      if (s === 0 || s === 3 || s === 4 || s === 6) frameDrum(t, s === 0 ? 0.16 : 0.1, dest, s !== 6);
+      if (s === 7) noise(0.06, { freq: 1800, q: 1, vol: 0.05, at: t, dest });
+      const n = MELODIES.crown[bar][s];
+      if (n !== -99) tone(mtof(scaleNote(AEOLIAN, 69, n)), dur * 1.6, { type: 'sawtooth', vol: 0.035, attack: 0.02, at: t, dest, filter: 2000 });
+    },
+  },
+};
+
+let want: Track | null = null;
+let current: Track | null = null;
+let timer: ReturnType<typeof setInterval> | undefined;
+let nextTime = 0;
+let stepIdx = 0;
+
+/** 设置当前应该播放的曲目（null 表示静音），换曲时淡入淡出 */
+export function setMusicTrack(t: Track | null) {
+  want = t;
+  syncMusic();
+}
+
+function syncMusic() {
+  const target = audioPrefs.value.music ? want : null;
+  if (!unlocked) return;
+  const c = ac();
+  if (!c || !musicBus) return;
+  if (target === current && (target === null || timer)) return;
+  const now = c.currentTime;
+  musicBus.gain.cancelScheduledValues(now);
+  musicBus.gain.setValueAtTime(musicBus.gain.value, now);
+  musicBus.gain.linearRampToValueAtTime(0, now + 1.2);
+  clearInterval(timer);
+  timer = undefined;
+  current = target;
+  if (!target) return;
+  setTimeout(() => {
+    if (current !== target || !ctx || !musicBus) return;
+    nextTime = ctx.currentTime + 0.1;
+    stepIdx = 0;
+    const g = musicBus.gain;
+    g.cancelScheduledValues(ctx.currentTime);
+    g.setValueAtTime(0, ctx.currentTime);
+    g.linearRampToValueAtTime(musicLevel(), ctx.currentTime + 2.5);
+    clearInterval(timer);
+    timer = setInterval(tick, 60);
+    tick();
+  }, 1250);
+}
+
+function tick() {
+  if (!ctx || !current || ctx.state !== 'running') return;
+  const def = TRACKS[current];
+  if (nextTime < ctx.currentTime - 0.5) nextTime = ctx.currentTime + 0.05;
+  while (nextTime < ctx.currentTime + 0.3) {
+    const dur = 60 / def.bpm / 2;
+    const chord = def.chords[Math.floor(stepIdx / 8) % def.chords.length];
+    def.step(stepIdx, nextTime, dur, chord);
+    nextTime += dur;
+    stepIdx = (stepIdx + 1) % (8 * def.chords.length);
+  }
+}

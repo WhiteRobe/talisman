@@ -1,0 +1,46 @@
+import type { Game } from './game';
+import { isChar } from './stats';
+import type { CardInst, Decision, GameState, LogEntry, Player } from './types';
+
+export interface PlayerView extends Omit<Player, 'spells'> {
+  /** 他人的法术只显示数量（女先知能看到所有人的法术） */
+  spells: CardInst[];
+  spellCount: number;
+}
+
+/** 某个座位（或观战者）能看到的局面：隐藏牌堆顺序和他人的法术 */
+export interface GameView extends Omit<GameState, 'adventure' | 'spellDeck' | 'rng' | 'rngCount' | 'log' | 'players'> {
+  me: number | null;
+  players: PlayerView[];
+  advCount: number;
+  spellCount: number;
+  log: LogEntry[];
+  decision?: Decision;
+  waitingFor: number[];
+  seq: number;
+}
+
+export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
+  const s = g.s;
+  const { adventure, spellDeck, rng: _r, rngCount: _c, log, players, ...rest } = s;
+  const seer = me !== null && isChar(s.players[me], 'prophetess');
+  const view: GameView = {
+    ...structuredClone(rest),
+    me,
+    players: players.map((p) => ({
+      ...structuredClone(p),
+      spells: p.seat === me || seer || s.phase === 'over' ? structuredClone(p.spells) : [],
+      spellCount: p.spells.length,
+    })),
+    advCount: adventure.length,
+    spellCount: spellDeck.length,
+    log: log.slice(logFrom).filter((e) => e.to === undefined || e.to === me),
+    waitingFor: g.waiting.filter((_, i) => g.answers[i] === undefined).map((d) => d.seat),
+    seq: g.history.length,
+  };
+  if (me !== null) {
+    const d = g.pendingFor(me);
+    if (d) view.decision = structuredClone(d);
+  }
+  return view;
+}
