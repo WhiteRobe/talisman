@@ -148,7 +148,7 @@ function moveValue(g: Game, p: Player, o: Option): number {
     return 1;
   }
   let v = SPACE[o.v] ? spaceValue(g, p, o.v) : 0;
-  if (o.hint?.includes('哨兵')) v += strength(g.s, p, { battle: true }) >= 8 ? 0.1 : -0.9;
+  if (o.hint?.includes('经哨兵桥过河')) v += strength(g.s, p, { battle: true }) >= 8 ? 0.1 : -0.9;
   return v;
 }
 

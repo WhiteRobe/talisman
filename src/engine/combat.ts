@@ -37,7 +37,7 @@ interface Prep {
 }
 
 /** 战斗前的准备：施放心灵冲击、喝力量药水、付钱给雇佣兵、派出复活 / 魅惑的随从、暗杀 */
-function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: string, canAssassinate: boolean, start: Option[] = []): Gen<Prep | 'evade' | 'auto'> {
+function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: string, canAssassinate: boolean, start: Option[] = [], foe?: { base: number; twoDice?: boolean; dragon?: boolean }): Gen<Prep | 'evade' | 'auto'> {
   const s = g.s;
   const prep: Prep = { extra: 0, assassinate: false, used: [] };
   let charmedUsed = false;
@@ -52,7 +52,13 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
   }
   const options = [...start];
   for (;;) {
-    const opts: Option[] = [...options, { v: 'roll', label: '开打（掷攻击骰）', rate: 0.5 }];
+    let hint: string | undefined;
+    if (foe) {
+      const mine = attackBase(g, p, psychic, ctx, { name: '', value: 0, psychic, dragon: foe.dragon }) + prep.extra;
+      const [w, t] = odds(mine, !psychic && isChar(p, 'warrior'), foe.base, prep.assassinate ? 0 : foe.twoDice ? 2 : 1);
+      hint = `你 ${mine}+骰 对 ${vsName} ${foe.base}${prep.assassinate ? '' : '+骰'}：胜 ${Math.round(w * 100)}% · 平 ${Math.round(t * 100)}%`;
+    }
+    const opts: Option[] = [...options, { v: 'roll', label: '开打（掷攻击骰）', hint, rate: 0.5 }];
     const castOk = canCastNow(g, p) && !ctx.glade;
     if (!psychic) {
       if (castOk) for (const c of p.spells.filter((x) => x.id === 'psionic_blast')) {
@@ -103,6 +109,30 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
   return prep;
 }
 
+/** 胜率 / 平局率：我方 base + 1 骰（两骰取高），对方 base + n 骰取高（0 = 不掷） */
+function odds(mine: number, twoMine: boolean, theirs: number, nTheirs: number): [number, number] {
+  const dist = (two: boolean) => [1, 2, 3, 4, 5, 6].map((d) => (two ? (2 * d - 1) / 36 : 1 / 6));
+  const a = dist(twoMine);
+  const b = nTheirs === 0 ? null : dist(nTheirs === 2);
+  let w = 0;
+  let t = 0;
+  for (let i = 0; i < 6; i++) {
+    if (!b) {
+      const x = mine + i + 1;
+      if (x > theirs) w += a[i];
+      else if (x === theirs) t += a[i];
+      continue;
+    }
+    for (let j = 0; j < 6; j++) {
+      const x = mine + i + 1;
+      const y = theirs + j + 1;
+      if (x > y) w += a[i] * b[j];
+      else if (x === y) t += a[i] * b[j];
+    }
+  }
+  return [w, t];
+}
+
 /** 本场战斗的固定加成（雇佣兵已付钱） */
 const mercBonus = (g: Game, p: Player) => (hasFol(p, 'mercenary') && p.mercTurn === g.s.turn ? 3 : 0);
 
@@ -131,7 +161,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       if (p.spells.some((c) => c.id === 'immobility')) start.push({ v: 'evade:immob', label: '施放【定身】定住它，然后回避', rate: 0 });
     }
   }
-  const prep = yield* prepare(g, p, foe.psychic, ctx, foe.name, true, start);
+  const prep = yield* prepare(g, p, foe.psychic, ctx, foe.name, true, start, { base: foe.value + (ctx.runes ? 2 : 0), dragon: foe.dragon });
   if (prep === 'evade') {
     g.log(`${p.name} 回避了${foe.name}`, { seat: p.seat });
     return 'evade';
@@ -262,8 +292,8 @@ function* takeGoldOrObject(g: Game, a: Player, b: Player): Gen {
 /** 两名角色交战。攻击方可选灵能战斗（巫师、女术士、食尸鬼）。 */
 export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean): Gen {
   const ctx: FightCtx = {};
-  const pa = yield* prepare(g, a, psychic, ctx, b.name, true);
-  const pb = yield* prepare(g, b, psychic, ctx, a.name, false);
+  const pa = yield* prepare(g, a, psychic, ctx, b.name, true, [], { base: attackBase(g, b, psychic, ctx), twoDice: !psychic && isChar(b, 'warrior') });
+  const pb = yield* prepare(g, b, psychic, ctx, a.name, false, [], { base: attackBase(g, a, psychic, ctx), twoDice: !psychic && isChar(a, 'warrior') });
   if (pa === 'evade' || pa === 'auto' || pb === 'evade' || pb === 'auto') return;
   const baseA = attackBase(g, a, psychic, ctx) + pa.extra;
   const baseB = attackBase(g, b, psychic, ctx) + pb.extra;

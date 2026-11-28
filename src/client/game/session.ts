@@ -9,6 +9,8 @@ export interface GameSession {
   /** 完整日志（增量合并） */
   log: Signal<LogEntry[]>;
   choose(v: Choice): void;
+  /** 悔一步（只有单机有） */
+  undo?(): void;
   close(): void;
 }
 

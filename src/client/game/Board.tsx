@@ -153,6 +153,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         {view.crownReached && <span class="flag bad">王冠已被占领：阵亡即出局</span>}
         <span class="spacer" />
         {extra}
+        {session.undo && view.phase === 'play' && <button class="btn ghost" title="退回到你上一次选择之前" onClick={() => session.undo!()}>↶ 悔一步</button>}
         <select value={String(prefs.value.speed)} onChange={(e) => setPrefs({ speed: Number((e.target as HTMLSelectElement).value) })} title="动画速度">
           <option value="1">动画：正常</option>
           <option value="0.5">动画：快</option>

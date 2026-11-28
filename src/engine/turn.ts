@@ -358,7 +358,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     const opts: Option[] = dests.map((d) => ({
       v: d.v,
       label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
-      hint: d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : undefined,
+      hint: [d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : '', d.portal ? '' : spaceHint(g, p, d.space)].filter(Boolean).join(' · ') || undefined,
     }));
     if (!rerolled && p.fate > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${p.fate} 点）`, rate: -0.2 });
     v = yield* g.ask(p.seat, 'move', `移动 ${steps} 格：选择目的地`, opts, { spaces: dests.map((d) => d.space) });
@@ -389,6 +389,22 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   }
   g.moveTo(p, dest.space, '移动');
   return true;
+}
+
+/** 目的地的简要说明：格子类型、格上的牌、在那里的角色 */
+function spaceHint(g: Game, p: Player, id: string): string {
+  const sp = SPACE[id];
+  const st = g.s.spaces[id];
+  const parts: string[] = [];
+  if (sp.draw) parts.push(st.cards.length >= sp.draw ? '不用抽牌' : `抽 ${sp.draw - st.cards.length} 张`);
+  else parts.push(sp.text.split(/[。\n]/)[0].slice(0, 18));
+  const named = st.cards.filter((c) => c.id !== 'hex').map((c) => cardName(c.id));
+  if (named.length) parts.push('格上：' + named.slice(0, 3).join('、') + (named.length > 3 ? '…' : ''));
+  if (st.cards.some((c) => c.id === 'hex')) parts.push('妖咒！');
+  if (st.gold) parts.push(`${st.gold} 金币`);
+  const who = g.others(p).filter((q) => q.space === id).map((q) => q.name);
+  if (who.length) parts.push('有 ' + who.join('、'));
+  return parts.join(' · ');
 }
 
 function* openPortal(g: Game, p: Player): Gen<boolean> {

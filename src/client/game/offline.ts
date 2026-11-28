@@ -140,6 +140,18 @@ export function offlineSession(save: OfflineSave): GameSession {
       publish();
       step();
     },
+    undo: () => {
+      // 退回到最近一次真人选择之前
+      const h = g.history;
+      let i = h.length - 1;
+      while (i >= 0 && !humans.includes(h[i].seat)) i--;
+      if (i < 0) return;
+      clearTimeout(timer);
+      g = Game.replay(setup, h.slice(0, i));
+      lastLog = g.s.log.length;
+      publish();
+      step();
+    },
     close: () => {
       closed = true;
       clearTimeout(timer);
