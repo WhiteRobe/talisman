@@ -1,0 +1,49 @@
+# 扩展（DLC）设计
+
+> 2026-11-28 起草。逐卡数据见 `research-expansions.md`（调研中）。本文定架构、分期和每个扩展需要的引擎能力。
+
+## 1. 现状：基础版留了哪些扩展接口
+
+| 已有 | 说明 |
+|---|---|
+| 内容包字段 | 每张卡、每个角色、每个格子都带 `pack`；`GameOptions.packs` 决定开局启用哪些包；牌堆按包过滤组建 |
+| 存档带版本 | `GameSetup.v` 记录引擎版本，旧对局可回放 |
+| 扫描图 | Talisman Island 的 playmat 扫描里已经有四块角落版图（地下城、城市、高地、林地）和两块小型连接版图，可以直接裁切使用 |
+| 插画流水线 | prompts.json + Workers AI 批量生成，新卡只需追加提示词 |
+
+**还不够的地方**（做第一个扩展之前先改）：
+1. 卡牌、格子、法术、角色能力的效果目前写在 `effects.ts / encounter.ts / spells.ts` 的 `switch` 里。要改成**注册表**：`registerCard(id, { encounter, onDraw, ... })`、`registerSpace(kind, handler)`、`registerCharacter(id, hooks)`，基础版自己也走注册表，扩展只新增文件。
+2. 版图是三个固定环（OUTER / MIDDLE / INNER）。要改成**图结构**：节点 + 边 + 区域，角落版图作为子图，通过“入口格”连到主版图（如地下城从 Ruins 进入）。
+3. 牌堆写死了 adventure / spell / purchase / talisman。要改成 `decks: Record<string, Deck>`，扩展可以新增牌堆（Dungeon、Treasure、Warlock Quest、Alternative Ending、Terrain、Reaper……）。
+4. 结局写死在 Crown of Command。要做成**结局插件**：开局抽一张替代结局卡，决定王冠格上发生什么、怎么判胜。
+5. 状态里给扩展留 `ext: Record<string, unknown>`（死神位置、昼夜、命运光暗面等），view 过滤也要能按扩展扩展。
+6. 版图渲染：主图 + 角落图拼接成一张“大桌面”，坐标表按包追加；小屏幕时角落版图折叠成可切换的标签页。
+
+这些改造预计 1–2 天，做完后基础版行为不变（用现有测试和 AI 自对弈回归）。
+
+## 2. 分期
+
+| 期 | 内容 | 新机制 | 版图 | 新插画（约） |
+|---|---|---|---|---|
+| E0 | 架构改造（上节 1–6） | — | 主图 + 拼接框架 | 0 |
+| E1 | **The Reaper**（小盒） | 死神棋子：掷出 1 时移动死神，死神遭遇角色查 Reaper 表；Warlock 任务卡取代掷骰任务；替代结局卡 | 无 | ~40 |
+| E2 | **The Dungeon**（大盒，角落版图） | 地下城子图（从 Ruins 进入，逐格向 Treasure Chamber 推进，打 Dungeon Lord）；Dungeon / Treasure 牌堆 | 左下角落图 | ~60 |
+| E3 | **The Frostmarch**（小盒） | 冰雪女王结局、新角色、新法术 | 无 | ~35 |
+| E4 | **The Highland**（大盒） | 高地子图（从 Crags 进入），Eagle King | 右上角落图 | ~55 |
+| E5 | **The City**（大盒） | 城市子图（从 City 进入），商店、悬赏、警长 | 右下角落图 | ~60 |
+| E6 | **The Woodland**（大盒） | 林地子图（从 Forest 进入），命运的光明 / 黑暗面，Path 卡 | 左上角落图 | ~60 |
+| E7 | The Sacred Pool、The Blood Moon、The Firelands、The Harbinger | 昼夜、地形卡、预兆等，各自小机制 | 无 | 每个 ~35 |
+| E8 | The Dragon | 龙之塔替换中心、龙鳞标记、龙王结局 | 替换内域中心（需另找扫描） | ~60 |
+| E9 | The Cataclysm、Nether Realm、Deep Realm | 替换整张版图 / 按需印刷的连接版图 | 需另找扫描 | — |
+
+顺序理由：Reaper 不需要新版图，最适合验证注册表和结局插件；Dungeon 是第一个角落版图，验证图结构和拼接渲染；之后按“有现成扫描图”的优先级推进。
+
+## 3. 每个扩展的交付标准
+- 全部卡牌、角色、格子的数据和中文文本，张数与官方清单对账。
+- 每张卡至少一个单测；AI 能处理新增的全部决策类型；AI 自对弈（开启该扩展）能正常结束。
+- 开房 / 单机时可勾选启用；图鉴页按扩展分组显示。
+- 插画按每日额度分批生成，未生成的先用白图。
+
+## 4. 开放问题
+- 部分扩展（Dragon、Cataclysm、Nether/Deep Realm）的版图扫描不在现有 playmat 里，需要另找素材或自绘。
+- 替代结局卡与“先到王冠者胜”等可选规则的组合规则需要定一下（建议：启用替代结局时禁用速战选项）。
