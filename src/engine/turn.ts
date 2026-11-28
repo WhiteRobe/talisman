@@ -70,7 +70,11 @@ export function* turn(g: Game, p: Player): Gen {
   }
   if (alive(p)) yield* endOfTurn(g, p);
   if (p.slow) p.slow--;
-  for (const h of REG.hooks) if (h.turnEnd) yield* h.turnEnd(g, p);
+  try {
+    for (const h of REG.hooks) if (h.turnEnd) yield* h.turnEnd(g, p);
+  } catch (e) {
+    if (!(e instanceof EndTurn)) throw e;
+  }
   p.rolledOne = false;
 }
 

@@ -61,6 +61,8 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {p.quest && <span class="flag">任务：{questText(p.quest.id)}</span>}
             {p.next === 'teleport' && <span class="flag">巫师传送</span>}
             {p.next === 'ferry' && <span class="flag">船夫摆渡</span>}
+            {p.ferry && <span class="flag">可渡河</span>}
+            {!!p.slow && <span class="flag bad">迟缓 {p.slow}</span>}
             {(trophyStr > 0 || trophyCraft > 0) && <span class="flag">战利品 力{trophyStr} 技{trophyCraft}</span>}
           </div>
           <div class="pc-items">
@@ -168,6 +170,9 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
           );
         })}
       </div>
+      {view.peek && (view.peek.adventure || view.peek.spell) && (
+        <div class="peek">贤者之眼：冒险牌堆顶【{view.peek.adventure ? CARD[view.peek.adventure]?.name : '无'}】，法术牌堆顶【{view.peek.spell ? CARD[view.peek.spell]?.name : '无'}】</div>
+      )}
       {here && CONTEXT_TAGS.has(d.tag) && !card && (
         <details class="d-here">
           <summary>所在格：{here.name}</summary>

@@ -7,8 +7,11 @@ import { viewFor } from '../src/engine/view';
 
 const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
 
-function play(seed: number, n: number, maxSteps = 40000) {
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS }, seats: seats(n) });
+function play(seed: number, n: number, maxSteps = 100000, reaper = false) {
+  const g = new Game({ seed, options: reaper ? { ...DEFAULT_OPTIONS, packs: ['base', 'reaper'], variants: ['reaper', 'quests'] } : { ...DEFAULT_OPTIONS }, seats: seats(n) });
+  // AI 的随机性也固定下来，测试可重复
+  let r = seed >>> 0 || 1;
+  g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
   let steps = 0;
   while (!g.over && steps < maxSteps) {
     const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
@@ -39,6 +42,13 @@ describe('对局', () => {
       const g = play(seed, n);
       expect(g.over).toBe(true);
       expect(g.s.winner).not.toBeUndefined();
+    }
+  }, 120000);
+
+  it('收割者扩展：AI 自对弈能正常结束', () => {
+    for (const [seed, n] of [[44, 3], [55, 4]] as const) {
+      const g = play(seed, n, 100000, true);
+      expect(g.over).toBe(true);
     }
   }, 120000);
 

@@ -198,6 +198,9 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
 .tok-glow { animation: pulse 0.9s ease-in-out infinite alternate; }
 @keyframes pulse { from { r: 70; opacity: 0.9; } to { r: 86; opacity: 0.3; } }
 .tok-name { fill: #fff; font: 700 28px var(--serif); text-anchor: middle; paint-order: stroke; stroke: #0007; stroke-width: 4px; }
+.reaper-ic { font-size: 62px; text-anchor: middle; }
+.sub-opts { margin-left: 24px; border-left: 2px solid #5a3e22; padding-left: 10px; }
+.peek { font-size: 12px; color: #3a2a8a; margin-top: 6px; }
 .tok-toad { filter: grayscale(1) brightness(0.6); }
 .sp-mark { fill: #ffffff55; stroke: #fff; stroke-width: 12; }
 .toad { font-size: 70px; text-anchor: middle; }

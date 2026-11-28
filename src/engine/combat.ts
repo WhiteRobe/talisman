@@ -268,6 +268,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
 function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResult): Gen<FightResult> {
   const rule = foe.rule;
   const card = foe.cards?.[0];
+  if (result === 'lose' || result === 'tie') for (const c of foe.cards ?? []) if (REG.enemy[c.id]?.afterFight) yield* REG.enemy[c.id].afterFight!(g, p, c, result);
   if (result === 'lose') {
     if (card && rule?.replaceLoss && (yield* rule.replaceLoss(g, p, card))) return result;
     const lost = yield* g.loseLife(p, 1, foe.name, { armour: !foe.psychic });
@@ -343,8 +344,11 @@ export function* encounterCharacter(g: Game, a: Player, b: Player): Gen {
     a.objects = a.objects.filter((o) => o !== x);
     b.objects = b.objects.filter((o) => o !== y);
     g.log(`${a.name} 用【${cardName(x.id)}】换走了 ${b.name} 的【${cardName(y.id)}】`, { seat: a.seat });
-    yield* g.give(a, y);
-    yield* g.give(b, x);
+    a.objects.push(y);
+    b.objects.push(x);
+    for (const pl of [a, b]) for (const o of [...pl.objects]) if (!canOwn(pl, o.id)) g.ditch(pl, o);
+    yield* g.fixSpells(a);
+    yield* g.fixSpells(b);
     throw new EndTurn();
   }
   g.log(`${a.name} 遭遇 ${b.name}`, { seat: a.seat });
@@ -382,11 +386,13 @@ function* defenderEvades(g: Game, b: Player, a: Player): Gen<boolean> {
   const how = regionOf(b.space) !== 'crown' ? canEvadeIn(b) : null;
   if (how) opts.push({ v: 'evade', label: `回避（${how}）`, rate: 0.4 });
   if (canCastNow(g, b) && b.spells.some((c) => c.id === 'invisibility')) opts.push({ v: 'invis', label: '施放【隐身】回避', rate: 0.2 });
+  if (canCastNow(g, b) && b.spells.some((c) => c.id === 'cloak_of_shadows')) opts.push({ v: 'cloak', label: '施放【暗影斗篷】回避', rate: 0.2 });
   if (!opts.length) return false;
   opts.push({ v: 'no', label: '不回避', rate: 0 });
   const v = yield* g.ask(b.seat, 'yesno', `${a.name} 要对你出手，是否回避？`, opts);
   if (v === 'no') return false;
   if (v === 'invis' && !(yield* castSpell(g, b, b.spells.find((c) => c.id === 'invisibility')!))) return false;
+  if (v === 'cloak' && !(yield* castSpell(g, b, b.spells.find((c) => c.id === 'cloak_of_shadows')!))) return false;
   g.log(`${b.name} 回避了 ${a.name}`, { seat: b.seat });
   return true;
 }
@@ -406,8 +412,9 @@ function* takeGoldOrObject(g: Game, a: Player, b: Player): Gen {
   const o = b.objects.find((x) => String(x.uid) === v)!;
   b.objects = b.objects.filter((x) => x !== o);
   g.log(`${a.name} 从 ${b.name} 那里拿走【${cardName(o.id)}】`, { seat: a.seat, card: o.id });
-  yield* g.fixSpells(b);
   yield* g.give(a, o);
+  yield* g.fixSpells(b);
+
 }
 
 /** 两名角色交战。攻击方可选灵能战斗（巫师、女术士、食尸鬼）。 */
@@ -527,9 +534,10 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
   }
   const o = lose.objects.find((x) => String(x.uid) === v)!;
   lose.objects = lose.objects.filter((x) => x !== o);
-  yield* g.fixSpells(lose);
   g.log(`${win.name} 拿走 ${lose.name} 的【${cardName(o.id)}】`, { seat: win.seat, card: o.id });
   yield* g.give(win, o);
+  yield* g.fixSpells(lose);
+
 }
 
 export const enemyValue = (c: CardInst) => CARD[c.id].str ?? CARD[c.id].craft ?? 0;

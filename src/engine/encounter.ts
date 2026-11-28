@@ -492,7 +492,7 @@ function* payRestore(g: Game, p: Player, what: 'life' | 'fate', max = 99): Gen {
 }
 
 /** 祈祷：礼拜堂 / 墓地 1 骰，神殿 2 骰。武僧、牧师可以 +1。 */
-function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'temple'): Gen {
+export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'temple'): Gen {
   const n = where === 'temple' ? 2 : 1;
   const bonus = isChar(p, 'monk') || isChar(p, 'priest');
   const knight = isChar(p, 'knight');

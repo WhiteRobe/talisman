@@ -33,6 +33,8 @@ export interface EnemyRule {
   replaceLoss?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
   /** 不能当战利品（击杀后的去向由 onKill 处理） */
   noTrophy?: boolean;
+  /** 战斗没赢（输或平手）之后（缠魂：成为随从） */
+  afterFight?: (g: Game, p: Player, c: CardInst, result: FightResult) => Gen;
 }
 
 /** 法术：在哪些时机出现在菜单里，以及效果 */

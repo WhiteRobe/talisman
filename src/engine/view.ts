@@ -18,6 +18,8 @@ export interface GameView extends Omit<GameState, 'adventure' | 'spellDeck' | 'r
   decision?: Decision;
   waitingFor: number[];
   seq: number;
+  /** 贤者：能看到的冒险牌堆顶和法术牌堆顶 */
+  peek?: { adventure?: string; spell?: string };
 }
 
 export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
@@ -38,6 +40,7 @@ export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
     waitingFor: g.waiting.filter((_, i) => g.answers[i] === undefined).map((d) => d.seat),
     seq: g.history.length,
   };
+  if (me !== null && isChar(s.players[me], 'sage')) view.peek = { adventure: adventure[adventure.length - 1], spell: spellDeck[spellDeck.length - 1] };
   if (me !== null) {
     const d = g.pendingFor(me);
     if (d) view.decision = structuredClone(d);

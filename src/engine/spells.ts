@@ -126,8 +126,9 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       } else {
         const o = q.objects.find((x) => String(x.uid) === v)!;
         q.objects = q.objects.filter((x) => x !== o);
-        yield* g.fixSpells(q);
         yield* g.give(p, o);
+        yield* g.fixSpells(q);
+
       }
       return;
     }

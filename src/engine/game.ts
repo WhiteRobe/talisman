@@ -6,9 +6,10 @@ import {
   alive, canOwn, capacity, charDef, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
-import { ALIGN_ZH, type Alignment } from './types';
+import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
 import { turn } from './turn';
 import { REG } from './registry';
+import './packs';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
 
@@ -35,6 +36,8 @@ export const cardName = (id: string) => CARD[id]?.name ?? id;
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
+  // 旧存档可能缺少新加的选项
+  setup.options = { ...DEFAULT_OPTIONS, ...setup.options };
   const spaces: GameState['spaces'] = {};
   for (const sp of SPACES) spaces[sp.id] = { cards: [], gold: 0 };
   const purchase: Record<string, number> = {};
@@ -699,12 +702,13 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false): Gen<b
 
 /** 反制窗口：持有反制法术的其他角色可以抵消刚施放的法术（含谕令术） */
 export function* counterWindow(g: Game, caster: Player, what: string): Gen<boolean> {
-  const holders = g.others(caster).filter((q) => q.spells.some((c) => c.id === 'counterspell') && canCastNow(g, q));
+  const counter = (q: Player) => q.spells.find((c) => c.id === 'counterspell' || c.id === 'reflection');
+  const holders = g.others(caster).filter((q) => counter(q) && canCastNow(g, q));
   if (!holders.length) return false;
   const answers = yield* g.askAll(holders.map((q) => ({
     seat: q.seat,
     tag: 'spell' as const,
-    prompt: `${caster.name} 施放了【${what}】，是否施放【反制法术】抵消？`,
+    prompt: `${caster.name} 施放了【${what}】，是否施放【${cardName(counter(q)!.id)}】抵消？`,
     options: [
       { v: 'yes', label: '反制', rate: what === '谕令术' ? 1 : -0.2 },
       { v: 'no', label: '不反制', rate: 0 },
@@ -713,11 +717,11 @@ export function* counterWindow(g: Game, caster: Player, what: string): Gen<boole
   const i = answers.indexOf('yes');
   if (i < 0) return false;
   const q = holders[i];
-  const c = q.spells.find((x) => x.id === 'counterspell')!;
+  const c = counter(q)!;
   q.spells = q.spells.filter((x) => x !== c);
   q.cast++;
   g.discard(c);
-  g.log(`${q.name} 施放【反制法术】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: 'counterspell' });
+  g.log(`${q.name} 施放【${cardName(c.id)}】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: c.id });
   if (!q.spells.length && (isChar(q, 'prophetess') || isChar(q, 'wizard'))) yield* g.gainSpell(q, 1);
   return true;
 }

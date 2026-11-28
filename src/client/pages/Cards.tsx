@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { CARDS, CHARACTERS } from '../../data';
+import { CARDS, CHARACTERS, PACKS } from '../../data';
 import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
 
@@ -8,7 +8,8 @@ const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'fol
 export function Cards() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('character');
   const [open, setOpen] = useState<string | null>(null);
-  const list = CARDS.filter((c) => (c.deck === 'adventure' || c.deck === 'spell') && c.type === tab);
+  const [pack, setPack] = useState('base');
+  const list = CARDS.filter((c) => c.pack === pack && (c.deck === 'adventure' || c.deck === 'spell') && c.type === tab && !c.id.endsWith('_r'));
   return (
     <div class="page">
       <header class="page-top">
@@ -16,11 +17,14 @@ export function Cards() {
         <h1>卡牌图鉴</h1>
       </header>
       <div class="seg wrap">
+        {PACKS.map((p) => <button type="button" class={pack === p.id ? 'on' : ''} onClick={() => setPack(p.id)}>{p.name}</button>)}
+      </div>
+      <div class="seg wrap">
         {TABS.map((t) => <button type="button" class={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'character' ? '角色' : TYPE_ZH[t]}</button>)}
       </div>
       <div class="gallery">
         {tab === 'character'
-          ? CHARACTERS.map((c) => <CharacterCard key={c.id} id={c.id} />)
+          ? CHARACTERS.filter((c) => c.pack === pack).map((c) => <CharacterCard key={c.id} id={c.id} />)
           : list.map((c) => (
             <div key={c.id} onClick={() => setOpen(c.id)} class="g-item">
               <CardView id={c.id} size="md" extra={c.copies > 1 ? `共 ${c.copies} 张` : undefined} />

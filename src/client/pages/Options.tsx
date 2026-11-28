@@ -1,4 +1,5 @@
 import type { GameOptions } from '../../engine/types';
+import { PACKS } from '../../data';
 
 /** 开局选项（单机和建房共用） */
 export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: GameOptions) => void; disabled?: boolean }) {
@@ -21,6 +22,29 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
       </div>
       <label class="check"><input type="checkbox" checked={o.bonusStat} onChange={(e) => set({ ...o, bonusStat: (e.target as HTMLInputElement).checked })} />开局每人额外 1 点力量或技巧</label>
       <label class="check"><input type="checkbox" checked={o.raceToCrown} onChange={(e) => set({ ...o, raceToCrown: (e.target as HTMLInputElement).checked })} />速战：第一个到达谕令王冠者获胜</label>
+      <div class="field"><label>扩展</label></div>
+      {PACKS.filter((p) => p.id !== 'base').map((p) => (
+        <label class="check" title={p.desc}>
+          <input type="checkbox" checked={o.packs.includes(p.id)} onChange={(e) => {
+            const on = (e.target as HTMLInputElement).checked;
+            set({ ...o, packs: on ? [...o.packs, p.id] : o.packs.filter((x) => x !== p.id), variants: on ? o.variants : o.variants.filter((v) => !VARIANT_PACK[v] || VARIANT_PACK[v] !== p.id) });
+          }} />
+          {p.name}<span class="muted">　{p.desc}</span>
+        </label>
+      ))}
+      {o.packs.includes('reaper') && (
+        <div class="sub-opts">
+          {VARIANTS.map((v) => (
+            <label class="check"><input type="checkbox" checked={o.variants.includes(v.id)} onChange={(e) => set({ ...o, variants: (e.target as HTMLInputElement).checked ? [...o.variants, v.id] : o.variants.filter((x) => x !== v.id) })} />{v.name}<span class="muted">　{v.desc}</span></label>
+          ))}
+        </div>
+      )}
     </fieldset>
   );
 }
+
+const VARIANTS = [
+  { id: 'reaper', name: '死神', desc: '掷出 1 的玩家回合结束后移动死神，死神找上谁谁就要查死神表' },
+  { id: 'quests', name: '术士任务卡', desc: '在术士洞穴从 12 张任务卡里挑选，代替掷骰' },
+];
+const VARIANT_PACK: Record<string, string> = { reaper: 'reaper', quests: 'reaper' };

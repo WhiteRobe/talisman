@@ -16,7 +16,7 @@ function removeFrom(g: Game, p: Player, c: CardInst) {
 }
 
 /** 失去回合：当前角色立即结束回合；若没有其他牌要遭遇，则改为跳过下一回合 */
-function* missTurn(g: Game, q: Player, rest: boolean): Gen {
+export function* missTurn(g: Game, q: Player, rest: boolean): Gen {
   if (q.seat === g.s.active) {
     if (!rest) q.miss++;
     g.log(`${q.name} 失去一回合`, { seat: q.seat });
