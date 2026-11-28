@@ -58,7 +58,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {p.toad > 0 && <span class="flag bad">蟾蜍 {p.toad}</span>}
             {p.miss > 0 && <span class="flag bad">失去 {p.miss} 回合</span>}
             {p.enslaved && <span class="flag bad">被奴役</span>}
-            {p.quest && <span class="flag">任务：{questText(p.quest.roll)}</span>}
+            {p.quest && <span class="flag">任务：{questText(p.quest.id)}</span>}
             {p.next === 'teleport' && <span class="flag">巫师传送</span>}
             {p.next === 'ferry' && <span class="flag">船夫摆渡</span>}
             {(trophyStr > 0 || trophyCraft > 0) && <span class="flag">战利品 力{trophyStr} 技{trophyCraft}</span>}

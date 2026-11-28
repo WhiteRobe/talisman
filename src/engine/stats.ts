@@ -1,6 +1,7 @@
 // 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
 import { CARD, CHARACTER, SPACE } from '../data';
 import type { CardInst, GameState, Player } from './types';
+import type { CardMods } from '../data/types';
 
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || c.id === 'p_' + id);
 export const hasObj = (p: Player, id: string) => has(p.objects, id);
@@ -15,11 +16,16 @@ export const regionOf = (space: string) => SPACE[space].region;
 
 export interface StatCtx {
   battle?: boolean;
+  /** 灵能战斗：加上灵能加成（武器、灵能水晶等） */
+  psychic?: boolean;
   vsDragon?: boolean;
+  vsSpirit?: boolean;
   /** 正在遭遇诅咒林地：物品和魔法物品的加成都不算 */
   glade?: boolean;
   /** 本场战斗额外加成（心灵冲击、雇佣兵、复活的随从等） */
   extra?: number;
+  /** 只计魔法武器 */
+  magicWeaponsOnly?: boolean;
 }
 
 /** 魔法物品当前是否可用（毁灭魔法 / 诅咒林地） */
@@ -27,43 +33,32 @@ export function magicUsable(s: GameState, ctx: StatCtx = {}) {
   return s.destroyMagic === null && !ctx.glade;
 }
 
-function objectBonus(s: GameState, p: Player, ctx: StatCtx, stat: 'str' | 'craft'): number {
-  if (ctx.glade) return 0;
+/** 当前生效的物品 / 随从加成（武器另算） */
+function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): CardMods[] {
+  const out: CardMods[] = [];
   const magic = magicUsable(s, ctx);
-  let n = 0;
-  for (const o of p.objects) {
-    const k = kindOf(o.id);
-    if (CARD[o.id]?.type === 'magic' && !magic) continue;
-    if (stat === 'str') {
-      if (k === 'magic_belt' || k === 'ring') n += 1;
-    } else {
-      if (k === 'ring' || k === 'holy_grail') n += 1;
-      if (k === 'solomons_crown') n += 2;
-    }
+  if (!ctx.glade) for (const o of p.objects) {
+    const d = CARD[o.id];
+    if (!d?.mods || (d.sub === 'weapon') !== weapons) continue;
+    if (d.type === 'magic' && !magic) continue;
+    if (weapons && ctx.magicWeaponsOnly && d.type !== 'magic' && !o.enchanted) continue;
+    out.push(o.enchanted && weapons ? { ...d.mods, battle: (d.mods.battle ?? 0) + 1 } : d.mods);
   }
-  return n;
+  if (!weapons) for (const f of p.followers) {
+    const d = CARD[f.id];
+    if (d?.mods && !f.raised && !f.charmed) out.push(d.mods);
+  }
+  return out;
 }
 
-function followerBonus(p: Player, stat: 'str' | 'craft'): number {
-  let n = 0;
-  for (const f of p.followers) {
-    if (f.id === 'unicorn') n += 1;
-    if (stat === 'craft' && f.id === 'maiden') n += 2;
-  }
-  return n;
-}
+const sum = (list: CardMods[], f: (m: CardMods) => number | undefined) => list.reduce((a, m) => a + (f(m) ?? 0), 0);
 
 /** 当前武器加成（自动挑最好的；战士可用两件） */
 export function weaponBonus(s: GameState, p: Player, ctx: StatCtx): number {
   if (ctx.glade || isChar(p, 'monk') || isChar(p, 'priest')) return 0;
-  const magic = magicUsable(s, ctx);
-  const vals: number[] = [];
-  for (const o of p.objects) {
-    const d = CARD[o.id];
-    if (!d || d.sub !== 'weapon') continue;
-    if (d.type === 'magic' && !magic) continue;
-    vals.push(kindOf(o.id) === 'holy_lance' && ctx.vsDragon ? 4 : 1);
-  }
+  const vals = activeMods(s, p, ctx, true).map((m) => (ctx.psychic
+    ? (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0)
+    : (m.battle ?? 0) + (ctx.vsDragon ? m.vsDragon ?? 0 : 0))).filter((v) => v > 0);
   vals.sort((a, b) => b - a);
   const n = isChar(p, 'warrior') ? 2 : 1;
   return vals.slice(0, n).reduce((a, b) => a + b, 0);
@@ -73,10 +68,12 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const c = charDef(p);
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
-  let n = c.str + p.str + followerBonus(p, 'str') + objectBonus(s, p, ctx, 'str') + p.potion;
+  const mods = activeMods(s, p, ctx, false);
+  let n = c.str + p.str + sum(mods, (m) => m.str) + p.potion;
   if (ctx.battle) {
-    n += weaponBonus(s, p, ctx);
+    n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
     if (isChar(p, 'monk')) n += c.craft;
+    if (hasFol(p, 'warhorse')) n += c.craft;
     n += ctx.extra ?? 0;
   }
   return n;
@@ -86,7 +83,10 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const c = charDef(p);
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tCraft + (ctx.extra ?? 0);
-  return c.craft + p.craft + followerBonus(p, 'craft') + objectBonus(s, p, ctx, 'craft') + (ctx.extra ?? 0);
+  const mods = activeMods(s, p, ctx, false);
+  let n = c.craft + p.craft + sum(mods, (m) => m.craft);
+  if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
+  return n + (ctx.extra ?? 0);
 }
 
 /** 印刷的技巧值（武僧、心灵冲击用） */
@@ -103,14 +103,12 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
 }
 
 export function capacity(p: Player): number {
-  return 4 + 4 * p.followers.filter((f) => kindOf(f.id) === 'mule').length;
+  return 4 + p.followers.reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0), 0);
 }
 
 export function canOwn(p: Player, id: string): boolean {
-  const k = kindOf(id);
-  if ((k === 'holy_grail' || k === 'holy_lance') && p.align === 'evil') return false;
-  if (k === 'runesword' && p.align === 'good') return false;
-  return true;
+  const f = CARD[id]?.mods?.forbid;
+  return !f || f !== p.align;
 }
 
 export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman');

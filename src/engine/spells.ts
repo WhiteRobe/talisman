@@ -5,6 +5,7 @@ import { type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from 
 import { alive, craft, hasAmulet, lifeValue, strength } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { sellObjects } from './turn';
+import { REG } from './registry';
 
 type Timing = 'start' | 'afterMove';
 
@@ -48,6 +49,13 @@ export function spellMenu(g: Game, p: Player, timing: Timing): Option[] {
   const seen = new Set<string>();
   const opts: Option[] = [];
   for (const c of p.spells) {
+    const def = REG.spell[c.id];
+    if (def) {
+      if (!def.when.includes(timing) || seen.has(c.id) || (def.usable && !def.usable(g, p))) continue;
+      seen.add(c.id);
+      opts.push({ v: 'cast:' + c.uid, label: `施放【${cardName(c.id)}】`, rate: def.rate ?? -0.2 });
+      continue;
+    }
     if (!ids.includes(c.id) || seen.has(c.id) || !usable(g, p, c.id)) continue;
     seen.add(c.id);
     let rate = RATE[c.id] ?? -0.2;
@@ -57,10 +65,20 @@ export function spellMenu(g: Game, p: Player, timing: Timing): Option[] {
   return opts;
 }
 
-export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): Gen {
+export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): Gen<'land' | 'end' | void> {
   void timing;
   const c = p.spells.find((x) => String(x.uid) === uid);
   if (!c) return;
+  const def = REG.spell[c.id];
+  if (def?.cast) {
+    // 屏障之类留在版图上的法术自己处理去向
+    const keep = c.id === 'barrier';
+    if (!(yield* castSpell(g, p, c, keep))) {
+      if (keep) g.discard(c);
+      return;
+    }
+    return yield* def.cast(g, p, c);
+  }
   const s = g.s;
   // 先选目标再施放（被反制则目标不受影响）
   let target: Player | null = null;
@@ -185,22 +203,37 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
   }
 }
 
-/** 角色回合开始时，其他人可以对他施放定身。返回 true 表示被定身。 */
+/** 他人回合开始时可以对其施放的法术：定身（基础版），以及扩展包登记了 other 时机的法术 */
+function otherSpells(g: Game, q: Player, target: Player) {
+  return q.spells.filter((c) => c.id === 'immobility' || (REG.spell[c.id]?.when.includes('other') && (!REG.spell[c.id].usable || REG.spell[c.id].usable!(g, q, target))));
+}
+
+/** 角色回合开始时，其他人可以对他施放法术（定身、沉睡、粉碎……）。返回 true 表示他本回合结束。 */
 export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
   if (hasAmulet(g.s, p)) return false;
-  const holders = g.others(p).filter((q) => q.spells.some((c) => c.id === 'immobility') && canCastNow(g, q));
+  const holders = g.others(p).filter((q) => canCastNow(g, q) && otherSpells(g, q, p).length > 0);
   if (!holders.length) return false;
   const lead = (q: Player) => (q.space === 'crown' ? 1 : q.space.startsWith('i') ? 0.5 : -0.4);
-  const ans = yield* g.askAll(holders.map((q) => ({
-    seat: q.seat,
-    tag: 'spell' as const,
-    prompt: `${p.name} 的回合开始，是否对其施放【定身】？`,
-    options: [{ v: 'yes', label: '施放定身', rate: lead(p) }, { v: 'no', label: '不施放', rate: 0 }],
-  })));
-  const i = ans.indexOf('yes');
+  const ans = yield* g.askAll(holders.map((q) => {
+    const seen = new Set<string>();
+    const opts: Option[] = [{ v: 'no', label: '不施放', rate: 0 }];
+    for (const c of otherSpells(g, q, p)) {
+      if (seen.has(c.id)) continue;
+      seen.add(c.id);
+      opts.push({ v: String(c.uid), label: `对其施放【${cardName(c.id)}】`, rate: lead(p) + (REG.spell[c.id]?.rate ?? 0) });
+    }
+    return { seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始，要对其施放法术吗？`, options: opts };
+  }));
+  const i = ans.findIndex((a) => a !== 'no');
   if (i < 0) return false;
   const q = holders[i];
-  return yield* castSpell(g, q, q.spells.find((c) => c.id === 'immobility')!);
+  const c = q.spells.find((x) => String(x.uid) === ans[i])!;
+  if (!(yield* castSpell(g, q, c))) return false;
+  if (c.id === 'immobility') {
+    g.log(`${p.name} 被定身了`, { kind: 'warn', seat: p.seat });
+    return true;
+  }
+  return !!(yield* REG.spell[c.id].castOn!(g, q, p, c));
 }
 
 export { alive };

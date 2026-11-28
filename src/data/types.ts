@@ -3,13 +3,32 @@
 export type Alignment = 'good' | 'neutral' | 'evil';
 export type RegionId = 'outer' | 'middle' | 'inner' | 'crown';
 
-/** 冒险牌、法术牌、购买牌、护符牌所属的牌堆 */
-export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman';
+/** 冒险牌、法术牌、购买牌、护符牌、术士任务牌所属的牌堆 */
+export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest';
 
 export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'follower' | 'place' | 'spell';
 
 /** 敌人子类型；物品关键字（weapon / armour） */
-export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'weapon' | 'armour';
+export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | 'weapon' | 'armour';
+
+/** 物品 / 随从提供的固定加成（引擎据此统一计算属性，不用逐张写代码） */
+export interface CardMods {
+  /** 常驻力量 / 技巧 */
+  str?: number;
+  craft?: number;
+  /** 只在战斗中加的力量（武器、雇佣兵类随从之外的常驻加成） */
+  battle?: number;
+  /** 只在灵能战斗中加的技巧 */
+  psychic?: number;
+  /** 对灵体的灵能战斗额外加成 */
+  vsSpirit?: number;
+  /** 对龙的战斗额外加成 */
+  vsDragon?: number;
+  /** 额外携带上限 */
+  capacity?: number;
+  /** 不能持有的阵营 */
+  forbid?: 'good' | 'evil';
+}
 
 export interface CardDef {
   /** 唯一 id，小写下划线，如 'wild_boar' */
@@ -31,6 +50,10 @@ export interface CardDef {
   text: string;
   /** 法术施放时机（中文短语，如“回合开始、移动前”） */
   when?: string;
+  /** 物品 / 随从的固定加成 */
+  mods?: CardMods;
+  /** 可选力量或技巧作战的敌人（刻耳柏洛斯、深渊领主）：str 与 craft 都有值 */
+  either?: boolean;
 }
 
 export interface CharacterDef {
@@ -46,6 +69,10 @@ export interface CharacterDef {
   /** 起始格 id */
   start: string;
   spells: number;
+  /** 起始金币（缺省 1） */
+  gold?: number;
+  /** 开局从购买牌堆拿的物品（购买牌 id，如 'p_sword'） */
+  items?: string[];
   /** 能力条目（中文，每条一句） */
   abilities: string[];
 }

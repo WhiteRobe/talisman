@@ -15,9 +15,11 @@ export interface GameOptions {
   bonusStat: boolean;
   /** 启用的内容包 */
   packs: string[];
+  /** 启用的扩展可选规则：'reaper' 死神棋子；'quests' 术士任务卡 */
+  variants: string[];
 }
 
-export const DEFAULT_OPTIONS: GameOptions = { trophy: 7, raceToCrown: false, charPick: 'choose3', bonusStat: false, packs: ['base'] };
+export const DEFAULT_OPTIONS: GameOptions = { trophy: 7, raceToCrown: false, charPick: 'choose3', bonusStat: false, packs: ['base'], variants: [] };
 
 export interface SeatSetup {
   name: string;
@@ -82,12 +84,19 @@ export interface CardInst {
   /** 食尸鬼复活的敌人 / 吟游诗人魅惑的动物：只对拥有者算随从 */
   raised?: boolean;
   charmed?: boolean;
+  /** 附魔兵刃：视为魔法物品，战斗力量再 +1 */
+  enchanted?: boolean;
+  /** 灯神：寄存在卡上的法术 */
+  held?: string[];
 }
 
 export interface Quest {
-  roll: number;
-  /** 任务 1（夺取生命）/ 2（杀死敌人）已达成，等待结算 */
-  done?: boolean;
+  /** 任务 id（q_life、q_enemy……，基础版掷骰表也映射到这些 id） */
+  id: string;
+  /** 接任务后杀死的敌人数 */
+  kills?: number;
+  /** 接任务后在战斗中夺取过其他角色的生命 */
+  lifeTaken?: boolean;
 }
 
 export interface InnerState {
@@ -128,6 +137,7 @@ export interface Player {
   miss: number;
   quest: Quest | null;
   /** 下回合可选的替代移动：酒馆巫师传送 / 船夫摆渡 */
+  /** 下回合的替代移动：teleport 传送到本区域任意格（酒馆巫师 / 探路者）；ferry 去神殿 */
   next: 'teleport' | 'ferry' | null;
   enslaved: boolean;
   inner: InnerState | null;
@@ -143,6 +153,12 @@ export interface Player {
   ditched: number[];
   /** 已经用过的角色 */
   used: string[];
+  /** 迟缓术：剩余回合（每回合只走 1 格） */
+  slow?: number;
+  /** 本回合移动骰掷出了 1（死神移动） */
+  rolledOne?: boolean;
+  /** 下回合可以渡河（船夫事件、水上行走） */
+  ferry?: boolean;
 }
 
 export interface SpaceState {
@@ -191,6 +207,12 @@ export interface GameState {
   /** 下一个卡牌实例 uid */
   uid: number;
   crownReached: boolean;
+  /** 剩余的术士任务卡 */
+  quests: string[];
+  /** 死神棋子所在格（未启用为 null） */
+  reaper: string | null;
+  /** 扩展包的私有状态 */
+  ext: Record<string, unknown>;
   blizzard: { seat: number; left: number } | null;
   destroyMagic: number | null;
   /** 时间扭曲：额外回合数 */

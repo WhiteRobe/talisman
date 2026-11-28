@@ -8,6 +8,7 @@ import {
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, type Alignment } from './types';
 import { turn } from './turn';
+import { REG } from './registry';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
 
@@ -70,6 +71,9 @@ function initialState(setup: GameSetup): GameState {
     talismans,
     uid: 1,
     crownReached: false,
+    quests: CARDS.filter((c) => c.deck === 'quest' && setup.options.packs.includes(c.pack)).map((c) => c.id),
+    reaper: setup.options.packs.includes('reaper') && setup.options.variants.includes('reaper') ? 'm0' : null,
+    ext: {},
     blizzard: null,
     destroyMagic: null,
     extraTurns: 0,
@@ -401,6 +405,8 @@ export class Game {
     }
     sp.gold += p.gold;
     for (const c of [...p.spells, ...p.trophies]) this.discard(c);
+    // 没完成的任务卡放回任务牌堆
+    if (p.quest && this.s.options.variants.includes('quests') && CARD[p.quest.id]?.deck === 'quest') this.s.quests.push(p.quest.id);
     Object.assign(p, {
       objects: [], followers: [], spells: [], trophies: [], gold: 0, str: 0, craft: 0, fate: 0, lives: 0, toad: 0, tStr: 0, tCraft: 0,
       quest: null, next: null, enslaved: false, inner: null, back: false, miss: 0, potion: 0,
@@ -495,6 +501,7 @@ export class Game {
       p.followers.push(c);
     } else p.objects.push(c);
     this.log(`${p.name} 获得【${d.name}】`, { kind: 'gain', seat: p.seat, card: c.id });
+    if (REG.onGain[c.id]) yield* REG.onGain[c.id](this, p, c);
     yield* this.fixObjects(p);
     yield* this.fixSpells(p);
     return true;
@@ -503,6 +510,10 @@ export class Game {
   /** 改变阵营（每回合最多一次）；阵营不允许的物品立即丢下 */
   setAlign(p: Player, a: Alignment): boolean {
     if (p.align === a) return false;
+    if (isChar(p, 'knight') || isChar(p, 'dark_cultist')) {
+      this.log(`${p.name} 的阵营不会改变`, { seat: p.seat });
+      return false;
+    }
     if (p.alignTurn === this.s.turn) {
       this.log(`${p.name} 本回合已改变过阵营，不能再变`, { seat: p.seat });
       return false;
@@ -594,7 +605,7 @@ export class Game {
     p.space = c.start;
     p.lives = c.life;
     p.fate = c.fate;
-    p.gold = 1;
+    p.gold = c.gold ?? 1;
     p.align = c.align;
     p.str = 0;
     p.craft = 0;
@@ -608,6 +619,10 @@ export class Game {
       else p.craft++;
     }
     if (c.spells) yield* this.gainSpell(p, c.spells);
+    for (const id of c.items ?? []) {
+      const it = this.takePurchase(id);
+      if (it) yield* this.give(p, it);
+    }
   }
 
   /** 阵亡后换新角色：从未用过的角色里抽 */

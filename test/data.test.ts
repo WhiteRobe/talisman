@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { DeckId } from '../src/data/types';
-import { CARDS, CARD, CHARACTERS, CHARACTER, SPACES, SPACE, OUTER, MIDDLE, INNER, RAFT_OPPOSITE, INNER_PATHS, BRIDGE, PORTAL, PLAIN, VALLEY } from '../src/data';
+import { CARD, CHARACTER, SPACES, SPACE, OUTER, MIDDLE, INNER, RAFT_OPPOSITE, INNER_PATHS, BRIDGE, PORTAL, PLAIN, VALLEY } from '../src/data';
+import { BASE_CARDS as CARDS, BASE_CHARACTERS as CHARACTERS } from '../src/data';
 
 function copies(deck: DeckId): number {
   return CARDS.filter((c) => c.deck === deck).reduce((n, c) => n + c.copies, 0);
@@ -23,7 +24,7 @@ describe('cards', () => {
   it('ids are unique and map is complete', () => {
     const ids = CARDS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(Object.keys(CARD)).toHaveLength(ids.length);
+    expect(ids.every((id) => CARD[id])).toBe(true);
   });
 
   it('enemies have stats, spells have timing', () => {
@@ -41,7 +42,7 @@ describe('cards', () => {
 describe('characters', () => {
   it('has 14 unique characters', () => {
     expect(CHARACTERS).toHaveLength(14);
-    expect(Object.keys(CHARACTER)).toHaveLength(14);
+    expect(CHARACTERS.every((c) => CHARACTER[c.id])).toBe(true);
   });
 
   it('every start space exists in the outer region', () => {

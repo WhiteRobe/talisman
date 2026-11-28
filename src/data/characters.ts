@@ -7,7 +7,7 @@ const PSYCHIC = '你攻击其他角色时，可以选择进行灵能战斗；被
 const ALWAYS_SPELL = '游戏中你始终至少拥有 1 个法术（每当你施放最后一个法术时，获得 1 个法术）。';
 const PRAY = '祈祷掷骰后，你可以将点数 +1。';
 
-export const CHARACTERS: CharacterDef[] = [
+export const BASE_CHARACTERS: CharacterDef[] = [
   {
     id: 'assassin', pack: 'base', name: '刺客', en: 'Assassin',
     str: 3, craft: 3, life: 4, fate: 3, align: 'evil', start: 'o12', spells: 0,
@@ -139,4 +139,3 @@ export const CHARACTERS: CharacterDef[] = [
   },
 ];
 
-export const CHARACTER: Record<string, CharacterDef> = Object.fromEntries(CHARACTERS.map((x) => [x.id, x]));

@@ -10,7 +10,7 @@
 
 import type { CardDef, CardSub, CardType, DeckId } from './types';
 
-type Opt = Partial<Pick<CardDef, 'sub' | 'enc' | 'str' | 'craft' | 'when'>>;
+type Opt = Partial<Pick<CardDef, 'sub' | 'enc' | 'str' | 'craft' | 'when' | 'mods' | 'either'>>;
 
 function c(
   deck: DeckId,
@@ -108,26 +108,26 @@ const ADVENTURE: CardDef[] = [
 
   // ---- 物品（19 张） ----
   c(A, 'armour', 'object', '盔甲', 'Armour', 1, T.armour, { enc: 5, sub: 'armour' }),
-  c(A, 'axe', 'object', '斧头', 'Axe', 1, T.axe, { enc: 5, sub: 'weapon' }),
+  c(A, 'axe', 'object', '斧头', 'Axe', 1, T.axe, { enc: 5, sub: 'weapon', mods: { battle: 1 } }),
   c(A, 'bag_of_gold', 'object', '一袋金币', 'Bag of Gold', 8, '立即兑换为 1 金币，然后将此牌置入弃牌堆。', { enc: 5 }),
   c(A, 'helmet', 'object', '头盔', 'Helmet', 1, T.helmet, { enc: 5, sub: 'armour' }),
   c(A, 'raft', 'object', '木筏', 'Raft', 1, T.raft, { enc: 5 }),
   c(A, 'shield', 'object', '盾牌', 'Shield', 1, T.shield, { enc: 5, sub: 'armour' }),
-  c(A, 'sword', 'object', '剑', 'Sword', 2, T.sword, { enc: 5, sub: 'weapon' }),
+  c(A, 'sword', 'object', '剑', 'Sword', 2, T.sword, { enc: 5, sub: 'weapon', mods: { battle: 1 } }),
   c(A, 'two_bags_of_gold', 'object', '两袋金币', 'Two Bags of Gold', 3, '立即兑换为 2 金币，然后将此牌置入弃牌堆。', { enc: 5 }),
   c(A, 'water_bottle', 'object', '水壶', 'Water Bottle', 1, T.water_bottle, { enc: 5 }),
 
   // ---- 魔法物品（13 张） ----
   c(A, 'amulet', 'magic', '护身符', 'Amulet', 1, '你不能施放法术，包括谕令术。除谕令术外，任何法术都对你无效。', { enc: 5 }),
   c(A, 'cross', 'magic', '十字架', 'Cross', 1, '若你是邪恶阵营，你在礼拜堂不会失去生命；若你是善良阵营，你在墓地不会失去生命。你可以选择不经灵能战斗，直接消灭任何灵体。以此方式消灭的灵体不能作为战利品保留。', { enc: 5 }),
-  c(A, 'holy_grail', 'magic', '圣杯', 'Holy Grail', 1, '邪恶角色不能持有圣杯。你的技巧 +1。你在沙漠中不会失去生命。', { enc: 5 }),
-  c(A, 'holy_lance', 'magic', '圣枪', 'Holy Lance', 1, '邪恶角色不能持有圣枪。战斗中你的力量 +1；与龙战斗时力量改为 +3。', { enc: 5, sub: 'weapon' }),
-  c(A, 'magic_belt', 'magic', '魔法腰带', 'Magic Belt', 1, '你的力量 +1。', { enc: 5 }),
+  c(A, 'holy_grail', 'magic', '圣杯', 'Holy Grail', 1, '邪恶角色不能持有圣杯。你的技巧 +1。你在沙漠中不会失去生命。', { enc: 5, mods: { craft: 1, forbid: 'evil' } }),
+  c(A, 'holy_lance', 'magic', '圣枪', 'Holy Lance', 1, '邪恶角色不能持有圣枪。战斗中你的力量 +1；与龙战斗时力量改为 +3。', { enc: 5, sub: 'weapon', mods: { battle: 1, vsDragon: 2, forbid: 'evil' } }),
+  c(A, 'magic_belt', 'magic', '魔法腰带', 'Magic Belt', 1, '你的力量 +1。', { enc: 5, mods: { str: 1 } }),
   c(A, 'orb_of_knowledge', 'magic', '知识宝珠', 'Orb of Knowledge', 1, '每当你抽取冒险牌时，你可以弃掉其中一张你不想遭遇的牌，再补抽一张替换它，补抽的牌必须遭遇。', { enc: 5 }),
   c(A, 'potion_of_strength', 'magic', '力量药水', 'Potion of Strength', 1, '喝下药水后，你的力量 +2，直到回合结束。喝下后将它置入弃牌堆。', { enc: 5 }),
-  c(A, 'ring', 'magic', '戒指', 'Ring', 1, '你的力量 +1，技巧 +1。', { enc: 5 }),
-  c(A, 'runesword', 'magic', '符文剑', 'Runesword', 1, '善良角色不能持有符文剑。战斗中你的力量 +1。当你在战斗中用符文剑击败敌人或其他角色并使其失去 1 条生命时，你获得 1 条生命。', { enc: 5, sub: 'weapon' }),
-  c(A, 'solomons_crown', 'magic', '所罗门王冠', "Solomon's Crown", 1, '你的技巧 +2。', { enc: 5 }),
+  c(A, 'ring', 'magic', '戒指', 'Ring', 1, '你的力量 +1，技巧 +1。', { enc: 5, mods: { str: 1, craft: 1 } }),
+  c(A, 'runesword', 'magic', '符文剑', 'Runesword', 1, '善良角色不能持有符文剑。战斗中你的力量 +1。当你在战斗中用符文剑击败敌人或其他角色并使其失去 1 条生命时，你获得 1 条生命。', { enc: 5, sub: 'weapon', mods: { battle: 1, forbid: 'good' } }),
+  c(A, 'solomons_crown', 'magic', '所罗门王冠', "Solomon's Crown", 1, '你的技巧 +2。', { enc: 5, mods: { craft: 2 } }),
   c(A, 'talisman', 'magic', '护符', 'Talisman', 2, T.talisman, { enc: 5 }),
   c(A, 'wand', 'magic', '魔杖', 'Wand', 1, '只要技巧允许，你始终至少拥有 1 个法术（每当你施放最后一个法术时，获得 1 个法术）。', { enc: 5 }),
 
@@ -136,14 +136,14 @@ const ADVENTURE: CardDef[] = [
   c(A, 'cursed_by_a_hag', 'follower', '老妖婆的诅咒', 'Cursed by a Hag', 1, '你必须收她为随从。你的其他随从立即离你而去，将它们弃掉。在你拜访村庄的神秘人（即使他对你不予理睬）摆脱老妖婆之前，你不能拥有其他随从。之后你可以弃掉她。', { enc: 1 }),
   c(A, 'gnome', 'follower', '侏儒', 'Gnome', 1, '用技巧开启威能之门时，你只需掷 1 颗骰；在矿坑中只需掷 2 颗骰。在峭壁中你可以选择不掷骰；若选择掷骰，必须接受结果。你可以在丘陵中回避生物和角色。', { enc: 5 }),
   c(A, 'guide', 'follower', '向导', 'Guide', 2, '在深渊、峭壁或森林中，你可以选择不掷骰；若选择掷骰，必须接受结果。', { enc: 5 }),
-  c(A, 'maiden', 'follower', '少女', 'Maiden', 1, '你的技巧 +2。', { enc: 5 }),
+  c(A, 'maiden', 'follower', '少女', 'Maiden', 1, '你的技巧 +2。', { enc: 5, mods: { craft: 2 } }),
   c(A, 'mercenary', 'follower', '雇佣兵', 'Mercenary', 1, '若你想雇佣兵成为你的随从，支付 1 金币；否则他会留在这里，等待愿意付钱的角色。他作为你的随从时，只要你支付 1 金币，他就会在战斗中为你的力量 +3，直到回合结束。每回合只能支付 1 次。', { enc: 5 }),
-  c(A, 'mule', 'follower', '骡子', 'Mule', 1, T.mule, { enc: 5 }),
+  c(A, 'mule', 'follower', '骡子', 'Mule', 1, T.mule, { enc: 5, mods: { capacity: 4 } }),
   c(A, 'pixie', 'follower', '小精灵', 'Pixie', 1, '在森林中你可以选择不掷骰；若选择掷骰，必须接受结果。你可以在树林中回避生物和角色。', { enc: 5 }),
   c(A, 'poltergeist', 'follower', '捣蛋鬼', 'Poltergeist', 1, '一个捣蛋鬼缠上了你，你必须收它为随从。它唯一的效果是使你每回合只能移动 1 格。只有渡过河流（经由桥、木筏或渡船）才能摆脱它，之后你必须弃掉它。', { enc: 1 }),
   c(A, 'prince', 'follower', '王子', 'Prince', 1, '每次拜访城堡时，你可以免费恢复至多 2 条生命。你可以在城堡用王子换取 3 金币；若这样做，须将他置入弃牌堆。', { enc: 5 }),
   c(A, 'princess', 'follower', '公主', 'Princess', 1, '每次拜访城堡时，你可以免费恢复至多 2 条生命。你可以在城堡用公主换取 3 金币；若这样做，须将她置入弃牌堆。', { enc: 5 }),
-  c(A, 'unicorn', 'follower', '独角兽', 'Unicorn', 1, '你的力量 +1，技巧 +1。', { enc: 5 }),
+  c(A, 'unicorn', 'follower', '独角兽', 'Unicorn', 1, '你的力量 +1，技巧 +1。', { enc: 5, mods: { str: 1, craft: 1 } }),
 
   // ---- 地点（9） ----
   place('cave', '洞穴', 'Cave', '洞穴将留在这里直到游戏结束。掷 1 颗骰，看看你在里面发现了什么：（1）遭到力量 7 的龙攻击（2）遭到力量 2 的哥布林攻击（3）迷路，失去一回合（4）获得 2 金币（5）获得 2 金币（6）获得 3 金币。'),
@@ -189,12 +189,12 @@ const SPELLS: CardDef[] = [
 const P = 'purchase' as const;
 const PURCHASE: CardDef[] = [
   c(P, 'p_armour', 'object', '盔甲', 'Armour', 4, T.armour, { enc: 5, sub: 'armour' }),
-  c(P, 'p_axe', 'object', '斧头', 'Axe', 4, T.axe, { enc: 5, sub: 'weapon' }),
+  c(P, 'p_axe', 'object', '斧头', 'Axe', 4, T.axe, { enc: 5, sub: 'weapon', mods: { battle: 1 } }),
   c(P, 'p_helmet', 'object', '头盔', 'Helmet', 4, T.helmet, { enc: 5, sub: 'armour' }),
   c(P, 'p_shield', 'object', '盾牌', 'Shield', 4, T.shield, { enc: 5, sub: 'armour' }),
-  c(P, 'p_sword', 'object', '剑', 'Sword', 3, T.sword, { enc: 5, sub: 'weapon' }),
+  c(P, 'p_sword', 'object', '剑', 'Sword', 3, T.sword, { enc: 5, sub: 'weapon', mods: { battle: 1 } }),
   c(P, 'p_water_bottle', 'object', '水壶', 'Water Bottle', 4, T.water_bottle, { enc: 5 }),
-  c(P, 'p_mule', 'follower', '骡子', 'Mule', 4, T.mule, { enc: 5 }),
+  c(P, 'p_mule', 'follower', '骡子', 'Mule', 4, T.mule, { enc: 5, mods: { capacity: 4 } }),
   c(P, 'p_raft', 'object', '木筏', 'Raft', 1, T.raft, { enc: 5 }),
 ];
 
@@ -203,6 +203,6 @@ const TALISMANS: CardDef[] = [
   c('talisman', 'talisman_card', 'magic', '护符', 'Talisman', 4, T.talisman, { enc: 5 }),
 ];
 
-export const CARDS: CardDef[] = [...ADVENTURE, ...SPELLS, ...PURCHASE, ...TALISMANS];
+/** 基础版全部卡牌 */
+export const BASE_CARDS: CardDef[] = [...ADVENTURE, ...SPELLS, ...PURCHASE, ...TALISMANS];
 
-export const CARD: Record<string, CardDef> = Object.fromEntries(CARDS.map((x) => [x.id, x]));

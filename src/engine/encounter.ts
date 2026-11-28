@@ -1,12 +1,13 @@
 // 遭遇：格子上的角色、抽牌、按遭遇编号结算卡牌、格子本身的效果。
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, spaceName } from './game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from './game';
 import {
   alive, canOwn, capacity, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, spellLimit, strength,
 } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
 import { hermitVisit, resolveEvent, resolvePlace, resolveStranger, relocate } from './effects';
+import { REG, type EnemyRule } from './registry';
 import { pickSpace, sellObjects } from './turn';
 
 /** 每次遭遇的上下文 */
@@ -74,6 +75,7 @@ export function* encounterSpace(g: Game, p: Player): Gen {
     if (safe) g.log(`${p.name} 带着水，沙漠没能伤到他`, { seat: p.seat });
     else yield* g.loseLife(p, 1, '沙漠');
   }
+  for (const h of REG.hooks) if (h.spaceVisit) yield* h.spaceVisit(g, p, sp.kind);
   if (sp.draw) yield* drawCards(g, p, sp.draw);
   yield* resolveCards(g, p, ctx);
   if (!sp.draw) yield* spaceEffect(g, p, sp.kind);
@@ -83,7 +85,8 @@ export function* encounterSpace(g: Game, p: Player): Gen {
 /** 抽牌格：补足到 n 张 */
 export function* drawCards(g: Game, p: Player, n: number): Gen {
   const st = g.s.spaces[p.space];
-  const k = n - st.cards.length;
+  const extra = REG.hooks.reduce((a, h) => a + (h.extraDraw?.(g, p) ?? 0), 0);
+  const k = n - st.cards.length + extra;
   if (k <= 0) return;
   const drawn: CardInst[] = [];
   for (let i = 0; i < k; i++) {
@@ -94,12 +97,16 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
     g.log(`${p.name} 抽到【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
   }
   // 女先知 / 知识宝珠：弃掉一张不想遭遇的，再抽一张
-  if (drawn.length && (isChar(p, 'prophetess') || (hasObj(p, 'orb_of_knowledge') && magicUsable(g.s)))) {
-    const v = yield* g.ask(p.seat, 'choice', '可以弃掉一张不想遭遇的牌，再抽一张（必须遭遇）', [
+  // 改易法术：同样的效果，要施法
+  const alteration = p.spells.find((c) => c.id === 'alteration');
+  const canAlter = !!alteration && canCastNow(g, p);
+  if (drawn.length && (isChar(p, 'prophetess') || (hasObj(p, 'orb_of_knowledge') && magicUsable(g.s)) || canAlter)) {
+    const v = yield* g.ask(p.seat, 'choice', `可以弃掉一张不想遭遇的牌，再抽一张（必须遭遇）${!isChar(p, 'prophetess') && !hasObj(p, 'orb_of_knowledge') ? '：施放【改易】' : ''}`, [
       { v: 'keep', label: '都保留', rate: 0 },
       ...drawn.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: cardThreat(g, p, c) })),
     ]);
-    if (v !== 'keep') {
+    const viaSpell = v !== 'keep' && !isChar(p, 'prophetess') && !(hasObj(p, 'orb_of_knowledge') && magicUsable(g.s));
+    if (v !== 'keep' && (!viaSpell || (yield* castSpell(g, p, alteration!)))) {
       const c = drawn.find((x) => String(x.uid) === v)!;
       drawn.splice(drawn.indexOf(c), 1);
       st.cards = st.cards.filter((x) => x !== c);
@@ -142,7 +149,8 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
     if (!st.cards.includes(c) || !alive(p)) continue;
     g.s.focus = c.id;
     const rest = st.cards.some((x) => x !== c);
-    yield* resolveEvent(g, p, c, rest);
+    if (type(c) === 'enemy') yield* fightGroup(g, p, [c], CARD[c.id].sub === 'spirit' || CARD[c.id].sub === 'cultist', ctx);
+    else yield* resolveEvent(g, p, c, rest);
   }
   // 2. 敌人：同一编号的合为一体
   for (const n of [2, 3]) {
@@ -167,7 +175,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   g.s.focus = undefined;
 }
 
-function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: boolean, ctx: EncCtx): Gen {
+export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: boolean, ctx: EncCtx): Gen {
   const st = g.s.spaces[p.space];
   let fighters = [...group];
   // 吟游诗人：动物和龙不会攻击他；可以选择攻击或魅惑动物
@@ -211,23 +219,48 @@ function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: boolean, ct
         g.discard(c);
         g.log(`${p.name} 消灭了${cardName(c.id)}`, { seat: p.seat, card: c.id });
         if (isChar(p, 'priest')) yield* g.gainSpell(p, 1);
-        if (p.quest?.roll === 2) p.quest.done = true;
+        if (p.quest) p.quest.kills = (p.quest.kills ?? 0) + 1;
       }
       return;
     }
   }
+  // 扩展包敌人：战斗前的特殊处理（逃跑、陷阱、回避检定……）
+  for (const c of [...fighters]) {
+    const rule = REG.enemy[c.id];
+    if (rule?.before && (yield* rule.before(g, p, c, { name: cardName(c.id), value: enemyValue(c), psychic })) === 'skip') fighters = fighters.filter((x) => x !== c);
+  }
   if (!fighters.length) return;
   g.s.focus = fighters[0].id;
+  // 可选力量或技巧作战的敌人
+  if (fighters.length === 1 && CARD[fighters[0].id].either) {
+    const d = CARD[fighters[0].id];
+    psychic = (yield* g.ask(p.seat, 'choice', `${d.name}：用力量还是技巧与它作战？`, [
+      { v: 'str', label: `力量（你 ${strength(g.s, p, { battle: true })} 对 ${d.str}）`, rate: (strength(g.s, p, { battle: true }) - d.str!) / 5 },
+      { v: 'craft', label: `技巧（你 ${craft(g.s, p, { psychic: true })} 对 ${d.craft}）`, rate: (craft(g.s, p, { psychic: true }) - d.craft!) / 5 },
+    ], { card: d.id })) === 'craft';
+  }
   const name = fighters.map((c) => cardName(c.id)).join(' + ');
-  const value = fighters.reduce((a, c) => a + enemyValue(c), 0);
-  const r = yield* fightCreature(g, p, { name, value, psychic, cards: fighters, dragon: fighters.some((c) => CARD[c.id].sub === 'dragon') }, ctx);
+  const rules = fighters.map((c) => REG.enemy[c.id]).filter(Boolean);
+  const rule = rules.length ? Object.assign({}, ...rules) as EnemyRule : undefined;
+  const statOf = (c: CardInst) => {
+    const d = CARD[c.id];
+    if (d.either) return psychic ? d.craft! : d.str!;
+    return enemyValue(c) + (c.n ?? 0);
+  };
+  const dynamic = fighters.filter((c) => REG.enemy[c.id]?.value);
+  if (rule && dynamic.length) rule.value = (gg, pp, ps) => fighters.reduce((a, c) => a + (REG.enemy[c.id]?.value ? REG.enemy[c.id].value!(gg, pp, ps) : statOf(c)), 0);
+  const value = fighters.reduce((a, c) => a + statOf(c), 0);
+  const r = yield* fightCreature(g, p, { name, value, psychic, cards: fighters, dragon: fighters.some((c) => CARD[c.id].sub === 'dragon'), spirit: fighters.some((c) => CARD[c.id].sub === 'spirit'), rule }, { ...ctx, noEvade: ctx.noEvade || rule?.noEvade });
   if (r === 'evade') return;
   if (r !== 'win') throw new EndTurn('战败');
   for (const c of fighters) {
     st.cards = st.cards.filter((x) => x !== c);
-    yield* keepTrophy(g, p, c, psychic);
+    const er = REG.enemy[c.id];
+    if (er?.onKill) yield* er.onKill(g, p, c);
+    else if (er?.noTrophy) g.discard(c);
+    else yield* keepTrophy(g, p, c, psychic);
   }
-  if (p.quest?.roll === 2) p.quest.done = true;
+  if (p.quest) p.quest.kills = (p.quest.kills ?? 0) + fighters.length;
 }
 
 /** 杀死敌人后：留作战利品，或（食尸鬼）复活成随从 */
@@ -259,7 +292,8 @@ export function* pickup(g: Game, p: Player): Gen {
       if (!canOwn(p, c.id)) continue;
       if (kindOf(c.id) === 'mercenary' && p.gold < 1) continue;
       if (CARD[c.id].type === 'follower' && hasFol(p, 'cursed_by_a_hag')) continue;
-      const label = kindOf(c.id) === 'mercenary' ? '付 1 金币雇佣【雇佣兵】' : `拿走【${cardName(c.id)}】`;
+      if (c.id === 'familiar' && p.lives <= 1) continue;
+      const label = kindOf(c.id) === 'mercenary' ? '付 1 金币雇佣【雇佣兵】' : c.id === 'familiar' ? '失去 1 条生命收下【魔宠】' : `拿走【${cardName(c.id)}】`;
       opts.push({ v: String(c.uid), label, rate: itemValue(g, p, c) });
     }
     if (!opts.length) return;
@@ -275,6 +309,13 @@ export function* pickup(g: Game, p: Player): Gen {
     if (kindOf(c.id) === 'mercenary') {
       p.gold--;
       g.log(`${p.name} 付 1 金币雇佣了雇佣兵`, { seat: p.seat });
+    }
+    if (c.id === 'familiar') {
+      st.cards = st.cards.filter((x) => x !== c);
+      p.followers.push(c);
+      yield* g.loseLife(p, 1, '收下魔宠');
+      if (!alive(p)) return;
+      p.followers = p.followers.filter((x) => x !== c);
     }
     st.cards = st.cards.filter((x) => x !== c);
     yield* g.give(p, c);
@@ -454,6 +495,7 @@ function* payRestore(g: Game, p: Player, what: 'life' | 'fate', max = 99): Gen {
 function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'temple'): Gen {
   const n = where === 'temple' ? 2 : 1;
   const bonus = isChar(p, 'monk') || isChar(p, 'priest');
+  const knight = isChar(p, 'knight');
   const val = (sum: number) => {
     if (where !== 'temple') return sum >= 5 ? 0.8 : 0;
     return ({ 2: -1, 3: -0.7, 4: -0.4, 5: -0.8, 6: 0.5, 7: 0.5, 8: 0.5, 9: 0.5, 10: 0.7, 11: 0.6, 12: 0.8 } as Record<number, number>)[Math.min(12, sum)] ?? 0.8;
@@ -465,6 +507,13 @@ function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'temple'): Ge
     if (plus && sum < 12) {
       sum++;
       g.log(`虔诚的信仰让结果 +1：${sum}`, { seat: p.seat });
+    }
+  }
+  if (knight) {
+    const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${sum}，骑士可以加 0–2`, [0, 1, 2].map((k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, sum + k)}）` : `保持 ${sum}`, rate: val(Math.min(12, sum + k)) }))));
+    if (add) {
+      sum = Math.min(12, sum + add);
+      g.log(`骑士的信仰让结果 +${add}：${sum}`, { seat: p.seat });
     }
   }
   if (where === 'chapel') {
@@ -606,51 +655,120 @@ function* city(g: Game, p: Player): Gen {
 
 // ---------- 术士任务 ----------
 
-const QUEST_TEXT = ['', '夺取另一名角色 1 条生命', '杀死 1 个敌人', '交付 1 名随从', '交付 1 件魔法物品', '交付 3 金币', '交付 2 金币'];
-export const questText = (r: number) => QUEST_TEXT[r];
+/** 基础版掷骰任务表：骰点 → 任务 id（与收割者的任务卡共用一套判定） */
+const ROLL_QUESTS = ['', 'q_life', 'q_enemy', 'q_follower', 'q_magic', 'q_gold3', 'q_gold2'];
+const QUEST_TEXT: Record<string, string> = {
+  q_life: '夺取另一名角色 1 条生命', q_enemy: '杀死 1 个敌人', q_follower: '交付 1 名随从', q_magic: '交付 1 件魔法物品',
+  q_gold3: '交付 3 金币', q_gold2: '交付 2 金币', q_spell: '交付 1 个法术', q_fate: '交付 1 点命运',
+  q_trophy_str: '交付合计 5 点力量的战利品', q_trophy_craft: '交付合计 5 点技巧的战利品', q_city: '前往城市', q_glade: '前往诅咒林地',
+};
+export const questText = (id: string) => QUEST_TEXT[id] ?? id;
+
+/** AI 选任务卡的偏好 */
+function questRate(g: Game, p: Player, id: string): number {
+  switch (id) {
+    case 'q_gold2': return p.gold >= 2 ? 1 : 0.4;
+    case 'q_gold3': return p.gold >= 3 ? 1 : 0.3;
+    case 'q_fate': return p.fate >= 1 ? 0.9 : 0.2;
+    case 'q_spell': return p.spells.length ? 0.9 : 0.2;
+    case 'q_follower': return p.followers.length ? 0.8 : 0.2;
+    case 'q_magic': return p.objects.some((o) => CARD[o.id].type === 'magic' && kindOf(o.id) !== 'talisman') ? 0.7 : 0.1;
+    case 'q_enemy': return 0.5;
+    case 'q_glade': return 0.6;
+    case 'q_city': return 0.3;
+    default: return 0.2;
+  }
+}
 
 function* warlock(g: Game, p: Player): Gen {
   if (p.quest) {
-    g.log(`${p.name} 的任务还没完成：${QUEST_TEXT[p.quest.roll]}`, { seat: p.seat });
+    g.log(`${p.name} 的任务还没完成：${questText(p.quest.id)}`, { seat: p.seat });
     return;
   }
-  if (!(yield* g.yesNo(p.seat, '术士洞穴：要接受任务吗？（掷 1 骰决定任务，完成后获得护符；未完成前不能打开威能之门）', '接受任务', '不接', [p.objects.some((o) => kindOf(o.id) === 'talisman') ? -0.5 : 0.5, 0]))) return;
-  const [d] = yield* g.roll(p, 1, '术士任务', { rate: (x) => [0, -0.3, 0.2, 0, 0, -0.2, 0.2][x[0]] });
-  p.quest = { roll: d };
-  g.log(`${p.name} 接受任务：${QUEST_TEXT[d]}`, { kind: 'warn', seat: p.seat });
+  const cards = g.s.options.variants.includes('quests');
+  if (cards && !g.s.quests.length) {
+    g.log('术士的任务卡已经全部完成了');
+    return;
+  }
+  const how = cards ? '从任务卡里挑一张' : '掷 1 骰决定任务';
+  if (!(yield* g.yesNo(p.seat, `术士洞穴：要接受任务吗？（${how}，完成后获得护符；未完成前不能打开威能之门）`, '接受任务', '不接', [p.objects.some((o) => kindOf(o.id) === 'talisman') ? -0.5 : 0.5, 0]))) return;
+  let id: string;
+  if (cards) {
+    id = yield* g.ask(p.seat, 'choice', '挑选一张任务卡', g.s.quests.map((q) => ({ v: q, label: questText(q), rate: questRate(g, p, q) })));
+    g.s.quests = g.s.quests.filter((q) => q !== id);
+  } else {
+    const [d] = yield* g.roll(p, 1, '术士任务', { rate: (x) => [0, -0.3, 0.2, 0, 0, -0.2, 0.2][x[0]] });
+    id = ROLL_QUESTS[d];
+  }
+  p.quest = { id, kills: 0 };
+  g.log(`${p.name} 接受任务：${questText(id)}`, { kind: 'warn', seat: p.seat });
   yield* questCheck(g, p);
+}
+
+/** 交付一张卡（随从 / 魔法物品 / 法术） */
+function* deliver(g: Game, p: Player, list: CardInst[], what: string, from: 'followers' | 'objects' | 'spells'): Gen<boolean> {
+  if (!list.length) return false;
+  const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', `任务：交付一${what}`, list.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
+  const c = list.find((x) => String(x.uid) === v)!;
+  p[from] = p[from].filter((x) => x !== c);
+  g.discard(c);
+  yield* g.fixObjects(p);
+  yield* g.fixSpells(p);
+  return true;
+}
+
+/** 交付合计 ≥5 点的战利品 */
+function* deliverTrophies(g: Game, p: Player, stat: 'str' | 'craft'): Gen<boolean> {
+  const list = p.trophies.filter((c) => CARD[c.id][stat]).sort((a, b) => CARD[a.id][stat]! - CARD[b.id][stat]!);
+  if (list.reduce((a, c) => a + CARD[c.id][stat]!, 0) < 5) return false;
+  // 先选能凑够 5 点的最小组合
+  let pick: CardInst[] = list;
+  let best = Infinity;
+  const n = Math.min(list.length, 12);
+  for (let m = 1; m < 1 << n; m++) {
+    let sum = 0;
+    const sel: CardInst[] = [];
+    for (let i = 0; i < n; i++) if (m & (1 << i)) { sum += CARD[list[i].id][stat]!; sel.push(list[i]); }
+    if (sum >= 5 && sum < best) { best = sum; pick = sel; }
+  }
+  for (const c of pick) {
+    p.trophies = p.trophies.filter((x) => x !== c);
+    g.discard(c);
+  }
+  return true;
 }
 
 /** 能完成任务时必须立即完成：交付后被传送回术士洞穴，获得护符，回合结束 */
 export function* questCheck(g: Game, p: Player): Gen {
   const q = p.quest;
   if (!q || !alive(p)) return;
-  let ok = !!q.done;
-  if (q.roll === 3) {
-    const f = p.followers.filter((x) => x.id !== 'cursed_by_a_hag' && x.id !== 'poltergeist');
-    if (f.length) {
-      const v = f.length === 1 ? String(f[0].uid) : yield* g.ask(p.seat, 'drop', '任务：交付一名随从', f.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
-      const c = f.find((x) => String(x.uid) === v)!;
-      p.followers = p.followers.filter((x) => x !== c);
-      g.discard(c);
-      yield* g.fixObjects(p);
-      ok = true;
+  let ok = false;
+  const custom = REG.quest[q.id];
+  if (custom) ok = custom.check ? custom.check(g, p) : custom.deliver ? yield* custom.deliver(g, p) : false;
+  else switch (q.id) {
+    case 'q_life': ok = !!q.lifeTaken; break;
+    case 'q_enemy': ok = (q.kills ?? 0) > 0; break;
+    case 'q_follower': ok = yield* deliver(g, p, p.followers.filter((x) => x.id !== 'cursed_by_a_hag' && x.id !== 'poltergeist' && x.id !== 'jester'), '名随从', 'followers'); break;
+    case 'q_magic': ok = yield* deliver(g, p, p.objects.filter((x) => CARD[x.id].type === 'magic'), '件魔法物品', 'objects'); break;
+    case 'q_spell': ok = yield* deliver(g, p, p.spells, '个法术', 'spells'); break;
+    case 'q_gold3': case 'q_gold2': {
+      const need = q.id === 'q_gold3' ? 3 : 2;
+      if (p.gold >= need) {
+        p.gold -= need;
+        ok = true;
+      }
+      break;
     }
-  } else if (q.roll === 4) {
-    const m = p.objects.filter((x) => CARD[x.id].type === 'magic');
-    if (m.length) {
-      const v = m.length === 1 ? String(m[0].uid) : yield* g.ask(p.seat, 'drop', '任务：交付一件魔法物品', m.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
-      const c = m.find((x) => String(x.uid) === v)!;
-      p.objects = p.objects.filter((x) => x !== c);
-      g.discard(c);
-      ok = true;
-    }
-  } else if (q.roll === 5 || q.roll === 6) {
-    const need = q.roll === 5 ? 3 : 2;
-    if (p.gold >= need) {
-      p.gold -= need;
-      ok = true;
-    }
+    case 'q_fate':
+      if (p.fate >= 1) {
+        p.fate--;
+        ok = true;
+      }
+      break;
+    case 'q_trophy_str': ok = yield* deliverTrophies(g, p, 'str'); break;
+    case 'q_trophy_craft': ok = yield* deliverTrophies(g, p, 'craft'); break;
+    case 'q_city': ok = p.space === 'o12'; break;
+    case 'q_glade': ok = p.space === 'm4'; break;
   }
   if (!ok) return;
   p.quest = null;
@@ -689,7 +807,9 @@ function* innerSpace(g: Game, p: Player, kind: string): Gen {
         const r = d.reduce((a, b) => a + b, 0) - attr;
         return r <= 0 ? 0.8 : r === 1 ? 0 : r <= 3 ? -0.5 : r <= 5 ? -0.7 : -1;
       } });
-      const r = dice.reduce((a, b) => a + b, 0) - attr;
+      const tool = mines ? hasObj(p, 'map') : hasObj(p, 'shovel');
+      const r = dice.reduce((a, b) => a + b, 0) - attr - (tool ? 2 : 0);
+      if (tool) g.log(`${mines ? '地图' : '铲子'}让结果 −2`, { seat: p.seat });
       const to = dest(r);
       g.log(`结果 ${dice.reduce((a, b) => a + b, 0)} − ${attr} = ${r}`, { seat: p.seat });
       st.done = true;

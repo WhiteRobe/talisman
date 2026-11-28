@@ -120,9 +120,9 @@ function spaceValue(g: Game, p: Player, id: string): number {
   for (const q of g.others(p)) if (q.space === id) {
     const diff = strength(g.s, p, { battle: true }) - strength(g.s, q, { battle: true });
     v += diff >= 2 ? 0.25 : diff <= -2 ? -0.1 : 0;
-    if (p.quest?.roll === 1 && diff >= 0) v += 0.8;
+    if (p.quest?.id === 'q_life' && diff >= 0) v += 0.8;
   }
-  if (p.quest?.roll === 2 && sp.draw) v += 0.2;
+  if (p.quest?.id === 'q_enemy' && sp.draw) v += 0.2;
   const tgt = goal(g, p);
   if (tgt) {
     const d = ringDist(id, tgt);
@@ -157,7 +157,7 @@ function encounterValue(g: Game, p: Player, o: Option): number {
   const q = g.p(Number(o.v.slice(1)));
   const diff = Math.max(strength(g.s, p, { battle: true }) - strength(g.s, q, { battle: true }), craft(g.s, p) - craft(g.s, q));
   const loot = q.objects.length * 0.15 + q.gold * 0.05 + (hasTalisman(q) && !hasTalisman(p) ? 0.4 : 0);
-  const quest = p.quest?.roll === 1 && diff >= 0 ? 0.6 : 0;
+  const quest = p.quest?.id === 'q_life' && diff >= 0 ? 0.6 : 0;
   return (diff >= 2 ? 0.5 : diff >= 1 ? 0.2 : -0.5) + loot + quest + (p.char === 'thief' && (q.gold || q.objects.length) ? 0.6 : 0);
 }
 

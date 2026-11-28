@@ -8,6 +8,7 @@ import type { Option, Player } from './types';
 import { encounterPhase, questCheck } from './encounter';
 import { fightCreature } from './combat';
 import { spellMenu, castFromMenu, immobilityWindow } from './spells';
+import { REG } from './registry';
 
 export function* turn(g: Game, p: Player): Gen {
   const s = g.s;
@@ -25,6 +26,11 @@ export function* turn(g: Game, p: Player): Gen {
   }
   for (const [id, st] of Object.entries(s.spaces)) {
     for (const c of [...st.cards]) {
+      if (c.id === 'barrier' && c.owner === p.seat) {
+        st.cards = st.cards.filter((x) => x !== c);
+        g.discard(c);
+        g.log(`${spaceName(id)}的屏障消失了`);
+      }
       if (c.id === 'hex' && c.owner === p.seat && --c.n! <= 0) {
         st.cards = st.cards.filter((x) => x !== c);
         g.discard(c);
@@ -43,8 +49,9 @@ export function* turn(g: Game, p: Player): Gen {
       p.miss--;
       g.log(`${p.name} 失去这一回合`, { seat: p.seat });
     } else if (yield* immobilityWindow(g, p)) {
-      g.log(`${p.name} 被定身，本回合什么也不能做`, { seat: p.seat });
+      g.log(`${p.name} 本回合什么也不能做`, { seat: p.seat });
     } else {
+      for (const h of REG.hooks) if (h.turnStart) yield* h.turnStart(g, p);
       yield* questCheck(g, p);
       const landed = yield* startAndMove(g, p);
       // 木筏只能用在拿到它之后的下一回合，移动阶段结束后放回
@@ -53,6 +60,7 @@ export function* turn(g: Game, p: Player): Gen {
         g.discard(o);
       }
       if (landed) {
+        yield* questCheck(g, p);
         yield* afterMoveSpells(g, p);
         yield* encounterPhase(g, p);
       }
@@ -61,6 +69,9 @@ export function* turn(g: Game, p: Player): Gen {
     if (!(e instanceof EndTurn)) throw e;
   }
   if (alive(p)) yield* endOfTurn(g, p);
+  if (p.slow) p.slow--;
+  for (const h of REG.hooks) if (h.turnEnd) yield* h.turnEnd(g, p);
+  p.rolledOne = false;
 }
 
 
@@ -124,7 +135,7 @@ function minimalSubset<T extends { v: number }>(items: T[], need: number): T[] {
 
 /** 每回合只能走 1 格：蟾蜍、骚灵、暴风雪 */
 export function oneStep(g: Game, p: Player) {
-  return p.toad > 0 || hasFol(p, 'poltergeist') || g.s.blizzard !== null;
+  return p.toad > 0 || hasFol(p, 'poltergeist') || g.s.blizzard !== null || !!p.slow;
 }
 
 /** 返回 true 表示落在某格、需要遭遇 */
@@ -145,7 +156,8 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       const one = oneStep(g, p);
       opts.push({ v: 'roll', label: one ? '移动 1 格' : '掷骰移动', rate: 0.5 });
       if (p.objects.some((o) => kindOf(o.id) === 'raft') && RAFT_OPPOSITE[p.space]) opts.push({ v: 'raft', label: '乘木筏渡河', hint: '到正对面的格子', rate: 0.4 });
-      if (p.next === 'teleport') opts.push({ v: 'tavern', label: '接受巫师传送', hint: '到外域任意其他格', rate: 0.45 });
+      if (p.next === 'teleport') opts.push({ v: 'tavern', label: '传送', hint: '到本区域任意其他格（巫师 / 探路者）', rate: 0.45 });
+      if (p.ferry && RAFT_OPPOSITE[p.space]) opts.push({ v: 'raft', label: '渡过风暴河', hint: '到正对面的格子', rate: 0.4 });
       if (p.next === 'ferry') opts.push({ v: 'ferry', label: '乘船夫的船去神殿', rate: 0.4 });
       if (!one) {
         const tp = p.spells.find((c) => c.id === 'teleport');
@@ -159,11 +171,19 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
     }
     opts.push(...spellMenu(g, p, 'start'));
     opts.push(...extraMenu(g, p));
+    for (const h of REG.hooks) if (h.turnMenu) opts.push(...h.turnMenu(g, p));
     const v = yield* g.ask(p.seat, 'turnMenu', '你的回合', opts, { spaces: [p.space] });
     if (v.startsWith('cast:')) {
-      yield* castFromMenu(g, p, v.slice(5), 'start');
+      const r = yield* castFromMenu(g, p, v.slice(5), 'start');
+      if (r === 'land') return true;
+      if (r === 'end') return false;
       continue;
     }
+    let hooked: boolean | 'land' | 'end' = false;
+    for (const h of REG.hooks) if (!hooked && h.turnAction) hooked = yield* h.turnAction(g, p, v);
+    if (hooked === 'land') return true;
+    if (hooked === 'end') return false;
+    if (hooked) continue;
     if (yield* doExtra(g, p, v)) continue;
     switch (v) {
       case 'command':
@@ -176,15 +196,17 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       case 'roll':
         return yield* rollMove(g, p);
       case 'raft': {
-        const dest = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '乘木筏渡河到');
+        p.ferry = false;
+        const dest = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '渡河到');
         crossRiver(g, p);
         g.moveTo(p, dest, '乘木筏渡河');
         return true;
       }
       case 'tavern': {
         p.next = null;
-        const dest = yield* pickSpace(g, p, OUTER.filter((x) => x !== p.space), '巫师把你传送到');
-        g.moveTo(p, dest, '被巫师传送');
+        const ring = regionOf(p.space) === 'middle' ? MIDDLE : OUTER;
+        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
+        g.moveTo(p, dest, '传送');
         return true;
       }
       case 'ferry':
@@ -306,7 +328,7 @@ const step = (space: string, dir: number) => {
 };
 
 /** 列出掷出 steps 点后所有可停的格子（含过桥、尝试开威能之门） */
-export function destinations(start: string, steps: number, canPortal: boolean): Dest[] {
+export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set()): Dest[] {
   const found = new Map<string, Dest>();
   const add = (d: Dest) => {
     const prev = found.get(d.v);
@@ -314,6 +336,8 @@ export function destinations(start: string, steps: number, canPortal: boolean): 
     if (!prev || (prev.via === 'out' && d.via !== 'out')) found.set(d.v, d);
   };
   const at = (space: string, left: number, dirs: number[], crossed: boolean, via: Dest['via']) => {
+    // 屏障：不能进入或穿过
+    if (space !== start && blocked.has(space)) return;
     if (left === 0) {
       add({ v: space, space, via });
       return;
@@ -333,6 +357,14 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   if (!oneStep(g, p) || p.enslaved) {
     const [d] = yield* g.roll(p, 1, p.enslaved ? '挣脱奴役' : '移动', p.enslaved ? { rate: (x) => (x[0] >= 4 ? 1 : -1) } : { fate: false });
     steps = d;
+    if (!p.enslaved) {
+      for (const h of REG.hooks) if (h.moveRoll) {
+        const r = yield* h.moveRoll(g, p, steps, true);
+        if (r === 'land') return true;
+        steps = r;
+      }
+      if (steps === 1) p.rolledOne = true;
+    }
     if (isChar(p, 'troll') && d === 6 && !p.enslaved) {
       const regen = yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2]);
       if (regen) {
@@ -354,19 +386,33 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   let dests: Dest[];
   let v: string;
   for (;;) {
-    dests = destinations(p.space, steps, !p.quest);
+    dests = destinations(p.space, steps, !p.quest && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus'), barriers(g));
     const opts: Option[] = dests.map((d) => ({
       v: d.v,
       label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
       hint: [d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : '', d.portal ? '' : spaceHint(g, p, d.space)].filter(Boolean).join(' · ') || undefined,
     }));
     if (!rerolled && p.fate > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${p.fate} 点）`, rate: -0.2 });
-    v = yield* g.ask(p.seat, 'move', `移动 ${steps} 格：选择目的地`, opts, { spaces: dests.map((d) => d.space) });
+    if (!opts.length) {
+      g.log(`${p.name} 被屏障挡住，无处可走`, { seat: p.seat });
+      throw new EndTurn('无路可走');
+    }
+    // 误导术：由施法者决定往哪走
+    const mis = g.s.ext.misdirect as { target: number; by: number } | undefined;
+    const chooser = mis?.target === p.seat ? mis.by : p.seat;
+    v = yield* g.ask(chooser, 'move', chooser === p.seat ? `移动 ${steps} 格：选择目的地` : `误导：替 ${p.name} 选择移动 ${steps} 格后的目的地`, chooser === p.seat ? opts : opts.filter((o) => o.v !== 'reroll'), { spaces: dests.map((d) => d.space) });
+    if (chooser !== p.seat) delete g.s.ext.misdirect;
     if (v !== 'reroll') break;
     rerolled = true;
     p.fate--;
     steps = g.d6();
     g.log(`${p.name} 花 1 点命运重掷移动骰：${steps}`, { kind: 'roll', seat: p.seat, dice: [steps] });
+    p.rolledOne = steps === 1;
+    for (const h of REG.hooks) if (h.moveRoll) {
+      const r = yield* h.moveRoll(g, p, steps, false);
+      if (r === 'land') return true;
+      steps = r;
+    }
     if (isChar(p, 'troll') && steps === 6 && (yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2]))) {
       g.heal(p, 1);
       throw new EndTurn('再生');
@@ -389,6 +435,13 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   }
   g.moveTo(p, dest.space, '移动');
   return true;
+}
+
+/** 有屏障的格子 */
+export function barriers(g: Game): Set<string> {
+  const out = new Set<string>();
+  for (const [id, st] of Object.entries(g.s.spaces)) if (st.cards.some((c) => c.id === 'barrier')) out.add(id);
+  return out;
 }
 
 /** 目的地的简要说明：格子类型、格上的牌、在那里的角色 */

@@ -1,0 +1,100 @@
+// 内容包注册表：扩展包把卡牌效果、敌人规则、法术、任务、角色钩子登记在这里，
+// 引擎结算时先查注册表，没有再走基础版的内置处理。基础版本身不需要注册。
+import type { Game, Gen } from './game';
+import type { CardInst, Option, Player } from './types';
+import type { Foe, FightCtx, FightResult } from './combat';
+
+export type EventFx = (g: Game, p: Player, c: CardInst, rest: boolean) => Gen;
+export type CardFx = (g: Game, p: Player, c: CardInst) => Gen;
+
+/** 敌人的特殊规则 */
+export interface EnemyRule {
+  /** 战斗前（可改数值、可回避、可直接结束）。返回 'skip' 表示这场不打（逃跑、付钱等） */
+  before?: (g: Game, p: Player, c: CardInst, foe: Foe) => Gen<'skip' | void>;
+  /** 动态数值（梦魇：等于对手当前数值） */
+  value?: (g: Game, p: Player, psychic: boolean) => number;
+  /** 敌人多掷一颗骰取高 */
+  extraDie?: boolean;
+  /** 玩家多掷一颗骰取低 */
+  hinder?: boolean;
+  /** 玩家不能掷攻击骰 */
+  noRoll?: boolean;
+  /** 只能用魔法武器 */
+  magicWeaponsOnly?: boolean;
+  /** 不能回避 */
+  noEvade?: boolean;
+  /** 击败后掷 1 骰，≤n 则再生，算作平手 */
+  regen?: number;
+  /** 击杀后 */
+  onKill?: (g: Game, p: Player, c: CardInst) => Gen;
+  /** 角色战败失去生命后（木乃伊多失去 1 条、魅魔吸技巧） */
+  onDefeat?: (g: Game, p: Player, c: CardInst) => Gen;
+  /** 战败时不失去生命，改为别的惩罚（老巫婆：变蟾蜍 1 回合）。返回 true 表示已处理 */
+  replaceLoss?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
+  /** 不能当战利品（击杀后的去向由 onKill 处理） */
+  noTrophy?: boolean;
+}
+
+/** 法术：在哪些时机出现在菜单里，以及效果 */
+export interface SpellDef {
+  /** start 回合开始；afterMove 移动后；other 他人回合开始时对其施放；battle 战斗前 */
+  when: ('start' | 'afterMove' | 'other' | 'battle')[];
+  usable?: (g: Game, p: Player, target?: Player | Foe) => boolean;
+  rate?: number;
+  /** 回合开始 / 移动后施放；返回 'land' 表示施法者已移动到新格，'end' 表示回合结束 */
+  cast?: (g: Game, p: Player, c: CardInst) => Gen<'land' | 'end' | void>;
+  /** 他人回合开始时对 target 施放；返回 true 表示 target 本回合结束 */
+  castOn?: (g: Game, p: Player, target: Player, c: CardInst) => Gen<boolean | void>;
+  /** 战斗前：返回加成，或直接决定结果 */
+  battle?: (g: Game, p: Player, c: CardInst, foe: Foe | Player, ctx: FightCtx) => Gen<{ extra?: number; result?: FightResult; proxy?: number } | void>;
+}
+
+/** 术士任务卡 */
+export interface QuestDef {
+  /** 现在能否完成（交付类任务由 deliver 执行） */
+  check?: (g: Game, p: Player) => boolean;
+  deliver?: (g: Game, p: Player) => Gen<boolean>;
+  /** 在 AI 选任务时的偏好 */
+  rate?: (g: Game, p: Player) => number;
+}
+
+/** 角色 / 物品钩子：在固定节点调用 */
+export interface Hooks {
+  /** 回合开始（移动前、定身窗口之后） */
+  turnStart?: (g: Game, p: Player) => Gen;
+  /** 回合结束后（死神移动等） */
+  turnEnd?: (g: Game, p: Player) => Gen;
+  /** 回合开始菜单里的额外选项 */
+  turnMenu?: (g: Game, p: Player) => Option[];
+  /** 处理菜单选项：false 不是我的选项；true 处理完回到菜单；'land' 已移动到新格要遭遇；'end' 回合结束 */
+  turnAction?: (g: Game, p: Player, v: string) => Gen<boolean | 'land' | 'end'>;
+  /** 移动骰掷出后（坐骑、贤者重掷、疾速、飞毯）：返回新的步数，或 'land' 表示已传送 */
+  moveRoll?: (g: Game, p: Player, steps: number, first: boolean) => Gen<number | 'land'>;
+  /** 遭遇格子之前（卖金像、甩掉弄臣等） */
+  spaceVisit?: (g: Game, p: Player, kind: string) => Gen;
+  /** 抽牌格要多抽几张（预言、屠魔者） */
+  extraDraw?: (g: Game, p: Player) => number;
+  /** 击杀敌人或战胜角色并让其失去生命后 */
+  afterVictory?: (g: Game, p: Player, loser: Player | null) => Gen;
+}
+
+export const REG = {
+  event: {} as Record<string, EventFx>,
+  stranger: {} as Record<string, CardFx>,
+  place: {} as Record<string, CardFx>,
+  /** 物品 / 随从被拿起或获得时 */
+  onGain: {} as Record<string, CardFx>,
+  /** 抽到时就要放到别处的牌：返回 true 表示已离开当前格 */
+  onDraw: {} as Record<string, (g: Game, p: Player, c: CardInst) => Gen<boolean>>,
+  enemy: {} as Record<string, EnemyRule>,
+  spell: {} as Record<string, SpellDef>,
+  quest: {} as Record<string, QuestDef>,
+  hooks: [] as Hooks[],
+};
+
+export function register(part: Partial<Omit<typeof REG, 'hooks'>> & { hooks?: Hooks[] }) {
+  for (const [k, v] of Object.entries(part)) {
+    if (k === 'hooks') REG.hooks.push(...(v as Hooks[]));
+    else Object.assign((REG as unknown as Record<string, object>)[k], v);
+  }
+}

@@ -6,6 +6,7 @@ import type { CardInst, Option, Player } from './types';
 import { fightCreature } from './combat';
 import { shop } from './encounter';
 import { pickSpace } from './turn';
+import { REG } from './registry';
 
 const MARKET: [string, number][] = [['p_sword', 1], ['p_helmet', 1], ['p_water_bottle', 1], ['p_shield', 2], ['p_mule', 2], ['p_raft', 3]];
 
@@ -39,15 +40,20 @@ export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): G
       g.log(`${p.name} 被老妖婆缠上了，其他随从全都离开了`, { kind: 'warn', seat: p.seat, card: c.id });
       yield* g.fixObjects(p);
       yield* g.fixSpells(p);
-    } else {
+    } else if (c.id === 'poltergeist') {
       p.followers.push(c);
       g.log(`${p.name} 被骚灵缠上了，每回合只能走 1 格`, { kind: 'warn', seat: p.seat, card: c.id });
+    } else {
+      p.followers.push(c);
+      g.log(`${p.name} 必须收下【${d.name}】`, { kind: 'warn', seat: p.seat, card: c.id });
+      if (REG.onGain[c.id]) yield* REG.onGain[c.id](g, p, c);
     }
     return;
   }
   removeFrom(g, p, c);
   g.discard(c);
   g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
+  if (REG.event[c.id]) return yield* REG.event[c.id](g, p, c, rest);
   switch (c.id) {
     case 'angel':
       if (p.align === 'good') g.gainLife(p, 1);
@@ -116,6 +122,7 @@ export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): G
 
 /** 抽到时就要换地方的牌：幽灵、隐士。返回 true 表示已放到别处 */
 export function* relocate(g: Game, p: Player, c: CardInst): Gen<boolean> {
+  if (REG.onDraw[c.id]) return yield* REG.onDraw[c.id](g, p, c);
   let to: string[] | null = null;
   if (c.id === 'ghost') to = ['o12', 'o0', 'o2', 'o6', 'm15', 'm12'];
   if (c.id === 'hermit') to = ['i7', 'i0', 'm4', 'm10', 'o8', 'o22'];
@@ -157,6 +164,7 @@ function* wish(g: Game, p: Player, who: string): Gen {
 export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);
   switch (c.id) {
     case 'enchanter':
     case 'fairy':
@@ -219,6 +227,7 @@ const POOLS: Record<string, string> = { fountain_of_wisdom: 'craft', magic_strea
 export function* resolvePlace(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`来到地点【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  if (REG.place[c.id]) return yield* REG.place[c.id](g, p, c);
   if (POOLS[c.id]) {
     if (c.n === undefined) c.n = 4;
     const what = POOLS[c.id];
