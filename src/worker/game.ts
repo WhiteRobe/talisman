@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { aiChoose } from '../ai';
 import { Game, ENGINE_VERSION } from '../engine/game';
 import { DEFAULT_OPTIONS, type Choice, type GameOptions } from '../engine/types';
+import { PACKS } from '../data';
 import { viewFor } from '../engine/view';
 import type { ClientMsg, RoomConfig, RoomInfo, RoomSummary, Seat, ServerMsg } from '../shared/protocol';
 import { lobbyStub, type Env, type Identity } from './env';
@@ -393,8 +394,10 @@ export function sanitizeConfig(c: Partial<RoomConfig> | undefined): RoomConfig {
       raceToCrown: o.raceToCrown === true,
       charPick: o.charPick === 'random' ? 'random' : 'choose3',
       bonusStat: o.bonusStat === true,
-      packs: ['base', ...(Array.isArray(o.packs) && o.packs.includes('reaper') ? ['reaper'] : [])],
+      packs: ['base', ...(Array.isArray(o.packs) ? o.packs.filter((x) => typeof x === 'string' && x !== 'base' && PACKS.some((p) => p.id === x)) : [])],
       variants: (Array.isArray(o.variants) ? o.variants : []).filter((v) => v === 'reaper' || v === 'quests'),
+      ending: typeof o.ending === 'string' && /^[a-z_]{1,40}$/.test(o.ending) ? o.ending : 'command',
+      endingHidden: o.endingHidden === true,
     },
     seats: Math.max(2, Math.min(6, Math.round(Number(c?.seats) || 4))),
     fillAi: c?.fillAi !== false,

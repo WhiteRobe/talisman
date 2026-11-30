@@ -88,6 +88,8 @@ function initialState(setup: GameSetup): GameState {
     quests: CARDS.filter((c) => c.deck === 'quest' && setup.options.packs.includes(c.pack)).map((c) => c.id),
     reaper: setup.options.packs.includes('reaper') && setup.options.variants.includes('reaper') ? 'm0' : null,
     ext: {},
+    ending: 'command',
+    endingRevealed: true,
     blizzard: null,
     destroyMagic: null,
     extraTurns: 0,
@@ -478,7 +480,7 @@ export class Game {
       quest: null, next: null, enslaved: false, inner: null, back: false, miss: 0, potion: 0,
     });
     p.char = null;
-    if (this.s.crownReached || this.s.options.raceToCrown) {
+    if ((this.s.crownReached && REG.ending[this.s.ending]?.deathIsFinal !== false) || this.s.options.raceToCrown) {
       p.out = true;
       this.log(`${p.name} 出局`, { kind: 'warn', seat: p.seat });
     }
@@ -634,6 +636,13 @@ export class Game {
 
   private *main(): Gen {
     const s = this.s;
+    // 结局：标准谕令术，或从启用的扩展结局里随机 / 指定
+    const pool = Object.values(REG.ending).filter((e) => s.options.packs.includes(e.pack));
+    if (s.options.ending === 'random' && pool.length) {
+      s.ending = pool[this.rand(pool.length)].id;
+      s.endingRevealed = !s.options.endingHidden;
+    } else if (REG.ending[s.options.ending] && s.options.packs.includes(REG.ending[s.options.ending].pack)) s.ending = s.options.ending;
+    if (s.ending !== 'command') this.log(s.endingRevealed ? `本局结局：【${REG.ending[s.ending].name}】` : '本局结局暗置，有人抵达谕令王冠时揭晓', { kind: 'warn' });
     yield* this.pickCharacters();
     s.phase = 'play';
     for (;;) {

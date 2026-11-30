@@ -1,6 +1,6 @@
 // 扩展包：地下城（The Dungeon）。地牢格子效果、黑暗领主、宝藏室出口。卡牌效果见文件后半部分。
 import { CARD, DUNGEON, TREASURE_EXIT } from '../../data';
-import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
 import { alive, craft, lifeValue, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
@@ -34,6 +34,8 @@ function* lordOfDarkness(g: Game, p: Player): Gen {
   const diff = r === 'win' && lf ? Math.max(0, lf.me - lf.foe + dwarf) : 0;
   if (r === 'win') {
     g.log('黑暗领主倒下了……但黑暗永不消亡', { kind: 'warn', seat: p.seat });
+    g.s.ext.lordSlain ??= p.seat;
+    if (g.s.ending === 'winner_takes_all') throw new GameOver(p.seat, '第一个击败黑暗领主');
     if (g.s.treasures.length) {
       const id = yield* g.ask(p.seat, 'take', '选择一件宝藏', g.s.treasures.map((t) => ({ v: t, label: cardName(t), hint: CARD[t].text.slice(0, 40), rate: t === 'talisman_t' ? 0.9 : 0.5 })));
       g.s.treasures = g.s.treasures.filter((t) => t !== id);
@@ -60,6 +62,12 @@ function nearestEnemies(g: Game, from: string): { space: string; c: CardInst; di
 }
 
 register({
+  ending: {
+    winner_takes_all: {
+      id: 'winner_takes_all', pack: 'dungeon', name: '赢家通吃',
+      text: '第一个在宝藏室击败黑暗领主的角色立即获胜（谕令王冠照常可用）。',
+    },
+  },
   space: {
     *library(g, p) {
       const [d] = yield* g.roll(p, 1, '翻开古籍', { rate: (x) => [0, 0, 0, 0.8, 0.8, 0.6, 0.6][x[0]] });

@@ -17,9 +17,13 @@ export interface GameOptions {
   packs: string[];
   /** 启用的扩展可选规则：'reaper' 死神棋子；'quests' 术士任务卡 */
   variants: string[];
+  /** 结局：'command' 谕令术（标准）；'random' 从启用的结局里随机；或指定结局 id */
+  ending: string;
+  /** 随机结局是否暗置（有人抵达谕令王冠时才揭晓） */
+  endingHidden: boolean;
 }
 
-export const DEFAULT_OPTIONS: GameOptions = { trophy: 7, raceToCrown: false, charPick: 'choose3', bonusStat: false, packs: ['base'], variants: [] };
+export const DEFAULT_OPTIONS: GameOptions = { trophy: 7, raceToCrown: false, charPick: 'choose3', bonusStat: false, packs: ['base'], variants: [], ending: 'command', endingHidden: false };
 
 export interface SeatSetup {
   name: string;
@@ -228,6 +232,10 @@ export interface GameState {
   quests: string[];
   /** 死神棋子所在格（未启用为 null） */
   reaper: string | null;
+  /** 本局的结局 id */
+  ending: string;
+  /** 结局是否已经公开 */
+  endingRevealed: boolean;
   /** 扩展包的私有状态 */
   ext: Record<string, unknown>;
   blizzard: { seat: number; left: number } | null;

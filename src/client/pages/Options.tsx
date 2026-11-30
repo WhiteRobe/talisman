@@ -1,5 +1,7 @@
 import type { GameOptions } from '../../engine/types';
 import { PACKS } from '../../data';
+import { REG } from '../../engine/registry';
+import '../../engine/packs';
 
 /** 开局选项（单机和建房共用） */
 export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: GameOptions) => void; disabled?: boolean }) {
@@ -32,6 +34,25 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
           {p.name}<span class="muted">　{p.desc}</span>
         </label>
       ))}
+      {(() => {
+        const ends = Object.values(REG.ending).filter((e) => o.packs.includes(e.pack));
+        if (!ends.length) return null;
+        const v = o.ending === 'random' ? (o.endingHidden ? 'random-hidden' : 'random') : o.ending;
+        return (
+          <div class="field">
+            <label>结局</label>
+            <select value={v} onChange={(e) => {
+              const x = (e.target as HTMLSelectElement).value;
+              set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' });
+            }}>
+              <option value="command">标准：谕令术</option>
+              <option value="random">随机（明置）</option>
+              <option value="random-hidden">随机（暗置，到王冠才揭晓）</option>
+              {ends.map((e) => <option value={e.id} title={e.text}>{e.name}</option>)}
+            </select>
+          </div>
+        );
+      })()}
       {o.packs.includes('reaper') && (
         <div class="sub-opts">
           {VARIANTS.map((v) => (

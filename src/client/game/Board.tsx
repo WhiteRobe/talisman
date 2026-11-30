@@ -11,6 +11,7 @@ import { DIE, DecisionPanel, LogPanel, PlayerCard } from './Panels';
 import type { GameSession } from './session';
 import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { AudioMenu } from './AudioMenu';
+import { REG } from '../../engine/registry';
 
 /** 动画队列里的一项 */
 type Fx = { kind: 'dice'; e: LogEntry } | { kind: 'card'; e: LogEntry } | { kind: 'fight'; e: LogEntry };
@@ -164,6 +165,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         {view.blizzard && <span class="flag bad">暴风雪</span>}
         {view.destroyMagic !== null && <span class="flag bad">毁灭魔法</span>}
         {view.crownReached && <span class="flag bad">王冠已被占领：阵亡即出局</span>}
+        {view.ending !== 'command' && <span class="flag" title={REG.ending[view.ending]?.text}>结局：{view.ending === 'hidden' ? '暗置' : REG.ending[view.ending]?.name ?? view.ending}</span>}
         <span class="spacer" />
         {extra}
         {session.undo && view.phase === 'play' && <button class="btn ghost" title="退回到你上一次选择之前" onClick={() => session.undo!()}>↶ 悔一步</button>}

@@ -88,7 +88,26 @@ export interface Hooks {
   afterVictory?: (g: Game, p: Player, loser: Player | null) => Gen;
 }
 
+/** 结局（谕令王冠上发生什么、怎样获胜）。基础版的谕令术是 'command'。 */
+export interface EndingDef {
+  id: string;
+  name: string;
+  /** 结局说明（明置时开局就给所有人看） */
+  text: string;
+  pack: string;
+  /** 独自在王冠上的回合：返回 true 表示已处理（不再施放谕令术） */
+  crownTurn?: (g: Game, p: Player) => Gen<boolean>;
+  /** 有角色抵达谕令王冠时 */
+  crownArrive?: (g: Game, p: Player) => Gen;
+  /** 每回合结束后检查是否有人获胜（抛出 GameOver） */
+  check?: (g: Game) => void;
+  /** 有人到过王冠后，阵亡是否直接出局（缺省 true） */
+  deathIsFinal?: boolean;
+}
+
 export const REG = {
+  /** 结局插件 */
+  ending: {} as Record<string, EndingDef>,
   event: {} as Record<string, EventFx>,
   stranger: {} as Record<string, CardFx>,
   place: {} as Record<string, CardFx>,

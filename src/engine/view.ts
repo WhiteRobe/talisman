@@ -40,6 +40,8 @@ export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
     waitingFor: g.waiting.filter((_, i) => g.answers[i] === undefined).map((d) => d.seat),
     seq: g.history.length,
   };
+  // 暗置的结局：揭晓前谁都看不到
+  if (!s.endingRevealed && s.phase !== 'over') view.ending = 'hidden';
   if (me !== null && isChar(s.players[me], 'sage')) view.peek = { adventure: adventure[adventure.length - 1], spell: spellDeck[spellDeck.length - 1] };
   if (me !== null) {
     const d = g.pendingFor(me);

@@ -7,8 +7,8 @@ import { viewFor } from '../src/engine/view';
 
 const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
 
-function play(seed: number, n: number, maxSteps = 100000, reaper = false) {
-  const g = new Game({ seed, options: reaper ? { ...DEFAULT_OPTIONS, packs: ['base', 'reaper'], variants: ['reaper', 'quests'] } : { ...DEFAULT_OPTIONS }, seats: seats(n) });
+function play(seed: number, n: number, maxSteps = 100000, reaper = false, extra: Partial<typeof DEFAULT_OPTIONS> = {}) {
+  const g = new Game({ seed, options: { ...(reaper ? { ...DEFAULT_OPTIONS, packs: ['base', 'reaper'], variants: ['reaper', 'quests'] } : { ...DEFAULT_OPTIONS }), ...extra }, seats: seats(n) });
   // AI 的随机性也固定下来，测试可重复
   let r = seed >>> 0 || 1;
   g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -51,6 +51,17 @@ describe('对局', () => {
       expect(g.over).toBe(true);
     }
   }, 120000);
+
+  it('结局：地下城的赢家通吃能结束对局', () => {
+    const g = play(66, 3, 100000, false, { packs: ['base', 'dungeon'], ending: 'winner_takes_all' });
+    expect(g.over).toBe(true);
+    expect(g.s.ending).toBe('winner_takes_all');
+  }, 120000);
+
+  it('暗置结局在视图里隐藏', () => {
+    const g = play(77, 2, 30, false, { packs: ['base', 'dungeon'], ending: 'random', endingHidden: true });
+    expect(viewFor(g, 0).ending).toBe('hidden');
+  });
 
   it('回放得到相同局面', () => {
     const g = play(5, 3, 600);

@@ -46,6 +46,12 @@ function* encounterAt(g: Game, p: Player): Gen {
   if (sp.id === 'crown') {
     g.s.crownReached = true;
     if (g.s.options.raceToCrown) throw new GameOver(p.seat, '第一个抵达谕令王冠');
+    const end = REG.ending[g.s.ending];
+    if (end && !g.s.endingRevealed) {
+      g.s.endingRevealed = true;
+      g.log(`结局揭晓：【${end.name}】——${end.text}`, { kind: 'warn' });
+    }
+    if (end?.crownArrive) yield* end.crownArrive(g, p);
   }
   const others = g.others(p).filter((q) => q.space === p.space);
   const charsAllowed = sp.region !== 'inner' || CHAR_SPACES_INNER.has(sp.id);

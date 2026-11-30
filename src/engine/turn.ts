@@ -72,6 +72,7 @@ export function* turn(g: Game, p: Player): Gen {
   }
   if (alive(p)) yield* endOfTurn(g, p);
   if (p.slow) p.slow--;
+  REG.ending[s.ending]?.check?.(g);
   try {
     for (const h of REG.hooks) if (h.turnEnd) yield* h.turnEnd(g, p);
   } catch (e) {
@@ -156,7 +157,9 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
     const opts: Option[] = [];
     const alone = region === 'crown' && !g.others(p).some((q) => q.space === 'crown');
     if (region === 'crown') {
-      if (alone) opts.push({ v: 'command', label: '施放谕令术', hint: hasObj(p, 'amulet') ? '要先丢下护身符才能施法' : '掷 4–6：其他所有角色各失去 1 条生命', rate: 1 });
+      const end = REG.ending[s.ending];
+      if (alone && end?.crownTurn) opts.push({ v: 'command', label: `完成结局：${end.name}`, hint: end.text, rate: 1 });
+      else if (alone) opts.push({ v: 'command', label: '施放谕令术', hint: hasObj(p, 'amulet') ? '要先丢下护身符才能施法' : '掷 4–6：其他所有角色各失去 1 条生命', rate: 1 });
       else opts.push({ v: 'crownfight', label: '遭遇王冠上的其他角色', rate: 1 });
     } else if (p.enslaved) {
       opts.push({ v: 'roll', label: '掷骰挣脱奴役', hint: '掷出 4–6 才能脱身并移动', rate: 0.5 });
@@ -196,9 +199,12 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
     if (hooked) continue;
     if (yield* doExtra(g, p, v)) continue;
     switch (v) {
-      case 'command':
+      case 'command': {
+        const end = REG.ending[s.ending];
+        if (end?.crownTurn && (yield* end.crownTurn(g, p))) return false;
         yield* commandSpell(g, p);
         return false;
+      }
       case 'crownfight':
         return true;
       case 'inner':
