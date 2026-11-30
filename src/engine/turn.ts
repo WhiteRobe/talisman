@@ -5,7 +5,7 @@ import {
   alive, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
 } from './stats';
 import type { Option, Player } from './types';
-import { encounterPhase, questCheck } from './encounter';
+import { encounterPhase, markVisit, questCheck } from './encounter';
 import { fightCreature } from './combat';
 import { spellMenu, castFromMenu, immobilityWindow } from './spells';
 import { REG } from './registry';
@@ -40,6 +40,15 @@ export function* turn(g: Game, p: Player): Gen {
       }
     }
   }
+  const endTs = REG.ending[s.ending]?.turnStart;
+  if (endTs) {
+    try {
+      yield* endTs(g, p);
+    } catch (e) {
+      if (!(e instanceof EndTurn)) throw e;
+      return;
+    }
+  }
   if (p.char === null) {
     g.log(`—— ${p.name} 的回合 ——`, { kind: 'turn', seat: p.seat });
     yield* g.respawn(p);
@@ -71,6 +80,8 @@ export function* turn(g: Game, p: Player): Gen {
     if (!(e instanceof EndTurn)) throw e;
   }
   if (alive(p)) yield* endOfTurn(g, p);
+  // 兜底：任何人因为失去骡子、袋子之类超出携带上限，回合结束时补丢
+  for (const q of g.living()) yield* g.fixObjects(q);
   if (p.slow) p.slow--;
   REG.ending[s.ending]?.check?.(g);
   try {
@@ -419,7 +430,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   let dests: Dest[];
   let v: string;
   for (;;) {
-    const portalOk = !p.quest && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus');
+    const portalOk = !p.quest && !p.moreQuests?.length && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus');
     const dg = g.s.options.packs.includes('dungeon');
     // 驼背人、发条猫头鹰：可以走 1 到掷出的点数之间任意格
     const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl');
@@ -479,6 +490,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       g.log(`${p.name} 没能通过哨兵，停在桥头`, { seat: p.seat });
       throw new EndTurn('哨兵');
     }
+    if (r === 'win') markVisit(p, 'sentinel');
     crossRiver(g, p);
   }
   if (dest.via === 'in') crossRiver(g, p);

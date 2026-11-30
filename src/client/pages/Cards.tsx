@@ -9,7 +9,7 @@ export function Cards() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('character');
   const [open, setOpen] = useState<string | null>(null);
   const [pack, setPack] = useState('base');
-  const list = CARDS.filter((c) => c.pack === pack && (c.deck === 'adventure' || c.deck === 'spell') && c.type === tab && !c.id.endsWith('_r'));
+  const list = CARDS.filter((c) => c.pack === pack && (c.deck === 'adventure' || c.deck === 'spell') && c.type === tab && !/_(r|d|f|t)$/.test(c.id));
   return (
     <div class="page">
       <header class="page-top">

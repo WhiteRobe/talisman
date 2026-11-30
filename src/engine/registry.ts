@@ -21,6 +21,12 @@ export interface EnemyRule {
   noRoll?: boolean;
   /** 动态判断玩家能否掷攻击骰（哥布林狙击手） */
   noRollIf?: (g: Game, p: Player) => boolean;
+  /** 强制用某项属性作战（东方龙：用较弱的一项） */
+  forceStat?: (g: Game, p: Player) => 'str' | 'craft';
+  /** 敌人掷两颗骰，掷出对子则角色直接死亡（蛇怪） */
+  deadlyDoubles?: boolean;
+  /** 角色攻击骰低于某值则自动落败（天嚎怪） */
+  autoLoseIf?: (g: Game, p: Player, roll: number) => boolean;
   /** 赢了也可能不算数（活雕像：不用魔法武器打不碎） */
   winCheck?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 只能用魔法武器 */
@@ -103,6 +109,14 @@ export interface EndingDef {
   check?: (g: Game) => void;
   /** 有人到过王冠后，阵亡是否直接出局（缺省 true） */
   deathIsFinal?: boolean;
+  /** 每个角色回合开始时（王冠与权杖：自动谕令术；冰雪女王：王冠空了就回满） */
+  turnStart?: (g: Game, active: Player) => Gen;
+  /** 此刻是否禁止治疗和获得生命 */
+  noHealing?: (g: Game) => boolean;
+  /** 开局准备（术士任务：每人发 4 张任务） */
+  setup?: (g: Game) => Gen;
+  /** 暗置时不能用（只能明置） */
+  revealedOnly?: boolean;
 }
 
 export const REG = {

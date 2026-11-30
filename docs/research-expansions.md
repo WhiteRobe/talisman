@@ -34,7 +34,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 1 | **The Reaper** | 2008 | 小盒（卡牌加 1 个死神人偶） | 4：Dark Cultist、Knight、Merchant、Sage | 90 Adventure、26 Spell、12 Warlock Quest、4 Character、1 Grim Reaper 卡及人偶 | 无 | **无**。5 版 Reaper Classic 新增了 “Danse Macabre”，那是数字版独有 | Grim Reaper（掷出 1 点移动时移动死神）；Warlock Quest 卡（自选任务） |
 | 2 | **The Dungeon** | 2009 | 大盒，角落版图 | 5：Amazon、Gladiator、Gypsy（5 版改名 Fortune Teller）、Philosopher、Swashbuckler | 128 Dungeon、20 Spell、10 Adventure、10 Treasure、5 Character | Dungeon 板，接在主版图 **Ruins** 格（外区）。从 Ruins 直接走进 Dungeon Entrance | 无结局卡。规则书的替代规则里有 “Winner Takes All”（5 版做成了结局卡） | 单线路径加箭头；Lord of Darkness（S12/C12）；Treasure 卡；可从 Treasure Chamber 直达 Crown |
-| 3 | **The Frostmarch** | 2009 | 小盒 | 4：Leprechaun、Necromancer、Ogre Chieftain、Warlock | 84 Adventure、20 Spell、24 Warlock Quest、3 Alternative Ending、4 Character | 无 | 3 张：Ice Queen、Crown and Sceptre、Warlock Quests ⚠（名称来自检索） | **首个带替代结局的扩展**，分 Revealed（明置）/Hidden（暗置）两种用法；Warlock Quest 改为抽顶牌（可混入 Reaper 的任务） |
+| 3 | **The Frostmarch** | 2009 | 小盒 | 4：Leprechaun、Necromancer、Ogre Chieftain、Warlock | 84 Adventure、20 Spell、24 Warlock Quest、3 Alternative Ending、4 Character | 无 | 3 张：Ice Queen、Crown and Sceptre、Warlock Quests（已核实，见 Part D） | **首个带替代结局的扩展**，分 Revealed（明置）/Hidden（暗置）两种用法；Warlock Quest 改为抽顶牌（可混入 Reaper 的任务） |
 | 4 | **The Highland** | 2010 | 大盒，角落版图 | 6：Alchemist、Highlander、Rogue、Sprite、Valkyrie、Vampiress | 142 Highland、10 Spell、12 Adventure、4 Relic、3 Alternative Ending、6 Character | Highland 板，接在 **Crags** 格。终点是 Eyrie | Battle Royale、Eagle King、Hand of Doom | 单线路径；在 Eyrie 击败 Eagle King（S8/C8）可得 Relic |
 | 5 | **The Sacred Pool** | 2010 | 小盒 | 4：Chivalric Knight、Cleric、Dread Knight、Magus | 72 Adventure、16 Spell、24 Quest Reward、12 Stables、3 Alternative Ending、4 Neutral Alignment、4 Character | 无 | Demon Lord、Judgement Day、The Sacred Pool | Quest Reward：完成任务后代替拿 Talisman；Stables 坐骑牌堆；中立阵营卡 |
 | 6 | **The Dragon** | 2011 | 大盒，**内区覆盖板** | 6：Conjurer、Dragon Hunter、Dragon Priestess、Dragon Rider、Fire Wizard、Minotaur | 双面覆盖板（Dragon Realm / Dragon Tower）、168 Dragon（三条龙王各 56）、3 Draconic Lord、140 Dragon Token、19 Sleep Token、1 Crown Token、3 Alternative Ending、6 Character；**没有法术卡** | 覆盖板**盖住主版图的 Inner Region** | Domain of Dragons、Dragon King、Dragon Slayers | 每回合抽龙标记，攒满鳞片成为 Dragon King；有鳞格改抽 Dragon 卡；默认胜利条件改为在 Crown 击败 Dragon King |
@@ -579,3 +579,543 @@ edwebb 给的法术系（Light/Darkness/Nature/Destruction）见其页面，复�
 - 敌人数值要支持：力量和技巧同时存在（Cerberus、Lord of the Pit、Lord of Darkness）；“等于对手”（Nightmare、Mimic、Doppelganger）；“按阵营取值”（Vassal of Darkness 3/6/9）。可以考虑 `str?: number | 'match'` 加 `craftByAlign?`。
 - 冒险卡要加 `requiresBoard?: 'dungeon'` 标记（Dungeon 图标）。
 - 角色加 `startItems?: string[]`（Knight: sword、armour；Gladiator: helmet）和 `startGold?`（Merchant 5）。
+
+---
+
+# Part D — The Frostmarch（2009，小盒）
+
+> 调研日期：2026-11-30。实现文件：`src/data/frostmarch.ts`（pack `'frostmarch'`）。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则单 [tm05_rules.pdf](https://www.talismanisland.com/tm05_rules.pdf)（2 页，pypdf 提取全文） | 组件数量、Warlock Quest 卡规则、替代结局的明置/暗置与遭遇规则 |
+| [5e] | [Talisman Island Wiki “The Frostmarch Classic”](https://www.talismanisland.com/wiki/talisman-the-frostmarch-classic/) 的 113 个卡牌页（curl 逐页抓取） | 全部卡面文字、数值、张数。措辞是 5 版的：defeat 代替 kill，skip 代替 miss，“Upon defeat, collect this card as a trophy.” 已删去 |
+| [FFG] | FFG 预览 [New Alternatives](https://www.talismanisland.com/archives/ffg-archived-news/new-alternatives/)（2009-10-23） | Ice Queen “has four lives”；Warlock Quests 结局需要完成 4 个任务 |
+| [FFG] | FFG 论坛存档 [A Personal Commentary on Talisman – The Frostmarch](https://ffg-forum-archive.entropicdreams.com/topic/20600-a-personal-commentary-on-talisman-the-frostmarch-with-spoilers/) | 佐证 R4 卡名（Hieromartyr、Porter、两张 Pedlar）、有一张任务点名 Black Knight、Ice Queen 12/12 |
+
+**张数核对**：5 版 Frostmarch Classic 每张卡页的 “# Cards” 字段（“n in Frostmarch Classic”）加总后，冒险 84、法术 20、任务 24、结局 3、角色 4，与 [RB] 组件表完全一致。所以 5 版**没有**额外加卡，没有需要剔除的 5 版专属卡。冒险牌按类型：事件 7、敌人 28、陌生人 8、物品 19、魔法物品 9、追随者 5、地点 8，共 68 种。
+
+**重印牌**：Bag of Gold ×5、Two Bags of Gold ×2（基础版），Pack of Wolves ×1（Reaper）。id 加 `_f` 后缀，数值和效果与原卡相同。
+
+## D.1 组件 [RB]
+84 Adventure、20 Spell、24 Warlock Quest、3 Alternative Ending、4 Character（含 4 个人偶）。所有卡带**雪花**标记。Adventure 和 Spell 直接洗进对应牌堆，没有新版图。
+
+## D.2 替代结局（Alternative Ending）规则 [RB]
+- **可选规则**，开局前约定是否使用。
+- **明置 Revealed**：开局把 3 张结局洗匀，随机抽 1 张**正面朝上**放在谕令王冠上，所有人一开始就知道胜利条件。
+- **暗置 Hidden**：先把左上角带**明置图标**的结局卡移出游戏（本扩展只有 *Warlock Quests* 带这个图标，见 `FROSTMARCH_REVEALED_ONLY`），剩下的洗匀后随机抽 1 张**面朝下**放在王冠上，第一个抵达王冠的角色才翻开。
+- **取代谕令术**：结局卡取代基础版的胜利条件。在谕令王冠上的角色必须遭遇结局卡并照卡面执行，**不能施放谕令术，也不能遭遇王冠上的其他角色**，除非卡面另有说明（Crown and Sceptre 就是这样的例外）。
+- 内域其他规则照旧：内域生物和结局卡**不受任何法术影响，也不能被回避**；王冠上的角色不能移动，除非卡面允许（Ice Queen 的 5–6 逃回危难平原）；**一旦有角色抵达王冠，此后被杀死的角色直接输掉游戏**。
+- **星形图标（☀︎/★）**：结局卡一般只影响王冠上的角色；文字前带星形图标的条目影响**所有角色**，无论在哪个区域，包括王冠上的角色。代码里用 “★” 标出这些条目。
+- 5 版把结局分为 Standard（明置、暗置都能用）和 Revealed（只能明置），与 R4 的明置图标对应。
+
+### D.2.1 结局卡（3）
+| 英文名 | 中文名 | 5 版子类型 | 数值 | 原文 [5e] |
+|---|---|---|---|---|
+| Crown and Sceptre | 王冠与权杖 | Standard（明置/暗置均可） |  | If a character is on the Crown of Command and no other characters are present, they must cast one Command Spell at the start of each character’s turn (including their own). However, they do not need to roll a die to cast the Command Spell, it automatically succeeds and all other characters lose one life. If a character is on the Crown of Command and there is another character present, at the beginning of their turn they must attack the other character instead of casting the Command Spell. However, they may choose to fight in battle or psychic combat. They may not choose when they are attacked by another character. ☀︎ Once a character reaches the Crown of Command, characters cannot heal or gain life for the rest of the game. If all other characters are killed, the character on the Crown wins the game! |
+| Ice Queen | 冰雪女王 | Standard（明置/暗置均可） | S 12 / C 12 / 4 生命 | The Ice Queen has a strength of 12 and a craft of 12. A character on the Crown of Command must choose whether to attack the Ice Queen using strength or craft. Each time they defeat the Ice Queen, they must remove one of her lives and immediately attack her again. If they are defeated, in addition to losing 1 life, their turn ends and they must roll 1 die: 1-2) They must skip their next 2 turns. 3-4) They must skip their next turn. 5-6) They may flee and immediately move to the Plain of Peril. If a new character removes the Ice Queen’s last life, they win the game! If another character has already removed some of the Ice Queen’s lives, then a character only needs to remove the Ice Queen’s remaining lives to win the game. If there are no characters on the Crown of Command, the Ice Queen heals all her lives. |
+| Warlock Quests | 术士任务 | Revealed（仅明置） |  | ☀︎ Each character begins the game with four randomly drawn warlock quests. ☀︎ Whenever a character completes a warlock quest, it is not removed from the game. Instead the card is kept in the character’s play area facedown. Characters do not receive any rewards (i.e., being teleported to the Warlock’s Cave and gaining a Talisman) for completing their first three warlock quests. When a character completes their fourth warlock quest (and has four quests facedown in front of them) they receive the normal reward. ☀︎ If a character is killed, they must keep all of their warlock quests (both completed and uncompleted). ☀︎ You do not discard quests when you gain a Talisman. ☀︎ The first character to reach the Crown of Command with four or more completed warlock quests wins the game! |
+
+- ⚠ Ice Queen 的 **4 条生命**来自 [FFG] 预览原话（“This hearty foe has four lives”）；5 版卡页没有写生命数。
+- ⚠ R4 卡面的 Crown and Sceptre 原文没有拿到，以上是 [5e] 措辞。5 版写的是 “all other characters lose one life”（R4 原文很可能是 “lose 1 life”），效果相同。
+- 实现备注：Ice Queen 的数据带了 `str: 12, craft: 12, either: true`，引擎可以把她当成可选力量或技巧作战的敌人复用战斗代码。“新角色” 一词指另一名角色，女王已失去的生命会保留，直到王冠上没人时才回满。
+
+## D.3 Warlock Quest 卡（24 张）[RB]
+- **可选规则**。开局把 Warlock Quest 卡洗成一叠面朝下的牌堆。**同时使用 Reaper 时，把 Reaper 的 12 张任务卡也洗进来。**
+- **获得任务**：停在术士洞穴时**不掷骰**，改为**抽牌堆顶 1 张**，正面朝上放在面前。注意：Reaper 规则书是 “从剩余任务里自选”，Frostmarch 改成了抽顶牌。混用时以 Frostmarch 规则为准 ⚠（两份规则书在这点上冲突）。
+- 完成的任务卡**移出游戏**，每张每局只能完成一次。持有任务卡的角色被杀死，或任务被弃掉时（例如 Glory Seeker、False Grail），任务卡回到牌堆，**并重新洗牌**。
+- 其他基础规则照旧：同时只能有一个任务；能完成时必须立即完成；有任务时不能开启威能之门；完成后被传送回术士洞穴，拿一张护符。
+- **变体（都是可选的）**：
+  - *Starting Quests*：开局每人随机发 1 张任务卡（加快游戏）。
+  - *Treasure Rewards*（需要 Dungeon）：完成任务后仍传送回术士洞穴，但可以改为随机抽 1 张宝藏卡，代替护符。
+  - *Replacing Quests*：已有任务时若又有机会接任务（卡牌效果或拜访术士洞穴），可以照常抽 1 张新任务，然后在新旧两张中弃掉 1 张。
+- 会改动任务的新卡：Glory Seeker（输了弃全部任务，赢了可接 1 个任务）、False Grail（弃全部任务，去城堡前不能接任务）、Lake of Visions（湖上放 4 张任务，每次来访自选 1 张）、Path of Destiny（强制没有任务的角色抽 1 张）、Warlock 角色（完成任务可改拿购买牌）、Warlock Quests 结局。
+
+### D.3.1 任务清单
+| R4 卡名（推定） | 5 版卡名 | 中文名 | 实现判定 | 风味文字 [5e] 节选 |
+|---|---|---|---|---|
+| Defeat the Sentinel | Defeat the Sentinel | 击败哨兵 | 在哨兵格击败哨兵。 | “Travel the path to the Mid-Realm and you will find your way blocked by a towering… |
+| Discard a Seven Point Trophy | Discard a Seven Point Trophy | 交出 1 张 7 点战利品 | 弃掉 1 张价值 7 点或以上的战利品；这张战利品不能再用来兑换力量或技巧。（卡面注：To complete this quest, you must discard 1 trophy worth 7 or more points. You cannot exchange this trophy to gain strength or craft.） | “There are creatures in this world far worse than your imagining. You claim to be… |
+| Discard One Armour | Discard One Armour | 交出 1 件盔甲 | 弃掉 1 件盔甲。 | “What you believe protects you is what keeps you from your desire. To possess the… |
+| Discard One Weapon | Discard One Weapon | 交出 1 件武器 | 弃掉 1 件武器。 | “Do you think your armaments are what make you powerful? Ha! They are your greatest… |
+| Discard Two Followers | Discard Two Followers | 交出 2 名随从 | 弃掉 2 名随从。 | “If you would possess a Talisman, you will walk a very lonely path. The seeds of… |
+| Discard Two Objects | Discard Two Objects | 交出 2 件物品 | 弃掉 2 件物品。 | “Perhaps they are mere trinkets to you, but to me they are more precious than… |
+| Gain One Craft | Gain One Craft | 获得 1 点技巧 | 接受任务后获得 1 点技巧。 | “Your mind is too undisciplined. You must learn to concentrate and focus your… |
+| Gain One Strength | Gain One Strength | 获得 1 点力量 | 接受任务后获得 1 点力量。 | “Should I give you a Talisman when so many would kill you to possess it? No, I shall… |
+| Give Another Character One Gold | Give Another Character One Gold | 给另一名角色 1 金币 | 停在另一名角色所在格时遭遇他，并给他 1 金币，对方必须接受。这次遭遇中你不能攻击他，也不能对他使用任何特殊能力。（卡面注：To complete this quest, you must encounter a character that you land on and give them 1 gold. The other character must accept it. You may not attack or use any special ability on the character during this encounter.） | “You come before me reeking of greed. Rid yourself of it. If you seek conquest, you… |
+| Kill One Animal | Kill One Animal | 杀死 1 只动物 | 接受任务后杀死 1 个动物类敌人。 | “Indeed, who could be trusted to guard such a treasure, until a worthy soul came to… |
+| Kill One Dragon | Kill One Dragon | 杀死 1 条龙 | 接受任务后杀死 1 个龙类敌人。 | “The road you wish to travel shall require courage. I wonder if you are truly brave.… |
+| Kill One Monster | Kill One Monster | 杀死 1 个怪物 | 接受任务后杀死 1 个怪物类敌人。 | “And who are you to make such a request of me? What good have you done for the… |
+| Kill One Spirit | Kill One Spirit | 杀死 1 个灵体 | 接受任务后杀死 1 个灵体类敌人。 | “Do me this favour and I will gladly grant your request. The shade of my dearest… |
+| Lose One Craft | Lose One Craft | 失去 1 点技巧 | 弃掉 1 点你获得的技巧；技巧不能因此低于你的起始技巧。（卡面注：To complete this quest, you must discard 1 point of craft you have gained – your craft may not be reduced below your starting craft.） | “You are not yet ready for a Talisman. Your mind is too willful, too proud. You must… |
+| Lose One Life | Lose One Life | 失去 1 条生命 | 失去 1 条生命；只有当你当前至少有 2 条生命时，才能这样完成任务。（卡面注：You may only lose one life to complete this quest if you currently have at least two lives.） | “For what you ask there can be but one price. Bare your arm before my knife. If you… |
+| Lose One Strength | Lose One Strength | 失去 1 点力量 | 弃掉 1 点你获得的力量；力量不能因此低于你的起始力量。（卡面注：To complete this quest, you must discard 1 point of strength you have gained – your strength may not be reduced below your starting strength.） | “Who are you underneath the disguise you wear to deceive the world? Who are you when… |
+| Pray at the Temple | Pray at the Temple | 在神殿祈祷 | 拜访神殿并祈祷。 | “Do not give in to your pride or it shall be your undoing. Only by the will of… |
+| Roll One Die to Accept a Quest | Roll One Die to Accept a Quest | 掷骰决定任务 | 接受时掷 1 颗骰决定你的任务：（1）夺取另一名角色的 1 条生命（2）杀死 1 个敌人（3）交出 1 名随从（4）交出 1 件魔法物品（5）交出 3 金币（6）交出 2 金币。 | “Which do you believe guides your life, random chance or inescapable destiny? Spin… |
+| Skip Your Next Two Turns | Skip Your Next Two Turns | 失去接下来 2 个回合 | 失去你接下来的 2 个回合。 | “I will tell you a secret. You possess the Talisman already, but it is hidden from… |
+| Visit the Alchemist | Visit the Alchemist | 拜访炼金术士 | 在城市拜访炼金术士。 | “Simple fool! You already possess the Talisman you seek, but you cannot see it! Go… |
+| Visit the Enchantress | Visit the Enchantress | 拜访女魔法师 | 在城市拜访女魔法师。 | “There is a woman you must visit, a powerful Enchantress who dwells within the City.… |
+| Visit the Black Knight | Visit the Grave Knight | 拜访黑骑士 | 拜访黑骑士（照常结算该格）。 | “There is one so adept in the ways of combat that he cannot be defeated. Face him… |
+| Visit the Mystic | Visit the Mystic | 拜访神秘人 | 在村庄拜访神秘人。 | “If I am to give you a Talisman, I will require raw materials. What I need can be… |
+| Visit the Tavern | Visit the Tavern | 拜访酒馆 | 拜访酒馆。 | “Searched every sacred shrine, have you? Scrutinized every ancient place and found… |
+
+- 任务要求就是卡名本身。5 版只有 4 张卡在风味文字后附了 “*” 注释（已并入判定列），其余由卡名决定。
+- ⚠ **Visit the Grave Knight**：5 版把 R4 版图上的 Black Knight 改名为 Grave Knight。R4 卡名推定为 “Visit the Black Knight”（FFG 论坛评测提到 “a Warlock Quest which specifically mentions the Black Knight”），本项目 id 为 `q_fm_black_knight`。
+- ⚠ R4 卡名可能用 Kill 而不是 Defeat（如 Defeat the Sentinel），这里按 5 版和 Reaper 惯例推定，不影响实现。
+- ⚠ Discard Two Objects 是否允许交魔法物品没有核实。按 R4 术语 Object 通常包含 Magic Object，建议允许。
+- ⚠ Visit the Alchemist / Enchantress / Mystic / Tavern、Pray at the Temple：推定为停在该格并照常遭遇（选择相应人物）后完成，与 Reaper 的 “Travel to the City（无需遭遇）” 不同，待核实。
+- Gain One Craft / Strength 只计接受任务**之后**获得的点数。Lose One Craft / Strength 不能低于起始值，相当于交出一个标记。
+
+## D.4 角色（4）
+| 角色 | 起点 | 阵营 | 力量 | 技巧 | 生命 | 命运 | 起始法术 | 能力原文 [5e] |
+|---|---|---|---|---|---|---|---|---|
+| Leprechaun 矮妖 | Forest | Neutral | 2 | 4 | 4 | 3 | 2 | You begin the game with two spells. You need not roll the die in the Forest unless you wish to. If you choose to roll, you must accept the result. Whenever you land on the Woods, you may gain 3 gold. Whenever you roll a 6 for your move, you may teleport to any other space in the same region instead of moving normally. |
+| Necromancer 死灵法师 | Graveyard | Evil | 2 | 4 | 4 | 2 | 2 | You begin the game with two spells. When you attack another character, you can choose to use psychic combat. You cannot use this ability if attacked by another character. Enemy spirits will not attack you, although you may choose to attack them. If you do not attack a spirit, you may enthral it if your craft is higher than the spirit’s craft. The spirit joins you as a follower and adds its craft to yours in psychic combat, after which it departs to the discard pile. You may use any number of enthralled spirits during a psychic combat. |
+| Ogre Chieftain 食人魔酋长 | Crags | Neutral | 5 | 2 | 6 | 1 | 0 | Enemy monsters will not attack you, although you may choose to attack them. Whenever you defeat a monster in battle, you may keep it as a follower instead of a trophy. The monster adds its strength to yours in battle, after which it departs to the discard pile. You may use any number of dominated monsters during a battle. |
+| Warlock 术士 | Warlock's Cave | Neutral | 2 | 5 | 4 | 1 | 2 | You begin the game with two spells. At the start of your turn, you may gain your full complement of spells, according to your current craft. Whenever you complete a quest, you may take one card of your choice from the Purchase deck for free instead of gaining a Talisman as your reward. |
+
+- 起始金币都是 1（5 版卡页写 Gold: 1）。数值取自 [5e] 卡页，与 FFG 预览描述一致（Ogre Chieftain 高力量高生命，Warlock 技巧 5）。⚠ R4 实体卡数值没有逐张对照扫描图核实。
+- Leprechaun 的 “在森林中可以不掷骰” 与基础版 Pixie 相同；Necromancer 的奴役与 Ogre Chieftain 的支配都会生成 “一次性随从”，用完就进弃牌堆，不能当战利品兑换。
+
+## D.5 冒险卡（84 张，68 种；全部 [5e] 措辞）
+遭遇编号规律同基础版。例外：**Eastern Dragon 是 enc 1**（它要求按你较弱的属性作战：力量低于技巧时进行战斗，否则进行灵能战斗）。
+
+### D.5.1 事件 Event（7 张）
+| 英文名 | 中文名 | enc | 张数 | 原文 [5e] |
+|---|---|---|---|---|
+| Divine Protection | 神佑 | 1 | 1 | For the next 2 rounds (including this turn), characters do not lose life if creatures defeat them in battle or psychic combat. |
+| Fate Bound | 命运既定 | 1 | 1 | The Norns have determined the destiny of each character. All characters, no matter what region they are in, must discard all of their fate. Then discard this card. |
+| Howl of the Wendigo | 温迪戈之嚎 | 1 | 1 | All characters, no matter what region they are in, must attack a character they land on. If a character defeats another character, they must choose to take a life as their reward. Once this happens, the howl then echoes to the discard pile. |
+| Planeswalker | 旅界者 | 1 | 1 | A planeswalker offers to teleport you to any space in the Outer Region or Middle Region. Whether or not you accept, roll 1 die to see where the Planeswalker teleports to: 1) Discard pile. 2) Portal of Power. 3) Chasm. 4) Forest. 5) Crags. 6) Village. |
+| Ragnarok | 诸神黄昏 | 1 | 1 | The final destiny of the gods has arrived! Discard all faceup enemies, places, and strangers in all regions. |
+| Snowdrifts | 雪堆 | 1 | 1 | All characters in this region must roll 1 die. If the result is higher than your craft, lose 1 life and skip your next turn. The Snowdrifts then melt away to the discard pile. |
+| Ymir's Glow | 尤弥尔之光 | 1 | 1 | Starting with yourself, each character may gain their full complement of spells, according to their current craft. Ymir’s glow then darkens to the discard pile. |
+
+### D.5.2 敌人 Enemy（28 张，24 种）
+| 英文名 | 中文名 | enc | 子类型 | 张数 | 力量/技巧 | 原文 [5e] |
+|---|---|---|---|---|---|---|
+| Ice Bear | 冰熊 | 2 | Animal | 1 | S 2 | A voracious ice bear is running amok in this area. It will remain here until it is defeated. |
+| Icecap Elk | 冰原麋鹿 | 2 | Animal | 1 | S 1 | A majestic icecap elk is grazing in this area. It will remain here until it is defeated. |
+| Pack of Wolves | 狼群 | 2 | Animal | 1 | S 2 | Roll 1 extra die for the wolves’ attack roll and use the highest result. They will remain here until they are defeated. （Reaper 同名卡重印，id 加 _f） |
+| Winter Wolf | 冬狼 | 2 | Animal | 1 | S 1 | A lone winter wolf is hunting in this area. It will remain here until it is defeated. |
+| Eastern Dragon | 东方龙 | 1 | Dragon | 1 | S 6 / C 6 | If your strength is lower than your craft, you must fight in battle. Otherwise you must fight in psychic combat. If you are defeated, in addition to losing 1 life, you must ditch 1 magic object at random. It will remain here until it is defeated. （enc 1；强制用较弱的属性作战） |
+| Frost Drake | 霜龙 | 2 | Dragon | 1 | S 7 | A formidable frost drake is raiding this area. It will remain here until it is defeated. |
+| Basilisk | 蛇怪 | 2 | Monster | 1 | S 2 | The basilisk rolls 2 dice for its attack roll and uses the highest result. If it rolls doubles, you are killed. It will remain here until it is defeated. |
+| Frost Giant | 霜巨人 | 2 | Monster | 1 | S 6 | A titanic frost giant is lumbering around this area. It will remain here until it is defeated. |
+| Glory Seeker | 逐荣者 | 2 | Monster | 2 | S 3 | If you are defeated, in addition to losing 1 life, you must discard all of your quests. If you defeat the glory seeker, you may accept 1 warlock quest. He will remain here until he is defeated. |
+| Griffon | 狮鹫 | 2 | Monster | 1 | S 5 | A griffon is terrorising this space and will attack anyone who enters. It will remain here until it is defeated. |
+| Sky Screecher | 天嚎怪 | 2 | Monster | 1 | S 2 | If your attack roll is lower than your craft value, you are automatically defeated. It will remain here until it is defeated. |
+| Snow Goblin | 雪地哥布林 | 2 | Monster | 2 | S 1 | A ravening snow goblin is laying waste to this area. It will remain here until it is defeated. |
+| Yeti | 雪人 | 2 | Monster | 1 | S 4 | Before you engage the yeti in battle you must roll 1 die. If the result is less than your craft, you dodge the boulder it throws at you. If the result is equal or higher, lose 1 life. It will remain here until it is defeated. |
+| Cryomancer | 冰霜术士 | 3 | Cultist | 1 | C 3 | If you are defeated, in addition to losing 1 life, you must skip your next turn. He will remain here until he is defeated. |
+| Apparition | 鬼影 | 3 | Spirit | 2 | C 1 | A spectral apparition is haunting this area. It will remain here until it is defeated. |
+| Barrow Wight | 古冢尸妖 | 3 | Spirit | 1 | C 1 | A barrow wight will attack anyone who trespasses in this area. It will remain here until it is defeated. |
+| Chill Wraith | 寒冰亡灵 | 3 | Spirit | 2 | C 2 | If you are defeated, in addition to losing 1 life, you must skip your next turn. It will remain here until it is defeated. |
+| Chillbane | 冰噬魔 | 3 | Spirit | 1 | C 6 | A horrifying chillbane is attacking everything in this area. It will remain here until it is defeated. |
+| Ice Elemental | 冰元素 | 3 | Spirit | 1 | C 7 | A giant ice elemental is drifting through this area. It will remain here until it is defeated. ⚠ 5 版子类型是 Elemental；R4 子类型未核实，本项目按 Spirit 处理（CardSub 没有 elemental） |
+| Lich | 巫妖 | 3 | Spirit | 1 | C 4 | If you are defeated, in addition to losing 1 life, place 1 life counter on this card. If the lich is defeated and has any life counters, it is not killed and it loses 1 life counter instead. It will remain here until it is defeated. |
+| Medusa | 美杜莎 | 3 | Spirit | 1 | C 5 | If you are defeated, you do not lose a life. Instead, you must skip your next 2 turns. She will remain here until she is defeated. |
+| Rimespawn | 霜孽 | 3 | Spirit | 1 | C 1 | A terrible rimespawn is lurking in this area. It will remain here until it is defeated. |
+| Shiver Nymph | 寒颤仙子 | 3 | Spirit | 1 | C 2 | A mischievous shiver nymph is frolicking in this area. When revealed, if your craft is higher than 2, the shiver nymph will flee 1 space clockwise instead of fighting you. Otherwise it will remain here until it is defeated. |
+| Trickster | 诡术师 | 3 | Spirit | 1 | C 2 | If you are defeated, in addition to losing 1 life, you must ditch 1 object at random. If you defeat the trickster, you may take 1 object of your choice from any character in the same region. He will remain here until he is defeated. |
+
+### D.5.3 陌生人 Stranger（8 张，7 种）
+| 英文名 | 中文名 | enc | 张数 | 原文 [5e] |
+|---|---|---|---|---|
+| Centaur | 半人马 | 4 | 1 | Roll 1 die to determine how the centaur reacts to you: 1-2) Attacks you; lose 1 life. 3-4) Ignores you. 5-6) Joins you as a follower; you may discard any enemy you are about to encounter. The centaur will then canter off to the discard pile. |
+| Dwarf Smith | 矮人铁匠 | 4 | 1 | The dwarf smith will grant the first character who visits him one weapon or armour of their choice from the Purchase deck for free. He will then depart to the discard pile. |
+| Goblin Sapper | 哥布林工兵 | 4 | 1 | You may pay 1 gold to move the sapper to any space with an Adventure card. You must then choose 1 Adventure card on that space and discard it. |
+| Lore Master | 学识大师 | 4 | 1 | Gain your full complement of spells, according to your current craft. If you gain 3 spells during a visit, the lore master departs to the discard pile to find a new apprentice. |
+| Pedlar | 货郎 | 4 | 2 | A pedlar has set up his stall here. You may buy available items at these prices: Sword 1G; Water Bottle 1G; Axe 2G; Raft 1G; Helmet 1G; Mule 2G; Shield 2G; Spell 2G. Then roll 1 die and move him that many spaces clockwise around the board. |
+| Pegasus | 飞马 | 4 | 1 | Pegasus, the winged horse, offers you a ride to any other space in the same region. Whether or not you accept the ride, pegasus then flies off to the discard pile. |
+| Talismonger | 护符商 | 4 | 1 | The talismonger will remain here for the rest of the game. Roll 1 die: 1) Become a Toad for 1 turn. 2) Lose strength.* 3) Lose craft.* 4) Gain 1 strength. 5) Gain 1 craft. 6) Gain a Talisman. * All but strength and craft values and points gained from followers and objects. |
+
+### D.5.4 物品 Object（19 张，11 种）
+| 英文名 | 中文名 | enc | 张数 | 原文 [5e] |
+|---|---|---|---|---|
+| Astrolabe | 星盘 | 5 | 1 | Whenever an event is drawn, you may choose to be unaffected by it, although all other characters are affected as normal. |
+| Bag of Gold | 一袋金币 | 5 | 5 | Immediately gain 1 gold. Then, discard this card. （基础版重印，id 加 _f） |
+| False Grail | 伪圣杯 | 5 | 1 | You must take the grail and discard all of your quests. You may not accept any quests until you rid yourself of the grail by visiting the Castle. You may then discard it. |
+| Helm of Warding | 护法头盔 | 5 | 1 | If you are defeated in psychic combat and just lost a life, roll 1 die. If you roll a 6, the helm protected you and you did not lose that life, though you still lost the psychic combat. |
+| Lucky Charm | 幸运符 | 5 | 2 | You may discard the charm when you are about to make a die roll. You choose which result on the die to use instead of rolling it. |
+| Mirror Shield | 镜盾 | 5 | 1 | If you are defeated in psychic combat and just lost a life, roll 1 die. If you roll a 5 or 6, the shield protected you and you did not lose that life, though you still lost the psychic combat. |
+| Poisoned Dagger | 淬毒匕首 | 5 | 1 | Add 1 to your strength during battle. If you roll a 1 for your attack roll during battle, you may roll an additional die and add the result to your attack score. |
+| Royal Decree | 王室敕令 | 5 | 1 | The decree may be used on any stranger or place you are about to encounter. The stranger or place is banished to the discard pile, along with this card. |
+| Treasure Chest | 宝箱 | 5 | 2 | You may discard the chest during your turn to draw the top 5 Adventure cards and take 1 object of your choice. Discard the remaining cards. If you do not draw any objects, gain 3 gold instead. If you have the treasure map, you may draw 10 Adventure cards instead of 5. |
+| Treasure Map | 藏宝图 | 5 | 2 | You may discard the treasure map during your turn to roll 1 die and gain that much gold. |
+| Two Bags of Gold | 两袋金币 | 5 | 2 | Immediately gain 2 gold. Then, discard this card. （基础版重印，id 加 _f） |
+
+### D.5.5 魔法物品 Magic Object（9 张）
+| 英文名 | 中文名 | enc | 张数 | 原文 [5e] |
+|---|---|---|---|---|
+| Ancient Artefact | 远古神器 | 5 | 1 | Roll 1 die when you are about to engage in battle or psychic combat: 1) It explodes (discard) and you lose 1 life. 2) It explodes (discard). 3-4) It fails to work. 5) Add 1 to your attack roll. 6) Add 3 to your attack roll. |
+| Bag of Carrying | 储物袋 | 5 | 1 | The bag can carry an extra 4 objects for you. If you lose an attack, the victor may not take either the bag or any object stored inside. Similarly, neither may be taken by any character’s special ability or spell. If you lose the bag, you also lose any object stored inside. |
+| Book of Wizardry | 巫术之书 | 5 | 1 | You may discard the book during your turn to gain your full complement of spells, according to your current craft. |
+| Celestial Bauble | 天界宝珠 | 5 | 1 | No evil character may have the celestial bauble. When you engage an enemy in psychic combat, you may discard the bauble after you make your attack roll to automatically win the psychic combat, regardless of your attack score. |
+| Chalice of Shadow | 暗影圣杯 | 5 | 1 | No good character may have the chalice of shadow. Add 1 to your strength. You do not lose a life in the Desert. |
+| Frostbite | 霜噬 | 5 | 1 | Add 1 to your strength during battle. If you defeat a character in battle and choose to take a life, the character must also skip their next turn. |
+| Horn of Summoning | 召唤号角 | 5 | 1 | You may blow the horn whenever you land on a space with instructions to draw 1 or more Adventure cards. Before you encounter the space, you may move 1 faceup enemy in the same region to your space. You may only do this once per turn. |
+| Ice Fang | 冰牙 | 5 | 1 | Add 1 to your craft during psychic combat. If you defeat a character in psychic combat and choose to take a life, the character must also skip their next turn. |
+| Winged Boots | 飞翼靴 | 5 | 1 | Whenever you roll a 6 for your move, you may cross the Storm River as if you were using a raft. |
+
+### D.5.6 追随者 Follower（5 张，4 种）
+| 英文名 | 中文名 | enc | 张数 | 原文 [5e] |
+|---|---|---|---|---|
+| Champion | 女勇士 | 5 | 1 | The champion may fight in your place with a strength of 3. If the champion wins, the creature is killed or the opposing character must lose 1 life. If the champion loses, she is killed and your turn immediately ends. Enemies killed may be taken as trophies. |
+| Herbalist | 草药师 | 5 | 1 | Whenever you land on the Forest or Woods, you may heal 1 life. |
+| Hieromartyr | 殉道圣徒 | 5 | 1 | If you are defeated in battle or psychic combat, you may discard the hieromartyr instead of losing life. （5 版页面卡名误写，R4 卡名经 FFG 论坛评测确认） |
+| Porter | 脚夫 | 5 | 2 | If you want the porter as your follower, pay 1 gold. If not, he waits here for a character willing to pay him. While he is your follower, he can carry an extra four objects for you. If you lose the porter, leave any surplus objects of your choice in the space you are in. （5 版页面的 Card Name 字段误写为 Hieromartyr） |
+
+### D.5.7 地点 Place（8 张，6 种）
+| 英文名 | 中文名 | enc | 张数 | 原文 [5e] |
+|---|---|---|---|---|
+| Altar | 祭坛 | 6 | 1 | The altar will remain here for the rest of the game. Roll 1 die to pray with the following results: 1) Skip your next turn. 2) Ignored. 3) Gain 1 fate. 4) Gain 1 life. 5) Gain 1 spell. 6) Immediately take another turn. |
+| Arcane Archive | 奥秘书库 | 6 | 2 | The archive will remain here for the rest of the game. You may either discard any number of spells you have and gain 1 gold for each, or buy 1 spell for 1 gold, if your craft allows. You may only buy 1 spell per visit. |
+| Ice Queen's Palace | 冰雪女王的宫殿 | 6 | 1 | The palace will remain here for the rest of the game. Roll 1 die: 1) Become a slimy little Toad for 1 turn. 2-3) Ignored. 4) Gain 1 life. 5) Gain 1 spell. 6) Teleport to any other space in this region. |
+| Lake of Visions | 幻视之湖 | 6 | 2 | Randomly draw 4 warlock quests and place them on this card. Once per visit, you may accept 1 quest of your choice from this card. When all 4 quests have been taken, the lake drains to the discard pile. The quests do not count towards the number of cards on this space. |
+| Mystic Portal | 秘法传送门 | 6 | 1 | The mystic portal will remain here for the rest of the game. You may pass through it if you wish. Roll 1 die and add your craft to determine where you are teleported to: 2) Stay here. 3) Crags.  4) City. 5) Village. 6) Castle. 7) Temple. 8+) Any space listed on this card. |
+| Transmutor | 嬗变炉 | 6 | 1 | Roll 1 die: 1-2) Become a slimy little Toad for 1 turn. 3-4) The transmutor explodes to the discard pile. 5-6) You may change any or all strength points you have (except those derived from objects or followers) into craft points, or vice versa. |
+
+## D.6 法术卡（20 张，14 种；全部 [5e] 措辞）
+| 英文名 | 中文名 | 张数 | 原文 |
+|---|---|---|---|
+| Black Ice | 黑冰 | 1 | Cast on any space (except the Inner Region) after a character rolled a die for movement but before they move. Until the start of your next turn, any character landing on this space must move to the next space, continuing in the same direction (clockwise or counterclockwise). |
+| Bolster | 鼓舞 | 2 | Cast on yourself when you are about to engage in battle or psychic combat. Roll 1 die and add the result to your attack score. |
+| Brainwave | 灵光乍现 | 2 | Cast on yourself at any time. Your craft value is doubled until the end of the turn. ⚠ “craft value” 指技巧值还是当前技巧总值未核实，实现暂按当前技巧总值翻倍 |
+| Energise | 振奋 | 2 | Cast on yourself at any time. Your strength value is doubled until the end of the turn. ⚠ 同 Brainwave，按当前力量总值翻倍 |
+| Freeze | 冰冻 | 1 | Cast on a creature or character you are about to engage in battle or psychic combat. The creature or character cannot roll a die for their attack roll. |
+| Hydra Spell | 九头蛇咒 | 1 | Cast as required. Any spell that has just been cast on a character will also affect any other characters of your choice (including your own character). Treat the spell as if it was cast individually on each character, ignoring region and timing restrictions. |
+| Marked for Glory | 荣耀印记 | 1 | Cast on yourself when you are about to make a die roll. After rolling, you may add up to 6 to the result of the die roll. |
+| Metamorph | 变形术 | 1 | Cast on an enemy who is about to engage in battle or psychic combat. Discard the enemy and replace it with another faceup enemy from any region (both enemies must have the same encounter number). |
+| Obliterate | 湮灭 | 1 | Cast at the start of your turn, or when you have just completed your move. Remove all faceup Adventure cards from this region and place them on the discard pile. |
+| Path of Destiny | 命途 | 2 | Cast on any character that does not have a quest at the start of their turn. That character must draw and accept a Warlock Quest card. |
+| Syphon Strength | 汲力术 | 1 | Cast on any character with at least 1 strength counter at the start of their turn. The character must lose 1 strength, and your character gains 1 strength. |
+| Time Steal | 窃时 | 2 | Cast on any character at the start of their turn. That character must immediately end their turn. Then, you immediately take an additional turn. |
+| Toadify! | 蟾蜍术 | 2 | Cast on a creature or character you are about to engage in battle. Roll 1 die: 1) The spell backfires and you are turned into a Toad for 1 turn. 2-3) No effect. 4-6) If cast on a creature, its strength is reduced to 1 until the end of the turn. If cast on a character, they are turned into a Toad for 1 turn. |
+| Vortex | 漩涡 | 1 | Cast on any character in your region at the start of their turn. Instead of moving normally, the character must roll 1 die to determine where they move: 1) Crags. 2) Tavern. 3) City. 4) Castle. 5) Temple. 6) Portal of Power. |
+
+- ⚠ Divine Protection 的 5 版文字没写 2 轮后弃掉，按同类卡（Prophesy）惯例应在 2 轮后置入弃牌堆。
+- ⚠ Pedlar 的价目表中 Helmet 1G 是 5 版文字，与 R4 是否一致没有核实。
+- 新增关键字和机制：**Toad**（蟾蜍 N 回合，同基础版 Enchantress）；**“full complement of spells”**（按当前技巧补满法术，Ymir's Glow、Lore Master、Book of Wizardry、Warlock）；**生命标记放在敌人身上**（Lich）；**一次性随从**（Centaur、Necromancer/Ogre Chieftain 收服的敌人）；“ditch” 指丢在当前格（Eastern Dragon、Trickster）。
+
+## D.7 实现要点（需要专门引擎逻辑的卡）
+- **结局**：三张结局都要在 `REG.ending` 中注册（`crownTurn` / `crownArrive` / `check`），并支持明置/暗置；暗置时排除 `FROSTMARCH_REVEALED_ONLY`。Crown and Sceptre 要让 “每名角色回合开始时自动谕令术” 和 “全场禁止回血” 生效；Warlock Quests 要支持开局 4 张任务、完成任务面朝下累计、死亡保留。
+- **任务牌堆**：抽顶牌而不是自选；回牌堆时重洗；24 张新任务的判定（Gain/Lose Str/Craft、Kill <类型>、Visit <人物>、Give Gold、Skip 2 Turns、Roll One Die、Defeat the Sentinel、7 点战利品）。
+- **敌人**：Eastern Dragon（强制属性、随机丢魔法物品）、Basilisk（掷 2 骰取高，对子即死）、Lich（生命标记）、Medusa（不扣生命改为失去 2 回合）、Chill Wraith / Cryomancer（额外失去回合）、Yeti（战前躲石）、Sky Screecher（攻击骰低于技巧值自动落败）、Shiver Nymph（技巧 >2 时逃走）、Trickster（丢物品 / 夺物品）、Glory Seeker（弃任务 / 接任务）、Pack of Wolves（已有 Reaper 逻辑）。
+- **事件**：Divine Protection、Fate Bound、Howl of the Wendigo、Planeswalker（游走的事件）、Ragnarok、Snowdrifts、Ymir's Glow。
+- **陌生人 / 地点**：Centaur、Dwarf Smith、Goblin Sapper、Lore Master、Pedlar（移动商店）、Pegasus、Talismonger、Altar、Arcane Archive、Ice Queen's Palace、Lake of Visions（牌上存任务）、Mystic Portal、Transmutor。
+- **物品**：Astrolabe、False Grail（强制拿取）、Helm of Warding / Mirror Shield（灵能战斗的盔甲判定）、Lucky Charm、Poisoned Dagger、Royal Decree、Treasure Chest + Treasure Map 联动、Treasure Map、Ancient Artefact、Bag of Carrying（不可被夺）、Book of Wizardry、Celestial Bauble、Chalice of Shadow（沙漠免伤）、Frostbite / Ice Fang（夺命附带失去回合）、Horn of Summoning、Winged Boots、Champion（代战）、Herbalist、Hieromartyr、Porter（付 1 金才跟随）。
+- **法术**：Black Ice、Bolster、Brainwave、Energise、Freeze、Hydra Spell、Marked for Glory、Metamorph、Obliterate、Path of Destiny、Syphon Strength、Time Steal（额外回合）、Toadify!、Vortex。
+- **角色**：Leprechaun（森林免骰、树林 3 金、掷 6 传送）、Necromancer（灵体不主动攻击、奴役灵体）、Ogre Chieftain（怪物不主动攻击、支配怪物）、Warlock（每回合补满法术、任务奖励换购买牌）。
+- 纯静态加成已写进 `mods`：Poisoned Dagger / Frostbite（battle +1）、Ice Fang（psychic +1）、Chalice of Shadow（str +1，善良禁用）、Celestial Bauble（邪恶禁用）、Bag of Carrying / Porter（capacity +4）。
+- `DeckId` 还没有 `'ending'`，结局卡在数据里用 `'ending' as DeckId` 强转。正式接入时建议把 `'ending'` 加进 `DeckId`（`types.ts` 本次未改）。客户端卡牌页 `Cards.tsx` 只过滤掉 `_r` 后缀，`_f` 重印牌会重复显示，需要顺手改成同时过滤 `_f`。
+
+---
+
+# Part E — The City（2013，大盒角落版图）
+
+> 调研日期：2026-11-30。实现文件：`src/data/city-board.ts`（版图，c1–c30）、`src/data/city.ts`（pack `'city'`）、`test/city.test.ts`、美术提示词 `scripts/artgen/prompts-city.json`。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则书 [72-talisman-the-city-rulebook.pdf](https://cdn.1j1ju.com/medias/f0/bc/72-talisman-the-city-rulebook.pdf)（12 页，pypdf 提取全文） | 组件数量、进出城市、单向街道、商店、通缉令/赏金、监狱、商店牌堆、饰品、替代结局；第 12 页速查表给出军械库/马厩/魔法商行价格 |
+| [5e] | [Talisman Island Wiki “The City Classic”](https://www.talismanisland.com/wiki/talisman-the-city-classic/) 的 139 个卡牌页，加 [Apparition](https://www.talismanisland.com/wiki/apparition/)（索引页漏链，[Card Type: City](https://www.talismanisland.com/wiki/card-type-city/) 列有）；[Board Region: The City](https://www.talismanisland.com/wiki/board-region-the-city/) 下的 30 个格子页 | 全部卡面文字、数值、张数；格子原文。措辞是 5 版的：defeat 代替 kill，skip 代替 miss；表中已删去 “Upon defeat, collect this card as a trophy.” |
+| [IMG] | 同页的版图图片 `the-city.png`（544×490，放大后判读） | 格子位置、街道箭头方向、商店与街道的相邻关系 |
+| [ed] | [edwebb: The City](http://talisman.edwebb.net/expansions/expansion-419.html) | 卡名、类型、张数核对（不含通缉令） |
+
+**张数核对**：5 版每页 “n in City Classic” 加总：City 82、Armoury 12、Pet 12、Magic Emporium 16、Potion 16、Stables 8、Wanted Poster 18、结局 3、角色 6，与 [RB] 组件表完全一致。City 牌堆按类型：事件 16、敌人 18、陌生人 16、追随者 10、物品 5、魔法物品 1、地点 16，共 75 种。[ed] 的 City 牌堆只有 81 张（事件 15，Travelling Bazaar 记为 1 张），与官方 82 差 1；5 版是 2 张，正好凑满 82，所以采用 5 版（⚠ 见 E.13）。
+**Neutral Alignment 卡（4 张）**5 版没有收录（数字版直接显示阵营），没有卡面文字；R4 实物是纯阵营标记卡，用法见 [RB] 第 3 页。
+
+**重印牌**（id 加 `_c`，文字与原卡相同）：Giant Rat（Dungeon）、Apparition（Frostmarch）、Rune Gate（Dungeon）、Psychic Crystal / Riding Horse / Warhorse / Horse and Cart（Reaper）、Mule（基础版）、Elixir of Destiny / Might / Wisdom（Reaper）、Elixir of Rage / Wrath（Dungeon）、Potion of Strength（基础版）、Mirror Shield（Frostmarch 也有同名魔法物品，文字相同）。陌生人 Assassin、Philosopher 与已有角色同名，也加 `_c`。
+
+## E.1 组件 [RB]
+1 块 City 版图；168 张小牌：82 City、12 Armoury、12 Pet、16 Magic Emporium、16 Potion、8 Stables、18 Wanted Poster、4 Neutral Alignment；3 张替代结局；6 张角色卡和人偶。
+
+**开局**：City 版图放在主版图城市格旁边。Potion、Pet 牌堆洗混；Potion、Magic Emporium、Armoury、Pet、Stables 牌堆面朝下放在各自商店旁（Armoury / Emporium / Stables 是“任选购买”，不需要洗）。Wanted Poster 洗混，翻 3 张正面朝上放在 City Gate。City 牌堆洗混。Neutral Alignment 卡留在盒里，需要时再拿。可选：随机抽 1 张替代结局放到 Crown of Command。新角色和结局卡可以脱离版图单独使用。
+
+## E.2 规则要点 [RB]
+- **进入**：城市区域只连主版图的 City 格（o12）。从 City 格**直接移到 City Gate** 要花 1 点移动（移动点数要够）。进不进城是自愿的，可以照常绕外域走；正好停在 City 格的照常遭遇 City 格。规则书示例：Bounty Hunter 从 Woods 掷 5 → City（2）→ City Gate（3）→ 停在 Royal Lane（5）。
+- **移动**：照常掷 1 骰。每格街道都印有箭头，**只能顺箭头走**，除非能力或效果强制逆行。商店从相邻那一格街道进入，花 1 点移动，**剩余移动作废**。在商店开始回合时，先花 1 点回到相邻街道；不能直接走到隔壁商店；本回合不能再进同一家商店，但可以进别的商店。
+- **离开**：只有三种方式——某些城市牌、Wharf 格、经 City Gate 出城。出城不必正好停在 City Gate：移动点数够时越过 City Gate 进入 City 格，然后**自选顺时针或逆时针**继续在外域移动。在 City Gate 开始回合的角色可以移到 City 格，也可以顺箭头继续在城里走。示例：Tavern Maid 在 Speakers' Corner 掷 4 → City Gate（1）→ City（2）→ 外域再走 2 格，顺时针到 Hills 或逆时针到 Woods。
+- **商店遭遇**：进入商店必须遭遇该商店（按格子文字购买或行动）或遭遇该格的角色，**不能进店什么都不做**。
+- **城市牌**：街道格要抽牌时抽 City 牌而不是冒险牌，即使牌或能力写的是“冒险牌”。在城市区域，所有涉及冒险牌的能力和效果都改为作用于 City 牌（例：Prophetess 在城里弃一张换一张时用 City 牌）。
+- **通缉令**：在 City Gate 可以以每张 1 金币买下格上任意张通缉令，或领取格上通缉令的赏金。买下的通缉令可以在自己回合的任意时机领赏。
+  - 目标是**敌人类型**的：回合结束时弃掉任意张该类型的战利品，获得等同于这些敌人力量或技巧之和的金币，然后弃掉通缉令。
+  - 目标是**某阵营角色**的：在战斗或灵能战斗中击败该阵营的另一名角色时领取，掷 1 骰得等量金币，然后弃掉通缉令。
+  - 有 2 张同目标的通缉令时只能领一次（例：两张 Animal、弃 1 张力量 3 的战利品，只得 3 金，弃 1 张通缉令）。
+  - City Gate 上的通缉令被买走或领赏后，在**回合结束时**补到 3 张（示例：Tinkerer 用 Giant Rat 3 + Giant Fly 2 领 5 金）。
+- **监狱**：不是商店也不是街道，只能被效果“投入监狱”进入，投入时回合立即结束。在监狱开始回合时不掷移动骰，改为按 Jail 格的表掷骰；失败下回合再掷。**不能用效果或能力离开监狱**，只能按格子文字越狱。监狱里的角色互不遭遇，但仍可被法术指定，照常受事件影响。
+- **顺/逆时针**：街道上的角色或牌被要求顺时针移动时，沿箭头去下一格街道；逆时针则逆着箭头去上一格街道。
+- **饰品（Trinket）**：带 Trinket 关键字的物品不计入携带上限（可以带 4 件普通物品加任意件饰品），可以照常被抛弃、弃掉、偷走、卖掉。
+- **商店牌堆**：Armoury、Magic Emporium、Pet、Potion、Stables、Wanted Poster 和**基础版 Purchase 牌堆**统称商店牌堆。它们的牌在其他方面等同冒险牌，但**弃置时放回对应牌堆底部**，可以再次购买；某种物品卖完时就不能买。效果“免费获得 / 拿取”Potion、Pet、Wanted Poster 牌时拿**牌堆顶**；Armoury、Magic Emporium、Stables、Purchase 牌则**任选**。
+- **Neutral Alignment 卡**：角色阵营改变后（与角色卡上印刷的不同）用作标记。
+- **替代结局** [RB p9–10]：可选，与其他扩展的结局卡通用。分 Revealed（明置）和 Hidden（暗置）两种用法，带另一种图标的牌要先移除。用结局卡时，Crown 上的角色必须遭遇结局卡，不能施放 Command Spell，也不能遭遇其他角色，除非卡上另有说明。内区规则照旧：内区生物和结局卡不受法术影响、不能回避；在 Crown 的角色不能移动；有人到达 Crown 后，被杀死的角色直接出局。带 ★ 的条目影响所有角色，无论身在哪个区域。
+
+## E.3 City 版图格子（[5e] 格子页原文，顺序按 [IMG]）
+18 格街道组成单向环路，11 家商店在版图外缘，Jail 在左上角。版图呈 L 形：上臂是两排街道（靠商店的一排向右走，外侧一排向左走），左臂也是两排（靠商店的内排向上走，外侧一排向下走）。
+
+**街道（路径顺序 c1 → c18 → c1）**
+| id | Space | 文字 [5e] |
+|---|---|---|
+| c1 | **City Gate**（与主版图 City 格 o12 相连） | WANTED LIST — You may either buy any wanted posters on this space for 1 gold each, or claim any bounties from wanted posters on this space. CITY GATE — At the end of your turn, draw new wanted posters until there are a total of 3 on this space. |
+| c2 | Square of Kings | DRAW 1 CARD — Do not draw a card if there are already 3 cards in this space. |
+| c3 | Royal Lane | 同上 |
+| c4 | South Side Alley | 同上 |
+| c5 | Sanctuary Square | 同上（相邻商店：High Temple） |
+| c6 | Noble Street | 同上（Academy） |
+| c7 | Flask Street | 同上（Apothecary） |
+| c8 | Elemental Avenue | 同上（Sorcerer） |
+| c9 | **Town Square**（拐角格） | MOVE 1 CARD — Move 1 card of your choice in this region to this space. If there are no other cards in this region, draw 1 card instead. Discard all cards remaining on this space at the end of your turn.（相邻商店：Magic Emporium、Soothsayer） |
+| c10 | Gold Street | DRAW 1 CARD（Armoury） |
+| c11 | Rat's Road | DRAW 1 CARD（Menagerie） |
+| c12 | Droppings Lane | DRAW 1 CARD（Stables） |
+| c13 | Beggar's Row | DRAW 1 CARD（Wharf） |
+| c14 | Thieves' Alley | DRAW 1 CARD（Rogues' Guild） |
+| c15 | North Side Alley | DRAW 1 CARD |
+| c16 | Cobble Lane | DRAW 1 CARD |
+| c17 | Guild Street | DRAW 1 CARD |
+| c18 | Speakers' Corner | DRAW 1 CARD（下一格就是 City Gate） |
+
+**商店（c19–c29）与监狱（c30）**
+| id | Space | 进出街道 | 文字 [5e] |
+|---|---|---|---|
+| c19 | Soothsayer | c9 Town Square | READ FORTUNE — Replenish fate up to your fate value, at the cost of 1 gold each. |
+| c20 | Armoury | c10 Gold Street | BUY ANY, IF AVAILABLE — Stiletto (1G) Bow (2G) Greatsword (3G) Battle Axe (4G) Flail (5G) Full Plate (6G) |
+| c21 | Menagerie | c11 Rat's Road | BUY A PET — Pay 2 gold plus 1 additional gold for each pet you already own, then draw 1 Pet card. You may only buy 1 pet per visit. |
+| c22 | Stables | c12 Droppings Lane | BUY ANY, IF AVAILABLE — Riding Horse (2G) Mule (3G) Warhorse (4G) Horse and Cart (5G) |
+| c23 | Wharf | c13 Beggar's Row | PAY 1 GOLD — On your next turn, instead of moving normally, move to any space in the Outer or Middle Region. |
+| c24 | Rogues' Guild | c14 Thieves' Alley | VISIT THE ROGUE CHAPLAIN OR GUILDMASTER — Rogue Chaplain: If you are good or evil, you become neutral. If you are neutral, you become good or evil. Guildmaster: You may only visit the guildmaster if you are neutral. Roll 1 die: 1-4) Ignored. 5) Gain 1 gold. 6) Gain 2 gold. |
+| c25 | Magic Emporium | c9 Town Square | BUY ANY, IF AVAILABLE — Scroll (1G) Psychic Crystal (2G) Mirror Shield (3G) Crystal Sceptre (4G) Magic Ring (5G) Spellbook (6G) |
+| c26 | Sorcerer | c8 Elemental Avenue | BUY OR SELL SPELLS — Either discard any number of spells you have and gain 1 gold for each, or buy spells for 2 gold each, if your craft allows. |
+| c27 | Apothecary | c7 Flask Street | BUY POTIONS — Pay 1, 2, or 3 gold, then draw 1 Potion card for each gold you paid. |
+| c28 | Academy | c6 Noble Street | RECEIVE TRAINING — You may discard 7 points of trophies to gain your choice of 1 strength or 1 craft. |
+| c29 | High Temple | c5 Sanctuary Square | ROLL DICE TO PRAY — Pay 1, 2, or 3 gold, then roll 1 die for each gold you paid: 1-3) Lose all of your gold. 4-6) Move to the Temple. 7-9) Roll 1 die to accept a quest at the Warlock's Cave. 10-12) Gain 1 strength or 1 craft. 13-15) Gain 1 strength and 1 craft. 16-18) Gain a Talisman. |
+| c30 | Jail | 无（只能被投入） | ESCAPE: ROLL 1 DIE — Before you roll the die, you may pay any amount of gold to bribe the guard. Add 1 to your score for each gold you paid. 1-2) Caught trying to escape; lose 1 life. 3-4) You fail to escape. 5+) Escape; leave the Jail. |
+
+**核对**：顺序与 [RB] 三个示例一致——Royal Lane 是 City Gate 之后第 2 格（Bounty Hunter 示例）；Speakers' Corner 紧挨 City Gate 之前（Tavern Maid 示例）；从 Noble Street 掷 2 可以进 Academy（相邻 Noble）、Apothecary（相邻下一格 Flask Street）或走到 Elemental Avenue，不能逆行到 Sanctuary Square（Tinkerer 示例）。
+
+## E.4 City 牌堆（82 张，75 种）
+敌人 Stat 列：S = 力量、C = 技巧。5 版标了 Trinket 的写作 *(Trinket)*。
+### E.4.1 事件 Event（16 张，15 种）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Charity | Event | 1 | The character with the most gold must give 1 gold to the character with the least gold. If there is a tie, the current player chooses. Then, discard this card. |
+| City Patrol | Event | 1 | The city patrol is trying to maintain law and order in this area. Discard all faceup cards in this region (including this card). |
+| Corrupt Sheriff | Event | 1 | You may bribe the sheriff by paying up to 3 gold. You must then roll 1 die and add 1 to the result for each gold you paid: 1-2) You are thrown in Jail. 3-4) You are safe. 5-6) Choose any character and throw them in Jail. The sheriff then departs to the discard pile. |
+| Crowded Streets | Event | 1 | For 2 rounds, whenever characters encounter a street space, they draw 3 cards instead of only 1. If any cards are already on the space, only draw enough to take the total to 3. The crowded streets then disperse to the discard pile. |
+| Discount Day | Event | 1 | For 2 rounds, whenever characters buy a card from a shop they may pay 1 gold less (to a minimum of 1). The discount day then expires to the discard pile. |
+| Drunken Revelry | Event | 1 | All characters roll 1 die. The character with the lowest result (reroll ties) is thrown in Jail. Then, discard this card. |
+| Festival | Event | 1 | For 2 rounds, all characters in this region may only move 1 space per turn. The festival then marches off to the discard pile. |
+| Free Samples | Event | 1 | An alchemist is handing out free samples of his latest concoctions. Gain 3 Potion cards for free, then discard this card. |
+| Grumpy Wizard | Event | 1 | You must draw spells until you reveal one that can be cast on a character. The spell is immediately cast on your character ignoring any restrictions (treat the spell as if the next player cast it on your character). Then, discard this card along with the drawn spells. |
+| Lost! | Event | 1 | You must skip 1 turn asking for directions, then discard this card. The next time you move, you may teleport to any other space in the City instead of moving normally. |
+| Lottery | Event | 1 | All characters roll 1 die. The character with the highest result (reroll ties) gains an amount of gold equal to their final die roll. Then, discard this card. |
+| Loyal Companion | Event | 1 | A stray pet has chosen to follow you as its new master. Gain 1 Pet card for free, then discard this card. |
+| Taxation | Event | 1 | Roll 1 die to see who a tax of 2 gold has been levied on: 1-2) All good characters. 3-4) All neutral characters. 5-6) All evil characters. If a character cannot pay, they are thrown in Jail. The tax is then lifted to the discard pile. |
+| Trading Day | Event | 1 | It’s trading day across the land. Clockwise starting with yourself, characters in this region may purchase one card from any Shop deck (if able). The trading day then ends and moves to the discard pile. |
+| Travelling Bazaar | Event | 2 | Take all other cards on street spaces, shuffle them, and place the cards facedown on top of the base game Adventure deck. |
+
+### E.4.2 敌人 Enemy（18 张，15 种）
+| Card | Sub-type | Stat | # | Text [5e] |
+|---|---|---|---|---|
+| Air Elemental | Elemental | C4 | 1 | If you are defeated, in addition to losing 1 life, you are blown away 1 die roll clockwise around the board and then immediately end your turn. The elemental will remain here until it is defeated. |
+| Apparition | Spirit | C1 | 1 | A spectral apparition is haunting this area. It will remain here until it is defeated. |
+| Bravo | Monster | S6 | 1 | A bravo challenges you to a battle with a side bet on the outcome. If you are defeated, in addition to losing 1 life, you lose 1 gold. If you defeat him, gain 1 gold. He will remain here until he is defeated. |
+| City Rat | Animal | S1 | 2 | A foul city rat is infesting this space. It will remain here until it is defeated. |
+| City Watch | Law | S5 | 2 | You may evade the city watch instead of attacking them. If you are defeated, you do not lose a life. Instead, you are thrown into Jail. They will remain here until they are defeated. |
+| Clockwork Cabinet | Construct | S4 | 1 | If you defeat the clockwork cabinet in battle, you may keep it as a follower instead of a trophy. While the cabinet is your follower, you may carry an extra 4 objects. It will remain here until it is defeated. |
+| Clockwork Dragon | Construct | S7 | 1 | If you kill the clockwork dragon, you may gain a Talisman instead of taking it as a trophy. It will remain here until it is defeated. |
+| Feral Pet | Animal | S3 | 1 | If you defeat the feral pet in battle, you may discard it instead of keeping it as a trophy to gain 1 Pet card for free. It will remain here until it is defeated. |
+| Fire Elemental | Elemental | C3 | 1 | When revealed, discard all other cards in this space. It will remain here until it is defeated. |
+| Giant Fly | Animal | S2 | 1 | The smell of the city has attracted this foul thing. It will remain here until it is defeated. |
+| Giant Rat | Animal | S3 | 1 | A giant rat lurks in this area. It will remain here until it is defeated. |
+| Heretic Priest | Cultist | C2 | 1 | If you are defeated, in addition to losing 1 life, you must roll 1 die to pray with the same results as the High Temple. He will remain here until he is defeated. |
+| Night Guard | Law | C5 | 2 | You may evade the night guard instead of attacking them. If you are defeated, you do not lose a life. Instead, you are thrown in Jail. They will remain here until they are defeated. |
+| Sneakthief | Cultist | C3 | 1 | If you kill the sneakthief you may discard this card instead of keeping it as a trophy to take 1 object from another character. He will remain here until he is defeated. |
+| Water Elemental | Elemental | C6 | 1 | If you are defeated, in addition to losing 1 life, 1 of your followers, chosen at random, is washed away to a space 1 die roll clockwise around the board. The elemental will remain here until it is defeated. |
+
+### E.4.3 陌生人 Stranger（16 张，15 种）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Assassin | Stranger | 1 | You may pay up to 3 gold, then choose a character to lose 1 life for each gold you paid. Once a character has chosen to do so, discard this card. |
+| Barterer | Stranger | 1 | You may discard 1 of your objects to take 1 object of your choice from the Armoury or Magic Emporium deck. Once a character has chosen to do so, discard this card. |
+| Beggar King | Stranger | 1 | You may pay up to 3 gold. You must then roll 1 die and add 1 to the result for each gold you paid: 1-2) You are cursed for your stinginess; turn into a Toad for 1 turn. 3-4) You are thanked for your generosity. 5-6) All other characters must give you 1 of their objects, then discard this card. |
+| Cutpurse | Stranger | 1 | Roll 1 die. If the result is equal to or higher than your craft, lose 1 gold. If it is lower than your craft, gain an amount of gold equal to the difference, then discard this card. |
+| Dung Sweeper | Stranger | 2 | A dung sweeper offers you a job. If you accept, gain 3 gold, but you must skip your next turn doing the dirty work. Once a character has chosen to do so, discard this card. |
+| Grifter | Stranger | 1 | Roll 1 die (place anything you lose on this card): 1-2) Lose 1 object. 3-4) Lose 1 gold. 5-6) Take any objects and gold on the grifter, then discard this card. Objects on the grifter do not count towards the number of cards on this space. |
+| Madcap | Stranger | 1 | The madcap will remain here for the rest of the game. Roll 1 die and change to that alignment: 1-2) Evil. 3-4) Neutral. 5-6) Good. If you change into the same alignment, you may take another turn after this one. |
+| Philosopher | Stranger | 1 | You may pay 1 gold and skip 1 turn to gain 1 craft. Once a character has chosen to do so, discard this card. |
+| Pied Piper | Stranger | 1 | Roll 2 dice and move the piper that many spaces clockwise around the board. Any enemies in a space the piper moves through must move along with the piper. |
+| Racketeer | Stranger | 1 | Roll 1 die. If the result is equal to or higher than your craft, discard 1 of your objects. If it is lower than your craft, take 1 card from any Shop deck for free, then discard this card. |
+| Shady Dealer | Stranger | 1 | Lose 1 gold. Then roll 1 die: 1-3) You may pay 1 gold to roll again. 4-6) Gain a Talisman; the shady dealer then vanishes to the discard pile. |
+| Spendthrift | Stranger | 1 | When revealed, roll 2 dice and place that much gold on this card. Once per visit, you may take 2 gold from this card. When all the gold has been taken, discard this card. |
+| Street Sage | Stranger | 1 | The street sage will remain here for the rest of the game. Draw 3 City cards, place 1 facedown in front of you, and discard the other cards. You may place your facedown City card on top of its deck at the start of any character’s turn. |
+| Temporal Mage | Stranger | 1 | You may pay 3 gold to take 3 successive turns before play passes to the next player. Once a character has done so, discard this card. |
+| Weapon Master | Stranger | 1 | You may pay 1 gold and skip 1 turn to gain 1 strength. Once a character has chosen to do so, discard this card. |
+
+### E.4.4 追随者 Follower（10 张，10 种）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Demagogue | Follower | 1 | You may change your alignment at will. However, you may only have 1 alignment at any given time. If you pray, you must ditch the demagogue. |
+| Gremlin | Follower | 1 | You must take the gremlin as a follower. Whenever you gain an object you must first roll 1 die: 1-2) Discard the object and lose 1 life. 3-4) The object is ditched on your current space. 5-6) You keep the object and you may discard the gremlin. |
+| Haggler | Follower | 1 | You may trade with a character that you land on by exchanging any 1 object of yours for 1 object of theirs. |
+| Jailer | Follower | 1 | Whenever you defeat a character whose alignment is different from your own, you may throw them in Jail instead of claiming your normal reward. If you are thrown in Jail, you may discard the jailer to cancel the effect. |
+| Panhandler | Follower | 1 | If you land on a character, that character must either give you 1 gold or 1 object of their choice. The panhandler then joins that character as a follower. |
+| Physician | Follower | 1 | At the start of your turn before you move, you may pay 1 gold to heal 1 life. You may do this once per turn. |
+| Scribe | Follower | 1 | If you have 2 or more spells, you may keep a spell after you cast it and discard 1 of your other spells in its place. The scribe then wanders off to the discard pile. |
+| Sellsword | Follower | 1 | If you pay 1 gold, the sellsword will fight in your place with a strength of 3. If the sellsword wins, the creature is killed or the opposing character loses 1 life. If the sellsword loses, he is killed and your turn immediately ends. Enemies killed may be taken as trophies. |
+| Trophy Hunter | Follower | 1 | Add 1 to your attack score if your opponent matches any of your wanted posters. Whenever you claim the bounty on a wanted poster, you gain 1 additional gold. |
+| Urchin | Follower | 1 | You may roll 2 dice for your movement in the City and add them together to determine how far you move. |
+
+### E.4.5 物品 / 魔法物品（6 张）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Broken Armour | Object | 1 | If you visit the Armoury, you may pay 2 gold and discard this card to take a full plate from the Armoury deck. |
+| Broken Sword | Object | 1 | If you visit the Armoury, you may pay 1 gold and discard this card to take a greatsword from the Armoury deck. |
+| Crooked Scales | Object *(Trinket)* | 1 | Whenever you encounter a card or space and pay a total of 2 or more gold, you may pay 1 gold less. |
+| Everfull Purse | Object *(Trinket)* | 1 | If you do not have any gold at the start of your turn, you may gain 1 gold. |
+| Hourglass | Object *(Trinket)* | 1 | If you are instructed to skip 1 or more turns, you may discard the hourglass to cancel the effect. You may discard the hourglass at the end of your turn to immediately take another turn. |
+| Brew Stein | Magic Object *(Trinket)* | 1 | You do not lose a life in the Desert. You may discard the stein during your turn to heal 1 life. |
+
+### E.4.6 地点 Place（16 张，14 种）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Assassins’ Conclave | Place | 1 | You may pay 1 gold to choose 1 faceup enemy in any region and take it as a trophy. Once a character has chosen to do so, discard this card. |
+| Black Market | Place | 2 | You may pay 1 gold to take 1 card from any Shop deck, then roll 1 die: 1-3) You must immediately discard the card, and you are thrown in Jail. 4-6) You are safe. Once a character has chosen to do so, discard this card. |
+| Cutbacks | Place | 1 | You may discard any of your followers and gain 1 gold for each. Once a character has chosen to do so, discard this card. |
+| Den of Thieves | Place | 1 | You may pay 1 gold to take 1 object of your choice from another character. Once a character has chosen to do so, discard this card. |
+| Gambling Hall | Place | 1 | You may pay 1 gold to gamble. If you choose to do so, roll 1 die: 1) Lose all of your gold. 2) Lose 3 gold. 3) Lose 1 gold. 4) Gain 1 gold. 5) Gain 3 gold. 6) Gain 6 gold, then discard this card. |
+| Merchants’ Quarter | Place | 1 | You may buy 1 object of your choice from the Purchase deck for 1 gold. Once a character has chosen to do so, discard this card. |
+| Pantheon | Place | 1 | Once per visit to the pantheon, you may change your alignment. When all 3 alignments have been chosen, the pantheon tumbles to the discard pile. |
+| Pawnshop | Place | 1 | The pawnshop will remain here for the rest of the game. You may either sell any of your objects for 1 gold each (place the objects on this card) or buy any objects on this card for 2 gold each. The objects do not count towards the number of cards on this space. |
+| Rune Gate | Place | 1 | On your next turn, instead of your normal move, you may teleport to any other faceup rune gate or any Runes space. Once the rune gate has been used, it vanishes to the discard pile. |
+| Shortcut | Place | 2 | You may immediately move to any shop. Once a character has chosen to do so, discard this card. |
+| Six-Fates Inn | Place | 1 | The inn will remain here for the rest of the game. You may either roll 1 die with the same results as at the Tavern or buy a water bottle from the Purchase deck for 1 gold. |
+| Wanted List | Place | 1 | Draw 4 wanted posters and place them on this card when revealed. Once per visit, you may gain 1 wanted poster of your choice from this card. When all 4 posters have been taken, the wanted list crumbles to the discard pile. The posters do not count towards the number of cards on this space. |
+| Wishing Well | Place | 1 | You may pay 1 gold. If you choose to do so, roll 1 die and add 1 to the result for each fate you have: 1-3) Nothing happens. 4-6) Gain 1 fate. 7+) Take 1 card from any Shop deck for free; then discard this card. |
+| Wizards’ Chess | Place | 1 | You may summon 1 character from any region to play a game of wizards’ chess. Place the character on this space and resolve a psychic combat except the winner gains 1 craft instead of their normal reward. Once a character has chosen to do so, discard this card. |
+
+## E.5 Armoury 军械库（12 张，6 种）
+| Card | Type | Price | # | Text [5e] |
+|---|---|---|---|---|
+| Battle Axe | Object | 4G | 2 | Add 3 to your strength during battle. If you defeat another character in battle and force them to lose a life, the character cannot use armour to prevent the loss of life. |
+| Bow | Object | 2G | 2 | At the start of battle, you may roll 1 die and add the result to your attack score. You may only do this once per battle. Whenever you use the bow, you must either discard 1 gold or discard the bow. |
+| Flail | Object | 5G | 2 | You may roll 2 dice during battle and add them together to determine your attack roll. If you roll doubles, your opponent cannot add their attack roll to their attack score. |
+| Full Plate | Object | 6G | 2 | Add 1 to your strength during battle. If you are defeated in battle, roll 1 die: 1-3) You lose the attack as normal. 4-6) You do not lose the battle, it is considered a stand-off instead. |
+| Greatsword | Object | 3G | 2 | Add 2 to your strength during battle. |
+| Stiletto | Object *(Trinket)* | 1G | 2 | Add 1 to your strength during battle. |
+
+## E.6 Magic Emporium 魔法商行（16 张，6 种）
+| Card | Type | Price | # | Text [5e] |
+|---|---|---|---|---|
+| Crystal Sceptre | Magic Object | 4G | 3 | When you attack another character you may choose to make the attack psychic combat. You may not do this when you are attacked by another character. |
+| Magic Ring | Magic Object *(Trinket)* | 5G | 2 | Add 1 to your strength and 1 to your craft. |
+| Mirror Shield | Magic Object | 3G | 3 | If you are defeated in psychic combat and just lost a life, roll 1 die. If you roll a 5 or 6, the shield protected you and you did not lose that life, though you still lost the psychic combat. |
+| Psychic Crystal | Magic Object | 2G | 3 | Add 1 to your craft during psychic combat. |
+| Scroll | Magic Object *(Trinket)* | 1G | 3 | You may discard the scroll at any time to gain 1 spell, if your craft allows. |
+| Spellbook | Magic Object | 6G | 2 | At the start of your turn you may gain 1 spell, if your craft allows. |
+
+## E.7 Stables 马厩（8 张，4 种）
+| Card | Type | Price | # | Text [5e] |
+|---|---|---|---|---|
+| Horse and Cart | Follower | 5G | 2 | The horse and cart can carry an extra 8 objects for you. If you lose the horse and cart, you must leave any surplus objects of your choice in the space you are in. |
+| Mule | Follower | 3G | 2 | The mule carries an additional four objects for you. If you lose the mule, immediately discard any surplus objects of your choosing on the space you are on. |
+| Riding Horse | Follower | 2G | 2 | You may roll 2 dice and add them together to determine how far you can move. |
+| Warhorse | Follower | 4G | 2 | Add your craft value to your strength during battle. If you lose a life during any battle or psychic combat, you must discard the warhorse. |
+
+## E.8 Pet 宠物（12 张，12 种）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Fang | Follower | 1 | Once per battle or psychic combat, you may reroll your attack roll. Fang cannot be taken by another character’s special ability or spell. |
+| Fez | Follower | 1 | Whenever you land on a space with instructions to draw 1 or more Adventure cards, before you encounter the space you may move 1 faceup Adventure card in the same region to your space. You may only do this once per turn. |
+| Glitter | Follower | 1 | You always have at least 1 spell, regardless of your craft. If, at any time, you do not have a spell, gain 1 spell. |
+| Hopper | Follower | 1 | Whenever you land on a space with a card or character, you may move to the next space continuing in the same direction you are moving (clockwise or counterclockwise). |
+| Lucky | Follower | 1 | At the start of your turn, you may replenish 1 fate. |
+| Luna | Follower | 1 | Whenever you pay a fate to reroll a die, you choose which result on the die to use instead of rolling it. |
+| Singe | Follower | 1 | Add 1 to your strength and 1 to your craft. If you are defeated by an enemy dragon, you must discard singe. |
+| Stinker | Follower | 1 | Instead of attacking an enemy, you may place it in the next space clockwise or counterclockwise. You may only do this once per turn. |
+| Stompy | Follower | 1 | After you have finished moving, you may discard 1 Adventure card on your space. |
+| Terrance | Follower | 1 | Instead of rolling the die for your movement, you may move 1 space. |
+| Wart | Follower | 1 | After you resolve an encounter with another character, the character must roll a die. If they roll a 1, they are turned into a slimy little Toad for 1 turn. |
+| Whiskers | Follower | 1 | Whenever you encounter a space with instructions to draw 1 or more Adventure cards, you may draw 1 extra Adventure card and place it in that space. |
+
+## E.9 Potion 药水（16 张，16 种）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Dragon’s Blood | Magic Object *(Trinket)* | 1 | You may discard this potion at any time. When you drink it you must lose 1 life, but your strength value is doubled until the end of the turn. |
+| Elixir of Destiny | Magic Object *(Trinket)* | 1 | You may drink the elixir of destiny at any time. When you do, roll 1 die: 1) Poison; lose 1 life. 2-5) Gain 1 fate. 6) Gain 2 fate. The empty vessel is then placed on the discard pile. |
+| Elixir of Might | Magic Object *(Trinket)* | 1 | You may drink the elixir of might at any time. When you do, roll 1 die: 1) Poison; lose 1 life. 2-5) Gain 1 strength. 6) Gain 2 strength. The empty vessel is then placed on the discard pile. |
+| Elixir of Rage | Magic Object *(Trinket)* | 1 | You may drink the elixir of rage at any time. When you do, roll 1 die: 1-2) Poison, lose 1 life. 3-6) Add 3 to your strength until the end of the turn. The empty vessel is then placed on the discard pile. |
+| Elixir of Vitality | Magic Object *(Trinket)* | 1 | You may drink the elixir of vitality at any time. When you do, roll 1 die: 1) Poison, lose 1 life. 2-5) Gain 1 life. 6) Gain 2 life. The empty vessel is then placed on the discard pile. |
+| Elixir of Wisdom | Magic Object *(Trinket)* | 1 | You may drink the elixir of wisdom at any time. When you do, roll 1 die: 1) Poison; lose 1 life. 2-5) Gain 1 craft. 6) Gain 2 craft. The empty vessel is then placed on the discard pile. |
+| Elixir of Wrath | Magic Object *(Trinket)* | 1 | You may drink the elixir of wrath at any time. When you do, roll 1 die: 1-2) Poison, lose 1 life. 3-6) Add 3 to your craft until the end of the turn. The empty vessel is then placed on the discard pile. |
+| Flight Potion | Magic Object *(Trinket)* | 1 | You may discard this potion instead of rolling the die for your movement to move to any other space in the same region. |
+| Healing Potion | Magic Object *(Trinket)* | 1 | You may discard this potion at any time to heal 1 life or prevent a follower from being killed. |
+| Invisibility Potion | Magic Object *(Trinket)* | 1 | You may discard this potion at any time to evade any creature or character until the end of the turn. |
+| Phoenix Potion | Magic Object *(Trinket)* | 1 | You may discard this potion when you lose your last life to immediately heal all of your lives. |
+| Potion of Strength | Magic Object *(Trinket)* | 1 | Drink this potion at any time to increase your strength by 2 until the end of the turn. Then, discard this card. |
+| Renewal Potion | Magic Object *(Trinket)* | 1 | You may discard this potion at any time to discard any of your spells and then draw an equal number of spells. |
+| Spellbound Potion | Magic Object *(Trinket)* | 1 | You may discard this potion at any time to gain 1 spell, if your craft allows. |
+| Unstable Potion | Magic Object *(Trinket)* | 1 | You may discard this potion at any time to roll 1 die: 1) Become a Toad for 1 turn. 2) Lose 1 strength. 3) Lose 1 craft. 4) Gain 1 life. 5) Gain 1 craft. 6) Gain 1 strength. |
+| Vial of Poison | Magic Object *(Trinket)* | 1 | If you defeat a character in battle or psychic combat and cause them to lose a life, you may discard this potion and force them to lose an additional life. |
+
+## E.10 Wanted Poster 通缉令（18 张，10 种）
+| Card | Type | # | Text [5e] |
+|---|---|---|---|
+| Wanted: Animal | Object *(Trinket)* | 2 | When you claim this bounty, gain gold equal to the amount of trophy points you discard from enemy animals. |
+| Wanted: Construct | Object *(Trinket)* | 1 | When you claim this bounty, gain gold equal to the amount of trophy points you discard from enemy constructs. |
+| Wanted: Cultist | Object *(Trinket)* | 1 | When you claim this bounty, gain gold equal to the amount of trophy points you discard from enemy cultists. |
+| Wanted: Dragon | Object *(Trinket)* | 1 | When you claim this bounty, gain gold equal to the amount of trophy points you discard from enemy dragons. |
+| Wanted: Elemental | Object *(Trinket)* | 1 | When you claim this bounty, gain gold equal to the amount of trophy points you discard from enemy elementals. |
+| Wanted: Evil Character | Object *(Trinket)* | 3 | If you defeat an evil character in battle or psychic combat, you may immediately claim this bounty in addition to your normal reward: roll 1 die and gain that amount of gold. |
+| Wanted: Good Character | Object *(Trinket)* | 1 | If you defeat an good character in battle or psychic combat, you may immediately claim this bounty in addition to your normal reward: roll 1 die and gain that amount of gold. |
+| Wanted: Monster | Object *(Trinket)* | 2 | When you claim this bounty, gain gold equal to the amount of trophy points you discard from enemy monsters. |
+| Wanted: Neutral Character | Object *(Trinket)* | 2 | If you defeat an neutral character in battle or psychic combat, you may immediately claim this bounty in addition to your normal reward: roll 1 die and gain that amount of gold. |
+| Wanted: Spirit | Object *(Trinket)* | 4 | When you claim this bounty, gain gold equal to the amount of trophy points you discard from enemy spirits. |
+
+## E.11 Neutral Alignment（4 张）
+阵营标记卡，无效果文字（[RB] p3：“These four cards are used when a character has changed alignment (with respect to what's printed on his character card).”）。数据里作为 `deck: 'alignment'`、`neutral_alignment` ×4 收录。
+
+## E.12 角色（6）与替代结局（3）
+| 角色 | 起点 | 阵营 | 力量 | 技巧 | 生命 | 命运 | 能力 [5e] |
+|---|---|---|---|---|---|---|---|
+| Bounty Hunter 赏金猎人 | Sentinel | Evil | 5 | 2 | 4 | 2 | ① Whenever you defeat a character that does not match your current alignment in battle or psychic combat, you may gain 1 gold in addition to your normal reward. ② Whenever you kill an enemy you may gain 1 gold. ③ If you have a stand-off during battle or psychic combat, you win the attack instead. ④ You may take 1 trophy of your choice from a character that you land on. |
+| Cat Burglar 飞贼 | City | Neutral | 2 | 5 | 4 | 3 | ① Whenever you encounter a space with 2 or more cards, you may encounter the cards in any order you wish, instead of the order of their encounter number. If 2 or more enemies have the same encounter number, they still fight together as normal. ② Whenever you visit a card or space that allows you to buy an object, you may burgle instead: choose 1 object that is available to purchase, roll 1 die, and add the result to the object's cost. If the score is equal to or lower than your craft, you take the card for free. If higher, you must miss your next turn and discard the object. |
+| Elementalist 元素使 | City | Neutral | 1 | 1 | 4 | 3 | ① At the start of the game, and once during your turn, you may choose to add 4 to your strength or craft. ② You automatically kill enemy elementals without resorting to battle or psychic combat (you keep killed elementals as trophies as normal). |
+| Spy 间谍 | Any space with another character | Evil | 3 | 3 | 4 | 4 | ① Once during your turn, you may take a secret look at the top card on any deck. ② At any time during the game, you may look at the Spell cards held by other characters. ③ Instead of rolling the die for your movement, you may shadow a character in the same region and teleport to their space. If you choose to do so, you cannot encounter that character during this turn. |
+| Tavern Maid 酒馆女侍 | Tavern | Good | 3 | 3 | 4 | 4 | ① You start the game with 5 Potion cards. ② When you visit the Tavern, choose a result instead of rolling a die. ③ If you move into a space with any characters, you may end your move there and pour them a drink (choose order if 2+). They must give you 1 gold and roll 1 die: 1) Give the Tavern Maid 1 of your objects. 2) Give the Tavern Maid another gold and roll again on this chart. 3) Skip your next turn. 4) Take your move as normal next turn, except that the Tavern Maid decides in which direction you move. 5) Gain 1 life. 6) Gain 1 Potion card. |
+| Tinkerer 工匠 | City | Good | 2 | 4 | 4 | 3 | ① You start the game with 3 objects of your choice from the Purchase deck. ② You may turn any objects you have into automated followers: you may use their abilities and effects as normal (weapon and armour limits still apply); they are no longer objects and do not count towards your carrying capacity. ③ After you encounter a space and have drawn the required number of cards, you may discard an automated follower to discard any number of cards on the space and draw new cards to replace them, which you must encounter. ④ Whenever you encounter a construct, you may take it as an automated follower instead of attacking it; while it is an automated follower you cannot use its ability. |
+
+全部角色起始 1 金币，没有起始法术。
+
+| 结局 | 变体 [5e] | 文字 [5e] |
+|---|---|---|
+| Assassins' Guild 刺客公会 | Revealed | ★ Whenever a character starts their turn and does not have any wanted posters, they may draw 1 from the top of the deck. ★ Whenever a character claims the bounty on a wanted poster, the wanted poster is not discarded. Instead, the card is kept facedown by the player. ★ If a character is killed they may keep up to 3 of their facedown wanted posters. ★ The first character to reach the Crown of Command with 4 or more facedown wanted posters wins the game! |
+| Merchants' Guild 商人公会 | Revealed | ★ Whenever a character starts their turn and does not have any gold, they may gain 1 gold. ★ The first character to reach the Crown of Command with 20 or more gold wins the game! |
+| Thieves' Guild 盗贼公会 | Standard（两种变体都能用） | A character on the Crown of Command must roll one die for the thieves' guild during each of their turns: 1-2) You must take 1 gold from all other characters. 3-4) You must take 1 object from all other characters. 5-6) You must take 2 objects from all other characters. A character on the Crown of Command can hold an unlimited number of objects. When a gold or object must be taken, and a character does not have one to take, they are killed. If all other characters are killed, you win the game! Characters on the Crown of Command cannot encounter each other, they must roll 1 die for the thieves' guild instead. If all remaining characters are on the Crown of Command, the game ends. The character with the most total objects and gold wins the game. |
+
+## E.13 ⚠ 不确定点
+1. **格子顺序和商店相邻关系**来自低清版图图片（544×490）判读，已用 [RB] 三个示例核对，但 Guild Street 的位置（下排第 3 格）是按排除法补上的；Town Square 同时邻接 Soothsayer 和 Magic Emporium 也是按图片判断。最好拿高清扫描复核。
+2. **街道格文字**：5 版是 “Draw 1 card. Do not draw a card if there are already 3 cards in this space”（每次都抽，最多累积 3 张），和主版图“没有牌才抽”不同。R4 原文未见，可能是 5 版改写。
+3. **Travelling Bazaar 张数**：5 版 2 张（总数才凑满官方 82），[ed] 记 1 张（其总数 81）。文字 “place on top of the base game Adventure deck” 在 R4 里是否就是这样也未核实。
+4. **Trinket 关键字**：[RB] 只说“部分物品”带 Trinket。5 版给所有药水、所有通缉令、Stiletto、Magic Ring、Scroll、Brew Stein、Crooked Scales、Everfull Purse、Hourglass 都标了 Trinket，R4 实卡是否一致未核实。数据里一律在文字前加【饰品】。
+5. **Wanted Poster 分布**：Spirit ×4、Evil ×3、Neutral ×2、Animal ×2、Monster ×2，其余各 1，Good 只有 1 张。总数 18 对得上，单卡张数只能信 5 版。
+6. **敌人子类型**：Law（City Watch、Night Guard）和 Elemental（Air / Fire / Water Elemental）是 R4 City 新增子类型（[ed] 同样记为 Enemy - Law / Elemental）。Frostmarch 的 Ice Elemental 在本项目按 Spirit 处理，Wanted: Elemental 和 Elementalist 的能力需要决定它算不算元素。
+7. **Spy 起点**是“任意有其他角色的格子”，`CharacterDef.start` 只能填固定 id，暂填 o12，需要引擎在开局让玩家改选。
+8. **Healing Potion** 的 5 版页面卡名误写成 “Flight Potion”，按页面 slug 和 [ed] 改正。
+9. Gremlin 在 5 版带 “Cursed!” 关键字（Harbinger 之后才有），R4 原卡没有，数据里不加。
+10. 价格：Armoury / Emporium / Stables 的价格同时见于 [RB] 第 12 页速查表和格子文字，可信；药水统一记 1 金（Apothecary 每金 1 张），通缉令记 1 金（City Gate 每张 1 金）；宠物价格随已有宠物数变化，不记在牌上。
+
+## E.14 实现要点（需要引擎改动）
+- `RegionId` 加 `'city'`，`DeckId` 加 `'city' | 'armoury' | 'pet' | 'emporium' | 'potion' | 'stables' | 'wanted' | 'alignment' | 'ending'`，`CardSub` 加 `'elemental' | 'law'`；`CardDef` 可以考虑正式加 `price?` 和 `trinket?`（目前用 `CityCardDef` 扩展类型和文字前缀【饰品】）。
+- **移动**：街道单向环路（`CITY_NEXT` / `CITY_PREV`）；商店是支路，进店吞掉剩余步数；在店里开始回合要先花 1 步出来、本回合不能再进同店；o12 ↔ c1 的双向连接，越过 City Gate 出城后自选外域方向；Wharf 下回合任意外域/中域格。
+- **抽牌**：在城市区域，“冒险牌”一律替换为 City 牌（包括角色能力，如 Prophetess、Philosopher、宠物 Fez / Stompy / Whiskers）；街道格累积上限 3（`CITY_STREET_CAP`）；Town Square 回合结束清空；Crowded Streets 改为补到 3。
+- **商店**：任选购买（Armoury / Emporium / Stables / Purchase）与抽顶牌（Potion / Pet / Wanted）两种模式；商店牌弃置时回到对应牌堆底；Discount Day、Crooked Scales 的折扣；Cat Burglar 的行窃（掷骰 + 价格 ≤ 技巧）。
+- **监狱**：投入即结束回合；回合开始掷越狱表（可贿赂加值），不能用能力或效果离开；狱中角色不互相遭遇。来源：City Watch / Night Guard 落败、Corrupt Sheriff、Drunken Revelry、Taxation、Black Market、Jailer。
+- **通缉令**：City Gate 的 3 张公开牌（回合结束补满）、按战利品类型和点数结算、同目标只领一次、击败某阵营角色时掷骰领赏；Trophy Hunter +1；Assassins' Guild 结局把领过的通缉令面朝下保留计数。
+- **阵营变化**：Rogues' Guild、Pantheon、Madcap、Demagogue 等频繁改阵营；需要“当前阵营”状态（Neutral Alignment 卡只是显示用）。Bounty Hunter、Jailer 按“当前阵营”判断。
+- **饰品**：不占 4 件携带上限。
+- **其他特殊效果**：Clockwork Cabinet 击败后可作随从（+4 携带）；Clockwork Dragon 击杀可换护符；Elementalist 自动杀元素；Tinkerer 的自动随从；Pied Piper 带走沿途敌人；Street Sage 暗置一张城市牌；Pawnshop / Grifter / Wanted List 牌上放物品且不计格上牌数；Wizards' Chess 召唤角色；Temporal Mage 连续 3 回合；Grumpy Wizard 强制施法；结局 Merchants' Guild（20 金）、Thieves' Guild（王冠上掠夺）。
+- 接入时：`src/data/index.ts` 需要导出 `CITY_CARDS` / `CITY_CHARACTERS` / `CITY`（本次未改，另有改动在进行）；客户端卡牌页要同时过滤 `_c` 重印牌；`scripts/artgen/prompts-city.json`（6 角色 + 115 张牌，重印牌、结局、阵营卡沿用旧图或不出图）需要合并进 `prompts.json` 或让 `gen.ts` 读取它。

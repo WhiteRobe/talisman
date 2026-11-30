@@ -113,12 +113,12 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
 }
 
 /** 暗袋本身和袋里的物品不占携带上限，也不能被抢走 */
-export const protectedObj = (c: CardInst) => c.id === 'concealed_pouch' || !!c.pouched;
+export const protectedObj = (c: CardInst) => c.id === 'concealed_pouch' || c.id === 'bag_of_carrying' || c.id === 'bag_of_holding' || !!c.pouched;
 /** 占携带上限的物品数 */
-export const objectLoad = (p: Player) => p.objects.filter((o) => !protectedObj(o)).length;
+export const objectLoad = (p: Player) => p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' ? false : !protectedObj(o)).length;
 
 export function capacity(p: Player): number {
-  return 4 + p.followers.reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0), 0);
+  return 4 + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0), 0);
 }
 
 export function canOwn(p: Player, id: string): boolean {
@@ -144,6 +144,6 @@ export function canEvadeIn(p: Player): string | null {
 export function mayNotRoll(p: Player, kind: string): boolean {
   if (kind === 'crags') return isChar(p, 'dwarf') || isChar(p, 'troll') || hasFol(p, 'gnome') || hasFol(p, 'guide');
   if (kind === 'chasm') return isChar(p, 'dwarf') || hasFol(p, 'guide');
-  if (kind === 'forest') return isChar(p, 'elf') || hasFol(p, 'guide') || hasFol(p, 'pixie');
+  if (kind === 'forest') return isChar(p, 'elf') || isChar(p, 'leprechaun') || hasFol(p, 'guide') || hasFol(p, 'pixie');
   return false;
 }

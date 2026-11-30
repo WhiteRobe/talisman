@@ -9,6 +9,7 @@ import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, Log
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
 import { turn } from './turn';
 import { rerollDie } from './combat';
+import { returnQuest } from './encounter';
 import { REG } from './registry';
 import './packs';
 
@@ -385,12 +386,17 @@ export class Game {
   }
 
   gainLife(p: Player, n = 1) {
+    if (REG.ending[this.s.ending]?.noHealing?.(this)) {
+      this.log('王冠已被占领，无法获得生命', { seat: p.seat });
+      return;
+    }
     p.lives += n;
     this.log(`${p.name} 获得 ${n} 点生命`, { kind: 'gain', seat: p.seat });
   }
 
   /** 治疗：不超过生命值 */
   heal(p: Player, n = 99): number {
+    if (REG.ending[this.s.ending]?.noHealing?.(this)) return 0;
     const k = Math.min(n, Math.max(0, lifeValue(p) - p.lives));
     if (k > 0) {
       p.lives += k;
@@ -403,7 +409,7 @@ export class Game {
    * 失去生命。armour：战斗失败失去的 1 点生命，可以用护甲抵消。
    * 每点生命都可以用守护法术抵消。生命归零立即阵亡。
    */
-  *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean; fight?: boolean } = {}): Gen<number> {
+  *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean; fight?: boolean; psychic?: boolean } = {}): Gen<number> {
     let lost = 0;
     for (let i = 0; i < n && alive(p); i++) {
       if (opts.armour && n === 1 && !isChar(p, 'monk')) {
@@ -418,6 +424,26 @@ export class Game {
             continue;
           }
         }
+      }
+      // 护法头盔（6）/ 镜盾（5–6）：灵能战斗失败时的“盔甲”
+      if (opts.psychic && n === 1) {
+        const ps = p.objects.find((o) => o.id === 'mirror_shield') ?? p.objects.find((o) => o.id === 'helm_of_warding');
+        if (ps) {
+          const need = ps.id === 'mirror_shield' ? 5 : 6;
+          const [d] = yield* this.roll(p, 1, `${cardName(ps.id)}抵挡`, { rate: (x) => (x[0] >= need ? 1 : -1) });
+          if (d >= need) {
+            this.log(`${cardName(ps.id)}挡住了这次伤害`, { seat: p.seat });
+            continue;
+          }
+        }
+      }
+      // 殉道圣徒：战败时弃掉他代替失去生命
+      const martyr = opts.fight ? p.followers.find((f) => f.id === 'hieromartyr') : undefined;
+      if (martyr && (yield* this.yesNo(p.seat, '让殉道圣徒代你承受这次伤害？', '让他牺牲', '不用', [p.lives <= 2 ? 1 : 0.3, 0]))) {
+        p.followers = p.followers.filter((f) => f !== martyr);
+        this.discard(martyr);
+        this.log('殉道圣徒代你牺牲了', { seat: p.seat });
+        continue;
       }
       // 信仰之盾：战斗或灵能战斗失败时掷 5–6 免伤
       if (opts.fight && p.objects.some((o) => o.id === 'shield_of_faith') && magicUsable(this.s)) {
@@ -474,10 +500,10 @@ export class Game {
     sp.gold += p.gold;
     for (const c of [...p.spells, ...p.trophies]) this.discard(c);
     // 没完成的任务卡放回任务牌堆
-    if (p.quest && this.s.options.variants.includes('quests') && CARD[p.quest.id]?.deck === 'quest') this.s.quests.push(p.quest.id);
+    if (p.quest && this.s.ending !== 'end_warlock_quests') returnQuest(this, p.quest.id);
     Object.assign(p, {
       objects: [], followers: [], spells: [], trophies: [], gold: 0, str: 0, craft: 0, fate: 0, lives: 0, toad: 0, tStr: 0, tCraft: 0,
-      quest: null, next: null, enslaved: false, inner: null, back: false, miss: 0, potion: 0,
+      quest: this.s.ending === 'end_warlock_quests' ? p.quest : null, next: null, enslaved: false, inner: null, back: false, miss: 0, potion: 0,
     });
     p.char = null;
     if ((this.s.crownReached && REG.ending[this.s.ending]?.deathIsFinal !== false) || this.s.options.raceToCrown) {
@@ -637,13 +663,17 @@ export class Game {
   private *main(): Gen {
     const s = this.s;
     // 结局：标准谕令术，或从启用的扩展结局里随机 / 指定
-    const pool = Object.values(REG.ending).filter((e) => s.options.packs.includes(e.pack));
+    const pool = Object.values(REG.ending).filter((e) => s.options.packs.includes(e.pack) && !(s.options.endingHidden && e.revealedOnly));
     if (s.options.ending === 'random' && pool.length) {
       s.ending = pool[this.rand(pool.length)].id;
       s.endingRevealed = !s.options.endingHidden;
     } else if (REG.ending[s.options.ending] && s.options.packs.includes(REG.ending[s.options.ending].pack)) s.ending = s.options.ending;
     if (s.ending !== 'command') this.log(s.endingRevealed ? `本局结局：【${REG.ending[s.ending].name}】` : '本局结局暗置，有人抵达谕令王冠时揭晓', { kind: 'warn' });
     yield* this.pickCharacters();
+    // 冰霜之地：任务卡改为抽牌堆顶，先洗匀
+    if (s.options.packs.includes('frostmarch')) shuffle(s, s.quests);
+    const end = REG.ending[s.ending];
+    if (end?.setup) yield* end.setup(this);
     s.phase = 'play';
     for (;;) {
       const p = this.cur;
@@ -653,6 +683,17 @@ export class Game {
       if (s.extraTurns > 0) {
         s.extraTurns--;
         continue;
+      }
+      // 别人送来的额外回合（窃时）：插在当前位置之后，不打乱顺序
+      const bonus = s.ext.bonusTurn as number | undefined;
+      if (bonus !== undefined && !s.players[bonus].out) {
+        delete s.ext.bonusTurn;
+        const back = s.active;
+        s.active = bonus;
+        s.turn++;
+        yield* turn(this, s.players[bonus]);
+        this.checkWin();
+        s.active = back;
       }
       // 轮到左手边（下一个座位）
       let next = s.active;

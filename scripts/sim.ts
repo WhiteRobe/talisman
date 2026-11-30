@@ -9,6 +9,8 @@ const games = Number(process.argv[2] ?? 5);
 const seats = Number(process.argv[3] ?? 4);
 const reaper = process.argv.includes('--reaper');
 const dungeon = process.argv.includes('--dungeon');
+const frost = process.argv.includes('--frost');
+const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
 
 function check(g: Game) {
@@ -24,7 +26,7 @@ function check(g: Game) {
   if (n !== adv) throw new Error(`冒险牌数不守恒：${n} ≠ ${adv}`);
   const next = g.waiting.find((_, j) => g.answers[j] === undefined);
   for (const p of s.players) {
-    if (objectLoad(p) > capacity(p) && next?.tag !== 'drop') throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
+    if (objectLoad(p) > capacity(p) && next?.tag === 'turnMenu') throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
     if (alive(p) && p.lives <= 0) throw new Error(`${p.name} 生命为 ${p.lives} 却还活着`);
     if (p.gold < 0 || p.fate < 0) throw new Error(`${p.name} 金币或命运为负`);
   }
@@ -34,7 +36,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : [])], variants: reaper ? ['reaper', 'quests'] : [] }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })) });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : [])], variants: reaper || frost ? ['reaper', 'quests'] : [], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })) });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {
@@ -55,6 +57,6 @@ for (let i = 0; i < games; i++) {
   totalTurns += g.s.turn;
   totalRounds += g.s.round;
   const w = g.s.winner != null ? g.s.players[g.s.winner] : null;
-  console.log(`第 ${i + 1} 局：${g.over ? `${w?.name}（${w?.char}）胜，${g.s.winReason}` : '未结束'}，${g.s.round} 轮 ${g.s.turn} 回合，${steps} 步，王冠到达：${g.s.crownReached}`);
+  console.log(`[${g.s.ending}] 第 ${i + 1} 局：${g.over ? `${w?.name}（${w?.char}）胜，${g.s.winReason}` : '未结束'}，${g.s.round} 轮 ${g.s.turn} 回合，${steps} 步，王冠到达：${g.s.crownReached}`);
 }
 console.log(`平均 ${Math.round(totalRounds / games)} 轮、${Math.round(totalTurns / games)} 回合`);

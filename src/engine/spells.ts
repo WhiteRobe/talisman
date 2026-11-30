@@ -184,10 +184,33 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       return;
     case 'nullify':
       nullifyEffect(g, target!);
+      yield* hydraWindow(g, c.id, target!, function* (t) { nullifyEffect(g, t); });
       return;
     case 'random':
       yield* randomEffect(g, target!);
+      yield* hydraWindow(g, c.id, target!, (t) => randomEffect(g, t));
       return;
+  }
+}
+
+/** 九头蛇咒：刚作用于某角色的法术，持有者可以让它同样作用于其他角色 */
+function* hydraWindow(g: Game, id: string, first: Player, apply: (t: Player) => Gen): Gen {
+  const holders = g.living().filter((q) => q.spells.some((c) => c.id === 'hydra_spell') && canCastNow(g, q));
+  if (!holders.length) return;
+  const ans = yield* g.askAll(holders.map((q) => ({ seat: q.seat, tag: 'spell' as const, prompt: `【${cardName(id)}】刚作用于 ${first.name}，施放【九头蛇咒】让它也作用于其他角色？`, options: [{ v: 'yes', label: '施放', rate: -0.1 }, { v: 'no', label: '不施放', rate: 0 }] })));
+  const i = ans.indexOf('yes');
+  if (i < 0) return;
+  const h = holders[i];
+  if (!(yield* castSpell(g, h, h.spells.find((c) => c.id === 'hydra_spell')!))) return;
+  const done = new Set<number>([first.seat]);
+  for (;;) {
+    const left = g.living().filter((q) => !done.has(q.seat) && !hasAmulet(g.s, q));
+    if (!left.length) break;
+    const v = yield* g.ask(h.seat, 'target', `九头蛇咒：【${cardName(id)}】还要作用于谁？`, [{ v: 'done', label: '就这些', rate: 0 }, ...left.map((q) => ({ v: String(q.seat), label: q === h ? '自己' : q.name, rate: q === h ? -1 : 0.2 }))]);
+    if (v === 'done') break;
+    const t = g.p(Number(v));
+    done.add(t.seat);
+    yield* apply(t);
   }
 }
 
@@ -260,6 +283,7 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
     const t = takeReflected(g) ? q : p;
     if (c.id === 'nullify') nullifyEffect(g, t);
     else yield* randomEffect(g, t);
+    yield* hydraWindow(g, c.id, t, c.id === 'nullify' ? function* (x) { nullifyEffect(g, x); } : (x) => randomEffect(g, x));
     return false;
   }
   if (takeReflected(g)) {
@@ -272,9 +296,20 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
   }
   if (c.id === 'immobility') {
     g.log(`${p.name} 被定身了`, { kind: 'warn', seat: p.seat });
+    yield* hydraWindow(g, c.id, p, function* (t) { t.miss++; g.log(`${t.name} 被定身，将失去下一回合`, { seat: t.seat }); });
     return true;
   }
-  return !!(yield* REG.spell[c.id].castOn!(g, q, p, c));
+  const ended = !!(yield* REG.spell[c.id].castOn!(g, q, p, c));
+  // 九头蛇咒复制到其他角色：不在他们的回合开始，改为对他们立即生效（结束回合类改为失去下一回合）
+  yield* hydraWindow(g, c.id, p, function* (t) {
+    if (t === g.cur) return;
+    const r = yield* REG.spell[c.id].castOn!(g, q, t, c);
+    if (r) {
+      t.miss++;
+      g.log(`${t.name} 将失去下一回合`, { seat: t.seat });
+    }
+  });
+  return ended;
 }
 
 export { alive };

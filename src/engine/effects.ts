@@ -1,7 +1,7 @@
 // 冒险牌效果：事件、陌生人、地点。
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from './game';
-import { alive, craft, hasFol, isChar, lifeValue, regionOf, spellLimit, strength } from './stats';
+import { alive, craft, hasFol, hasObj, isChar, lifeValue, regionOf, spellLimit, strength } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { fightCreature } from './combat';
 import { shop } from './encounter';
@@ -53,7 +53,7 @@ export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): G
   removeFrom(g, p, c);
   g.discard(c);
   g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
-  if (isChar(p, 'gypsy') && (yield* g.yesNo(p.seat, `吉普赛人预知了【${d.name}】，要避开它吗？（只对你无效）`, '避开', '照常结算', [0.5, 0]))) {
+  if ((isChar(p, 'gypsy') || hasObj(p, 'astrolabe')) && (yield* g.yesNo(p.seat, `${isChar(p, 'gypsy') ? '吉普赛人' : '星盘'}预知了【${d.name}】，要避开它吗？（只对你无效）`, '避开', '照常结算', [0.5, 0]))) {
     g.log(`${p.name} 预知了这个事件，没有受到影响`, { seat: p.seat });
     return;
   }

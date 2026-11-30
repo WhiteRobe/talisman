@@ -4,7 +4,7 @@ export type Alignment = 'good' | 'neutral' | 'evil';
 export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon';
 
 /** 冒险牌、法术牌、购买牌、护符牌、术士任务牌所属的牌堆 */
-export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' | 'dungeon' | 'treasure';
+export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' | 'dungeon' | 'treasure' | 'ending';
 
 export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'follower' | 'place' | 'spell';
 

@@ -94,6 +94,8 @@ export interface CardInst {
   held?: string[];
   /** 关在地牢牢房里的随从（不能直接拿走） */
   jailed?: boolean;
+  /** 一次性助战的随从：死灵法师奴役的灵体（craft）、食人魔酋长收服的怪物（str） */
+  bound?: 'str' | 'craft';
   /** 放在暗袋里的物品 */
   pouched?: boolean;
   /** 复仇誓约的对象（角色座位号或敌人牌 uid） */
@@ -107,6 +109,12 @@ export interface Quest {
   kills?: number;
   /** 接任务后在战斗中夺取过其他角色的生命 */
   lifeTaken?: boolean;
+  /** 接任务后杀死的敌人子类型 */
+  killed?: string[];
+  /** 接任务时的力量 / 技巧标记（“获得 1 点”类任务） */
+  base?: { str: number; craft: number };
+  /** 接任务后拜访过的地方 / 做过的事 */
+  visited?: string[];
 }
 
 export interface InnerState {
@@ -146,6 +154,10 @@ export interface Player {
   /** 需要跳过的回合数 */
   miss: number;
   quest: Quest | null;
+  /** 同时持有的其他任务（“术士任务”结局：开局就有 4 个） */
+  moreQuests?: Quest[];
+  /** 已完成的任务数（“术士任务”结局） */
+  questsDone?: number;
   /** 下回合可选的替代移动：酒馆巫师传送 / 船夫摆渡 */
   /** 下回合的替代移动：teleport 传送到本区域任意格（酒馆巫师 / 探路者）；ferry 去神殿 */
   next: 'teleport' | 'ferry' | 'darkness' | null;

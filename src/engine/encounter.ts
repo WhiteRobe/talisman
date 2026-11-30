@@ -1,10 +1,10 @@
 // 遭遇：格子上的角色、抽牌、按遭遇编号结算卡牌、格子本身的效果。
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from './game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, charName as charNameOf, spaceName } from './game';
 import {
   alive, canOwn, capacity, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
 } from './stats';
-import type { CardInst, Option, Player } from './types';
+import type { CardInst, Option, Player, Quest } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
 import { hermitVisit, resolveEvent, resolvePlace, resolveStranger, relocate } from './effects';
 import { REG, type EnemyRule } from './registry';
@@ -56,7 +56,7 @@ function* encounterAt(g: Game, p: Player): Gen {
   const others = g.others(p).filter((q) => q.space === p.space);
   const charsAllowed = sp.region !== 'inner' || CHAR_SPACES_INNER.has(sp.id);
   // 圣复仇者：必须攻击邪恶角色；复仇之魂：必须攻击遇到的角色
-  const forced = charsAllowed ? others.filter((q) => (hasFol(p, 'holy_avenger') && q.align === 'evil') || hasFol(p, 'spirit_of_vengeance')) : [];
+  const forced = charsAllowed ? others.filter((q) => (hasFol(p, 'holy_avenger') && q.align === 'evil') || hasFol(p, 'spirit_of_vengeance') || !!g.s.ext.wendigo) : [];
   if (forced.length) {
     const v = forced.length === 1 ? String(forced[0].seat) : yield* g.ask(p.seat, 'encounter', '你必须攻击这里的一名角色', forced.map((q) => ({ v: String(q.seat), label: `攻击 ${q.name}`, rate: 0 })), { spaces: [p.space] });
     yield* encounterCharacter(g, p, g.p(Number(v)), true);
@@ -212,6 +212,20 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
       if (mind.length) yield* fightGroup(g, p, mind.filter((x) => st.cards.includes(x)), true, ctx);
     } else yield* fightGroup(g, p, group, true, ctx);
   }
+  // 王室敕令：把一个陌生人或地点连同敕令一起弃掉
+  const decree = p.objects.find((o) => o.id === 'royal_decree');
+  const banishable = st.cards.filter((x) => type(x) === 'stranger' || type(x) === 'place');
+  if (decree && banishable.length) {
+    const v = yield* g.ask(p.seat, 'choice', '王室敕令：要放逐一个陌生人或地点吗？', [{ v: 'no', label: '不用', rate: 0 }, ...banishable.map((c) => ({ v: String(c.uid), label: `放逐【${cardName(c.id)}】`, rate: -0.2 }))]);
+    const c = banishable.find((x) => String(x.uid) === v);
+    if (c) {
+      st.cards = st.cards.filter((x) => x !== c);
+      g.discard(c);
+      p.objects = p.objects.filter((o) => o !== decree);
+      g.discard(decree);
+      g.log(`【${cardName(c.id)}】被王室敕令驱逐了`, { seat: p.seat });
+    }
+  }
   // 3. 陌生人
   for (const c of st.cards.filter((x) => type(x) === 'stranger')) {
     if (!st.cards.includes(c)) continue;
@@ -232,28 +246,41 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
 export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: boolean, ctx: EncCtx): Gen {
   const st = g.s.spaces[p.space];
   let fighters = [...group];
-  // 吟游诗人：动物和龙不会攻击他；可以选择攻击或魅惑动物
-  if (isChar(p, 'minstrel') && !psychic) {
-    for (const c of group.filter((x) => CARD[x.id].sub === 'animal' || CARD[x.id].sub === 'dragon')) {
-      const animal = CARD[c.id].sub === 'animal';
-      const opts: Option[] = [{ v: 'attack', label: `攻击${cardName(c.id)}`, rate: 0 }, { v: 'leave', label: '不理它', rate: 0.1 }];
-      if (animal) opts.splice(1, 0, { v: 'charm', label: `魅惑${cardName(c.id)}（掷骰大于 ${enemyValue(c)}）`, rate: (6 - enemyValue(c)) / 6 });
-      const v = yield* g.ask(p.seat, 'choice', `${cardName(c.id)}不会攻击吟游诗人`, opts, { card: c.id });
-      if (v === 'attack') continue;
-      fighters = fighters.filter((x) => x !== c);
-      if (v === 'charm') {
-        const [d] = yield* g.roll(p, 1, '魅惑', { rate: (x) => (x[0] > enemyValue(c) ? 1 : -1) });
-        if (d > enemyValue(c)) {
-          st.cards = st.cards.filter((x) => x !== c);
-          c.charmed = true;
-          p.followers.push(c);
-          g.log(`${p.name} 魅惑了${cardName(c.id)}，它成了随从`, { seat: p.seat, card: c.id });
-          continue;
-        }
-        g.log('魅惑失败', { seat: p.seat });
-      }
-      ctx.blocked = true;
+  // 不会主动攻击的生物：吟游诗人的动物和龙、死灵法师的灵体、食人魔酋长的怪物
+  const passive = (c: CardInst) => {
+    const sub = CARD[c.id].sub;
+    if (isChar(p, 'minstrel')) return sub === 'animal' || sub === 'dragon';
+    if (isChar(p, 'necromancer')) return sub === 'spirit';
+    if (isChar(p, 'ogre_chieftain')) return sub === 'monster';
+    return false;
+  };
+  for (const c of group.filter(passive)) {
+    const sub = CARD[c.id].sub;
+    const opts: Option[] = [{ v: 'attack', label: `攻击${cardName(c.id)}`, rate: 0 }, { v: 'leave', label: '不理它', rate: 0.1 }];
+    if (isChar(p, 'minstrel') && sub === 'animal') opts.splice(1, 0, { v: 'charm', label: `魅惑${cardName(c.id)}（掷骰大于 ${enemyValue(c)}）`, rate: (6 - enemyValue(c)) / 6 });
+    if (isChar(p, 'necromancer') && craft(g.s, p) > enemyValue(c)) opts.splice(1, 0, { v: 'enthral', label: `奴役${cardName(c.id)}（一次灵能战斗中 +${enemyValue(c)}）`, rate: 0.6 });
+    const v = yield* g.ask(p.seat, 'choice', `${cardName(c.id)}不会攻击${charNameOf(p)}`, opts, { card: c.id });
+    if (v === 'attack') continue;
+    fighters = fighters.filter((x) => x !== c);
+    if (v === 'enthral') {
+      st.cards = st.cards.filter((x) => x !== c);
+      c.bound = 'craft';
+      p.followers.push(c);
+      g.log(`${p.name} 奴役了${cardName(c.id)}`, { seat: p.seat, card: c.id });
+      continue;
     }
+    if (v === 'charm') {
+      const [d] = yield* g.roll(p, 1, '魅惑', { rate: (x) => (x[0] > enemyValue(c) ? 1 : -1) });
+      if (d > enemyValue(c)) {
+        st.cards = st.cards.filter((x) => x !== c);
+        c.charmed = true;
+        p.followers.push(c);
+        g.log(`${p.name} 魅惑了${cardName(c.id)}，它成了随从`, { seat: p.seat, card: c.id });
+        continue;
+      }
+      g.log('魅惑失败', { seat: p.seat });
+    }
+    ctx.blocked = true;
   }
   // 强盗：付 1 金币就不攻击
   for (const c of fighters.filter((x) => x.id === 'bandit')) {
@@ -273,9 +300,24 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
         g.discard(c);
         g.log(`${p.name} 消灭了${cardName(c.id)}`, { seat: p.seat, card: c.id });
         if (isChar(p, 'priest')) yield* g.gainSpell(p, 1);
-        if (p.quest) p.quest.kills = (p.quest.kills ?? 0) + 1;
+        for (const q of [p.quest, ...(p.moreQuests ?? [])]) if (q) {
+          q.kills = (q.kills ?? 0) + 1;
+          (q.killed ??= []).push('spirit');
+        }
       }
       return;
+    }
+  }
+  // 半人马：替你赶走一个即将遭遇的敌人（一次）
+  if (g.s.ext[`centaur${p.seat}`] && fighters.length) {
+    const v = yield* g.ask(p.seat, 'choice', '半人马：要赶走一个敌人吗？', [{ v: 'no', label: '留着下次', rate: 0 }, ...fighters.map((c) => ({ v: String(c.uid), label: `赶走${cardName(c.id)}`, rate: (enemyValue(c) - (psychic ? craft(g.s, p) : strength(g.s, p, { battle: true }))) / 4 }))]);
+    const c = fighters.find((x) => String(x.uid) === v);
+    if (c) {
+      fighters = fighters.filter((x) => x !== c);
+      st.cards = st.cards.filter((x) => x !== c);
+      g.discard(c);
+      delete g.s.ext[`centaur${p.seat}`];
+      g.log(`半人马赶走了${cardName(c.id)}，然后离去`, { seat: p.seat });
     }
   }
   // 放逐卷轴：把一个敌人连同卷轴一起弃掉
@@ -302,8 +344,11 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   }
   if (!fighters.length) return;
   g.s.focus = fighters[0].id;
+  // 东方龙之类：强制用较弱的属性
+  const force = fighters.length === 1 ? REG.enemy[fighters[0].id]?.forceStat?.(g, p) : undefined;
+  if (force) psychic = force === 'craft';
   // 可选力量或技巧作战的敌人
-  if (fighters.length === 1 && CARD[fighters[0].id].either) {
+  if (fighters.length === 1 && CARD[fighters[0].id].either && !force) {
     const d = CARD[fighters[0].id];
     psychic = (yield* g.ask(p.seat, 'choice', `${d.name}：用力量还是技巧与它作战？`, [
       { v: 'str', label: `力量（你 ${strength(g.s, p, { battle: true })} 对 ${d.str}）`, rate: (strength(g.s, p, { battle: true }) - d.str!) / 5 },
@@ -336,12 +381,23 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     else yield* keepTrophy(g, p, c, psychic);
   }
   delete g.s.ext.wandKill;
-  if (p.quest) p.quest.kills = (p.quest.kills ?? 0) + fighters.length;
+  for (const q of [p.quest, ...(p.moreQuests ?? [])]) if (q) {
+    q.kills = (q.kills ?? 0) + fighters.length;
+    for (const c of fighters) (q.killed ??= []).push(CARD[c.id].sub ?? '');
+  }
 }
 
 /** 杀死敌人后：留作战利品，或（食尸鬼）复活成随从 */
 export function* keepTrophy(g: Game, p: Player, c: CardInst, psychic: boolean): Gen {
   p.trophies.push(c);
+  if (!psychic && isChar(p, 'ogre_chieftain') && CARD[c.id].sub === 'monster'
+    && (yield* g.yesNo(p.seat, `收服${cardName(c.id)}当随从（一次战斗中 +${enemyValue(c)}），还是留作战利品？`, '收服', '战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2]))) {
+    p.trophies = p.trophies.filter((x) => x !== c);
+    c.bound = 'str';
+    p.followers.push(c);
+    g.log(`${p.name} 收服了${cardName(c.id)}`, { seat: p.seat, card: c.id });
+    return;
+  }
   if (!psychic && isChar(p, 'ghoul')) {
     const raise = yield* g.yesNo(p.seat, `把${cardName(c.id)}复活成随从（之后可为一场战斗 +${enemyValue(c)}），还是留作战利品？`, '复活为随从', '留作战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2]);
     if (raise) {
@@ -366,10 +422,10 @@ export function* pickup(g: Game, p: Player): Gen {
     if (st.gold > 0) opts.push({ v: 'gold', label: `拿走 ${st.gold} 金币`, rate: 1 });
     for (const c of items) {
       if (!canOwn(p, c.id)) continue;
-      if (kindOf(c.id) === 'mercenary' && p.gold < 1) continue;
+      if ((kindOf(c.id) === 'mercenary' || c.id === 'porter') && p.gold < 1) continue;
       if (CARD[c.id].type === 'follower' && hasFol(p, 'cursed_by_a_hag')) continue;
       if (c.id === 'familiar' && p.lives <= 1) continue;
-      const label = kindOf(c.id) === 'mercenary' ? '付 1 金币雇佣【雇佣兵】' : c.id === 'familiar' ? '失去 1 条生命收下【魔宠】' : `拿走【${cardName(c.id)}】`;
+      const label = kindOf(c.id) === 'mercenary' || c.id === 'porter' ? `付 1 金币雇佣【${cardName(c.id)}】` : c.id === 'familiar' ? '失去 1 条生命收下【魔宠】' : `拿走【${cardName(c.id)}】`;
       opts.push({ v: String(c.uid), label, rate: itemValue(g, p, c) });
     }
     if (!opts.length) return;
@@ -382,9 +438,9 @@ export function* pickup(g: Game, p: Player): Gen {
       continue;
     }
     const c = items.find((x) => String(x.uid) === v)!;
-    if (kindOf(c.id) === 'mercenary') {
+    if (kindOf(c.id) === 'mercenary' || c.id === 'porter') {
       p.gold--;
-      g.log(`${p.name} 付 1 金币雇佣了雇佣兵`, { seat: p.seat });
+      g.log(`${p.name} 付 1 金币雇佣了${cardName(c.id)}`, { seat: p.seat });
     }
     if (c.id === 'familiar') {
       st.cards = st.cards.filter((x) => x !== c);
@@ -484,6 +540,7 @@ function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       return;
     }
     case 'tavern': {
+      markVisit(p, 'tavern');
       let [d] = yield* g.roll(p, 1, '酒馆', { rate: (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x[0]] });
       if (isChar(p, 'swashbuckler') && d < 6 && (yield* g.yesNo(p.seat, `酒馆掷出 ${d}，剑客可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [[0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d + 1], [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d]]))) d++;
       if (d === 1) {
@@ -509,6 +566,7 @@ function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       return;
     }
     case 'black_knight': {
+      markVisit(p, 'black_knight');
       const opts: Option[] = [{ v: 'life', label: '失去 1 条生命', rate: -0.6 }];
       if (p.gold > 0) opts.unshift({ v: 'gold', label: '付 1 金币', rate: -0.2 });
       const v = opts.length > 1 ? yield* g.ask(p.seat, 'choice', '黑骑士：接受一项惩罚', opts) : 'life';
@@ -534,7 +592,9 @@ function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       return;
     }
     case 'warlock': return yield* warlock(g, p);
-    case 'temple': return yield* pray(g, p, 'temple');
+    case 'temple':
+      markVisit(p, 'temple');
+      return yield* pray(g, p, 'temple');
     case 'castle': {
       const royal = p.followers.find((f) => kindOf(f.id) === 'prince' || kindOf(f.id) === 'princess');
       if (royal && p.lives < lifeValue(p)) g.heal(p, 2);
@@ -654,6 +714,7 @@ function* village(g: Game, p: Player): Gen {
   if (v === 'smith') yield* shop(g, p, BLACKSMITH, '铁匠');
   else if (v === 'healer') yield* payRestore(g, p, 'life');
   else {
+    markVisit(p, 'mystic');
     const hag = p.followers.find((f) => f.id === 'cursed_by_a_hag');
     const [d] = yield* g.roll(p, 1, '神秘人', { rate: (x) => [0, p.align === 'evil' ? 0 : -0.4, 0, 0, p.align === 'good' ? 0 : 0.1, 0.6, 0.6][x[0]] });
     if (d === 1) g.setAlign(p, 'evil');
@@ -718,8 +779,11 @@ function* city(g: Game, p: Player): Gen {
   opts.push({ v: 'enchantress', label: '女魔法师（掷 1 骰）', rate: 0.1 });
   const v = opts.length > 1 ? yield* g.ask(p.seat, 'choice', '城市：拜访医生、炼金师或女魔法师', opts) : 'enchantress';
   if (v === 'doctor') yield* payRestore(g, p, 'life', 2);
-  else if (v === 'alchemist') yield* sellObjects(g, p, '炼金师', true);
-  else {
+  else if (v === 'alchemist') {
+    markVisit(p, 'alchemist');
+    yield* sellObjects(g, p, '炼金师', true);
+  } else {
+    markVisit(p, 'enchantress');
     const [d] = yield* g.roll(p, 1, '女魔法师', { rate: (x) => [0, -1, -0.3, -0.3, 0.5, 0.5, 0.6][x[0]] });
     if (d === 1) g.toadify(p);
     else if (d === 2) g.loseStr(p, 1);
@@ -734,12 +798,12 @@ function* city(g: Game, p: Player): Gen {
 
 /** 基础版掷骰任务表：骰点 → 任务 id（与收割者的任务卡共用一套判定） */
 const ROLL_QUESTS = ['', 'q_life', 'q_enemy', 'q_follower', 'q_magic', 'q_gold3', 'q_gold2'];
-const QUEST_TEXT: Record<string, string> = {
+const QUEST_TEXT: Record<string, string | undefined> = {
   q_life: '夺取另一名角色 1 条生命', q_enemy: '杀死 1 个敌人', q_follower: '交付 1 名随从', q_magic: '交付 1 件魔法物品',
   q_gold3: '交付 3 金币', q_gold2: '交付 2 金币', q_spell: '交付 1 个法术', q_fate: '交付 1 点命运',
   q_trophy_str: '交付合计 5 点力量的战利品', q_trophy_craft: '交付合计 5 点技巧的战利品', q_city: '前往城市', q_glade: '前往诅咒林地',
 };
-export const questText = (id: string) => QUEST_TEXT[id] ?? id;
+export const questText = (id: string) => QUEST_TEXT[id] ?? CARD[id]?.name ?? id;
 
 /** AI 选任务卡的偏好 */
 function questRate(g: Game, p: Player, id: string): number {
@@ -770,16 +834,49 @@ function* warlock(g: Game, p: Player): Gen {
   const how = cards ? '从任务卡里挑一张' : '掷 1 骰决定任务';
   if (!(yield* g.yesNo(p.seat, `术士洞穴：要接受任务吗？（${how}，完成后获得护符；未完成前不能打开威能之门）`, '接受任务', '不接', [p.objects.some((o) => kindOf(o.id) === 'talisman') ? -0.5 : 0.5, 0]))) return;
   let id: string;
-  if (cards) {
+  if (cards && g.s.options.packs.includes('frostmarch')) {
+    // 冰霜之地：改为抽任务牌堆顶的一张
+    id = g.s.quests.pop()!;
+  } else if (cards) {
     id = yield* g.ask(p.seat, 'choice', '挑选一张任务卡', g.s.quests.map((q) => ({ v: q, label: questText(q), rate: questRate(g, p, q) })));
     g.s.quests = g.s.quests.filter((q) => q !== id);
   } else {
     const [d] = yield* g.roll(p, 1, '术士任务', { rate: (x) => [0, -0.3, 0.2, 0, 0, -0.2, 0.2][x[0]] });
     id = ROLL_QUESTS[d];
   }
-  p.quest = { id, kills: 0 };
+  yield* acceptQuest(g, p, id);
+}
+
+/** 接受一个任务（掷骰任务会先换成具体任务；失去 2 回合类当场完成） */
+export function* acceptQuest(g: Game, p: Player, id: string, extra = false): Gen {
+  if (id === 'q_fm_roll') {
+    const [d] = yield* g.roll(p, 1, '掷骰决定任务', { rate: (x) => [0, -0.3, 0.2, 0, 0, -0.2, 0.2][x[0]] });
+    id = ROLL_QUESTS[d];
+  }
+  const q: Quest = { id, kills: 0, killed: [], visited: [], base: { str: p.str, craft: p.craft } };
+  if (extra || p.quest) (p.moreQuests ??= []).push(q);
+  else p.quest = q;
   g.log(`${p.name} 接受任务：${questText(id)}`, { kind: 'warn', seat: p.seat });
+  if (id === 'q_fm_skip2') {
+    p.miss += 2;
+    g.log(`${p.name} 将失去接下来 2 个回合`, { seat: p.seat });
+  }
   yield* questCheck(g, p);
+}
+
+/** 记下任务相关的拜访 / 行动 */
+export function markVisit(p: Player, key: string) {
+  for (const q of [p.quest, ...(p.moreQuests ?? [])]) if (q) (q.visited ??= []).push(key);
+}
+
+/** 把任务放回任务牌堆（冰霜之地：放回后重洗） */
+export function returnQuest(g: Game, id: string) {
+  if (CARD[id]?.deck !== 'quest' || !g.s.options.variants.includes('quests')) return;
+  g.s.quests.push(id);
+  if (g.s.options.packs.includes('frostmarch')) for (let i = g.s.quests.length - 1; i > 0; i--) {
+    const j = g.rand(i + 1);
+    [g.s.quests[i], g.s.quests[j]] = [g.s.quests[j], g.s.quests[i]];
+  }
 }
 
 /** 交付一张卡（随从 / 魔法物品 / 法术） */
@@ -815,46 +912,115 @@ function* deliverTrophies(g: Game, p: Player, stat: 'str' | 'craft'): Gen<boolea
   return true;
 }
 
-/** 能完成任务时必须立即完成：交付后被传送回术士洞穴，获得护符，回合结束 */
-export function* questCheck(g: Game, p: Player): Gen {
-  const q = p.quest;
-  if (!q || !alive(p)) return;
-  let ok = false;
+/** 交付 n 件 / 名 */
+function* deliverN(g: Game, p: Player, list: () => CardInst[], n: number, what: string, from: 'followers' | 'objects'): Gen<boolean> {
+  if (list().length < n) return false;
+  for (let i = 0; i < n; i++) yield* deliver(g, p, list(), what, from);
+  return true;
+}
+
+/** 某个任务现在是否完成（交付类会当场交付） */
+function* questDone(g: Game, p: Player, q: Quest): Gen<boolean> {
   const custom = REG.quest[q.id];
-  if (custom) ok = custom.check ? custom.check(g, p) : custom.deliver ? yield* custom.deliver(g, p) : false;
-  else switch (q.id) {
-    case 'q_life': ok = !!q.lifeTaken; break;
-    case 'q_enemy': ok = (q.kills ?? 0) > 0; break;
-    case 'q_follower': ok = yield* deliver(g, p, p.followers.filter((x) => x.id !== 'cursed_by_a_hag' && x.id !== 'poltergeist' && x.id !== 'jester'), '名随从', 'followers'); break;
-    case 'q_magic': ok = yield* deliver(g, p, p.objects.filter((x) => CARD[x.id].type === 'magic'), '件魔法物品', 'objects'); break;
-    case 'q_spell': ok = yield* deliver(g, p, p.spells, '个法术', 'spells'); break;
+  if (custom) return custom.check ? custom.check(g, p) : custom.deliver ? yield* custom.deliver(g, p) : false;
+  const visited = (k: string) => !!q.visited?.includes(k);
+  const killed = (k: string) => !!q.killed?.includes(k);
+  const fol = () => p.followers.filter((x) => x.id !== 'cursed_by_a_hag' && x.id !== 'poltergeist' && x.id !== 'jester');
+  switch (q.id) {
+    case 'q_life': return !!q.lifeTaken;
+    case 'q_enemy': return (q.kills ?? 0) > 0;
+    case 'q_follower': return yield* deliver(g, p, fol(), '名随从', 'followers');
+    case 'q_magic': return yield* deliver(g, p, p.objects.filter((x) => CARD[x.id].type === 'magic'), '件魔法物品', 'objects');
+    case 'q_spell': return yield* deliver(g, p, p.spells, '个法术', 'spells');
     case 'q_gold3': case 'q_gold2': {
       const need = q.id === 'q_gold3' ? 3 : 2;
-      if (p.gold >= need) {
-        p.gold -= need;
-        ok = true;
-      }
-      break;
+      if (p.gold < need) return false;
+      p.gold -= need;
+      return true;
     }
     case 'q_fate':
-      if (p.fate >= 1) {
-        p.fate--;
-        ok = true;
-      }
-      break;
-    case 'q_trophy_str': ok = yield* deliverTrophies(g, p, 'str'); break;
-    case 'q_trophy_craft': ok = yield* deliverTrophies(g, p, 'craft'); break;
-    case 'q_city': ok = p.space === 'o12'; break;
-    case 'q_glade': ok = p.space === 'm4'; break;
+      if (p.fate < 1) return false;
+      p.fate--;
+      return true;
+    case 'q_trophy_str': return yield* deliverTrophies(g, p, 'str');
+    case 'q_trophy_craft': return yield* deliverTrophies(g, p, 'craft');
+    case 'q_city': return p.space === 'o12';
+    case 'q_glade': return p.space === 'm4';
+    // ---- 冰霜之地 ----
+    case 'q_fm_sentinel': return visited('sentinel');
+    case 'q_fm_trophy7': {
+      const t = p.trophies.find((c) => (CARD[c.id].str ?? CARD[c.id].craft ?? 0) >= 7);
+      if (!t) return false;
+      p.trophies = p.trophies.filter((x) => x !== t);
+      g.discard(t);
+      return true;
+    }
+    case 'q_fm_armour': return yield* deliver(g, p, p.objects.filter((x) => CARD[x.id].sub === 'armour'), '件盔甲', 'objects');
+    case 'q_fm_weapon': return yield* deliver(g, p, p.objects.filter((x) => CARD[x.id].sub === 'weapon'), '件武器', 'objects');
+    case 'q_fm_followers2': return yield* deliverN(g, p, fol, 2, '名随从', 'followers');
+    case 'q_fm_objects2': return yield* deliverN(g, p, () => p.objects, 2, '件物品', 'objects');
+    case 'q_fm_gain_craft': return p.craft > (q.base?.craft ?? 0);
+    case 'q_fm_gain_str': return p.str > (q.base?.str ?? 0);
+    case 'q_fm_give_gold': return visited('gave_gold');
+    case 'q_fm_animal': return killed('animal');
+    case 'q_fm_dragon': return killed('dragon');
+    case 'q_fm_monster': return killed('monster');
+    case 'q_fm_spirit': return killed('spirit');
+    case 'q_fm_lose_craft':
+      if (p.craft < 1) return false;
+      p.craft--;
+      yield* g.fixSpells(p);
+      return true;
+    case 'q_fm_lose_str':
+      if (p.str < 1) return false;
+      p.str--;
+      return true;
+    case 'q_fm_life':
+      if (p.lives < 2) return false;
+      p.lives--;
+      g.log(`${p.name} 献上 1 条生命`, { kind: 'loss', seat: p.seat });
+      return true;
+    case 'q_fm_skip2': return true;
+    case 'q_fm_temple': return visited('temple');
+    case 'q_fm_alchemist': return visited('alchemist');
+    case 'q_fm_enchantress': return visited('enchantress');
+    case 'q_fm_black_knight': return visited('black_knight');
+    case 'q_fm_mystic': return visited('mystic');
+    case 'q_fm_tavern': return visited('tavern');
   }
-  if (!ok) return;
-  p.quest = null;
-  g.log(`${p.name} 完成了术士的任务！`, { kind: 'warn', seat: p.seat });
-  g.moveTo(p, 'm8', '被术士传送');
-  const t = g.takeTalisman();
-  if (t) yield* g.give(p, t);
-  else g.log('护符已经没有了');
-  throw new EndTurn('任务完成');
+  return false;
+}
+
+/** 能完成任务时必须立即完成：交付后被传送回术士洞穴，获得护符，回合结束 */
+export function* questCheck(g: Game, p: Player): Gen {
+  if (!alive(p)) return;
+  const all = [p.quest, ...(p.moreQuests ?? [])].filter((x): x is Quest => !!x);
+  const multi = g.s.ending === 'end_warlock_quests';
+  for (const q of all) {
+    if (!(yield* questDone(g, p, q))) continue;
+    if (p.quest === q) p.quest = p.moreQuests?.shift() ?? null;
+    else p.moreQuests = (p.moreQuests ?? []).filter((x) => x !== q);
+    g.log(`${p.name} 完成了任务：${questText(q.id)}`, { kind: 'warn', seat: p.seat });
+    if (multi) {
+      // “术士任务”结局：任务面朝下留着计数，第 4 个才有奖励
+      p.questsDone = (p.questsDone ?? 0) + 1;
+      if (p.questsDone !== 4) continue;
+    }
+    g.moveTo(p, 'm8', '被术士传送');
+    // 术士（角色）：可以改拿一张购买牌
+    if (isChar(p, 'warlock') && Object.values(g.s.purchase).some((n) => n > 0)
+      && !(yield* g.yesNo(p.seat, '任务奖励：拿护符，还是从购买牌堆免费挑一张？', '护符', '购买牌', [p.objects.some((o) => kindOf(o.id) === 'talisman') ? -0.5 : 0.8, 0]))) {
+      const ids = Object.keys(g.s.purchase).filter((id) => g.s.purchase[id] > 0);
+      const v = yield* g.ask(p.seat, 'buy', '挑一张购买牌', ids.map((id) => ({ v: id, label: cardName(id), rate: itemValue(g, p, { uid: 0, id }) })));
+      const c = g.takePurchase(v);
+      if (c) yield* g.give(p, c);
+    } else {
+      const t = g.takeTalisman();
+      if (t) yield* g.give(p, t);
+      else g.log('护符已经没有了');
+    }
+    throw new EndTurn('任务完成');
+  }
 }
 
 // =====================================================================
