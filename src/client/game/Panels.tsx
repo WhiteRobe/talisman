@@ -29,6 +29,8 @@ function stats(p: PlayerView, view: GameView) {
   return { str, craft };
 }
 
+const TOKEN_ZH: Record<string, string> = { growthRed: '生长（红）', growthBlue: '生长（蓝）', portal: '传送门', hidden: '隐秘小径', spider: '蜘蛛', totem: '图腾之灵' };
+
 export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: GameView; onCard: (id: string) => void; onChar?: (id: string) => void }) {
   const c = p.char ? CHARACTER[p.char] : null;
   const st = stats(p, view);
@@ -64,6 +66,9 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {p.ferry && <span class="flag">可渡河</span>}
             {!!p.slow && <span class="flag bad">迟缓 {p.slow}</span>}
             {p.space === 'c30' && <span class="flag bad">在监狱里</span>}
+            {p.path && <span class="flag" title={CARD[p.path]?.text} onClick={() => onCard(p.path!)}>路途：{CARD[p.path]?.name}</span>}
+            {(p.destinies ?? []).map((d) => <span class="flag" title={CARD[d]?.text} onClick={() => onCard(d)}>天命：{CARD[d]?.name}</span>)}
+            {p.tokens && Object.entries(p.tokens).filter(([, n]) => n > 0).map(([k, n]) => <span class="flag">{TOKEN_ZH[k] ?? k} {n}</span>)}
             {p.next === 'wharf' && <span class="flag">码头坐船</span>}
             {!!view.ext[`bounty${p.seat}`] && <span class="flag">已领赏通缉令 {String(view.ext[`bounty${p.seat}`])}</span>}
             {p.char === 'elementalist' && !!view.ext[`elem${p.seat}`] && <span class="flag">元素之力：{view.ext[`elem${p.seat}`] === 'str' ? '力量' : '技巧'} +4</span>}

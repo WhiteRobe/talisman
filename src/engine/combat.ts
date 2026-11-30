@@ -2,7 +2,7 @@
 import { CARD, SPACE } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, counterWindow } from './game';
 import {
-  alive, darkFate, lightFate, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, strength, weaponBonus,
+  alive, darkFate, lightFate, spendDark, spendLight, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, strength, weaponBonus,
 } from './stats';
 import type { CardInst, FightInfo, Option, Player } from './types';
 import { REG, type EnemyRule } from './registry';
@@ -384,7 +384,8 @@ function* rescueLoss(g: Game, p: Player): Gen<boolean> {
 
 /** 攻击骰的减值（弄臣、缠魂：-1，最低 1） */
 export function rollPenalty(p: Player) {
-  return p.followers.filter((f) => f.id === 'jester' || f.id === 'haunt').length;
+  // 林地：泥沼、愚行之途 -1
+  return p.followers.filter((f) => f.id === 'jester' || f.id === 'haunt').length + (SPACE[p.space]?.kind === 'bog' || p.path === 'path_of_folly' ? 1 : 0);
 }
 
 const best = (dice: number[]) => Math.max(...dice);
@@ -472,7 +473,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       total = base + myRoll();
       g.log(`獠牙：重掷为 ${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
     }
-    if (total <= foeTotal && lightFate(p) > 0 && dice[0] !== 0 && !rule?.noFate) {
+    if (total <= foeTotal && spendLight(p) > 0 && dice[0] !== 0 && !rule?.noFate) {
       const lowI = dice.indexOf(Math.min(...dice));
       const need = foeTotal - base + 1;
       const pWin = Math.max(0, 7 - need) / 6;
@@ -508,6 +509,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     break;
   }
   if (result === 'lose' && prep.proxy === undefined && (yield* rescueLoss(g, p))) result = 'tie';
+  g.s.ext.lastFight = { me: total, foe: foeTotal };
   if (prep.proxy === undefined) for (const h of REG.hooks) if (h.fightResult) result = yield* h.fightResult(g, p, result, foe.psychic, foe);
   for (const f of prep.used) {
     p.followers = p.followers.filter((x) => x !== f);
@@ -768,7 +770,7 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
     [ta, tb] = tot();
     const mine = who === a ? ta : tb;
     const theirs = who === a ? tb : ta;
-    if (!dice.length || lightFate(who) <= 0 || mine > theirs) continue;
+    if (!dice.length || spendLight(who) <= 0 || mine > theirs) continue;
     const need = theirs - base + 1;
     const again = yield* g.yesNo(who.seat, `你 ${mine} 对 ${theirs}，花 1 点命运重掷攻击骰？`, '重掷', '接受', [Math.max(0, 7 - need) / 6 - 0.2, 0]);
     if (again) {
@@ -782,7 +784,7 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   [ta, tb] = tot();
   if (ta !== tb) {
     const [lead, trail, dice] = ta > tb ? [a, b, da] : [b, a, db];
-    if (dice.length && dice[0] && darkFate(trail) > 0 && (yield* g.yesNo(trail.seat, `花 1 点黑暗命运，迫使 ${lead.name} 重掷攻击骰？`, '迫使重掷', '不用', [0.4, 0]))) {
+    if (dice.length && dice[0] && spendDark(trail) > 0 && !(g.s.active === lead.seat && hasObj(lead, 'lucky_coin')) && (yield* g.yesNo(trail.seat, `花 1 点黑暗命运，迫使 ${lead.name} 重掷攻击骰？`, '迫使重掷', '不用', [0.4, 0]))) {
       trail.dark = darkFate(trail) - 1;
       trail.fate--;
       const i = dice.indexOf(Math.max(...dice));
@@ -793,6 +795,7 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   [ta, tb] = tot();
   // 全身板甲、赏金猎人等改写结果
   let res: FightResult = ta > tb ? 'win' : ta < tb ? 'lose' : 'tie';
+  g.s.ext.lastFight = { me: ta, foe: tb };
   for (const h of REG.hooks) if (h.fightResult) {
     if (pa.proxy === undefined) res = yield* h.fightResult(g, a, res, psychic, b);
     if (pb.proxy === undefined) {

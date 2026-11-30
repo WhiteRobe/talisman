@@ -6,10 +6,11 @@ import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './lay
 import { DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 import { CITY_H, CITY_RECTS, CITY_W } from './city-layout';
 import { HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
+import { WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 
-export type BoardId = 'main' | 'dungeon' | 'city' | 'highland';
+export type BoardId = 'main' | 'dungeon' | 'city' | 'highland' | 'woodland';
 /** 格子在哪块版图上 */
-export const boardOf = (space: string | undefined): BoardId | null => (!space ? null : /^d\d/.test(space) ? 'dungeon' : /^c\d/.test(space) ? 'city' : /^h\d/.test(space) ? 'highland' : 'main');
+export const boardOf = (space: string | undefined): BoardId | null => (!space ? null : /^d\d/.test(space) ? 'dungeon' : /^c\d/.test(space) ? 'city' : /^h\d/.test(space) ? 'highland' : /^w\d/.test(space) ? 'woodland' : 'main');
 
 const small = typeof window !== 'undefined' && window.innerWidth < 900;
 
@@ -24,7 +25,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
 }) {
-  const LAYOUT = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H] } as const;
+  const LAYOUT = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H] } as const;
   const [RECTS, BOARD_W, BOARD_H] = LAYOUT[board] as unknown as [Record<string, [number, number, number, number]>, number, number];
   const center = (id: string): [number, number] => {
     const r = RECTS[id];
@@ -89,7 +90,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             </g>
           );
         })}
-        {board === 'main' && ([['dungeon', 'o20', '地下城'], ['city', 'o12', '城市'], ['highland', 'o8', '高地']] as const).map(([b, at, name]) => {
+        {board === 'main' && ([['dungeon', 'o20', '地下城'], ['city', 'o12', '城市'], ['highland', 'o8', '高地'], ['woodland', 'o22', '林地']] as const).map(([b, at, name]) => {
           // 入口格旁标出在角落版图里的人数
           const n = view.players.filter((p) => alive(p) && boardOf(p.space) === b).length;
           if (!n) return null;

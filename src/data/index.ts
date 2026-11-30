@@ -6,6 +6,7 @@ import { DUNGEON_CARDS, DUNGEON_CHARACTERS } from './dungeon';
 import { FROSTMARCH_CARDS, FROSTMARCH_CHARACTERS } from './frostmarch';
 import { CITY_CARDS, CITY_CHARACTERS } from './city';
 import { HIGHLAND_CARDS, HIGHLAND_CHARACTERS } from './highland';
+import { WOODLAND_CARDS, WOODLAND_CHARACTERS } from './woodland';
 
 export * from './types';
 export * from './cards';
@@ -16,6 +17,7 @@ export * from './dungeon';
 export * from './frostmarch';
 export * from './city';
 export * from './highland';
+export * from './woodland';
 
 /** 已收录的内容包 */
 export const PACKS: { id: string; name: string; desc: string }[] = [
@@ -24,11 +26,12 @@ export const PACKS: { id: string; name: string; desc: string }[] = [
   { id: 'dungeon', name: '地下城', desc: '29 格地牢版图、128 张地下城牌、10 件宝藏、20 张法术、5 名角色' },
   { id: 'frostmarch', name: '冰霜之地', desc: '84 张冒险牌、20 张法术、24 张术士任务、3 张替代结局、4 名角色' },
   { id: 'highland', name: '高地', desc: '29 格高地版图、142 张高地牌、12 张冒险牌、10 张法术、4 件圣物、3 张替代结局、6 名角色' },
+  { id: 'woodland', name: '林地', desc: '29 格林地版图、103 张林地牌、10 张冒险牌、20 张路途、14 张天命、5 张法术、3 张替代结局、5 名角色；光明 / 黑暗命运' },
   { id: 'city', name: '城市', desc: '30 格城市版图、82 张城市牌、5 家商店牌堆、18 张通缉令、3 张替代结局、6 名角色' },
 ];
 
 /** 所有内容包的卡牌和角色（开局时按启用的包过滤） */
-export const CARDS: CardDef[] = [...BASE_CARDS, ...REAPER_CARDS, ...DUNGEON_CARDS, ...FROSTMARCH_CARDS, ...CITY_CARDS, ...HIGHLAND_CARDS];
+export const CARDS: CardDef[] = [...BASE_CARDS, ...REAPER_CARDS, ...DUNGEON_CARDS, ...FROSTMARCH_CARDS, ...CITY_CARDS, ...HIGHLAND_CARDS, ...WOODLAND_CARDS];
 export const CARD: Record<string, CardDef> = Object.fromEntries(CARDS.map((x) => [x.id, x]));
-export const CHARACTERS: CharacterDef[] = [...BASE_CHARACTERS, ...REAPER_CHARACTERS, ...DUNGEON_CHARACTERS, ...FROSTMARCH_CHARACTERS, ...CITY_CHARACTERS, ...HIGHLAND_CHARACTERS];
+export const CHARACTERS: CharacterDef[] = [...BASE_CHARACTERS, ...REAPER_CHARACTERS, ...DUNGEON_CHARACTERS, ...FROSTMARCH_CHARACTERS, ...CITY_CHARACTERS, ...HIGHLAND_CHARACTERS, ...WOODLAND_CHARACTERS];
 export const CHARACTER: Record<string, CharacterDef> = Object.fromEntries(CHARACTERS.map((x) => [x.id, x]));

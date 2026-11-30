@@ -916,13 +916,12 @@ register({
         }
       } else {
         g.log(`${p.name} 识破了骗子，拿回了他手里的一切`, { kind: 'gain', seat: p.seat });
-        removeAt(g, p.space, c);
         if (c.n) g.gainGold(p, c.n);
-        const on = c.on ?? [];
-        c.on = [];
         c.n = 0;
+        // 物品逐件从骗子牌上取回（牌先留在格上，免得物品悬空）
+        while (c.on?.length) yield* g.give(p, c.on.shift()!);
+        removeAt(g, p.space, c);
         g.discard(c);
-        for (const o of on) yield* g.give(p, o);
       }
     },
     *madcap(g, p) {

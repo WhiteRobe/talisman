@@ -1434,3 +1434,333 @@ Stat 列：S = 力量、C = 技巧。卡面印有 Trinket 关键字的写作 *(T
 - **角色能力**：Alchemist（回合中物品 → 金币：普通 1、魔法 3；金币 → 命运 / 生命 / 法术）；Highlander（峭壁 / 深渊可不掷；丘陵抽 2 张都要遭遇；冲锋）；Rogue（多敌人 +1 骰；击败角色拿全部金币；酒馆 / 神秘人 / 女魔法师 2 骰择一）；Sprite（森林 / 树林回避）；Valkyrie（战斗攻击 +1；按邪恶阵营拜访墓地；随从被杀可复活，每回合每名一次）；Vampiress（攻击角色可选灵能；墓地回满生命；拿走所停格角色的 1 名随从；吸随从回血）。
 - **结局**：Eagle King（S12 / C12 / 4 命，王冠上连续攻击，失败去峭壁，无人在王冠时回满）；Battle Royale（无护符者出局，有护符者全部传送王冠，轮流攻击直到剩 1 人）；Hand of Doom（王冠上每回合掷骰：全灭 / 失 1 命 / 指定 1 人死 / 其他人全死）。`HIGHLAND_REVEALED_ONLY` 为空。
 - **美术**：`scripts/artgen/prompts-highland.json` 收录 108 张新卡 + 6 名角色的提示词；重印牌（`_h`）、冒险牌复本（`*_adv`、`rune_gate_h_adv`，与高地牌堆版同图）和结局卡不出图。客户端卡牌页需要同时过滤 `_h` 和 `_adv` 复本。
+
+# Part G — The Woodland（林地，2014，区域版图）
+
+> 调研日期：2026-11-30。实现文件：`src/data/woodland-board.ts`（版图，w1–w29）、`src/data/woodland.ts`（pack `'woodland'`）、`src/client/game/woodland-layout.ts`（格子矩形）、`test/woodland.test.ts`、美术提示词 `scripts/artgen/prompts-woodland.json`。版图图片 `public/art/board/woodland.webp`（1550×1365，已裁切、遮罩并旋转 180°，文字朝上；原图 `art-src/board/woodland.png`）。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则书 The Woodland（1j1ju.com PDF，16 页，文本提取） | 组件数量、进出林地、移动、林地牌替代冒险牌、光明 / 黑暗命运、命运之缚、路途、天命牌、天命之约、替代结局、饰品、角色标记、可选规则 |
+| [EN] | talismanwiki.com（经 Wayback Machine 存档）林地相关的 156 个页面：卡牌页和 14 个格子页 | 全部卡面文字、数值、张数；格子文字。**命运之缚的 ☀ / ☾ 图标在文本提取中丢失**（只剩行首 “ : ”） |
+| [PL] | wiki.magiaimiecz.eu（波兰语，Galakta 译本）“Las” 类目 158 页；论坛 forum.magiaimiecz.eu t=3482 的逐张内容清单（103 / 10 / 5 / 14 / 20 / 5 / 3） | 交叉核对张数、林地 / 冒险牌堆拆分；**命运之缚图标**（`Jasna Strona Losu.png` = ☀、`Ciemna_Strona_Losu.png` = ☾）；补上 [EN] 缺页的 Bog 格子 |
+| [RU] | Talisman Digital Edition 俄语 wiki 56 页 | 路途 / 天命 / 结局交叉核对；Faerie Gate、Cut the Thread、Forge Destiny 的图标顺序（与 [PL] 一致） |
+| [IMG] | `art-src/board/woodland.png`（= woodland.webp） | 格子顺序、箭头方向、格子文字核对、矩形测量 |
+
+**张数核对**：[PL] 清单与 [RB] 组件表一致——林地牌 103、冒险牌 10、路途 20、天命 14、法术 5、结局 3、角色 5。[EN] 把 Faerie Trod 的林地牌堆和冒险牌堆合并计为 4（[PL]：林地 2 + 冒险 2）。林地牌堆按类型：事件 12、敌人 37、陌生人 14、随从 8、物品 7、魔法物品 13、地点 12，共 93 种 / 103 张。敌人子类型（张数）：妖精 Fae 19、动物 10、龙 2、怪物 2、元素 1、灵体 1、邪教徒 1、诺伦 Norn 1；力量敌人 19（遭遇编号 2）、技巧敌人 18（遭遇编号 3）。
+
+**重印牌**（id 加 `_w`，文字取自已有数据）：Lion、Unicorn、Bandit（基础版）；Centaur、Herbalist、Lucky Charm（Frostmarch）；Dryad、Pool of Fortune、Black Unicorn（Reaper）；Rune Gate（Dungeon）；Leprechaun（陌生人）、Luck Fairy、Pool of Fortitude、Well of Life（Highland）。Bandit / Lion / Black Unicorn 在 [EN] 有单独的 “(Woodland)” 页（Bandit 页注 “slightly different card text”），但效果与本项目已有数据相同；[PL] 清单也把 Bandit、Lion 与基础版算作同一张牌。Black Unicorn 在 Reaper 数据里按灵体录入，林地版按 [EN] 是动物（`sub: 'animal'` 覆盖）。
+**其他扩展的牌**：Personal Journal、Whetstone（Cataclysm）、Tranquil Glade、Woodland Drake（Dragon，Woodland Drake 的 [EN] 页注 “slightly different card text”）在本项目尚未收录的扩展里，暂用本名 id。冒险牌堆的 Faerie Trod 用 `faerie_trod_adv`。天命牌 id 前缀 `the_`。
+
+## G.1 组件 [RB]
+1 块林地版图；103 张林地牌；10 张冒险牌；20 张路途牌（Path）；14 张天命牌（Destiny，光明 7、黑暗 7）；5 张法术；3 张替代结局；5 张角色卡和人偶；角色标记：5 个隐秘小径（Hidden Path，斥候）、3 个图腾之灵（Totem Spirit，图腾战士）、3 个传送门（Portal，地脉行者）、6 个蜘蛛（Spider，蛛后；一面 Web 蛛网、一面 Crawler 爬蛛）、5 个生长（Growth，古橡；红 / 蓝两面）。
+
+> 规则书第 3 页组件图里的 “Web Crawler” 是蜘蛛标记两面的标签，**不是**替代结局；林地的 3 张结局是 Wanderlust、War of Seasons、Judged by Fate（[PL] 清单、[EN]、[RU] 一致）。
+
+**开局**：版图放在主版图森林（Forest）旁；路途牌堆洗混，翻开 3 张明牌放在旁边；林地牌堆、天命牌堆洗混；使用林地角色的玩家拿走角色卡上说明的标记；可选随机抽 1 张替代结局放到谕令王冠。角色和结局卡可以不放版图单独使用（卡上另有说明的除外）；不用版图时，带林地限定图标的冒险牌抽到即弃掉重抽。
+
+## G.2 规则要点 [RB]
+- **林地图标**：所有林地牌带扩展符号；部分冒险牌标题旁另有**林地限定图标**，只有用林地版图时才用（数据：`needsBoard: 'woodland'`）。
+- **进入**：林地只连主版图的森林（o22）。从森林**直接移到林地入口**算 1 步，移动点数要够；自愿。妖精之门 / Oberon's Gate 等牌也可能把角色送进林地。
+- **移动**：照常掷 1 骰。每格印有箭头指向天命之约；可以顺或逆箭头，但只能沿路径，不能横穿文字框（“不能从沼泽地直接走到妖精环”）。卡牌说“顺时针”= 顺箭头（深入），“逆时针”= 逆箭头（走出）。
+- **离开**：某些林地牌直接送出；抵达天命之约；从林地入口逆箭头走出到森林，若还有移动点数，自选外域顺 / 逆时针继续。
+- **示例**（[RB] 第 6–7 页）：① 图腾战士在村庄（o0）掷 5，逆时针 → 田野 → 森林 → 林地入口 → 树林 → 停在**林间空地**（w3）。② 在该林间空地顺箭头掷 4，停在**女巫树**（w7）。③ 逆箭头掷 4 → 树林 → 入口 → 森林 → **平原（o21）或田野（o23）**。
+- **林地牌**：在林地区域要抽牌时一律抽林地牌（即使写的是“冒险牌”）；在林地遭遇的牌提到冒险牌时，改为作用于林地牌。
+- **光明 / 黑暗命运**（取代基础规则的命运；可用于任何对局）：命运标记一面金色（光明）、一面深蓝（黑暗）。
+  - 每次掷骰最多花 1 点命运重掷 1 颗骰，适用于：移动骰、攻击骰、卡牌 / 格子要求的掷骰；重掷后必须接受，同一颗骰不能再被重掷；多骰掷骰只能重掷其中 1 颗；不能为生物的掷骰花命运。
+  - **光明命运只能重掷自己角色刚掷的骰；黑暗命运只能重掷别的角色刚掷的骰**。掷骰者可以先用光明命运重掷，然后别人才能用黑暗命运逼他重掷。
+  - 开局命运按命运值拿，每点自选光明或黑暗。“恢复（replenish）”只能补到命运值；“获得（gain）”可以超过命运值。获得 / 恢复时自选朝向，除非指明光明 / 黑暗。
+  - 放在牌上的命运只是标记，不算光明也不算黑暗；从牌上拿走或花费时可以当作任意一种。
+- **命运之缚（Fatebound）**：卡面 ☀（光明之缚效果）或 ☾（黑暗之缚效果）符号后面的文字。
+  - **光明之缚**（光明 > 黑暗）：遭遇的牌必须结算 ☀ 效果；自己的物品 / 随从 / 法术只能用 ☀ 效果。
+  - **黑暗之缚**（黑暗 > 光明）：同理用 ☾ 效果。
+  - **无缚**（两者相等且 > 0）：忽略所有命运之缚效果，自己的物品 / 随从 / 法术也不能用。
+  - **无命运**（命运为 0）：遭遇的牌必须结算**卡面靠下的那条**命运之缚效果；自己的物品 / 随从 / 法术不能用。
+  - 事件、敌人、陌生人、地点上的命运之缚效果在遭遇时结算（另有说明除外，如 Fomorian 在被击败时）；物品、随从、法术按牌上说明结算。
+  - 数据约定：`text` 先写普通文字，再按卡面顺序写 “☀光明：…” 和 “☾黑暗：…”（常量 `LIGHTBOUND` / `DARKBOUND`；`WOODLAND_FATEBOUND` 列出 40 种）。“卡面靠下的那条” = 文字里**后出现**的那条。
+- **路途（Paths）**：角色在自己回合以任何方式进入林地，移动结束时必须从 3 张明牌路途中拿 1 张；在别人回合进入则立即拿。拿走后从路途牌堆补 1 张明牌，始终保持 3 张。离开该区域时弃掉路途牌。持有路途时必须遵守其**旅途（Travel）效果**；抵达天命之约时结算其**天命（Destiny）效果**，然后弃掉路途牌。数据：`deck: 'path'`，`text` = “旅途：…\n天命：…”。
+- **天命牌（Destiny）**：获得后正面朝上放在游戏区，永久生效；不算物品 / 法术 / 随从，不能被抛弃、偷走、卖掉或交易（除非效果明确提到天命牌）；数量不限；**角色死亡后传给玩家的新角色**。“获得天命”= 抽天命牌堆顶 1 张（可选规则 Choose Your Destiny：改为翻找任选）。光明 / 黑暗见 `WOODLAND_DESTINY_SIDE`（名字后标“（光明）/（黑暗）”）。
+- **天命之约（Meeting with Destiny）**：路径最后一格，到达必须停下；结算路途牌的天命效果；之后若仍在此格，离开林地移到森林。没有路途牌时（例如路途已被弃掉）只移到森林（⚠ 规则书未明说）。
+- **替代结局**（[RB] 第 12 页）：明置 / 暗置变体照旧；明置变体移除带“暗置”图标的牌，暗置变体移除带“明置”图标的牌；★ 条目影响所有角色。
+- **其他**：饰品（Trinket）不占携带上限；角色死亡时移除其所有标记；“顺 / 逆时针”在林地 = 顺 / 逆箭头；**有技巧值的动物**（白牡鹿、图腾熊、斯基泰独角兽、黑独角兽）不受“针对有力量的动物”的效果影响（吟游诗人不能魅惑它们，但它们仍不攻击他）。
+- **可选规则**（第 14–15 页）：Choose Your Destiny（获得天命时任选）；Destiny Bound（不用光明 / 黑暗命运，开局每人抽 1 张天命，按光明 / 黑暗天命张数决定命运之缚，“光明 / 黑暗命运”一律读作“命运”）；Fight or Flight（在林地只能顺时针移动，除非卡 / 格要求或“逃离林地”）；Fleeing the Woodland（掷移动骰后宣布逃离，必须一路逆时针直到回到主版图）。
+
+## G.3 林地版图格子（[EN] 格子页 + [IMG]，顺序按箭头）
+L 形：右侧三列竖臂（插画在左、竖排文字框在右），下方三排横带（文字框在下），左上角空白。林地入口在最内侧第 1 列顶端，紧挨主版图森林（图上有 “To the Forest” 路牌）。路径：第 1 列向下（到拐角妖精环）→ 横带上排向左 → 中排向右（到拐角沼泽地）→ 第 2 列向上 → 第 3 列向下（到拐角秘境幽谷）→ 底排向左到天命之约（左下角）。
+
+| id | Space | 位置（箭头方向） | 文字 [EN]/[IMG] |
+|---|---|---|---|
+| w1 | Woodland Entrance 林地入口 | 第 1 列 ↓ | DRAW 1 CARD — Do not draw a card if there is already one in this space.（版图另有 “To the Forest” 路牌） |
+| w2 | Woods 树林 | 第 1 列 ↓ | DRAW 1 CARD — Do not draw a card if there is already one in this space. |
+| w3 | Glade 林间空地 | 第 1 列 ↓ | DRAW 1 CARD — Do not draw a card if there is already one in this space. |
+| w4 | Faerie Ring 妖精环 | 第 1 列 ↓（拐角，接上排） | REPLENISH 1 FATE AND ROLL 1 DIE — 1) Cursed; lose all of your fate 2) Enchanted; lose 1 turn 3) Attacked; lose 1 life 4) Welcomed; heal 1 life 5) Blessed; gain 1 fate 6) Favoured; draw 1 Spell |
+| w5 | Thicket 灌木丛 | 上排 ← | DRAW 2 CARDS — If there are any cards already in this space, draw only enough to take the total to two. |
+| w6 | Woods 树林 | 上排 ← | 同上 |
+| w7 | Witch Tree 女巫树 | 上排 ← | ROLL 1 DIE — If you roll evens, move that many spaces clockwise. If you roll odds, move that many spaces counterclockwise. |
+| w8 | Glade 林间空地 | 上排 ←（末格 ↓ 转入中排） | 同上 |
+| w9 | Thicket 灌木丛 | 中排 → | 同上 |
+| w10 | Woods 树林 | 中排 → | 同上 |
+| w11 | Crossroads 十字路口 | 中排 → | ROLL 2 DICE — If the score is less than your combined Strength and Craft, move to the Woods in any Region. Otherwise, discard your Path and draw a new one. |
+| w12 | Glade 林间空地 | 中排 → | 同上 |
+| w13 | Dense Forest 密林 | 中排 → | DRAW 3 CARDS — If there are any cards already in this space, draw only enough to take the total to three. |
+| w14 | Swampland 沼泽地 | 中排 →（拐角，接第 2 列） | DRAW 1 CARD — Draw 1 card even if there are already any cards in this space. On your next turn, instead of your normal move, roll 1 die: 1-3) Trapped in the Swamp; encounter this space again. 4-6) Move 1 space. |
+| w15 | Glade 林间空地 | 第 2 列 ↑ | 同上 |
+| w16 | Woods 树林 | 第 2 列 ↑ | 同上 |
+| w17 | Bog 泥沼 | 第 2 列 ↑ | DRAW 1 CARD — Draw 1 card even if there are already any cards in this space. Subtract 1 from each of your die rolls while on this space, to a minimum of 1.（[EN] 无页面，按 [IMG] / [PL]） |
+| w18 | Thicket 灌木丛 | 第 2 列 ↑（顶端 → 第 3 列） | 同上 |
+| w19 | Faerie Village 妖精村落 | 第 3 列 ↓ | GAIN 1 FATE AND DRAW 1 CARD — Do not draw a card if there is already one in this space. |
+| w20 | Glade 林间空地 | 第 3 列 ↓ | 同上 |
+| w21 | Blasted Heath 焦枯荒原 | 第 3 列 ↓ | DRAW 1 CARD — Do not draw a card if there is already one in this space. You cannot spend fate while on this space. |
+| w22 | Dense Forest 密林 | 第 3 列 ↓ | 同上 |
+| w23 | Faerie Village 妖精村落 | 第 3 列 ↓ | 同上 |
+| w24 | Mystic Glen 秘境幽谷 | 第 3 列 ↓（拐角，接底排） | EXPLORE THE GLEN — Roll 2 dice. Draw a number of cards equal to the difference between each die result. If you roll doubles, teleport to the Swampland or the Faerie Ring. If there are already any cards in this space, draw only enough to take the total to a number of cards equal to the difference between each die result. |
+| w25 | Bog 泥沼 | 底排 ← | 同上 |
+| w26 | Thicket 灌木丛 | 底排 ← | 同上 |
+| w27 | Mab's Lair 玛布的巢穴 | 底排 ← | CONFRONT QUEEN MAB — Queen Mab has Strength 10 and Craft 10. You must fight her in either battle or psychic combat. She adds 3 to her Attack Score for each Destiny you have. If you win, gain a Destiny. |
+| w28 | Dense Forest 密林 | 底排 ← | 同上 |
+| w29 | Meeting with Destiny 天命之约 | 底排 ←（终点） | FACE YOUR DESTINY — Resolve the Meeting with Destiny effect on your Path card. Then, if you are still on this space, move to the Forest. |
+
+**核对**：林间空地 5、树林 4、灌木丛 4、密林 3、妖精村落 2 与 [EN] 一致；泥沼 2（[EN] 缺页，[PL] “Trzęsawisko” 2 格，[IMG] 两处可见）；其余各 1，共 29 格。[RB] 三个示例全部吻合（入口 = 第 1 格、林间空地 = 第 3 格；w3 + 4 = 女巫树；森林两侧是平原 o21 / 田野 o23）；沼泽地 w14 与妖精环 w4 在图上相邻、路径上相隔 10 格。逐格箭头在 [IMG] 放大后确认（第 1 列 ↓、上排 ←、上排末格 ↓ 转入中排、中排 →、第 2 列 ↑、第 2 列顶端 → 转入第 3 列、第 3 列 ↓、底排 ←）。
+
+**抽牌格**：入口 / 树林 / 林间空地 / 妖精村落 / 焦枯荒原“没有牌才抽 1 张”（`draw: 1`）；灌木丛补到 2；密林补到 3；泥沼和沼泽地“即使已有牌也抽 1 张”（`draw: 1` 只作标记，`WOODLAND_ALWAYS_DRAW`）；秘境幽谷按两骰之差补足（没有 `draw`）。
+
+## G.4 林地牌堆（103 张，93 种）
+Stat 列：S = 力量、C = 技巧。卡面印有 Trinket 关键字的写作 *(Trinket)*。Enc = 遭遇编号。☀ = 光明之缚效果、☾ = 黑暗之缚效果（[EN] 原文丢失图标，按 [PL] 恢复，顺序即卡面顺序）。
+
+### G.4.1 事件 Event（12 张，9 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Faerie Feast | 妖精盛宴 | Event |  |  | 1 | 1 | All mortals have been invited to attend a feast hosted by King Oberon and Queen Titania. Each lightbound character gains 1 Spell, if his Craft allows. Each darkbound character gains 1 life. Each unbound character gains 1 fate. Each fateless character loses 1 life. The festivities then die down and are placed in the discard pile. |
+| Faerie Market | 妖精集市 | Event |  |  | 1 | 2 | Starting with yourself and continuing clockwise, each character must pass 1 Object, Follower or Spell to the character to his right, if able. Then each character must pass 1 life, 1 fate or 1 gold to the character to his right. The Faerie Market then travels on to the discard pile. |
+| Faerie Trod | 妖精小径 | Event |  |  | 1 | 2 | You risk fate by travelling a faerie path, not knowing where it might lead. Discard your current Path, if able, and take a new Path from the top of the Path deck. Then discard this card. |
+| Greenman | 绿人 | Event |  |  | 1 | 1 | If you are neutral, you gain 1 life. If you are good or evil, you lose 1 life. The Greenman then vanishes off to the discard pile. |
+| Mysterious Mist | 神秘迷雾 | Event |  |  | 1 | 1 | Each character in this Region must roll 1 die to see what happens to him: 1) Become a Toad for 3 turns 2) Teleport to the Forest 3) Gain 1 life 4) Replenish all of your fate 5) Gain 1 Spell 6) Teleport to the Mystic Glen The Mist then drifts away to the discard pile. |
+| Old Growth | 古木新生 | Event |  |  | 1 | 2 | Draw 3 Woodland Cards and add them to this space. Then discard this card. |
+| Skuld | 斯库尔德 | Event |  |  | 1 | 1 | Skuld gives you visions of your future before fading away to the discard pile. Look at the top 10 cards of the Adventure deck without changing their order. For each fate you have, you may discard one of these cards. Then place all remaining cards in a stack in front of you. When you would draw Adventure Cards, draw from these cards instead, until none are available. |
+| Tapestry Rewoven | 命运织锦重织 | Event |  |  | 1 | 1 | The Norns have rewoven the Tapestry of Fate and changed the destiny of the world. Each character flips all his fate. Then replace any Alternative Ending you are using with a random hidden Alternative Ending. Take a secret look at the new hidden Alternative Ending and discard this card. |
+| Transformed | 变形 | Event |  |  | 1 | 1 | Draw a character at random from the unused character cards, lay it on top of your character card and then discard this card. Treat the new character as your character, using all printed values, special abilities, etc. After 3 turns, you revert back to your original form. Return the new character card to the unused character cards. |
+
+### G.4.2 敌人 Enemy（37 张，32 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Bandit *(reprint)* | 强盗 | Enemy | Monster | S4 | 2 | 1 | A Bandit is marauding in this area. He will not attack if you pay 1 gold. He will remain here until killed. |
+| Big Bad Wolf | 大坏狼 | Enemy | Animal | S6 | 2 | 1 | This beast can swallow its victims with one bite. If you are defeated by the Big Bad Wolf, you must ditch one of your Followers. It will remain here until killed. |
+| Black Unicorn *(reprint)* | 黑独角兽 | Enemy | Animal | C7 | 3 | 1 | If you defeat the Black Unicorn in psychic combat, you may keep it as a Follower instead of a trophy. While the Black Unicorn is your Follower, add 1 to your Strength and 1 to your Craft. It will remain here until defeated. |
+| Boggart | 博格特 | Enemy | Fae | S3 | 2 | 1 | This treacherous fae can drive any person to ruin in a fortnight. ☾ Lose 1 gold. ☀ Lose all of your gold. He will remain here until killed. |
+| Breeze Sylph | 微风精灵 | Enemy | Fae | S2 | 2 | 2 | Gracefully riding on the lightest breeze, this fae will remain here until defeated. ☀ Gain 1 light fate. ☾ Lose 1 dark fate. |
+| Brownie | 布朗尼 | Enemy | Fae | C3 | 3 | 1 | This fae brings prosperity to the lucky and ruin to those who violate his bewildering code of conduct. ☀ Gain 1 gold. ☾ Lose 1 gold. He will remain here until defeated. |
+| Coblynau | 科布林瑙 | Enemy | Fae | S4 | 2 | 1 | This fae is causing disaster for miners and travellers in the area. Draw 1 Adventure Card: ☾ If it is an Object or Place, add it to this space. ☀ If it is an Enemy or Stranger, add it to this space. Otherwise, discard it. He will remain here until killed. |
+| Earthbreaker | 裂地者 | Enemy | Elemental | S8 | 2 | 1 | If you are defeated by the Earthbreaker, discard a faceup Place, Object or Stranger in this Region. It will remain here until killed. |
+| Fae Witch | 妖精女巫 | Enemy | Fae | C2 | 3 | 1 | The Fae Witch rolls 2 dice for her attack roll and uses the highest result. If she rolls doubles, you are turned into a slimy, little Toad for 3 turns. She will remain here until killed. |
+| Fomorian | 弗摩尔巨人 | Enemy | Monster | S7 | 2 | 1 | This hideous giant delights in displaying his might. If you defeat him, instead of taking him as s trophy: ☾ Gain 1 Strength and leave him faceup on this space. ☀ Discard him. If you are unbound, take him as a trophy as normal. |
+| Forest Goat | 森林山羊 | Enemy | Animal | S2 | 2 | 2 | An imposing Forest Goat stubbornly refuses to leave this area. It will remain here until killed. |
+| Knocker | 敲矿精 | Enemy | Fae | C4 | 3 | 1 | The knocking of this fae can lead a man to great fortune, or sound his ruin. Draw 1 Adventure Card: ☀ If it is an Object or Follower, add it to this space. ☾ If it is an Enemy or Place, add it to this space. Otherwise, discard it. He will remain here until killed. |
+| Lion *(reprint)* | 狮子 | Enemy | Animal | S3 | 2 | 1 | A Lion is preying on everything in this area. It will remain here until killed. |
+| Naiad | 那伊阿得 | Enemy | Fae | C5 | 3 | 2 | She sits by the still waters, enticing mortals to their doom. During psychic combat with the Naiad: ☀ Add 2 to your Craft. ☾ Subtract 2 from your Craft. She will remain here until killed. |
+| Puca | 普卡 | Enemy | Fae | S1 | 2 | 1 | The clever Puca is a bringer of both good fate and bad. She is causing much mischief in the area. ☀ All characters gain 1 fate. ☾ All characters lose 1 fate. She will remain here until killed. |
+| Red Cap | 红帽 | Enemy | Fae | S4 | 2 | 1 | He seeks blood to stain his horrid red hat. If you are defeated: ☾ Lose 1 additional life. ☀ You are killed. He will remain here until killed. |
+| Rusalka | 鲁萨尔卡 | Enemy | Fae | S5 | 2 | 2 | The Rusalka drowns her victims in swift-running rivers. During battle with the Rusalka: ☾ Add 2 to your Strength. ☀ Subtract 2 from your Strength. She will remain here until killed. |
+| Scythian Unicorn | 斯基泰独角兽 | Enemy | Animal | C5 | 3 | 1 | Fierce, stubborn and pure, its horn is said to have healing properties. If you defeat the Unicorn, heal 1 life. It will remain here until killed. |
+| Servant of Mab | 玛布的仆从 | Enemy | Spirit | C6 | 3 | 1 | This entity of twisted fate is bent on devouring the threads of destiny. If you are defeated by this Enemy, lose 1 Destiny and each other character must: ☾ Lose all of his dark fate. ☀ Lose all of his light fate. It will remain here until killed. |
+| Shaefoal | 妖驹 | Enemy | Animal | S4 | 2 | 1 | This creature strikes terror in even the bravest of hearts. If you are defeated, in addition to losing 1 life, move 4 spaces counterclockwise. It will remain here until killed. |
+| Sidhe | 希德 | Enemy | Fae | C4 | 3 | 1 | She will answer any insult with the edge of her gossamer blade. If you are defeated: ☀ Lose 1 additional life. ☾ You are killed. She will remain here until killed. |
+| Sluagh | 斯鲁亚 | Enemy | Fae | C4 | 3 | 1 | This dark fae is travelling the land, seeking the souls of the innocent to carry with it to damnation. If you are defeated by the Sluagh: ☾ Kill 1 of your Followers. ☀ Kill all of your Followers. It will remain here until killed. |
+| Storm Sylph | 风暴精灵 | Enemy | Fae | C2 | 3 | 2 | Dancing among the storm clouds, she is a harbinger of dark times and a bringer of woe. ☾ Gain 1 dark fate. ☀ Lose 1 light fate. She will remain here until killed. |
+| Thieving Piskies | 偷窃小精灵 | Enemy | Fae | C3 | 3 | 1 | If you defeat this Enemy, instead of taking it as a trophy, move it to a space containing a character. That character must ditch one of his Objects. |
+| Totem Bear | 图腾熊 | Enemy | Animal | C3 | 3 | 1 | This bear fiercely defends the Woodland from all intruders. It will remain here until killed. |
+| Vassal of Mab | 玛布的附庸 | Enemy | Cultist | C1 | 3 | 1 | This hollow-minded mortal serves the mad whims of Queen Mab. ☀ Lose 1 Strength. ☾ Lose 1 Craft. He will remain here until killed. |
+| Verdandi | 薇儿丹蒂 | Enemy | Norn | C6 | 3 | 1 | The Norn who weaves the fate of the present appears to test your destiny. Use your fate instead of your Craft when in psychic combat with her. If you defeat Verdandi, gain a Destiny instead of taking her as a trophy. She will remain here until defeated. |
+| Webspinner Spider | 织网蛛 | Enemy | Animal | S5 | 2 | 1 | When you enter the space with the Webspinner Spider, you must end your movement. It will remain here until killed. |
+| White Stag | 白牡鹿 | Enemy | Animal | C2 | 3 | 1 | The White Stag brings luck, both good and bad. ☀ Gain 1 dark fate. ☾ Gain 1 light fate. It will remain here until defeated. |
+| Woodland Drake | 林地幼龙 | Enemy | Dragon | C6 | 3 | 1 | If the Dragon is encountered in the Woods, add 3 to its attack roll. It will remain here until killed. |
+| Wyrd Dragon | 宿命之龙 | Enemy | Dragon | S5 | 2 | 1 | Touched by the magic of the fae, the Wyrd Dragon is as wild as it is dangerous. If you defeat the Wyrd Dragon: ☾ Gain 1 fate. ☀ Gain 1 Spell, if your Craft allows. It will remain here until killed. |
+| Wyrdling | 宿命异种 | Enemy | Fae | S6/C6 | 2 | 1 | An aberration of destiny, it is hungry to devour your fate. If you are unbound, your turn immediately ends; otherwise: ☾ Lose all of your dark fate and fight the Wyrdling in psychic combat. ☀ Lose all of your light fate and fight the Wyrdling in battle. It will remain here until killed. |
+
+### G.4.3 陌生人 Stranger（14 张，14 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Archdruid | 大德鲁伊 | Stranger |  |  | 4 | 1 | The Archdruid seeks one who promotes balance in the world. To the first neutral character landing here, he will grant one of the following wishes before moving on to the discard pile: Gain 1 Spell, Strength, Craft, gold, life, or fate; or teleport to any other space in this Region. |
+| Baba Yaga | 芭芭雅嘎 | Stranger |  |  | 4 | 1 | An old woman reveals herself as Baba Yaga, the most wicked of all witches. Roll 1 die to see what curse she lays on you. Add 1 to the result for each fate you have: 1) You are killed 2-3) Become a Toad for 3 turns 4) Kill 1 of your Followers 5) Discard 1 of your Objects 6) Lose 1 life 7) Lose 1 Spell 8+) Lose 1 fate |
+| Centaur *(reprint)* | 半人马 | Stranger |  |  | 4 | 1 | Roll 1 die to determine how the Centaur reacts to you: 1-2) Attacks you; lose 1 life 3-4) Ignores you 5-6) Joins you as a Follower; you may discard any Enemy you are about to encounter. The Centaur will then canter off to the discard pile |
+| Dryad *(reprint)* | 树精 | Stranger |  |  | 4 | 1 | A Dryad attempts to lure you through a magic portal. Roll 2 dice. If the total is equal to or less than your Craft, discard the Dryad and gain 1 Craft. If it is higher, you are teleported to the Forest. |
+| Faerie Godmother | 妖精教母 | Stranger |  |  | 4 | 1 | This kindly faerie will make sure your destiny is set before moving on to the discard pile. ☀ Gain 1 Craft and 1 light fate. ☾ Gain 1 Strength and 1 dark fate. |
+| Leprechaun *(reprint)* | 矮妖 | Stranger |  |  | 4 | 1 | The Leprechaun will remain here for the rest of the game. Roll 1 die: 1) Become a Toad for 3 turns 2) Lose all of your gold 3) Lose 1 gold 4) Gain 1 gold 5) Gain 2 gold 6) Roll 1 die and gain that much gold |
+| Luck Fairy *(reprint)* | 幸运仙子 | Stranger |  |  | 4 | 1 | The Luck Fairy will remain here for the rest of the game. Roll 1 die: 1) Become a Toad for 3 turns 2) Lose all of your fate 3) Lose 1 fate 4) Replenish 1 fate 5) Replenish 2 fate 6) Replenish fate up to your fate value |
+| Oberon | 奥伯龙 | Stranger |  |  | 4 | 1 | The King of the Fae grants you a brief audience. ☾ Gain 1 Strength and take 1 Follower or Object from another character. Oberon then dismisses you and moves on to the discard pile. ☀ Lose all of your light fate, lose half of your lives (rounded up), and discard 1 Object or Follower. |
+| Puck | 帕克 | Stranger |  |  | 4 | 1 | The jester of the fae court is always ready to play the trickster. He might just play a trick on you before running off to the discard pile. ☾ Choose a darkbound character. ☀ Choose a lightbound character. If you are unbound or fateless, you must choose yourself instead. The chosen character is turned into a slimy little Toad for 3 turns. |
+| Queen Mab | 玛布女王 | Stranger |  |  | 4 | 1 | The fickle Queen Mab rips apart your destiny, weaving it into something tattered and mad before vanishing to the discard pile. Discard all of your Destiny cards and gain 1 Destiny. Then: ☾ Lose 1 life for each light fate you have, and lose all of your dark fate. ☀ Lose 1 life for each dark fate you have, and lose all of your light fate. |
+| Titania | 提泰妮娅 | Stranger |  |  | 4 | 1 | The Queen of the Fae blesses you with her presence. ☀ Gain 1 Craft, 2 lives, and your full complement of Spells. Titania then bids you farewell and moves on to the discard pile. ☾ Lose all of your dark fate, lose half of your lives (rounded up), and discard all of your Spells. |
+| Toad King | 蟾蜍王 | Stranger |  |  | 4 | 1 | The King of all Toads welcomes you to its kingdom. If you are a Toad, you revert back to normal and gain 1 Strength or 1 Craft. If you are not a Toad, you are turned into a slimy, little Toad for 3 turns and the Toad King hops 3 spaces counterclockwise. |
+| Urdr | 乌尔德 | Stranger |  |  | 4 | 1 | The Norn of the past will remain here for the rest of the game, reminding you of what you once were. ☀ Set your life to your life value. ☾ Set your fate to your fate value. Then move to your starting space. |
+| Wise Willow | 智慧柳树 | Stranger |  |  | 4 | 1 | An ancient Willow resides here, seeking to trade knowledge. If you have 5 or more Craft, you may look at the top 3 cards of the Adventure deck. If you do, choose 1 card to put on top of the deck and 1 to put at the bottom of the deck. You immediately encounter the remaining card. |
+
+### G.4.4 随从 Follower（8 张，8 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Baba Yaga's Hut | 芭芭雅嘎的小屋 | Follower |  |  | 1 | 1 | When you walk into the hut, it sprouts chicken legs and starts running! You must take it as a Follower. Instead of rolling for your movement, you must always move 5 spaces. Discard this Follower when you cross the Storm River, either by bridge, raft or ferry. |
+| Fetch | 生魂替身 | Follower |  |  | 5 | 1 | When you are required to lose 1 or more life, fate, Strength, or Craft, or to discard one or more of your Objects, Followers or Spells, you may discard the Fetch to ignore that effect. |
+| Herbalist *(reprint)* | 草药师 | Follower |  |  | 5 | 1 | Whenever you land on the Forest or Woods, you may heal 1 life. |
+| Kelpie | 凯尔派水马 | Follower |  |  | 5 | 1 | ☀ Add your Craft value to your Strength during battle. ☾ You may roll 2 dice and add them together to determine how far you can move. |
+| Leanan | 丽安南 | Follower |  |  | 5 | 1 | This beautiful fae seeks your love and will act as your muse even as she slowly drains your life. Whenever you gain Strength or Craft, gain 1 fate and lose 1 life. ☾ Add 2 to your Strength. ☀ Add 2 to your Craft. |
+| Piskie Companion | 小精灵伙伴 | Follower |  |  | 5 | 1 | ☀ When you spend light fate to reroll a die, you may add 1 to the final result. ☾ When another character spends dark fate to reroll one of your dice, you may add 1 to the final result. |
+| Undine | 温蒂妮 | Follower |  |  | 5 | 1 | ☾ When another character is about to cross the Storm River by bridge, raft or ferry, you may discard the Undine to immediately end his turn without him crossing the River. ☀ Instead of moving normally, you may discard the Undine to cross the Storm River as if you were using a Raft. |
+| Unicorn *(reprint)* | 独角兽 | Follower |  |  | 5 | 1 | Add 1 to your Strength and 1 to your Craft. |
+
+### G.4.5 物品 Object（7 张，6 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Elven Bow | 精灵弓 | Object | Weapon |  | 5 | 1 | Add 1 to your Strength during battle. If you lose a battle by 2 or less, it is considered a stand-off instead. |
+| Lucky Charm *(reprint)* | 幸运符 | Object |  |  | 5 | 1 | You may discard the Charm when you are about to make a die roll. You choose which result on the die to use instead of rolling it. |
+| Lucky Coin *(Trinket)* | 幸运币 | Object |  |  | 5 | 2 | Other characters cannot spend dark fate during your turn. You may discard the Coin at any time to gain 1 gold. |
+| Personal Journal *(Trinket)* | 私人日志 | Object |  |  | 5 | 1 | When you turn in trophies for Strength and Craft, reduce the amount of Strength or Craft you need by 1. |
+| Token of Promise *(Trinket)* | 承诺信物 | Object |  |  | 5 | 1 | If you have no fate at the start of your turn, you may replenish 1 fate. Discard this card at any time to gain 1 fate. |
+| Whetstone *(Trinket)* | 磨刀石 | Object |  |  | 5 | 1 | Add 1 to your Strength in battle if you are using a Weapon. |
+
+### G.4.6 魔法物品 Magic Object（13 张，13 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Book of Binding | 缚灵之书 | Magic Object |  |  | 5 | 1 | When you defeat a Fae, instead of taking it as a trophy, you may put 1 dark fate or 1 light fate on this card and gain 1 Spell, if your Craft allows. ☾ Increase your life value and fate value by 1 for each dark fate on this card. ☀ Increase your Spell limit by 1 for each light fate on this card. |
+| Faerie Wand | 妖精魔杖 | Magic Object |  |  | 5 | 1 | At the start of your turn, you may: ☾ Spend 1 dark fate to look at another character's Spells and take one of your choice, if your Craft allows. ☀ Spend 1 light fate to gain 1 Spell, if your Craft allows. |
+| Love Potion *(Trinket)* | 爱情药水 | Magic Object |  |  | 5 | 1 | Discard this card at any time to take 1 Follower from a character in your space. If losing that Follower forces that character to ditch any of his Objects, you may take any of those ditched Objects as well. |
+| Lugh's Cloak | 卢格的斗篷 | Magic Object |  |  | 5 | 1 | No character with less than 5 Craft may have Lugh's Cloak. When you encounter a Stranger or an Event, you may choose to be unaffected by it. |
+| Mab's Charm *(Trinket)* | 玛布的护身符 | Magic Object |  |  | 5 | 1 | You may spend 1 dark fate to reroll the attack roll of an Enemy in battle or psychic combat with another character. You may spend 1 light fate to reroll the attack roll of an Enemy in battle or psychic combat with you. |
+| Mask of the Moon *(Trinket)* | 月之面具 | Magic Object |  |  | 5 | 1 | ☀ Once during your turn, you may flip one of your light fate. ☾ Once during your turn, you may flip one of your dark fate. |
+| Nuadu's Torc | 努阿达的项环 | Magic Object |  |  | 5 | 1 | No character with less than 5 Strength may have Nuadu's Torc. Add 1 to your Strength. You cannot lose your Strength or be turned into a Toad. |
+| Oberon's Bow | 奥伯龙之弓 | Magic Object |  |  | 5 | 1 | The magic arrows fired from this bow can travel many leagues and strike with unerring accuracy. ☾ After moving, you may spend 1 dark fate to choose a character in your space or within 4 spaces of you. That character loses 1 life. ☀ Ditch this card. |
+| Scales of Balance | 平衡天秤 | Magic Object |  |  | 5 | 1 | No good or evil character may have the Scales of Balance. At the start of your turn, you may do one of the following: Gain 1 Spell if you have no Spells; change 1 Strength into 1 Craft (or vice versa); change 1 fate into 1 life (or vice versa). |
+| Stone of Lia Fal | 利亚法尔之石 | Magic Object |  |  | 5 | 1 | The Stone is imbued with a single Destiny (draw a Destiny and put it faceup on this card). You count as having the Destiny on this card. |
+| Sword of Destiny | 天命之剑 | Magic Object | Weapon |  | 5 | 1 | No character without a Destiny may have the Sword of Destiny. Add 3 to your attack roll in battle or psychic combat. |
+| Titania's Wand | 提泰妮娅的魔杖 | Magic Object |  |  | 5 | 1 | The Wand is enchanted with a single Spell (draw a Spell from the Spell deck and put it faceup on this card). ☀ Once per round, you may spend 1 light fate to cast the Spell on this Object without discarding it (treat the Spell as though you had cast it). ☾ Ditch this card. |
+| Verdant Talisman | 翠绿护符 | Magic Object |  |  | 5 | 1 | You may only enter the Valley of Fire if you have one of the fabled Talismans. Increase your life and fate values by 1. |
+
+### G.4.7 地点 Place（12 张，11 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Faerie Mound | 妖精丘 | Place |  |  | 6 | 1 | A burial site sacred to the good folk. When you visit the Mound, search the Woodland discard pile for a Fae and: ☀ Take it as a trophy ☾ Place it on top of the Adventure or Woodland deck. If you are unbound, place that Fae on your space instead. |
+| Mab's Gate | 玛布之门 | Place |  |  | 6 | 1 | Roll 1 die to see where you are teleported to. For each fate you have, you may add 1 to the result: 1-2) Chasm 3-4) Black Knight 5-6) Forest 7-8) Stay here 9-10) Mab's Lair 11+) Valley of Fire |
+| Oberon's Gate | 奥伯龙之门 | Place |  |  | 6 | 1 | If you are unbound, teleport to the Forest. Otherwise, on your next turn, instead of moving normally: ☾ You may teleport to any space with a faceup Enemy not in the Inner Region. ☀ The character to your left teleports you to any space not in the Inner Region. |
+| Pool of Fortitude *(reprint)* | 坚毅之池 | Place |  |  | 6 | 1 | Place a total of 2 Strength and 2 life here when revealed. You may drink at the Pool once per visit and either gain 1 Strength or gain 1 life by taking the appropriate counter. When all 4 counters have been taken, the Pool vanishes to the discard pile. |
+| Pool of Fortune *(reprint)* | 幸运之池 | Place |  |  | 6 | 1 | Place a total of 4 fate here when revealed. You may bathe in the Pool once per visit and take 1 fate from the Pool. When all 4 have been taken, the Pool of Fortune drains away to the discard pile. |
+| Riddle Stone | 谜语石 | Place |  |  | 6 | 1 | You may roll dice equal to your Craft value. For any doubles you get, draw 1 Spell and then discard down to your Spell limit. The Riddle Stone then crumbles away to the discard pile. If you get no doubles, then discard all of your Spells and the Riddle Stone stays on this space. |
+| Rune Gate *(reprint)* | 符文门 | Place |  |  | 6 | 2 | On your next turn, instead of your normal move, you may teleport to any other faceup Rune Gate or any Runes space. Once the Rune Gate has been used, it vanishes to the discard pile. |
+| Titania's Gate | 提泰妮娅之门 | Place |  |  | 6 | 1 | If you are unbound, teleport to the Forest. Otherwise, on your next turn, instead of moving normally: ☀ You may teleport to any space with a faceup Object not in the Inner Region. ☾ The character to your left teleports you to any space not in the Inner Region. |
+| Tranquil Glade | 宁静空地 | Place |  |  | 6 | 1 | The Glade will remain here for the rest of the game. You may miss your next turn to heal life up to your life value. |
+| Urdarbrunnr | 兀尔德之泉 | Place |  |  | 6 | 1 | It is at this well that the Norns spin the destiny of all things. ☾ Choose a character to lose 1 light fate and you gain 1 dark fate. ☀ Choose a character to lose 1 dark fate and you gain 1 light fate. You may spend either 5 light fate or 5 dark fate to gain a Destiny. |
+| Well of Life *(reprint)* | 生命之井 | Place |  |  | 6 | 1 | Place a total of 2 fate and 2 life here when revealed. You may drink at the Well once per visit and either gain 1 fate or gain 1 life by taking the appropriate counter. When all 4 counters have been taken, the Well vanishes to the discard pile. |
+
+## G.5 冒险牌（10 张，5 种）
+🌳 = 林地限定图标（`needsBoard: 'woodland'`；⚠ 来源里都没有图标信息，按“是否离不开林地版图 / 林地牌堆 / 路途牌堆”推断：Master of Fate 只涉及命运，判为无图标）。
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN]（☀/☾ 按 [PL] 图标恢复） |
+|---|---|---|---|---|---|---|---|
+| Faerie Host 🌳 | 妖精大军 | Event |  |  | 1 | 2 | A great and glorious host of fae has marched out from the Woodland, bringing with them many wonders and dangers. Take the top 10 cards of the Woodland deck without looking at them or changing their order, and place them on top of the Adventure deck. Then discard this card. |
+| Faerie Trod 🌳 | 妖精小径 | Event |  |  | 1 | 2 | You risk fate by travelling a faerie path, not knowing where it might lead. Discard your current Path, if able, and take a new Path from the top of the Path deck. Then discard this card. |
+| Master of Fate | 命运主宰 | Event |  |  | 1 | 2 | It has been left to you to decide the fate of the world. All characters gain either 1 dark fate or 1 light fate. You choose which type of fate each character gains. Then discard this card. |
+| Faerie Glade 🌳 | 妖精空地 | Place |  |  | 1 | 2 | The fae inhabit this place, inviting you to join in their mad and merry dance. When encountered, draw 1 Woodland Card and add it to this space. |
+| Faerie Gate 🌳 | 妖精之门 | Place |  |  | 6 | 2 | ☀ Teleport to any other space in this Region. ☾ The character to your left teleports you to any space not in the Inner Region. If you are unbound, teleport to the Faerie Ring instead. |
+
+## G.6 法术（5 张，3 种）
+| Spell | 中文名 | # | 施放时机 | Text [EN] |
+|---|---|---|---|---|
+| Cut the Thread | 断线术 | 3 | 在另一名角色花费命运时，对其施放 | Cast on another character when he spends a fate. ☀ The effect of that fate is cancelled and you replenish all your fate. ☾ The effect of that fate is cancelled and that character loses all of his fate. |
+| Forge Destiny | 铸命术 | 1 | 在任意角色的回合开始时，对其施放 | Cast on any character at the start of his turn. ☀ Pay 2 light fate to have that character draw 1 Destiny card. ☾ Pay 2 dark fate to force that character to discard one of his Destiny cards. |
+| Rejuvenation | 回春术 | 1 | 在你的回合开始时对自己施放 | Cast on yourself at the start of your turn. Heal all of your lives and replenish all of your fate. You may then discard any of your Objects, Followers, or Spells. |
+
+## G.7 路途牌 Path（20 张）
+数据文字只保留“旅途：…\n天命：…”两行，卡面引言（Flavour）只记在这里。
+| Path | 中文名 | Travel（旅途） | Destiny（天命） | Flavour |
+|---|---|---|---|---|
+| Clear Path | 坦途 | When rolling for movement, you may roll 2 dice and add them together to determine how far you can move. | When you reach the Meeting with Destiny space, move to any space not in the Woodland or Inner Region. | "The way is wide and open, and you make very good time in your travels". |
+| Dangerous Path | 险途 | Subtract 2 from your attack roll during battle and psychic combat. | When you reach the Meeting with Destiny space, fight Queen Mab in either battle or psychic combat. She has a Strength and Craft of 10. If you defeat her, gain a Destiny. Then move to the Warlock's Cave. | "Danger greets you at every turn, every beast more fierce than the last, every spirit eagerly seeking your life". |
+| Ill-fated Path | 不祥之途 | You cannot gain or replenish fate. | When you reach the Meeting with Destiny space, if you have fate equal to or greater than your fate value, gain a Destiny. | "The old woman warns you against travelling down this particular road, shrouded in a dark fog. Despite the woman's ominous words, you head down the road and soon find that the warning was quite justified". |
+| Mage's Path | 法师之途 | Add 2 to your Craft. | When you reach the Meeting with Destiny space, fight Queen Mab in battle. She has a Strength equal to twice your Craft. If you defeat her, gain a Destiny. | "Shrouded in a shimmering mist, you feel yourself grow in power as you travel". |
+| Mystic Path | 秘法之途 | At the start of your turn, if you do not have a Spell, you may draw 1 Spell, if your Craft allows. | When you reach the Meeting with Destiny space, fight Queen Mab in psychic combat. She has a Craft of 6. If you defeat her, draw 3 Spells and then discard down to your Spell limit. | "Flickering lights follow you as you travel, occasionally forming into glowing, arcane formulae". |
+| Path of Burdens | 重负之途 | Your Object carrying limit is reduced by 2. | When you reach the Meeting with Destiny space, you may discard one of your Magic Objects to gain a Destiny. Then move to any space in the Outer Region. | "As you walk, a great weigth settles on your shoulders and even the lightest possessions feel like boulders". |
+| Path of Folly | 愚行之途 | Whenever you roll 1 or more dice, subtract 1 from the result, to a minimum of 1. | When you reach the Meeting with Destiny space, gain a Destiny. Then move to any space in the Outer or Middle Region. | "It is less a path and more a tumble down a hill, a leaky boat down a stream, a wrestling match with a blackberry thicket". |
+| Path of Fortune | 财运之途 | When you roll 4,5 or 6 for your movement, you may gain 1 gold. | When you reach the Meeting with Destiny space, you may pay 5 gold to gain a Destiny. | "Within the first few steps of your journey, a hidden cache of coins. By the next day, your bags are filled with wealth that would be the envy of kings". |
+| Path of Glory | 荣耀之途 | Whenever you win a battle or psychic combat, either heal 1 life or replenish 1 fate. | When you reach the Meeting with Destiny space, you may discard 3 trophies to gain a Destiny. | "Vitality emanates from your body and fate guides your steps. No matter where you go, glory illuminates your path and the multitudes marvel at your deeds". |
+| Path of Greed | 贪婪之途 | Your Object carrying limit is increased by 2. | When you reach the Meeting with Destiny space, take one Object or all gold from another character. Then move to the City. | "As you travel, you notice that everyone you meet seems to be better off than you, carrying great treasures and bags filled with gold. If only you had such riches, then your life would be complete". |
+| Path of Respite | 休憩之途 | You may miss your turn to heal up to 2 lives. | When you reach the Meeting with Destiny space, lose all of your lives but 1 and gain a Destiny. Then move to the Tavern. | "Cosy inns and friendly hosts frequent your journey, giving you plenty of time to rest and recover from your woes". |
+| Path of Wisdom | 智慧之途 | When turning in trophies to gain Strength or Craft, reduce the number of Strength or Craft points you need by 1. | When you reach the Meeting with Destiny space, gain 1 Strength or 1 Craft. | "A subtle insight overtakes you as you walk and you feel that enlightenment awaits you at the end of your journey". |
+| Path of the Determined | 坚毅之途 | Instead of your normal move, you only move 1 space. | When you reach the Meeting with Destiny space, gain a Destiny and a Talisman. Then move to the Portal of Power. | "This path is long and full of terrors, but with dedication and perseverance you know that the journey will be worth it in the end". |
+| Path of the Seelie | 光明宫廷之途 | At the start of your turn, you may replenish 1 light fate. | When you reach the Meeting with Destiny space, fight King Oberon in battle. He has a Strength of 7 and adds 1 to his Strength for each light fate you have. If you defeat him, gain a Destiny. | "You see the fleeting form of Queen Titania before you and feel her blessing upon the path you have chosen, for good fortune follows in her wake". |
+| Path of the Unseelie | 黑暗宫廷之途 | At the start of your turn, you may replenish 1 dark fate. | When you reach the Meeting with Destiny space, fight Queen Titania in psychic combat. She has a Craft of 7 and adds 1 to her Craft for each dark fate you have. If you defeat her, gain a Destiny. | "King Oberon stands before you with a stern gaze, commanding you to serve him for a time in exchange for a portion of his dark power". |
+| Runebound Path | 符文缚途 | You cannot cast Spells. No Spells will affect you, other than the Command Spell. | When you reach the Meeting with Destiny space, each character must discard all of his Spells. If 3 or more Spells are discarded, gain a Destiny. Then move to any Runes space. | "Glowing runes are etched along your path, and you feel magic being drained away from the world around you". |
+| Secret Path | 隐秘之途 | You may evade creatures with a Strength or Craft of 5 or higher. | When you reach the Meeting with Destiny space move to any Woods, not in the Woodland. | "Your path is dark and secluded, making it easy to slip by many dangers unseen". |
+| Vile Path | 污秽之途 | You cannot gain or heal life. | When you reach the Meeting with Destiny space, if you have lives equal to or greater than your life value, gain a Destiny. Then move to the Cursed Glade. | "You feel sick as a cold dampness covers you, body and soul. Even the slightest scratch festers and the smell of rot is everywhere". |
+| Warrior's Path | 战士之途 | Add 2 to your Strength. | When you reach the Meeting with Destiny space, fight Queen Mab in psychic combat. She has a Craft equal to twice your Strength. If you defeat her, gain a Destiny. | "The way is difficult, but invigorating. You feel yourself ready to take on any threat that crosses your path". |
+| Wyrd Path | 宿命之途 | Draw a Destiny and put it on this card. You count as having this Destiny for as long as you are on this Path. | When you reach the Meeting with Destiny space, you may pay 4 fate to gain the Destiny on this card. | "Your destiny was set as soon as your foot hit the path. It will not be easy to escape it, but it is your choice to fulfill it". |
+
+## G.8 天命牌 Destiny（14 张：光明 7、黑暗 7）
+每张都是“数值 +1 + 命运值 +1”、一个“恢复 / 获得命运”的触发条件、一个“花费命运”的能力，外加引言。力量 / 技巧 +1 写进 `mods`；生命值 / 命运值 +1 需要引擎处理。
+| Destiny | 中文名 | 光 / 暗 | Text [EN] |
+|---|---|---|---|
+| The Blessed | 蒙福者（光明） | Light | Increase your life value by 1. Increase your fate value by 1. When a character prays, you may replenish 1 light fate. Once per round, when you lose a battle or psychic combat, you may spend 1 light fate to make it a stand-off instead. “Weapons will be unable to pierce your holy flesh and the torments of dark spirits will wash over you like water.” |
+| The Champion | 勇者（光明） | Light | Increase your Strength value by 1. Increase your fate value by 1. When a character rolls a 6 for his attack roll during battle or psychic combat, you may replenish 1 light fate. You may spend 1 light fate to roll 2 dice during battle or psychic combat and add them together to determine your attack roll. “No enemy will stand in your way, be it a contest of might or magic.” |
+| The Enlightened | 开悟者（光明） | Light | Increase your Craft value by 1. Increase your fate value by 1. When a character successfully casts a Spell, you may replenish 1 light fate. At the start of your turn, you may spend 1 light fate to draw 1 Spell and then discard down to your Spell limit. “Arcane knowledge will fill your mind, power forever coursing through your veins.” |
+| The Fated | 天选者（光明） | Light | Increase your Craft value by 1. Increase your fate value by 1. When another character replenishes or gains 1 or more fate, you may replenish 1 light fate. You may spend light fate as if it were dark fate. You may spend dark fate as if it were light fate. “Your fate is your own. Do with it what you will.” |
+| The Noble | 高贵者（光明） | Light | Increase your Strength value by 1. Increase your fate value by 1. When a Follower is drawn, you may replenish 1 light fate. When another character discards or ditches a Follower, you may spend light fate to take that Follower. “Your noble actions will echo throughout the land and many will flock to your banner.” |
+| The Wealthy | 富有者（光明） | Light | Increase your Strength value by 1. Increase your fate value by 1. When a character gains 1 or more gold, you may gain 1 light fate. You may spend light fate as if it were gold. “You will never again want for gold. Wealth will be easily found at every turn.” |
+| The Wise | 智者（光明） | Light | Increase your Craft value by 1. Increase your fate value by 1. When an Event is drawn, you may replenish 1 light fate. When drawing Adventure Cards, you may spend 1 light fate to discard any of those cards and draw an equal amount of cards, which you must encounter. “You will grow in discernment and wisdom, joining the ranks of the greatest sages and prophets of this age.” |
+| The Cursed | 受诅者（黑暗） | Dark | Increase your Strength value by 1. Increase your fate value by 1. When another character spends dark fate to reroll a die a character just rolled, you may replenish 1 dark fate. When a character spends light fate to reroll a die, you may spend 1 dark fate to cancel the reroll. The light fate is discarded with no effect. “Misfortune will follow in your wake, afflicting all those who cross your path.” |
+| The Divisive | 离间者（黑暗） | Dark | Increase your Craft value by 1. Increase your fate value by 1. When you gain a Follower, you may replenish 1 dark fate. Once per round, you may spend 1 dark fate to force a character to ditch 1 Follower of your choice. “Your insidious words will divide audiences, causing friendships to crumble and loyalty to wear away.” |
+| The Doomed | 厄运者（黑暗） | Dark | Increase your Strength value by 1. Increase your fate value by 1. When another character loses a battle or psychic combat, you may replenish 1 dark fate. When a character heals or gains 1 or more lives, you may spend 1 dark fate to reduce the number of lives healed or gained by 1. “Death will hound you, leaving corpses wherever you go.” |
+| The Dreaded | 骇人者（黑暗） | Dark | Increase your Strength value by 1. Increase your fate value by 1. When you win a battle or psychic combat, you may replenish 1 dark fate. When you are about to engage in battle or psychic combat with a character, you may spend 1 dark fate to force him to lose 1 life. “Even the brave shy away from your presence, while all others flee your approach.” |
+| The Immortal | 不朽者（黑暗） | Dark | Increase your life value by 1. Increase your fate value by 1. When another character heals or gains 1 or more lives, you may replenish 1 dark fate. Once per round, you may spend 1 dark fate to prevent the loss of 1 life. “You will make dark bargains for eternal youth, and watch the world around you grow old and die.” |
+| The Vagabond | 流浪者（黑暗） | Dark | Increase your Craft value by 1. Increase your fate value by 1. When a character rolls a 1 for his movement, you may replenish 1 dark fate. When a character is about to roll the die for his movement, you may spend 1 dark fate to choose the result instead of rolling. “You will wander the lands with no place to call your own, friendless and alone.” |
+| The Void | 虚无者（黑暗） | Dark | Increase your Craft value by 1. Increase your fate value by 1. When another character successfully casts a Spell, you may replenish 1 dark fate. When another character casts a Spell, you may spend 1 dark fate to negate the effects of that Spell, except for the Command Spell. “You will become a void in the tapestry of magic. Magicians and sorceresses will curse your very existence.” |
+
+## G.9 角色（5）与替代结局（3）
+| Character | Start | Align | S | C | Life | Fate | Abilities |
+|---|---|---|---|---|---|---|---|
+| Ancient Oak | Forest | Neutral | 3 | 2 | 4 | 2 | ① You begin the game with 1 Growth token on your character card, with either side faceup. ② Whenever you turn in trophies to gain 1 point of Strength or Craft, you may put a Growth token on your character card instead. You cannot have more than 5 Growth tokens on your character card. ③ For each Growth token on your character card increase your life value by 1. For each Growth token with the red side faceup, increase your Strength value by 1. For each Growth token with the blue side faceup, increase your Craft value by 1. ④ At the start of your turn, you may flip your Growth tokens to any side you wish. ⑤ When you end your turn in the Woods or the Forest, you may either heal 1 life or replenish 1 fate. ⑥ You cannot use Armour or Weapons. |
+| Leywalker | Portal of Power | Neutral | 1 | 5 | 4 | 3 | ① You begin the game with 3 Portal tokens on your character card. ② Whenever a character not in the Inner Region casts a Spell, you may place a Portal token from your character card onto his space. ③ Instead of your normal move, you may teleport to any space with one of your Portal tokens. After moving, return that Portal token to your character card. ④ Whenever you land on the Runes and/or on a space with one of your Portal tokens, you may gain 1 Spell, if your Craft allows. ⑤ When you are about to engage in battle, you may discard a Spell to use your Craft instead of your Strength during that battle. |
+| Scout | Crags | Good | 3 | 3 | 4 | 3 | ① You begin the game with 5 Hidden Path tokens on your character card. ② When you draw an Enemy, Stranger, or Place, you may place one of your Hidden Path tokens from your character card onto that card. If you do so, draw 1 extra card and add it to your space. ③ You may choose not to encounter cards with Hidden Path tokens on them. Other characters cannot encounter cards with a Hidden Path token on them. They still count as faceup cards in that space. If a card with a Hidden Path token is removed from its space, return that token to your character card. ④ When you roll the die for movement, you may add 1 to the result. ⑤ You need not roll the die in the Chasm, Crags, or Forest unless you wish to. If you choose to roll, you must accept the result. |
+| Spider Queen | Cursed Glade | Evil | 2 | 4 | 4 | 3 | ① You begin the game with 6 Spider tokens on your character card. ② At the start of your turn you may place a Spider token from your character card onto any space with a character, with its Web side faceup. ③ When you enter a space with a Web token, you may immediately end your movement. When another character enters a space with a Web token he must immediately end his movement. Whenever a character ends his movement in a space with a Web token, flip the token to its Crawler side. ④ Whenever a character on a space with a Crawler token makes a roll, you may return a Crawler token on his space to your character card to add or subtract 1 from that roll, to a minimum of 1. |
+| Totem Warrior | Forest | Neutral | 3 | 3 | 4 | 2 | ① You begin the game with an Axe from the Purchase deck. ② When you defeat an Enemy in battle or psychic combat, put 1 Totem Spirit token on your character card. You cannot have more than 3 Totem Spirit tokens on your character card. ③ After dice are rolled in battle or psychic combat, you may discard 1 Totem Spirit token from your character card to add 1 to your attack score. ④ At the start of your turn, you may discard 1 Totem Spirit token from your character card to either heal 1 life, replenish 1 fate, or gain 1 Spell, if your Craft allows. |
+
+起点映射：Forest o22、Portal of Power m0、Crags o8、Cursed Glade m4。Totem Warrior 开局从购买牌堆拿斧头（`items: ['p_axe']`）；其余照常 1 金币、无法术。
+
+| Ending | Variant | 需要的扩展 | Text |
+|---|---|---|---|
+| Wanderlust | Revealed（`WOODLAND_REVEALED_ONLY`） | Dungeon + Highland + City + Woodland | In order to use this Alternative Ending, you must be playing with the Dungeon, the Highland, the City, and the Woodland expansions. During set up, instead of setting up the Path deck as normal, shuffle the Path deck and place it next to this card. Whenever a character enters the Dungeon, the Highland, the City, or the Woodland, he draws a random Path Card from the top of the Path deck. The first time a character with a Path resolves the Treasure Room, the Eyrie, the Town Square, or the Meeting with Destiny space, he places his current Path facedown in his play area instead of discarding it. If a character is killed, he keeps all of his facedown Path cards. The first character to reach the Crown of Command with 3 or more facedown Paths in his play area wins the game! |
+| War of Seasons | Standard | Woodland（其余部分） | In order to use this Alternative Ending, you must be playing with the rest of the Woodland expansion. When the first character reaches the Crown of Command he places 1 dark fate or 1 light fate on this card. Then each character loses all of his dark fate and all of his light fate, putting it on this card, and moves to the Forest. Instead of encountering the Forest, the character who reached the Crown of Command gains 1 fate and take another turn. If there is any fate on this card when a character reaches the Meeting with Destiny, then instead of resolving the Destiny effect on his Path, he must either attack Oberon in battle or Titania in psychic combat. If he is defeated, he loses all of his fate, moves to the Forest and ends his turn. Oberon has a Strength of 10 and adds 1 to his Strength for each dark fate on this card. Titania has a Craft of 10 and adds 1 to her Craft for each light fate on this card. The first character to defeat Oberon or Titania wins the game! |
+| Judged by Fate | Hidden（`WOODLAND_HIDDEN_ONLY`） | — | When revealed, all characters in the Inner Region are teleported to the Portal of Power and your turn immediately ends. Characters cannot enter the Inner Region for the rest of the game. At the start of each character's turn, he must roll 1 die to see what happens to him. He adds 1 to his die roll for each fate he has. 1-2) He is killed 3-4) He loses 1 life 5-6) He loses all of his fate 7+) He loses 1 fate. The last character alive wins the game! |
+
+## G.10 ⚠ 不确定点
+1. **命运之缚图标**：[EN] 文本提取丢了 ☀ / ☾，全部按 [PL] wikitext 的图片文件名恢复（40 种牌）；[RU] 只有 Faerie Gate、Cut the Thread、Forge Destiny 三张带图标，与 [PL] 一致。几张反直觉的组合照录：White Stag（☀ 获得黑暗命运 / ☾ 获得光明命运）、Boggart（☾ 失 1 金 / ☀ 失全部金币）、Red Cap（☾ 多失 1 命 / ☀ 被杀）、Sluagh（☾ 杀 1 随从 / ☀ 杀全部）、Rusalka（☾ +2 / ☀ −2）。需要实卡复核。
+2. **冒险牌的林地限定图标**：所有来源都没有图标信息。数据按推断：Faerie Host、Faerie Trod、Faerie Glade、Faerie Gate 有（8 张），Master of Fate 没有（2 张）。
+3. **Baba Yaga's Hut 遭遇编号**：[EN] 1，[PL] 5（[PL] 还在文字前标 “Przeklęty”= Cursed 关键字，并把弃置写成“可以通过渡河摆脱”）。数据按 [EN] 记 1，未加 Cursed 关键字。
+4. **Verdandi 遭遇编号**：[EN] 3，[PL] 1。数据按技巧敌人惯例记 3。
+5. **Titania's Gate**：[EN] “the character to your left teleports you”，[PL] 写“右边”。数据按 [EN]。
+6. **Wyrdling**：力量 / 技巧都是 6，遭遇编号 2（[EN]/[PL] 一致），数据 `str: 6, craft: 6, either: true`（实际战斗方式由命运之缚决定，不能自选）。
+7. **Bog（泥沼）格子**：[EN] 没有页面，文字按 [IMG] 读出，[PL] “Trzęsawisko” 页一致（2 格）。
+8. **Trinket**：[EN] 把 Lucky Coin、Token of Promise、Personal Journal 标为 Trinket，[PL] 页面子类型栏没有，但正文首行写 “Drobiazg”；数据按 [EN] 加【饰品】。
+9. **Bandit / Lion / Black Unicorn / Woodland Drake 的 “(Woodland)” 页**：[EN] 说 Bandit 与 Woodland Drake 文字“略有不同”。Bandit 的林地文字与本项目基础版数据一致，按重印处理；Black Unicorn 林地版是动物（Reaper 数据是灵体），用 `sub` 覆盖，两处不一致需统一。
+10. **Faerie Glade** 是地点但遭遇编号 1（[EN]/[PL] 一致），照录。
+11. **路途 / 天命牌的 `type`**：`CardType` 没有对应类型，暂记 `'event'`，靠 `deck` 区分；它们没有遭遇编号。
+12. **Scales of Balance** “善良或邪恶角色不能持有”：`CardMods.forbid` 只能填一个阵营，没写 mods，需引擎单独判断（只有中立可持有）。Lugh's Cloak（技巧 < 5 不能持有）、Nuadu's Torc（力量 < 5 不能持有）、Sword of Destiny（没有天命不能持有）同样需要持有条件判断。
+13. **Sword of Destiny** “攻击点数 +3（战斗或灵能战斗）” 写成 `mods: { battle: 3, psychic: 3 }`。
+14. **天命之约没有路途牌时**（例如 Faerie Trod / 十字路口之后牌堆空了）规则书没说，暂定只移到森林。
+15. **矩形**：拐角格（妖精环、沼泽地、秘境幽谷）是 L 形，`WOODLAND_RECTS` 取外接矩形，与相邻格有少量重叠（测试保证各格中心不落在别的格里）。
+16. **中文名**：Woodland = 林地，Glade = 林间空地（主版图 Cursed Glade 沿用“诅咒林地”），Fae = 妖精，Destiny = 天命，Path = 路途；Wyrd Dragon / Wyrdling / Wyrd Path 统一用“宿命”。
+
+## G.11 实现要点（需要引擎改动）
+- **类型**：`RegionId` 加 `'woodland'`；`DeckId` 加 `'woodland' | 'path' | 'destiny'`；`needsBoard` 扩为 `'dungeon' | 'highland' | 'woodland'`；`CardSub` 加 `'fae' | 'norn'`（客户端子类型中文标签需要补“妖精”“诺伦”）。`src/data/index.ts` / `board.ts` 尚未接入 `WOODLAND_CARDS` / `WOODLAND_CHARACTERS` / `WOODLAND_SPACES`。
+- **版图连接**：o22（森林）↔ w1（入口），进入花 1 步、自愿；w1 逆行走出到 o22 后若有剩余步数，自选外域方向；`WOODLAND_NEXT` / `WOODLAND_PREV` 双向；到达 w29 强制停下。可选规则 Fight or Flight / Fleeing the Woodland。
+- **光明 / 黑暗命运**（整个游戏的命运系统都要改）：
+  - 命运从“数字”改为“光明数 + 黑暗数”；开局按命运值自选分配；获得 / 恢复时自选朝向（指明光明 / 黑暗的除外）；“恢复”上限为命运值（光 + 暗合计），“获得”可超过。
+  - 重掷时机：移动骰、攻击骰、卡 / 格要求的掷骰；每颗骰最多重掷一次、多骰只能重掷 1 颗；**光明只能重掷自己的骰，黑暗只能重掷别人的骰**；掷骰者先有机会用光明，然后其他玩家才能用黑暗；生物的掷骰不能重掷。在线 / 离线都需要一个“其他玩家是否花黑暗命运”的响应窗口（类似反制术）。
+  - 牌上的命运标记不分光暗（Pool of Fortune、Well of Life、Book of Binding、War of Seasons 例外按牌说明）。
+  - “翻面”操作：Tapestry Rewoven（全部翻面）、Mask of the Moon（每回合翻 1 点）。The Fated 可以光暗互用；The Wealthy 光明当金币；Lucky Coin 在你回合他人不能花黑暗；焦枯荒原不能花命运；Cut the Thread 在花命运时打断。
+- **命运之缚状态** `fatebound(p)`：`light > dark` → lightbound；`dark > light` → darkbound；`light === dark > 0` → unbound；`light + dark === 0` → fateless。结算：遭遇的事件 / 敌人 / 陌生人 / 地点按状态取 ☀ 或 ☾ 段（fateless 取文字中靠后的一段，unbound 跳过）；自己的物品 / 随从 / 法术只能用与状态一致的段（unbound / fateless 都不能用）。需要逐卡实现的 40 种见 `WOODLAND_FATEBOUND`；状态在结算时实时计算（Wyrdling 先失去命运再战斗）。
+- **路途**：三张明牌路途 + 路途牌堆；进入林地（任何方式）在移动结束时选 1 张（别人回合进入则立即选）；离开区域弃掉；旅途效果常驻（2 骰移动、攻击 −2、不能获得 / 恢复命运或生命、技巧 / 力量 +2、携带上限 ±2、所有掷骰 −1、移动 4–6 得金、胜利回复、可放弃回合回 2 命、兑换战利品折扣、每回合只走 1 格、回合开始恢复光 / 暗命运、不能施法也不受法术影响、可回避 ≥5 的生物、身上放 1 张天命视为拥有）；天命效果在 w29 结算（与玛布女王 / 奥伯龙 / 提泰妮娅的固定敌人战斗、获得天命、移动到指定格：林地与内域以外任意格、术士洞穴、外域、外域或中域、城市、酒馆、威能之门、任意符文格、林地以外任意树林、诅咒林地）。Faerie Trod / 十字路口要能换路途。
+- **天命牌**：天命牌堆；获得 = 抽顶牌（Choose Your Destiny 可选）；永久、不可偷 / 弃（除 Forge Destiny、Queen Mab、Servant of Mab 明确提到）；死亡后传给新角色；数值加成（力量 / 技巧走 `mods`，生命值 / 命运值 +1 另算）；各自的触发器（祈祷、掷出 6、随从被抽出、事件被抽出、有人获得金币 / 命运 / 生命、有人施法、有人移动掷 1、有人战败……）与花费能力（改平局、2 骰攻击、取消重掷、迫使抛弃随从、减少回复、战前致伤、防止失命、选定他人移动骰、使法术无效、光明当金币、弃换冒险牌）。Stone of Lia Fal / Wyrd Path 上的天命“视为拥有”。Mab's Lair 每张天命 +3。
+- **特殊格子**：妖精环（先恢复 1 命运再掷骰 6 项）；女巫树（偶数顺箭头 / 奇数逆箭头移动，可能走出林地）；十字路口（2 骰 < 力量 + 技巧 → 任意区域任意树林，否则换路途）；沼泽地（总抽 1 张；下回合掷骰 1–3 再遭遇此格 / 4–6 移动 1 格）；泥沼（总抽 1 张；在此格每次掷骰 −1，最低 1）；焦枯荒原（不能花命运）；妖精村落（获得 1 命运 + 抽 1）；秘境幽谷（2 骰差值补足抽牌，对子传送到沼泽地或妖精环）；玛布的巢穴（固定敌人玛布女王 S10 / C10，自选战斗方式，每张天命 +3 攻击，胜得天命；`QUEEN_MAB`）；天命之约（强制停下，结算路途天命，然后移到森林）。
+- **林地牌替代冒险牌**：在林地区域所有“抽冒险牌”改抽林地牌（Coblynau、Knocker、Skuld、Wise Willow、The Wise、斥候的额外抽牌等）。Faerie Host 把林地牌堆顶 10 张原序放到冒险牌堆顶；Faerie Glade 在外域抽林地牌放到格上；Faerie Mound 从林地弃牌堆找妖精放回冒险 / 林地牌堆顶或放到格上——引擎要能遭遇非冒险牌堆的牌并弃回各自弃牌堆。
+- **移动 / 传送类**：“顺 / 逆时针”在林地 = 顺 / 逆箭头（Shaefoal 逆移 4、Toad King 逆跳 3、女巫树）；Webspinner Spider（进入即停）；Baba Yaga's Hut（总是移动 5 格，渡风暴河弃掉）；Kelpie / Clear Path（2 骰移动）；Mab's Gate（1 骰 + 命运数决定传送地点，含玛布的巢穴、烈焰谷）；Oberon's Gate / Titania's Gate（无缚 → 森林；否则下回合传送到有正面朝上敌人 / 物品的格，或由左手玩家传送）；Faerie Gate（本区域任意格 / 左手玩家传送 / 无缚 → 妖精环）；Mysterious Mist（本区域所有角色掷骰，含传送到森林 / 秘境幽谷）；Dryad（传送到森林）；Urdr（回到起始格）；Undine（作为木筏渡河 / 阻止他人渡河）；Oberon's Bow（4 格内射击）；Judged by Fate（内域角色传送到威能之门并封锁内域）。
+- **蟾蜍 / 变身**：Fae Witch（两骰取高、对子变蟾蜍）、Puck（按命运之缚选人）、Toad King（蟾蜍复原 +1 力量 / 技巧）、Baba Yaga（1 骰 + 命运数 8 项）、Transformed（3 回合内换成随机未用角色，用其全部数值和能力，之后恢复）、Nuadu's Torc 免疫蟾蜍和失去力量。
+- **其他卡牌机制**：Faerie Market（每人向右传 1 件物品 / 随从 / 法术，再传 1 命 / 1 命运 / 1 金）；Skuld（私人冒险牌摞：看顶 10 张、每点命运弃 1 张、之后抽冒险牌先从这摞抽）；Tapestry Rewoven（全员命运翻面 + 把结局换成随机暗置结局并偷看）；Greenman / Archdruid（按阵营）；Wise Willow（技巧 ≥ 5 看顶 3：1 顶 1 底 1 遭遇）；Fetch（弃掉以忽略一次失去）；Leanan（获得力量 / 技巧时 +1 命运 −1 生命）；Piskie Companion（重掷结果 +1）；Elven Bow（输 ≤ 2 改平局）；Lugh's Cloak（可不受陌生人 / 事件影响）；Love Potion（偷随从及其掉落物品）；Mab's Charm（花命运重掷敌人的攻击骰——唯一可以重掷生物骰的效果）；Titania's Wand / Faerie Wand / Book of Binding（牌上存法术 / 命运）；Riddle Stone（掷技巧值颗骰数对子）；Thieving Piskies（被击败后移到他人格并令其抛弃物品）；Earthbreaker（落败弃掉本区域 1 张明牌）；Big Bad Wolf / Sluagh（失去随从）；Red Cap / Sidhe（按命运之缚多失 1 命或被杀）；Verdandi（用命运代替技巧做灵能战斗，胜得天命而非战利品）；Woodland Drake（在树林攻击 +3）；Fomorian（按命运之缚：+1 力量并留在格上 / 弃掉 / 无缚照常拿战利品）；Servant of Mab（落败失 1 天命，其他角色按各自命运之缚失去光 / 暗命运）；有技巧值的动物不受“针对力量动物”的效果影响（Minstrel、Beastmaster 等）。
+- **角色标记**（死亡时全部移除）：古橡——生长标记（红 = 力量 +1、蓝 = 技巧 +1、每个生命值 +1，上限 5，回合开始可翻面，兑换战利品时可改拿标记；树林 / 森林结束回合回 1 命或 1 命运；不能用盔甲 / 武器）；地脉行者——传送门标记（3 个，有人在内域外施法时放到其格；可传送到有标记的格并收回；停在符文 / 有标记的格得法术；战斗前弃法术改用技巧）；斥候——隐秘小径标记（5 个，抽到敌人 / 陌生人 / 地点时放上并额外抽 1 张；放了标记的牌只有斥候可选遭遇，别人不能遭遇但仍算明牌；牌离开格子标记回收；移动骰 +1；深渊 / 峭壁 / 森林可不掷）；蛛后——蜘蛛标记（6 个，回合开始放到有角色的格，蛛网面：自己可停、他人必须停，停下后翻成爬蛛面；爬蛛格上有人掷骰时可收回标记令结果 ±1）；图腾战士——图腾之灵标记（击败敌人得 1 个，上限 3；掷骰后弃 1 个攻击 +1；回合开始弃 1 个回 1 命 / 1 命运 / 得 1 法术）。
+- **结局**：Wanderlust（只能明置；需要地下城、高地、城市、林地四块版图都启用，`WOODLAND_ENDING_REQUIRES`；路途牌改为进入任何区域版图时随机抽，第一次结算宝藏室 / 鹰王之巢 / 市镇广场 / 天命之约时把路途牌面朝下收起，死亡保留，3 张以上到王冠获胜）；War of Seasons（需要林地其余部分；第一个到王冠者放 1 命运，所有人的光暗命运放到牌上并移到森林，到达者获得 1 命运再进行一回合；之后天命之约改为挑战奥伯龙（S10 + 牌上黑暗命运数）或提泰妮娅（C10 + 牌上光明命运数），败者失去全部命运、移到森林；先击败者胜）；Judged by Fate（只能暗置；翻开时内域角色传送到威能之门、内域封锁；每人回合开始掷 1 骰 + 命运数 4 档；最后存活者胜）。
+- **美术**：`scripts/artgen/prompts-woodland.json` 收录 120 张新卡（林地牌 79 种 + 冒险牌 4 种 + 法术 3 + 路途 20 + 天命 14）+ 5 名角色的提示词；重印牌（`_w`）、冒险牌复本（`faerie_trod_adv`）和结局卡不出图。客户端卡牌页需要过滤 `_w` 和 `_adv` 复本。

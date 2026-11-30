@@ -198,6 +198,8 @@ function cardThreat(g: Game, p: Player, c: CardInst): number {
 /** 按遭遇编号结算格上的牌：事件 → 敌人（2、3）→ 陌生人 → 拿取物品 → 地点 */
 export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   const st = g.s.spaces[p.space];
+  // 放了斥候隐秘小径标记的牌不遭遇
+  const vis = () => st.cards.filter((c) => c.hiddenBy === undefined);
   if (isChar(p, 'philosopher') && !ctx.philosophized && regionOf(p.space) !== 'inner') {
     ctx.philosophized = true;
     const face = st.cards.filter((c) => CARD[c.id]?.deck === 'adventure' || CARD[c.id]?.deck === 'dungeon' || CARD[c.id]?.deck === 'city');
@@ -221,7 +223,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   const enc = (c: CardInst) => CARD[c.id]?.enc ?? 0;
   const type = (c: CardInst) => CARD[c.id]?.type;
   // 1. 事件，以及必须带走的随从（老妖婆、骚灵）
-  for (const c of st.cards.filter((x) => enc(x) === 1)) {
+  for (const c of vis().filter((x) => enc(x) === 1)) {
     if (!st.cards.includes(c) || !alive(p)) continue;
     g.s.focus = c.id;
     const rest = st.cards.some((x) => x !== c);
@@ -230,7 +232,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   }
   // 2. 敌人：同一编号的合为一体
   for (const n of [2, 3]) {
-    const group = st.cards.filter((x) => type(x) === 'enemy' && enc(x) === n);
+    const group = vis().filter((x) => type(x) === 'enemy' && enc(x) === n);
     if (!group.length) continue;
     // 只有技巧值的敌人（黑暗精灵等）用灵能战斗，单独结算
     const mind = group.filter((x) => CARD[x.id].craft !== undefined && CARD[x.id].str === undefined && !CARD[x.id].either);
@@ -242,7 +244,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   }
   // 王室敕令：把一个陌生人或地点连同敕令一起弃掉
   const decree = p.objects.find((o) => o.id === 'royal_decree');
-  const banishable = st.cards.filter((x) => type(x) === 'stranger' || type(x) === 'place');
+  const banishable = vis().filter((x) => type(x) === 'stranger' || type(x) === 'place');
   if (decree && banishable.length) {
     const v = yield* g.ask(p.seat, 'choice', '王室敕令：要放逐一个陌生人或地点吗？', [{ v: 'no', label: '不用', rate: 0 }, ...banishable.map((c) => ({ v: String(c.uid), label: `放逐【${cardName(c.id)}】`, rate: -0.2 }))]);
     const c = banishable.find((x) => String(x.uid) === v);
@@ -255,7 +257,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
     }
   }
   // 3. 陌生人
-  for (const c of st.cards.filter((x) => type(x) === 'stranger')) {
+  for (const c of vis().filter((x) => type(x) === 'stranger')) {
     if (!st.cards.includes(c)) continue;
     g.s.focus = c.id;
     yield* resolveStranger(g, p, c);
@@ -263,7 +265,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   // 4. 拿取物品、随从、金币
   if (!ctx.blocked) yield* pickup(g, p);
   // 5. 地点
-  for (const c of st.cards.filter((x) => type(x) === 'place')) {
+  for (const c of vis().filter((x) => type(x) === 'place')) {
     if (!st.cards.includes(c)) continue;
     g.s.focus = c.id;
     yield* resolvePlace(g, p, c);

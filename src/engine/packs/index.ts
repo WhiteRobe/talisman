@@ -4,6 +4,7 @@ import './dungeon';
 import './frostmarch';
 import './city';
 import './highland';
+import './woodland';
 import { CARDS } from '../../data';
 import { REG } from '../registry';
 import { kindOf } from '../stats';

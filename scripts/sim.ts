@@ -12,10 +12,11 @@ const dungeon = process.argv.includes('--dungeon');
 const frost = process.argv.includes('--frost');
 const city = process.argv.includes('--city');
 const highland = process.argv.includes('--highland');
+const woodland = process.argv.includes('--woodland');
 const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
 
-const FAMILY = (deck: string) => (['adventure', 'dungeon', 'city', 'highland'].includes(deck) ? 'adv' : deck);
+const FAMILY = (deck: string) => (['adventure', 'dungeon', 'city', 'highland', 'woodland'].includes(deck) ? 'adv' : deck);
 const TRACKED = ['adv', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
 const DEF = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
@@ -61,7 +62,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : [])], variants: reaper || frost ? ['reaper', 'quests'] : [], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : [])], variants: reaper || frost ? ['reaper', 'quests'] : [], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {
@@ -79,6 +80,7 @@ for (let i = 0; i < games; i++) {
     console.error('待决：', JSON.stringify(g.waiting.map((d) => [d.seat, d.tag, d.prompt])));
     process.exit(1);
   }
+  if (!g.over) console.log('  未结束的残局：', g.s.players.map((p) => `${p.name}/${p.char}@${p.space} 命${p.lives} 运${p.fate}${p.out ? ' 出局' : ''}`).join('；'), '\n  ', g.s.log.slice(-10).map((l) => l.t).join(' | '));
   totalTurns += g.s.turn;
   totalRounds += g.s.round;
   const w = g.s.winner != null ? g.s.players[g.s.winner] : null;

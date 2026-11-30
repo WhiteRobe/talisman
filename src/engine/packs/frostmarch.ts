@@ -159,7 +159,7 @@ register({
       yield* planeswalk(g, c);
     },
     *ragnarok(g) {
-      for (const sp of SPACES) for (const c of [...g.s.spaces[sp.id].cards]) if (['enemy', 'place', 'stranger'].includes(CARD[c.id]?.type ?? '')) {
+      for (const sp of SPACES) if (g.s.spaces[sp.id]) for (const c of [...g.s.spaces[sp.id].cards]) if (['enemy', 'place', 'stranger'].includes(CARD[c.id]?.type ?? '')) {
         removeAt(g, sp.id, c);
         g.discard(c);
       }
@@ -279,7 +279,7 @@ register({
     },
     *goblin_sapper(g, p, c) {
       if (p.gold < 1) return;
-      const targets = SPACES.filter((sp) => g.s.spaces[sp.id].cards.some((x) => x !== c && CARD[x.id]?.deck === 'adventure')).map((sp) => sp.id);
+      const targets = SPACES.filter((sp) => g.s.spaces[sp.id]?.cards.some((x) => x !== c && CARD[x.id]?.deck === 'adventure')).map((sp) => sp.id);
       if (!targets.length || !(yield* g.yesNo(p.seat, '哥布林工兵：付 1 金币让他去炸掉某格的一张冒险牌？', '付 1 金币', '不用', [0, 0]))) return;
       p.gold--;
       const to = yield* pickSpace(g, p, targets, '派工兵去哪一格？');
@@ -440,10 +440,10 @@ register({
   spell: {
     obliterate: {
       when: ['start', 'afterMove'],
-      usable: (g, p) => SPACES.some((sp) => regionOf(sp.id) === regionOf(p.space) && g.s.spaces[sp.id].cards.some((c) => CARD[c.id]?.deck === 'adventure')),
+      usable: (g, p) => SPACES.some((sp) => regionOf(sp.id) === regionOf(p.space) && g.s.spaces[sp.id]?.cards.some((c) => CARD[c.id]?.deck === 'adventure')),
       rate: -0.3,
       *cast(g, p) {
-        for (const sp of SPACES) if (regionOf(sp.id) === regionOf(p.space)) for (const c of [...g.s.spaces[sp.id].cards]) if (CARD[c.id]?.deck === 'adventure') {
+        for (const sp of SPACES) if (g.s.spaces[sp.id]) if (regionOf(sp.id) === regionOf(p.space)) for (const c of [...g.s.spaces[sp.id].cards]) if (CARD[c.id]?.deck === 'adventure') {
           removeAt(g, sp.id, c);
           g.discard(c);
         }
@@ -531,7 +531,7 @@ register({
         const e = (foe as { cards?: CardInst[] }).cards![0];
         const enc = CARD[e.id].enc;
         const pool: { space: string; c: CardInst }[] = [];
-        for (const sp of SPACES) for (const x of g.s.spaces[sp.id].cards) if (x !== e && CARD[x.id]?.type === 'enemy' && CARD[x.id].enc === enc) pool.push({ space: sp.id, c: x });
+        for (const sp of SPACES) if (g.s.spaces[sp.id]) for (const x of g.s.spaces[sp.id].cards) if (x !== e && CARD[x.id]?.type === 'enemy' && CARD[x.id].enc === enc) pool.push({ space: sp.id, c: x });
         if (!pool.length) {
           g.log('没有可以替换的敌人');
           return;
@@ -613,7 +613,7 @@ register({
         const horn = p.objects.find((o) => o.id === 'horn_of_summoning');
         if (horn && SPACES_DRAW(p.space)) {
           const foes: { space: string; c: CardInst }[] = [];
-          for (const sp of SPACES) if (sp.id !== p.space && regionOf(sp.id) === regionOf(p.space)) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.type === 'enemy') foes.push({ space: sp.id, c });
+          for (const sp of SPACES) if (g.s.spaces[sp.id]) if (sp.id !== p.space && regionOf(sp.id) === regionOf(p.space)) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.type === 'enemy') foes.push({ space: sp.id, c });
           if (foes.length) {
             const v = yield* g.ask(p.seat, 'choice', '召唤号角：把本区域一个敌人引到这里？', [{ v: 'none', label: '不吹', rate: 0 }, ...foes.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的${cardName(x.c.id)}`, rate: (strength(g.s, p, { battle: true }) - (CARD[x.c.id].str ?? CARD[x.c.id].craft ?? 0)) / 6 }))]);
             const f = foes.find((x) => String(x.c.uid) === v);

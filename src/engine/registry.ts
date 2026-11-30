@@ -126,6 +126,8 @@ export interface Hooks {
   beforeFight?: (g: Game, p: Player, c: CardInst) => Gen<'skip' | void>;
   /** 抽牌格抽完牌之后（工匠换牌） */
   afterDraw?: (g: Game, p: Player) => Gen;
+  /** 施法成功之后（地脉行者放传送门） */
+  afterCast?: (g: Game, p: Player, c: CardInst) => Gen;
   /** 本回合只能走 1 格（节日庆典） */
   oneStep?: (g: Game, p: Player) => boolean;
 }
@@ -166,6 +168,10 @@ export interface EndingDef {
   revealedOnly?: boolean;
   /** 此刻登上王冠能否获胜（不能时 AI 不急着去，已在王冠上的也可以退回去） */
   crownReady?: (g: Game, p: Player) => boolean;
+  /** 只能暗置 */
+  hiddenOnly?: boolean;
+  /** 需要同时启用的扩展 */
+  requires?: string[];
   /** 王冠上有多名角色时也走 crownTurn（盗贼公会：王冠上的角色不互相遭遇） */
   crownShared?: boolean;
 }

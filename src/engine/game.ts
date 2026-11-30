@@ -3,7 +3,7 @@
 import { CARD, CARDS, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, bound, canOwn, capacity, charDef, darkFate, lightFate, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
+  alive, bound, canOwn, capacity, charDef, darkFate, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -38,16 +38,17 @@ export interface HistoryEntry {
 export const cardName = (id: string) => CARD[id]?.name ?? id;
 /** 城市牌堆和商店牌堆（state.decks 里的） */
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
-export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland';
+export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland';
 /** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
-const EXP_DECKS = ['highland', 'relic'];
+const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny'];
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
   // 旧存档可能缺少新加的选项
   setup.options = { ...DEFAULT_OPTIONS, ...setup.options };
   const spaces: GameState['spaces'] = {};
-  for (const sp of SPACES) spaces[sp.id] = { cards: [], gold: 0 };
+  // 只建立基础版图和已启用扩展的格子（未启用的角落版图不会被“任意一格”类效果选中）
+  for (const sp of SPACES) if (sp.pack === 'base' || setup.options.packs.includes(sp.pack)) spaces[sp.id] = { cards: [], gold: 0 };
   const purchase: Record<string, number> = {};
   const adventure: string[] = [];
   const dungeonDeck: string[] = [];
@@ -231,11 +232,13 @@ export class Game {
    * fate=false 用于不允许重掷的掷骰（如替别人掷）。
    */
   *roll(p: Player, n: number, why: string, opts: { rate?: (dice: number[]) => number; fate?: boolean } = {}): Gen<number[]> {
-    const dice = Array.from({ length: n }, () => this.d6());
+    // 林地：泥沼、愚行之途每颗骰 -1（最低 1）
+    const minus = SPACE[p.space]?.kind === 'bog' || p.path === 'path_of_folly' ? 1 : 0;
+    const dice = Array.from({ length: n }, () => Math.max(1, this.d6() - minus));
     this.log(`${p.name} 掷骰（${why}）：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
     // 结果已经是最好的就不问了
     const best = opts.rate && dice.every((_, i) => [1, 2, 3, 4, 5, 6].every((f) => opts.rate!(dice.map((x, j) => (j === i ? f : x))) <= opts.rate!(dice)));
-    if (opts.fate !== false && lightFate(p) > 0 && alive(p) && !best) {
+    if (opts.fate !== false && spendLight(p) > 0 && alive(p) && !best) {
       const rate = opts.rate;
       const cur = rate ? rate(dice) : 0;
       const options: Option[] = [{ v: 'keep', label: '接受结果', rate: cur }];
@@ -277,16 +280,16 @@ export class Game {
       }
       return this.inst(s.decks.city.pop()!);
     }
-    if (deck === 'highland') {
-      const d = (s.decks.highland ??= []);
+    if (deck === 'highland' || deck === 'woodland') {
+      const d = (s.decks[deck] ??= []);
       if (!d.length) {
-        const dis = s.decks.highland_discard ?? [];
+        const dis = s.decks[`${deck}_discard`] ?? [];
         if (!dis.length) return null;
-        s.decks.highland = shuffle(s, dis);
-        s.decks.highland_discard = [];
-        this.log('高地牌堆用完，弃牌洗回成为新牌堆');
+        s.decks[deck] = shuffle(s, dis);
+        s.decks[`${deck}_discard`] = [];
+        this.log(`${deck === 'highland' ? '高地' : '林地'}牌堆用完，弃牌洗回成为新牌堆`);
       }
-      return this.inst(s.decks.highland.pop()!);
+      return this.inst(s.decks[deck].pop()!);
     }
     if (deck === 'dungeon') {
       if (!s.dungeonDeck.length) {
@@ -310,6 +313,7 @@ export class Game {
   deckFor(p: Player): AdvDeck {
     if (SPACE[p.space]?.region === 'city') return 'city';
     if (SPACE[p.space]?.region === 'highland') return 'highland';
+    if (SPACE[p.space]?.region === 'woodland') return 'woodland';
     if (!this.s.options.packs.includes('dungeon')) return 'adventure';
     return SPACE[p.space]?.region === 'dungeon' || this.s.ext.denizens ? 'dungeon' : 'adventure';
   }
@@ -339,7 +343,9 @@ export class Game {
     else if (d.deck === 'dungeon') this.s.dungeonDiscard.push(c.id);
     else if (d.deck === 'treasure') this.log(`宝藏【${d.name}】被移出游戏`);
     else if (d.deck === 'city') this.s.cityDiscard.push(c.id);
-    else if (d.deck === 'highland') (this.s.decks.highland_discard ??= []).push(c.id);
+    else if (d.deck === 'highland' || d.deck === 'woodland') (this.s.decks[`${d.deck}_discard`] ??= []).push(c.id);
+    // 路途 / 天命回到牌堆底
+    else if (d.deck === 'path' || d.deck === 'destiny') (this.s.decks[d.deck] ??= []).unshift(c.id);
     else if (d.deck === 'relic') this.log(`圣物【${d.name}】被移出游戏`);
     // 商店牌放回对应牌堆底部，可以再次买到
     else if (SHOP_DECKS.includes(d.deck)) (this.s.decks[d.deck] ??= []).unshift(c.id);
@@ -388,6 +394,7 @@ export class Game {
 
   /** 失去力量：只移除标记，不会低于印刷值 */
   loseStr(p: Player, n = 1) {
+    if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(this.s)) return void this.log('努阿达的项环：力量不会减少', { seat: p.seat });
     if (p.toad > 0) p.tStr = Math.max(0, p.tStr - n);
     else if (p.str > 0) {
       p.str = Math.max(0, p.str - n);
@@ -429,6 +436,7 @@ export class Game {
   }
 
   gainFate(p: Player, n = 1, kind?: 'light' | 'dark') {
+    if (p.path === 'ill_fated_path') return void this.log('不祥之途：不能获得命运', { seat: p.seat });
     const side = this.fateSide(p, kind);
     p.dark = darkFate(p) + (side === 'dark' ? n : 0);
     p.fate += n;
@@ -437,6 +445,7 @@ export class Game {
 
   /** 恢复命运到命运值 */
   replenishFate(p: Player, max = 99, kind?: 'light' | 'dark'): number {
+    if (p.path === 'ill_fated_path') return 0;
     const k = Math.min(max, Math.max(0, fateValue(p) - p.fate));
     if (k > 0) {
       p.dark = darkFate(p) + (this.fateSide(p, kind) === 'dark' ? k : 0);
@@ -447,6 +456,7 @@ export class Game {
   }
 
   gainLife(p: Player, n = 1) {
+    if (p.path === 'vile_path') return void this.log('污秽之途：不能获得生命', { seat: p.seat });
     if (REG.ending[this.s.ending]?.noHealing?.(this)) {
       this.log('王冠已被占领，无法获得生命', { seat: p.seat });
       return;
@@ -457,6 +467,7 @@ export class Game {
 
   /** 治疗：不超过生命值 */
   heal(p: Player, n = 99): number {
+    if (p.path === 'vile_path') return 0;
     if (REG.ending[this.s.ending]?.noHealing?.(this)) return 0;
     const k = Math.min(n, Math.max(0, lifeValue(p) - p.lives));
     if (k > 0) {
@@ -518,6 +529,21 @@ export class Game {
           this.log('信仰之盾挡住了这次伤害', { seat: p.seat });
           continue;
         }
+      }
+      // 生魂替身：弃掉它忽略这次失去生命
+      const fetch = p.followers.find((f) => f.id === 'fetch');
+      if (fetch && (yield* this.yesNo(p.seat, '弃掉生魂替身，忽略这次失去生命？', '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0]))) {
+        p.followers = p.followers.filter((f) => f !== fetch);
+        this.discard(fetch);
+        continue;
+      }
+      // 不朽者（天命）：每轮一次，花 1 点黑暗命运防止失去 1 条生命
+      if (destiniesOf(p).includes('the_immortal') && spendDark(p) > 0 && this.s.ext[`immortal${p.seat}`] !== this.s.round
+        && (yield* this.yesNo(p.seat, '不朽者：花 1 点黑暗命运，防止失去这条生命？', '花命运', '不用', [p.lives <= 2 ? 1 : 0.4, 0]))) {
+        this.s.ext[`immortal${p.seat}`] = this.s.round;
+        p.dark = darkFate(p) - 1;
+        p.fate--;
+        continue;
       }
       // 守护之戒：战斗或灵能战斗落败时弃掉它代替失去生命
       const ring = opts.fight ? p.objects.find((o) => o.id === 'ring_of_protection') : undefined;
@@ -720,6 +746,7 @@ export class Game {
 
   /** 变成蟾蜍 3 回合：物品、随从、金币留在格上 */
   toadify(p: Player) {
+    if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(this.s)) return void this.log('努阿达的项环：不会变成蟾蜍', { seat: p.seat });
     const sp = this.s.spaces[p.space];
     for (const o of p.objects) sp.cards.push(o);
     for (const f of p.followers) {
@@ -756,7 +783,7 @@ export class Game {
       shuffle(s, s.spellDeck);
     }
     // 结局：标准谕令术，或从启用的扩展结局里随机 / 指定
-    const pool = Object.values(REG.ending).filter((e) => s.options.packs.includes(e.pack) && !(s.options.endingHidden && e.revealedOnly));
+    const pool = Object.values(REG.ending).filter((e) => s.options.packs.includes(e.pack) && !(s.options.endingHidden && e.revealedOnly) && !(!s.options.endingHidden && e.hiddenOnly) && (e.requires ?? []).every((x) => s.options.packs.includes(x)));
     if (s.options.ending === 'random' && pool.length) {
       s.ending = pool[this.rand(pool.length)].id;
       s.endingRevealed = !s.options.endingHidden;
@@ -881,6 +908,7 @@ export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 
 function bestArmour(p: Player): CardInst | null {
   let best: CardInst | null = null;
+  if (isChar(p, 'ancient_oak')) return null;
   for (const o of p.objects) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))) best = o;
   return best;
 }
@@ -939,6 +967,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
   delete g.s.ext.reflected;
   const countered = yield* counterWindow(g, p, cardName(c.id), target);
   if (kept) p.spells.push(c);
+  if (!countered) for (const h of REG.hooks) if (h.afterCast) yield* h.afterCast(g, p, c);
   if (!keep) yield* grabSpell(g, p, c);
   if (!p.spells.length && alive(p) && p.toad === 0) {
     const wand = p.objects.some((o) => o.id === 'wand') && spellLimit(g.s, p) > 0;

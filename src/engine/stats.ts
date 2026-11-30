@@ -52,6 +52,11 @@ function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): Ca
     if (weapons && ctx.magicWeaponsOnly && d.type !== 'magic' && !o.enchanted) continue;
     out.push(o.enchanted && weapons ? { ...d.mods, battle: (d.mods.battle ?? 0) + 1 } : d.mods);
   }
+  // 林地：路途牌（法师之途、战士之途、重负之途……）和天命牌的固定加成
+  if (!weapons) for (const id of [p.path, ...destiniesOf(p)]) {
+    const m = id ? CARD[id]?.mods : undefined;
+    if (m) out.push(m);
+  }
   if (!weapons) for (const f of p.followers) {
     const d = CARD[f.id];
     if (d?.mods && !f.raised && !f.charmed && !f.auto) out.push(d.mods);
@@ -63,7 +68,7 @@ const sum = (list: CardMods[], f: (m: CardMods) => number | undefined) => list.r
 
 /** 当前武器加成（自动挑最好的；战士可用两件） */
 export function weaponBonus(s: GameState, p: Player, ctx: StatCtx): number {
-  if (ctx.glade || isChar(p, 'monk') || isChar(p, 'priest')) return 0;
+  if (ctx.glade || isChar(p, 'monk') || isChar(p, 'priest') || isChar(p, 'ancient_oak')) return 0;
   const vals = activeMods(s, p, ctx, true).map((m) => (ctx.psychic
     ? (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0)
     : (m.battle ?? 0) + (ctx.vsDragon ? m.vsDragon ?? 0 : 0))).filter((v) => v > 0);
@@ -77,7 +82,8 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  let n = c.str + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0);
+  let n = c.str + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' ? 2 : 0);
   if (ctx.battle) {
     n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
     if (isChar(p, 'monk')) n += c.craft;
@@ -97,7 +103,8 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tCraft + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  let n = c.craft + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0);
+  let n = c.craft + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0)
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' ? 2 : 0);
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
   // 复仇誓约：在地下城中进行灵能战斗时 +2
   if (ctx.psychic && hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade) n += 2;
@@ -106,12 +113,32 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
 
 /** 印刷的技巧值（武僧、心灵冲击用） */
 export const craftValue = (p: Player) => charDef(p)?.craft ?? 0;
-export const lifeValue = (p: Player) => charDef(p)?.life ?? 0;
-export const fateValue = (p: Player) => charDef(p)?.fate ?? 0;
+/** 林地：天命（含利亚法尔之石、宿命之途上的）、生长标记、缚灵之书、翠绿护符对生命值 / 命运值的加成 */
+export const destiniesOf = (p: Player): string[] => [
+  ...(p.destinies ?? []),
+  ...p.objects.filter((o) => o.id === 'stone_of_lia_fal' && o.held?.length).map((o) => o.held![0]),
+];
+export const lifeValue = (p: Player) => {
+  const c = charDef(p);
+  if (!c) return 0;
+  return c.life + destiniesOf(p).filter((d) => d === 'the_blessed' || d === 'the_immortal').length
+    + (isChar(p, 'ancient_oak') ? (p.tokens?.growthRed ?? 0) + (p.tokens?.growthBlue ?? 0) : 0)
+    + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
+    + p.objects.filter((o) => o.id === 'book_of_binding').reduce((a, o) => a + (o.held?.filter((x) => x === 'dark').length ?? 0), 0);
+};
+export const fateValue = (p: Player) => {
+  const c = charDef(p);
+  if (!c) return 0;
+  return c.fate + destiniesOf(p).length + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
+    + p.objects.filter((o) => o.id === 'book_of_binding').reduce((a, o) => a + (o.held?.filter((x) => x === 'dark').length ?? 0), 0);
+};
 
 /** 林地：光明 / 黑暗命运与命运归属 */
 export const darkFate = (p: Player) => Math.min(p.dark ?? 0, p.fate);
 export const lightFate = (p: Player) => p.fate - darkFate(p);
+/** 此刻能花费的光明 / 黑暗命运（焦枯荒原上不能花） */
+export const spendLight = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' ? 0 : lightFate(p));
+export const spendDark = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' ? 0 : darkFate(p));
 export type Bound = 'light' | 'dark' | 'unbound' | 'fateless';
 export function bound(p: Player): Bound {
   if (p.fate <= 0) return 'fateless';
@@ -127,6 +154,7 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (isChar(p, 'prophetess') || isChar(p, 'wizard') || hasFol(p, 'glitter')) n = Math.max(n, 1);
   // 图腾杖、法术指环：多持有 1 个法术
   if (p.objects.some((o) => o.id === 'totem_staff' || o.id === 'spell_ring') && magicUsable(s)) n += 1;
+  for (const o of p.objects) if (o.id === 'book_of_binding') n += o.held?.filter((x) => x === 'light').length ?? 0;
   return n;
 }
 
@@ -138,20 +166,26 @@ export const isTrinket = (id: string) => !!CARD[id]?.text.includes('【饰品】
 export const objectLoad = (p: Player) => p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' || isTrinket(o.id) ? false : !protectedObj(o)).length;
 
 export function capacity(p: Player): number {
-  // 发条柜作为随从时多带 4 件（工匠的自动随从没有能力）
-  return 4 + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0) + (f.id === 'clockwork_cabinet' && !f.auto ? 4 : 0), 0);
+  // 发条柜作为随从时多带 4 件（工匠的自动随从没有能力）；林地路途（重负之途 -2、贪婪之途 +2）
+  return 4 + (p.path ? CARD[p.path]?.mods?.capacity ?? 0 : 0) + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0) + (f.id === 'clockwork_cabinet' && !f.auto ? 4 : 0), 0);
 }
 
 export function canOwn(p: Player, id: string): boolean {
   const f = CARD[id]?.mods?.forbid;
-  return !f || f !== p.align;
+  if (f && f === p.align) return false;
+  // 林地物品的持有条件
+  if (id === 'scales_of_balance') return p.align === 'neutral';
+  if (id === 'lughs_cloak') return (charDef(p)?.craft ?? 0) + p.craft >= 5;
+  if (id === 'nuadus_torc') return (charDef(p)?.str ?? 0) + p.str >= 5;
+  if (id === 'sword_of_destiny') return destiniesOf(p).length > 0;
+  return true;
 }
 
-export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman');
+export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman');
 
 /** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
 /** 护身符 / 魔法护壳：不能施法，也不受法术影响（谕令术除外） */
-export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s)) || !!p.shell;
+export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s)) || !!p.shell || p.path === 'runebound_path';
 
 export function canEvadeIn(p: Player): string | null {
   const sp = SPACE[p.space];
@@ -164,8 +198,8 @@ export function canEvadeIn(p: Player): string | null {
 
 /** 是否可以不掷骰（峭壁 / 深渊 / 森林） */
 export function mayNotRoll(p: Player, kind: string): boolean {
-  if (kind === 'crags') return isChar(p, 'dwarf') || isChar(p, 'troll') || isChar(p, 'highlander') || hasFol(p, 'gnome') || hasFol(p, 'guide') || hasFol(p, 'wayfarer');
-  if (kind === 'chasm') return isChar(p, 'dwarf') || isChar(p, 'highlander') || hasFol(p, 'guide');
-  if (kind === 'forest') return isChar(p, 'elf') || isChar(p, 'leprechaun') || hasFol(p, 'guide') || hasFol(p, 'pixie');
+  if (kind === 'crags') return isChar(p, 'dwarf') || isChar(p, 'troll') || isChar(p, 'highlander') || isChar(p, 'scout') || hasFol(p, 'gnome') || hasFol(p, 'guide') || hasFol(p, 'wayfarer');
+  if (kind === 'chasm') return isChar(p, 'dwarf') || isChar(p, 'highlander') || isChar(p, 'scout') || hasFol(p, 'guide');
+  if (kind === 'forest') return isChar(p, 'elf') || isChar(p, 'scout') || isChar(p, 'leprechaun') || hasFol(p, 'guide') || hasFol(p, 'pixie');
   return false;
 }

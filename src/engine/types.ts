@@ -102,6 +102,8 @@ export interface CardInst {
   ring?: number;
   /** 工匠的自动随从（由物品或构装体改造） */
   auto?: boolean;
+  /** 放了斥候隐秘小径标记的牌：其他角色不遭遇它 */
+  hiddenBy?: number;
   /** 放在这张牌上的物品（当铺、骗子、通缉榜） */
   on?: CardInst[];
 }
@@ -142,6 +144,10 @@ export interface Player {
   craft: number;
   lives: number;
   fate: number;
+  /** 林地：当前路途牌、拥有的天命牌、角色标记物（生长、传送门、隐秘小径、蜘蛛、图腾之灵） */
+  path?: string;
+  destinies?: string[];
+  tokens?: Record<string, number>;
   /** 其中的黑暗命运（林地规则；不开林地恒为 0）。有效值取 min(dark, fate)，失去命运时先失去光明命运 */
   dark?: number;
   gold: number;

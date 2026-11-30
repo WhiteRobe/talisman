@@ -19,7 +19,7 @@ const targets = (g: Game, p: Player, filter: (q: Player) => boolean) => g.others
 
 function faceUpAdventure(g: Game): { space: string; c: CardInst }[] {
   const out: { space: string; c: CardInst }[] = [];
-  for (const sp of SPACES) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.deck === 'adventure') out.push({ space: sp.id, c });
+  for (const sp of SPACES) if (g.s.spaces[sp.id]) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.deck === 'adventure') out.push({ space: sp.id, c });
   return out;
 }
 

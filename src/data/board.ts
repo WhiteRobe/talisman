@@ -5,10 +5,12 @@ import type { RegionId, SpaceDef } from './types';
 import { DUNGEON_SPACES } from './dungeon-board';
 import { CITY_SPACES } from './city-board';
 import { HIGHLAND_SPACES } from './highland-board';
+import { WOODLAND_SPACES } from './woodland-board';
 
 export * from './dungeon-board';
 export * from './city-board';
 export * from './highland-board';
+export * from './woodland-board';
 
 const DRAW1 = '抽 1 张牌。若此格已有牌，则不抽。';
 
@@ -252,6 +254,7 @@ export const SPACES: SpaceDef[] = [
   ...DUNGEON_SPACES,
   ...CITY_SPACES,
   ...HIGHLAND_SPACES,
+  ...WOODLAND_SPACES,
 ];
 
 export const SPACE: Record<string, SpaceDef> = Object.fromEntries(SPACES.map((s) => [s.id, s]));

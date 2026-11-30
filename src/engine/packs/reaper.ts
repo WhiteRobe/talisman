@@ -21,7 +21,7 @@ const clockwise = (space: string, n: number) => {
 };
 const onBoardAdventure = (g: Game, filter: (id: string, space: string) => boolean) => {
   const out: { space: string; c: CardInst }[] = [];
-  for (const sp of SPACES) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.deck === 'adventure' && filter(c.id, sp.id)) out.push({ space: sp.id, c });
+  for (const sp of SPACES) if (g.s.spaces[sp.id]) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.deck === 'adventure' && filter(c.id, sp.id)) out.push({ space: sp.id, c });
   return out;
 };
 const removeCard = (g: Game, space: string, c: CardInst) => {

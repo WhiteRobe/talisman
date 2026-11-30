@@ -1,11 +1,11 @@
 // 一个回合：回合开始 → 移动 → 遭遇 → 回合结束。
 import {
   BRIDGE, CARD, CITY_ENTRANCE, CITY_GATE, CITY_JAIL, CITY_NEXT, CITY_SHOP_STREET, CITY_SHOPS, CITY_STREET_SHOPS, CITY_STREETS, DUNGEON, DUNGEON_GATE,
-  EYRIE, HIGHLAND, HIGHLAND_GATE, HIGHLAND_GEMS, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, TREASURE_CHAMBER, VALLEY,
+  EYRIE, HIGHLAND, HIGHLAND_GATE, HIGHLAND_GEMS, MEETING_WITH_DESTINY, WOODLAND, WOODLAND_GATE, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, TREASURE_CHAMBER, VALLEY,
 } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
 import {
-  alive, darkFate, lightFate, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
+  alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
 } from './stats';
 import type { Option, Player } from './types';
 import { encounterPhase, markVisit, questCheck } from './encounter';
@@ -109,15 +109,24 @@ function* endOfTurn(g: Game, p: Player): Gen {
     const cards = p.trophies.filter((c) => (kind === 'str' ? CARD[c.id].str : CARD[c.id].craft));
     const val = (c: typeof cards[number]) => (kind === 'str' ? CARD[c.id].str! : CARD[c.id].craft!);
     let total = cards.reduce((a, c) => a + val(c), 0);
-    while (total >= s.options.trophy) {
+    // 私人日志、智慧之途：所需点数 -1
+    const need = Math.max(1, s.options.trophy - (hasObj(p, 'personal_journal') ? 1 : 0) - (p.path === 'path_of_wisdom' ? 1 : 0));
+    while (total >= need) {
       const ok = yield* g.yesNo(p.seat, `战利品（${kind === 'str' ? '力量' : '技巧'}）累计 ${total} 点，兑换 1 点${kind === 'str' ? '力量' : '技巧'}？`, '兑换', '暂不', [0.8, 0]);
       if (!ok) break;
-      const pick = minimalSubset(cards.filter((c) => p.trophies.includes(c)).map((c) => ({ c, v: val(c) })), s.options.trophy);
+      const pick = minimalSubset(cards.filter((c) => p.trophies.includes(c)).map((c) => ({ c, v: val(c) })), need);
       for (const { c } of pick) {
         p.trophies = p.trophies.filter((x) => x !== c);
         g.discard(c);
       }
-      if (kind === 'str') g.gainStr(p, 1);
+      // 古橡：可以改为放 1 个生长标记（至多 5 个）
+      const grown = (p.tokens?.growthRed ?? 0) + (p.tokens?.growthBlue ?? 0);
+      if (isChar(p, 'ancient_oak') && grown < 5 && (yield* g.yesNo(p.seat, '古橡：改为放 1 个生长标记（生命值 +1，并按朝向 +1 力量或技巧）？', '长出新枝', `获得 1 点${kind === 'str' ? '力量' : '技巧'}`, [0.6, 0.3]))) {
+        p.tokens ??= {};
+        const side = kind === 'str' ? 'growthRed' : 'growthBlue';
+        p.tokens[side] = (p.tokens[side] ?? 0) + 1;
+        g.log(`${p.name} 长出了新的枝叶`, { kind: 'gain', seat: p.seat });
+      } else if (kind === 'str') g.gainStr(p, 1);
       else yield* g.gainCraft(p, 1);
       total = p.trophies.filter((c) => (kind === 'str' ? CARD[c.id].str : CARD[c.id].craft)).reduce((a, c) => a + val(c), 0);
     }
@@ -345,6 +354,13 @@ export function* pickSpace(g: Game, p: Player, spaces: string[], prompt: string)
 
 /** 渡过风暴河：甩掉骚灵 */
 function crossRiver(g: Game, p: Player) {
+  // 芭芭雅嘎的小屋：渡河时离开
+  const hut = p.followers.find((f) => f.id === 'baba_yagas_hut');
+  if (hut) {
+    p.followers = p.followers.filter((f) => f !== hut);
+    g.discard(hut);
+    g.log('芭芭雅嘎的小屋跳不过风暴河，留在了对岸', { seat: p.seat });
+  }
   const pg = p.followers.find((f) => f.id === 'poltergeist');
   if (pg) {
     p.followers = p.followers.filter((f) => f !== pg);
@@ -375,6 +391,7 @@ export function regionSpaces(space: string): string[] {
   if (space.startsWith('m')) return MIDDLE;
   if (/^d\d/.test(space)) return DUNGEON;
   if (/^h\d/.test(space)) return HIGHLAND;
+  if (/^w\d/.test(space)) return WOODLAND;
   return [];
 }
 
@@ -383,13 +400,14 @@ export function regionSpaces(space: string): string[] {
 const PATH_BOARDS = [
   { pack: 'dungeon', path: DUNGEON, gate: DUNGEON_GATE, stop: TREASURE_CHAMBER },
   { pack: 'highland', path: HIGHLAND, gate: HIGHLAND_GATE, stop: EYRIE },
+  { pack: 'woodland', path: WOODLAND, gate: WOODLAND_GATE, stop: MEETING_WITH_DESTINY },
 ];
 const PATH_OF: Record<string, (typeof PATH_BOARDS)[number]> = Object.fromEntries(PATH_BOARDS.flatMap((b) => b.path.map((x) => [x, b])));
 
 /**
  * boards：启用的角落版图（true 等同于只启用地下城，兼容旧调用）
  */
-export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), boards: boolean | string[] = false, onlyDir?: 1 | -1, city = false): Dest[] {
+export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), boards: boolean | string[] = false, onlyDir?: 1 | -1, city = false, stops: Set<string> = new Set()): Dest[] {
   const on = (pack: string) => (Array.isArray(boards) ? boards.includes(pack) : boards && pack === 'dungeon');
   if (on('city')) city = true;
   const found = new Map<string, Dest>();
@@ -403,7 +421,8 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
     // 屏障：不能进入或穿过
     if (space !== start && blocked.has(space)) return;
     // 宝藏室、鹰王之巢：走到就必须停下
-    if (left === 0 || (PATH_OF[space]?.stop === space && space !== start)) {
+    // 蛛网、织网蛛：进入就必须停下
+    if (left === 0 || (space !== start && (PATH_OF[space]?.stop === space || stops.has(space)))) {
       add({ v: space, space, via });
       return;
     }
@@ -478,19 +497,19 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   let dests: Dest[];
   let v: string;
   for (;;) {
-    const portalOk = !p.quest && !p.moreQuests?.length && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus');
+    const portalOk = !p.quest && !p.moreQuests?.length && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus') && !g.s.ext.noInner;
     // 驼背人、发条猫头鹰：可以走 1 到掷出的点数之间任意格
     const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl');
     if (upTo) {
       const all = new Map<string, Dest>();
-      for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), g.s.options.packs)) if (!all.has(d.v)) all.set(d.v, d);
+      for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!all.has(d.v)) all.set(d.v, d);
       dests = [...all.values()];
-    } else dests = destinations(p.space, steps, portalOk, barriers(g), g.s.options.packs);
+    } else dests = destinations(p.space, steps, portalOk, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p));
     // 误导术：施法者决定往哪个方向走，目标在这个方向上选落点
     const mis = g.s.ext.misdirect as { target: number; by: number } | undefined;
     if (mis?.target === p.seat) {
       delete g.s.ext.misdirect;
-      const sets = ([1, -1] as const).map((d) => ({ d, list: destinations(p.space, steps, portalOk, barriers(g), g.s.options.packs, d) })).filter((x) => x.list.length);
+      const sets = ([1, -1] as const).map((d) => ({ d, list: destinations(p.space, steps, portalOk, barriers(g), g.s.options.packs, d, false, mustStop(g, p)) })).filter((x) => x.list.length);
       if (sets.length > 1) {
         const inDg = !!PATH_OF[p.space];
         const v = yield* g.ask(mis.by, 'choice', `误导：决定 ${p.name} 这次往哪个方向走（${steps} 格）`, sets.map((x) => ({
@@ -507,7 +526,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
       hint: [d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : '', d.portal ? '' : spaceHint(g, p, d.space)].filter(Boolean).join(' · ') || undefined,
     }));
-    if (!rerolled && lightFate(p) > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${lightFate(p)} 点）`, rate: -0.2 });
+    if (!rerolled && spendLight(p) > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${lightFate(p)} 点）`, rate: -0.2 });
     if (!opts.length) {
       g.log(`${p.name} 被屏障挡住，无处可走`, { seat: p.seat });
       throw new EndTurn('无路可走');
@@ -566,6 +585,15 @@ function* hop(g: Game, p: Player): Gen {
   }
   if (!next || !(yield* g.yesNo(p.seat, `跳跳：跳到下一格（${spaceName(next)}）？`, '跳过去', '留下', [-0.1, 0]))) return;
   g.moveTo(p, next, '跳跳带着你跳');
+}
+
+/** 必须停下的格子：别人的蛛网、织网蛛 */
+export function mustStop(g: Game, p: Player): Set<string> {
+  const out = new Set<string>();
+  const webs = (g.s.ext.webs ?? {}) as Record<string, string>;
+  if (!isChar(p, 'spider_queen')) for (const [sp, side] of Object.entries(webs)) if (side === 'web') out.add(sp);
+  for (const [id, st] of Object.entries(g.s.spaces)) if (st.cards.some((c) => c.id === 'webspinner_spider')) out.add(id);
+  return out;
 }
 
 /** 有屏障的格子 */
