@@ -67,7 +67,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const highlandOn = !!view?.options.packs.includes('highland');
   const woodlandOn = !!view?.options.packs.includes('woodland');
   const towerOn = view?.ext.dragonOverlay === 'tower';
-  const anyBoard = dungeonOn || cityOn || highlandOn || woodlandOn || towerOn;
+  const deepOn = !!view?.options.packs.includes('deep_realms') && !!view?.spaces.x1;
+  const anyBoard = dungeonOn || cityOn || highlandOn || woodlandOn || towerOn || deepOn;
 
   // 新日志 → 音效 + 动画队列（首次加载不播）
   useEffect(() => {
@@ -206,10 +207,11 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             {highlandOn && <button class={boardTab === 'highland' ? 'on' : ''} onClick={() => setBoardTab('highland')}>高地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'highland').length} 人）</button>}
             {woodlandOn && <button class={boardTab === 'woodland' ? 'on' : ''} onClick={() => setBoardTab('woodland')}>林地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'woodland').length} 人）</button>}
             {towerOn && <button class={boardTab === 'tower' ? 'on' : ''} onClick={() => setBoardTab('tower')}>龙之塔（{view.players.filter((p) => alive(p) && (boardOf(p.space) === 'tower' || p.space === 'i0')).length} 人）</button>}
+            {deepOn && <button class={boardTab === 'deep' ? 'on' : ''} onClick={() => setBoardTab('deep')}>深渊国度（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'deep').length} 人）</button>}
             {cityOn && <button class={boardTab === 'city' ? 'on' : ''} onClick={() => setBoardTab('city')}>城市（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'city').length} 人）</button>}
           </div>
         )}
-        <div class="board-wrap" style={boardTab === 'dungeon' ? { maxWidth: 'calc((100vh - 200px) * 1.107)' } : boardTab === 'city' ? { maxWidth: 'calc((100vh - 200px) * 1.123)' } : boardTab === 'highland' ? { maxWidth: 'calc((100vh - 200px) * 1.137)' } : boardTab === 'woodland' ? { maxWidth: 'calc((100vh - 200px) * 1.136)' } : boardTab === 'tower' ? { maxWidth: 'calc((100vh - 200px) * 1.21)' } : undefined}>
+        <div class="board-wrap" style={boardTab === 'dungeon' ? { maxWidth: 'calc((100vh - 200px) * 1.107)' } : boardTab === 'city' ? { maxWidth: 'calc((100vh - 200px) * 1.123)' } : boardTab === 'highland' ? { maxWidth: 'calc((100vh - 200px) * 1.137)' } : boardTab === 'woodland' ? { maxWidth: 'calc((100vh - 200px) * 1.136)' } : boardTab === 'tower' ? { maxWidth: 'calc((100vh - 200px) * 1.21)' } : boardTab === 'deep' ? { maxWidth: 'calc((100vh - 200px) * 1.83)' } : undefined}>
           {active && view.phase === 'play' && (
             <div class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
               {myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}

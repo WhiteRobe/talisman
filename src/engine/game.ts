@@ -38,11 +38,11 @@ export interface HistoryEntry {
 export const cardName = (id: string) => CARD[id]?.name ?? id;
 /** 城市牌堆和商店牌堆（state.decks 里的） */
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
-export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger' | 'varthrax' | 'cadorus' | 'grilipus';
+export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger' | 'varthrax' | 'cadorus' | 'grilipus' | 'nether' | 'bridge' | 'tunnel';
 /** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
-const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger', 'varthrax', 'cadorus', 'grilipus'];
+const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger', 'varthrax', 'cadorus', 'grilipus', 'nether', 'bridge', 'tunnel'];
 /** 弃牌放在 `<牌堆>_discard`、用完洗回的牌堆 */
-const PILE_DECKS: Record<string, string> = { highland: '高地', woodland: '林地', harbinger: '先驱者', varthrax: '瓦斯拉克斯', cadorus: '卡多鲁斯', grilipus: '格里利普斯' };
+const PILE_DECKS: Record<string, string> = { highland: '高地', woodland: '林地', harbinger: '先驱者', varthrax: '瓦斯拉克斯', cadorus: '卡多鲁斯', grilipus: '格里利普斯', nether: '冥界', bridge: '桥', tunnel: '隧道' };
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {

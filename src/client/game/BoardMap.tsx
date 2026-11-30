@@ -8,18 +8,20 @@ import { CITY_H, CITY_RECTS, CITY_W } from './city-layout';
 import { HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
 import { WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
+import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
 
 const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
 
-export type BoardId = 'main' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'tower';
+export type BoardId = 'main' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'tower' | 'deep';
 /** 格子在哪块版图上 */
-export const boardOf = (space: string | undefined): BoardId | null => (!space ? null : /^d\d/.test(space) ? 'dungeon' : /^c\d/.test(space) ? 'city' : /^h\d/.test(space) ? 'highland' : /^w\d/.test(space) ? 'woodland' : /^dt\d/.test(space) ? 'tower' : 'main');
+export const boardOf = (space: string | undefined): BoardId | null => (!space ? null : /^d\d/.test(space) ? 'dungeon' : /^c\d/.test(space) ? 'city' : /^h\d/.test(space) ? 'highland' : /^w\d/.test(space) ? 'woodland' : /^dt\d/.test(space) ? 'tower' : /^x\d/.test(space) ? 'deep' : 'main');
 
 /** 龙之塔格子下方的简短说明 */
 const towerHint = (id: string) => {
   if (id === 'crown') return '与龙王对决';
+  if (/^x\d/.test(id)) return ({ x1: '抽 2 张桥牌', x4: '抽 2 张桥牌', x2: '翻 3 张隧道牌', x5: '翻 3 张隧道牌', x3: '与鼠后战斗', x6: '与亡灵领主灵能战斗' } as Record<string, string>)[id] ?? '';
   const t = DRAGON_TOWER_SPACES.find((x) => x.id === (id === 'i0' ? 'dt0' : id));
   return t ? `抽 ${t.draw} 张${t.stairway ? ' · 败则退 1 格' : ''}` : '';
 };
@@ -37,7 +39,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
 }) {
-  const LAYOUT = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H] } as const;
+  const LAYOUT = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H], deep: [DEEP_RECTS, DEEP_W, DEEP_H] } as const;
   const [RECTS, BOARD_W, BOARD_H] = LAYOUT[board] as unknown as [Record<string, [number, number, number, number]>, number, number];
   const center = (id: string): [number, number] => {
     const r = RECTS[id];
@@ -60,12 +62,12 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
           <clipPath id="frame"><rect x="16" y="26" width={BOARD_W - 44} height={BOARD_H - 52} rx="18" /></clipPath>
         </defs>
-        {board === 'tower'
+        {board === 'tower' || board === 'deep'
           ? <g>
             <rect width={BOARD_W} height={BOARD_H} fill="#2a1410" />
             {Object.entries(RECTS).map(([id, r]) => (
               <g key={'tw' + id} pointer-events="none">
-                <rect x={r[0] + 6} y={r[1] + 6} width={r[2] - r[0] - 12} height={r[3] - r[1] - 12} rx="18" fill={id === 'crown' ? '#6a4a10' : id.startsWith('dt') && Number(id.slice(2)) % 2 === 1 ? '#4a2a20' : '#3a2018'} stroke="#e8b830" stroke-width="4" />
+                <rect x={r[0] + 6} y={r[1] + 6} width={r[2] - r[0] - 12} height={r[3] - r[1] - 12} rx="18" fill={id === 'crown' || id === 'x3' || id === 'x6' ? '#6a4a10' : id.startsWith('dt') && Number(id.slice(2)) % 2 === 1 ? '#4a2a20' : '#3a2018'} stroke="#e8b830" stroke-width="4" />
                 <text x={(r[0] + r[2]) / 2} y={r[1] + 70} class="badge-n">{SPACE[id]?.name ?? id}</text>
                 <text x={(r[0] + r[2]) / 2} y={r[3] - 40} class="badge-n small">{towerHint(id)}</text>
               </g>

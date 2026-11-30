@@ -650,7 +650,8 @@ function* openPortal(g: Game, p: Player): Gen<boolean> {
     { v: 'craft', label: `技巧撬锁（${cr}，${oneDie ? 1 : 2} 颗骰）`, rate: prob(cr, oneDie ? 1 : 2) },
   ], { spaces: [PORTAL] });
   const attr = v === 'str' ? st : cr;
-  const n = v === 'craft' && oneDie ? 1 : 2;
+  // 骨钥匙（深渊国度）：不论力量还是技巧都只掷 1 颗
+  const n = (v === 'craft' && oneDie) || hasObj(p, 'skeleton_key') ? 1 : 2;
   const dice = yield* g.roll(p, n, '威能之门', { rate: (d) => (d.reduce((a, b) => a + b, 0) <= attr ? 1 : -1) });
   const sum = dice.reduce((a, b) => a + b, 0);
   if (sum <= attr) {

@@ -261,7 +261,9 @@ describe('dragon expansion', () => {
     }
     // 其余英文同名的已有牌效果都不同（不是重印）
     const byEn = new Map<string, CardDef[]>();
-    for (const c of others) byEn.set(c.en, [...(byEn.get(c.en) ?? []), c]);
+    // 之后收录的扩展把龙牌当原牌重印（如冥界 mist_dragon_n、深渊国度 dracolich_u），不算同名
+    const laterReprint = (o: CardDef) => DRAGON_CARDS.some((x) => o.id === `${x.id}_n` || o.id === `${x.id}_u`);
+    for (const c of others) if (!laterReprint(c)) byEn.set(c.en, [...(byEn.get(c.en) ?? []), c]);
     const same = DRAGON_CARDS.filter((x) => !x.id.endsWith('_g') && byEn.has(x.en)).map((x) => x.id);
     expect(same).toEqual(['frost_drake_dragon']);
     for (const id of same) for (const o of byEn.get(card(id).en)!) expect(o.text, `${id} vs ${o.id}`).not.toBe(card(id).text);

@@ -3027,3 +3027,212 @@ Stat 列：S = 力量、C = 技巧、S/C = 力量/技巧（同值，可选战斗
 - **陌生人 / 地点 / 事件**：Dream Singer（4 沉睡标记）、Sprite Dragon（4 法术）、Treasure Hoard（8 金币）见 `DRAGON_ON_REVEAL`；Dragon Spirits（龙鳞存取，满 4 离去）；Dragonwing Flyer、Faerie Dragon、St. George、Dragon Speaker、Martial Artist、Spell Caller、Shrine Priest、Dragonfire Warlock；三座“议会”（弃随从 / 物品 / 法术换龙鳞，否则抽龙标记）；两座神庙 / 神龛（索要随从 / 全部金币）；Great Portal / Dragonspire 掷骰表（可直达危难平原 / 谕令王冠）；Dragonspine Pass；Dragon Roost / Cave of Bones 抽龙标记；Dragon Hatchery / Fiery Onslaught 把龙牌塞进冒险牌堆顶；Sacrificial Stone；Verdant Altar；Tranquil Glade。事件：三种 Raid（龙王牌堆 4 张放到城堡 / 村庄 / 神殿，事件弃掉）、Dragon Decree、Fire Storm、Reign of Fire、Deadly Rivals、Dragon Sleep / Dragon Dawn、Dragon Rage、Surprise Attack（逆时针移动 1d6 格后失 1 命）。
 - **覆盖板**：龙之国度把 `SPACE['i0'..'i7','crown']` 换成 `DRAGON_REALM_SPACES`（同 id），按 kind 实现新格（龙鳞总数 = 三张龙主卡上龙鳞之和）；龙之塔需要独立的路径与“回合开始抽牌、结算后按击杀数前进、阶梯落败后退、回合结束清空”的流程。两种覆盖板都把谕令王冠换成“与龙王对决”（`DRAGON_KING_RULES`），有人对决后死亡即出局。
 - **角色**：猎龙人（移动到最近的龙、致命一击双骰）；火焰巫师（回合开始得法术、炎爆、免疫喷吐）；驭龙者（对龙 +3、俘获龙当随从：移动骰 +0–3、双骰取高）；戏法师（始终至少 1 法术、把同区域冒险牌挪到本格）；龙之女祭司（收邪教徒为随从、随从加祈祷点数、对龙献祭、免疫龙怒）；牛头人（冲撞：移动骰点数加力量、不能用盔甲）。
+
+# Part N — The Nether Realm / The Deep Realms / 促销卡（Promo）
+
+> 调研日期：2026-12-01。实现文件：`src/data/nether_realm.ts`（pack `'nether_realm'`）、`src/data/deep_realms.ts`（pack `'deep_realms'`）、`src/data/promo.ts`（pack `'promo'`）；测试 `test/nether_realm.test.ts`、`test/deep_realms.test.ts`、`test/promo.test.ts`。`src/data/index.ts` 尚未接入，引擎未实现。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | Nether Realm POD 规则单（1j1ju.com PDF，4 页）；**Lost Realms 规则单**（Pegasus 2019 合订本，4 页，`talisman-research/rulebooks_pdf/lost_realms/rulebook.pdf`，文本提取 + 页面渲染） | 组件、冥界牌堆用法、3 张冥界结局卡图全文、深渊国度 6 格全文、摆放图（第 3 页）、移动 / 统治者 / 陷阱规则、6 张深渊卡图（Jinx、Falling Slab、Turncoat、Rat Pack、Sphinx of Khayu、Turing's Enigma） |
+| [EN] | talismanwiki.com（Wayback 存档）：冥界 23 页、深渊 6 页、促销 2 页 | 英文卡面文字 |
+| [PL] | wiki.magiaimiecz.eu（Galakta 官方波兰语译本）：《Puszka Pandory》39 页、《Krainy Odmętów》44 页、《Karty promocyjne》2 页 | 张数、遭遇编号、数值；**EN 缺页牌的唯一官方文字** |
+| [RU] | Talisman Digital Edition 俄语 wiki（39 + 44 + 4 页） | 牌堆归属（Карта Моста / Туннеля）、卡图文件名（英文名）、交叉核对 |
+| [5e] | 本文 Part B 记录的 5 版 Reaper Classic 英文原文 | Instructor、Doppelganger |
+| [IMG] | 本项目 `art-src/board/city.png`、`dungeon.png` 扫描 | 深渊国度与城市 / 地下城相邻格的判读 |
+
+## N.1 The Nether Realm：组件 [RB]
+36 张冥界牌（Nether Card，卡背带冥界符号）、3 张替代结局卡。没有角色、版图、法术。张数 = [PL] 清单（39 页 = 36 + 3，每种 1 张）= [RU] 39 页。
+
+## N.2 冥界：规则要点 [RB]
+- **冥界牌堆**只在使用本扩展三张替代结局之一时洗混、面朝下放在版图旁（`NETHER_DECK_NEEDS_ENDING`）。适用于冒险牌的能力和效果，在冥界牌被抽出并放上版图后同样适用于它。
+- **替代结局通用规则**（与其他扩展相同）：开局随机取 1 张结局正面朝上放在谕令王冠；王冠上的角色必须遭遇结局卡、不能施放谕令术、不能遭遇其他角色（除非卡上另有说明）；内域生物和结局卡不受法术影响、不能回避；王冠上的角色不能移动；有人抵达王冠后，任何被杀死的角色直接出局。**带星标（★）的条目影响所有角色**，不论身处哪个区域。
+- **三张结局**（`NETHER_ENDING_RULES`）：
+  - **潘多拉魔盒**（标准）：第一个抵达王冠的角色封闭入口（之后试图进入的角色被抛到危难平原），全场此后不能恢复 / 获得生命；他拿 6 × 场上角色数 张冥界牌叠在面前，每回合从顶上拿 6 张逐张对其他任意角色使用（如同对方刚抽到）。其他角色全死 → 他获胜；牌叠用完仍有人活着 → 他被杀死，所有存活者共享胜利。
+  - **试炼长廊**（明置）：开局内域每格 1 张、王冠 2 张面朝下冥界牌。进入内域的角色在遭遇每格前先遭遇格上的牌；未能成功遭遇则回合立即结束、下回合重来（可折返，折返途中无视冥界牌，[PL] 补充“包括危难平原上那张”）；成功后补 1 张面朝下的新牌。第一个闯过（成功遭遇王冠上的牌，[PL]）并抵达王冠者获胜。
+  - **狩猎**（明置）：开局把结局卡和冥界牌堆放在版图旁。每次抽冒险牌时可弃掉其中 1 张改抽 1 张冥界牌（必须遭遇）；被击败的冥界敌人被兑换或弃掉时不进弃牌堆，而是面朝下留在游戏区；角色死亡也保留（面朝下的和战利品）。第一个持有 4 个或更多被击败冥界敌人并抵达王冠者获胜。
+
+## N.3 冥界牌（36 张，36 种）
+类型：事件 6、随从 2、敌人 28（龙 8、灵体 8、怪物 8、构装体 3、邪教徒 1）。“= 原牌”是与已收录扩展同名同效的重印，id 加 `_n`，中文名 / 文字 / 数值照抄原牌（`NETHER_REPRINTS`，13 张）。
+
+| English | 中文名 | id | 类型 | 数值 | 编号 | 张数 | 文字来源 |
+|---|---|---|---|---|---|---|---|
+| Aerochanter | 风咒师 | `aerochanter` | Event |  | 1 | 1 | [EN] |
+| Hydrochanter | 水咒师 | `hydrochanter` | Event |  | 1 | 1 | [PL]⚠ |
+| Pyrochanter | 火咒师 | `pyrochanter` | Event |  | 1 | 1 | [PL]⚠ |
+| Necrochanter | 死咒师 | `necrochanter` | Event |  | 1 | 1 | [PL]⚠ |
+| Goblin Baby | 哥布林婴儿 | `goblin_baby` | Event |  | 1 | 1 | [PL]⚠ |
+| Fate Bound | 命运既定 | `fate_bound_n` = `fate_bound` | Event |  | 1 | 1 | 原牌 |
+| Nether Bane | 冥界祸灵 | `nether_bane` | Follower |  | 1 | 1 | [PL]⚠ |
+| Deathstalker | 死亡追猎者 | `deathstalker_n` = `deathstalker` | Follower |  | 1 | 1 | 原牌 |
+| Arcane Dragon | 奥术龙 | `arcane_dragon` | Enemy – Dragon | C 8 | 3 | 1 | [EN] |
+| Nether Wyrm | 冥界巨龙 | `nether_wyrm` | Enemy – Dragon | C 5 | 3 | 1 | [EN] |
+| Temple Drake | 神庙幼龙 | `temple_drake` | Enemy – Dragon | S 9 | 2 | 1 | [EN] |
+| Wrathborn Wyvern | 怒生飞龙 | `wrathborn_wyvern` | Enemy – Dragon | S 5 | 2 | 1 | [EN] |
+| Mist Dragon | 雾龙 | `mist_dragon_n` = `mist_dragon` | Enemy – Dragon | C 7 | 3 | 1 | 原牌 |
+| Nether Drake | 冥界幼龙 | `nether_drake_n` = `nether_drake` | Enemy – Dragon | C 6 | 3 | 1 | 原牌 |
+| Dragon Toad | 龙蟾 | `dragon_toad_n` = `dragon_toad` | Enemy – Dragon | S 1 | 2 | 1 | 原牌 |
+| Storm Dragon | 风暴龙 | `storm_dragon_n` = `storm_dragon` | Enemy – Dragon | S 8 | 2 | 1 | 原牌 |
+| Boukha | 布卡 | `boukha` | Enemy – Spirit | C 8 | 3 | 1 | [EN] |
+| Glimmer | 微光魅影 | `glimmer` | Enemy – Spirit | C 6 | 3 | 1 | [PL]⚠ |
+| Nether Torment | 冥界苦魂 | `nether_torment` | Enemy – Spirit | C 5 | 3 | 1 | [PL]⚠ |
+| Titan Wraith | 泰坦亡灵 | `titan_wraith` | Enemy – Spirit | C 13 | 3 | 1 | [PL]⚠ |
+| Changeling | 换生灵 | `changeling` | Enemy – Spirit | C ? | 3 | 1 | [PL]⚠ |
+| Sepulchre Spectre | 墓窟怨灵 | `sepulchre_spectre_n` = `sepulchre_spectre` | Enemy – Spirit | C 1 | 3 | 1 | 原牌 |
+| Nightmare | 梦魇 | `nightmare_n` = `nightmare` | Enemy – Spirit | C ? | 3 | 1 | 原牌 |
+| Dark Fey | 黑暗妖精 | `dark_fey_n` = `dark_fey` | Enemy – Spirit | C 2 | 3 | 1 | 原牌 |
+| Atlas Ogre | 擎天食人魔 | `atlas_ogre` | Enemy – Monster | S 12 | 2 | 1 | [EN] |
+| Blink | 闪袭怪 | `blink` | Enemy – Monster | S 5 | 2 | 1 | [EN] |
+| Crail | 克雷尔 | `crail` | Enemy – Monster | S 7 | 2 | 1 | [PL]⚠ |
+| Mist Giant | 雾巨人 | `mist_giant` | Enemy – Monster | S 8 | 2 | 1 | [PL]⚠ |
+| Nether Blight | 冥界疫魔 | `nether_blight` | Enemy – Monster | S 6 | 2 | 1 | [PL]⚠ |
+| Polymorph | 变形怪 | `polymorph` | Enemy – Monster | S ? | 2 | 1 | [PL]⚠ |
+| Basilisk | 蛇怪 | `basilisk_n` = `basilisk` | Enemy – Monster | S 2 | 2 | 1 | 原牌 |
+| Mimic | 拟形怪 | `mimic_n` = `mimic` | Enemy – Monster | S ? | 2 | 1 | 原牌 |
+| Poldhu | 波尔杜 | `poldhu` | Enemy – Construct | S 9 | 2 | 1 | [PL]⚠ |
+| Nether Golem | 冥界魔像 | `nether_golem` | Enemy – Construct | C ?（≥1） | 3 | 1 | [PL]⚠ |
+| Flesh Golem | 血肉魔像 | `flesh_golem_n` = `flesh_golem` | Enemy – Construct | S ?（≥1） | 2 | 1 | 原牌 |
+| Wrathborn Witch | 怒生女巫 | `wrathborn_witch_n` = `wrathborn_witch` | Enemy – Cultist | C 4 | 3 | 1 | 原牌 |
+
+- 掷骰定形态（`NETHER_FORMS`）：Changeling 1–2 巫魔 C11 / 3–4 沼泽怨鬼 C9 / 5–6 附身幽影 C7（[PL] Wiedźmowy demon / Bagienny potępieniec / Widmo opętania，[RU] Проклятый демон / Болотный фантом / Пугающий призрак，英文原名未见）；Polymorph 1–2 山丘巨人 S10 / 3–4 冰霜食人魔 S8 / 5–6 哥布林蛮兵 S6。
+- 战斗钩子提示见 `NETHER_COMBAT_HOOKS`；数值不固定的敌人见 `NETHER_VARIABLE_STAT`；喷吐龙 `NETHER_BREATH`（Arcane Dragon、Nether Wyrm、Storm Dragon）。
+
+## N.4 冥界替代结局（3）
+| Ending | 中文名 | id | Variant | 要点 |
+|---|---|---|---|---|
+| Pandora's Box | 潘多拉魔盒 | `end_pandoras_box` | Standard | 见 N.2；文字 [EN] = [RB] = [PL] |
+| The Gauntlet | 试炼长廊 | `end_the_gauntlet` | Revealed | [EN] 页缺获胜句，按 [RB] 卡图补“The first character to survive The Gauntlet and reach the Crown of Command wins the game!” |
+| The Hunt | 狩猎 | `end_the_hunt` | Revealed | [RB] 卡图多一句“At the start of the game, place this card at the side of the board with the Nether deck.”、缺“死亡也保留”；[EN] 缺获胜句；数据合并三者 |
+
+`NETHER_REVEALED_ONLY = ['end_the_gauntlet', 'end_the_hunt']`、`NETHER_HIDDEN_ONLY = []`。
+
+## N.5 The Deep Realms：组件 [RB]
+2 张国度卡（Realm Card：亡灵领主领域 Wraith Lord's Domain、鼠后巢穴 Rat Queen's Lair，共 6 格）、20 张桥牌（Bridge）、20 张隧道牌（Tunnel）。卡牌带深渊符号（提灯）。**必须同时使用城市和地下城扩展**（`DEEP_REALMS_REQUIRES`）。
+
+**张数核对（21 / 19 → 20 / 20）**：覆盖统计按 [RU] 分类计数时把巨鼠（Giant Rat）两张都算进了桥牌堆。[RU] 巨鼠页同时属于 “Карта Моста” 和 “Карта Туннеля”，[PL] 写 “2 w Krainy Odmętów”，拆成桥、隧道各 1 张后正好 20 / 20（其余牌的牌堆归属唯一）。吊闸（Portcullis）隧道 2 张。
+
+## N.6 深渊国度：规则要点 [RB]
+- **开局**：在城市、地下城之后摆：两张国度卡放在地下城与城市版图之间（亡灵领主领域靠地下城、鼠后巢穴靠城市）；桥牌堆面朝下放在骷髅通道与鼠道之间；隧道牌堆放在国度卡旁；王座厅放 3 张随机宝藏牌、鼠巢放军械库和魔法商行各 2 张随机牌，都正面朝上（`DEEP_REALMS_LOOT`）。
+- **区域**：两个国度各算一个独立区域（谕令术、法术、“按区域”的效果都如此）→ RegionId `'rat_lair'`、`'wraith_domain'`。国度里不能遭遇其他角色，只能按格子指示行动。地形牌、法术牌、各种标记（火域标记、龙鳞、角色标记等）不能放到国度格上，忽略这类效果。
+- **国度加成**：鼠后巢穴里遭遇的、名字带 “Rat” 的敌人战斗时力量 +1（中文名都带“鼠”，`isRatEnemy`）；亡灵领主领域里遭遇的灵体灵能战斗时技巧 +1（`DEEP_REALMS_BONUS`）。
+- **进入**：从城市相邻格沿箭头移入鼠道或旧下水道；从地下城相邻格沿箭头移入骷髅通道或地下墓穴。进入国度后立即结束移动。
+- **移动**：在国度里，每回合掷移动骰之前必须选择 **逃离（Escape）** 或 **继续深入（Press On）**：
+  - 逃离：照常掷骰，逆箭头直接移入相邻区域（城市 / 地下城）并按该区域规则走完点数（`DEEP_REALMS_ESCAPE_TO`）。规则单示例：酒馆女侍在骷髅通道逃离，掷骰后走进地下城（先到相邻的隧道格再继续）。
+  - 继续深入：不掷骰，按格子执行（`DEEP_REALMS_PRESS_ON`）。
+- **鼠道 / 骷髅通道（桥）**：遭遇时从桥牌堆抽 2 张正面朝上放到此格（即使已有牌）；回合结束把格上所有牌洗回桥牌堆。继续深入 = 过桥到对面一格（鼠道 ↔ 骷髅通道）。
+- **旧下水道 / 地下墓穴（隧道）**：进入时立即拿隧道牌堆顶 3 张面朝下叠在面前。继续深入且还有牌 → 翻开并遭遇最上面一张；没牌了 → 沿箭头前进到鼠巢 / 王座厅。有牌时不能遭遇此格上的冒险牌；遭遇并移除最后一张后，回合结束前遭遇此格上的所有牌。逃离或以其他方式离开此格时弃掉剩余隧道牌。
+- **鼠巢**：不能拿格上的物品，改为与鼠后战斗（不能回避；随从、法术、物品不能代战）。鼠后力量 3，鼠巢上每有 1 件物品 +1。胜：从剩余物品中任拿 1 件，然后传送到外域任意格。败：除失命外随机抛弃 1 件物品。平局或落败：移到城市的老鼠路（c11），回合结束。
+- **王座厅**：不能拿格上的宝藏牌，改为与亡灵领主灵能战斗（同上限制）。技巧 4，每张宝藏牌 +1。胜：任拿 1 张宝藏牌后传送到外域任意格。败：除失命外失去 1 点技巧，并从宝藏牌堆随机拿 1 张正面朝上放到王座厅。平局或落败：移到地下城的黑暗大厅（d14），回合结束。
+- **桥牌 / 隧道牌**：适用于冒险牌的能力和效果，在被抽出并放上版图后同样适用。被弃掉时洗回各自的牌堆（`DEEP_REALMS_RESHUFFLE_ON_DISCARD`）。
+- **陷阱（Trap）**：卡面效果上方印 “Trap” 关键字。不能用特殊能力或效果无视 / 避开遭遇陷阱，除非该能力明确写了对陷阱有效。数据：文字前加 `【陷阱】`（`TRAP`），列表 `DEEP_REALMS_TRAPS`（6 种 7 张）；对陷阱有效的只有陷阱匠、骨钥匙（`DEEP_REALMS_TRAP_IGNORE`）。
+
+## N.7 深渊国度：格子与连接
+| id | English | 中文名 | 区域 | 格子文字 [RB] | 网格 gx,gy |
+|---|---|---|---|---|---|
+| `x1` | Rat Run | 鼠道 | `rat_lair` | Draw 2 Cards: Draw 2 cards from the Bridge deck, even if there are already any cards on this space. At the end of your turn, shuffle all cards on this space into the Bridge deck. | 2,0（占 2 列） |
+| `x2` | Old Sewers | 旧下水道 | `rat_lair` | Search The Tunnels: Take the top 3 Tunnel cards and put them in a stack in front of you. Encounter the top card of your stack each turn until you have no cards remaining. / Rats add 1 to their Strength | 3,1 |
+| `x3` | Rat's Nest | 鼠巢 | `rat_lair` | Fight the Rat Queen: You must fight the verminous Rat Queen in battle. She has a Strength of 3 and adds 1 for each Object on this space. / Rats add 1 to their Strength | 2,1 |
+| `x4` | Skull Passage | 骷髅通道 | `wraith_domain` | 同鼠道 | 0,0（占 2 列） |
+| `x5` | Catacombs | 地下墓穴 | `wraith_domain` | 同旧下水道 / Spirits add 1 to their Craft | 0,1 |
+| `x6` | Throne Room | 王座厅 | `wraith_domain` | Fight the Wraith Lord: You must fight the Wraith Lord in psychic combat. He has a Craft of 4 and adds 1 for each Treasure card on this space. / Spirits add 1 to their Craft | 1,1 |
+
+“Rats / Spirits add 1”是印在国度卡下排的横幅（[PL] 只出现在旧下水道 / 鼠巢、地下墓穴 / 王座厅页），规则对整个国度生效。网格是专用标签页的 4 × 2（`DEEP_REALMS_GRID`、`DEEP_REALMS_SPAN`），按实物摆放：左卡亡灵领主领域、右卡鼠后巢穴，上排是两张卡的桥格，桥牌堆在两格之间。
+
+**与城市 / 地下城的连接**（`DEEP_REALMS_LINKS`，反查 `DEEP_REALMS_ENTRANCES`）[RB][IMG] ⚠：
+| 国度格 | 相邻格 | 判读依据 |
+|---|---|---|
+| 鼠道 `x1` | 城市 北侧小巷 `c15` | 摆放图：鼠后巢穴卡右侧是城市版图下臂的左缘（底部可见 Rogues' Guild “Visit the Rogue Chaplain…” 文字框）；左缘自上而下是北侧小巷、盗贼巷、无赖公会 |
+| 旧下水道 `x2` | 城市 盗贼巷 `c14` | 同上，下排 |
+| 骷髅通道 `x4` | 地下城 隧道 `d8` | 摆放图：亡灵领主领域卡左侧是地下城横臂的右缘（可见 “CAVERN” 与 “…CHAMBER” 文字框）；右缘自上而下是隧道 d8、洞窟 d9、宝藏室 d29 |
+| 地下墓穴 `x5` | 地下城 洞窟 `d9` | 同上，下排；移动示例 B 点（从骷髅通道逃离后往下走进 “C…” 格）与 d8 → d9 一致 |
+
+## N.8 桥牌（20 张，19 种）
+| English | 中文名 | id | 类型 | 数值 | 编号 | 张数 | 文字来源 |
+|---|---|---|---|---|---|---|---|
+| Falling Slab | 坠石 | `falling_slab` | Event |  | 1 | 1 | [RB] |
+| Turncoat | 叛徒 | `turncoat` | Event |  | 1 | 1 | [RB] |
+| The Geminax | 双子魔 | `geminax` | Event |  | 1 | 1 | [PL]⚠ |
+| Akbar's Revenge | 阿克巴的复仇 | `akbars_revenge` | Place |  | 6 | 1 | [EN] |
+| Jinx | 扫把星 | `jinx` | Follower |  | 1 | 1 | [RB] |
+| Trapsmith | 陷阱匠 | `trapsmith` | Follower |  | 5 | 1 | [PL]⚠ |
+| Dragon Wraith | 龙亡灵 | `dragon_wraith` | Enemy – Dragon | C 7 | 3 | 1 | [EN] |
+| Zombie Knight | 僵尸骑士 | `zombie_knight` | Enemy – Undead* | S 4 | 2 | 1 | [PL]⚠ |
+| Vampire Bats | 吸血蝠群 | `vampire_bats_bridge` | Enemy – Animal | C 2 | 3 | 1 | 同 `vampire_bats` [PL]⚠ |
+| Crawling Slime | 爬行软泥 | `crawling_slime_bridge` | Enemy – Elemental | S 6 | 2 | 1 | 同 `crawling_slime` [PL]⚠ |
+| City Rat | 城市鼠 | `city_rat_e` = `city_rat` | Enemy – Animal | S 1 | 2 | 1 | 原牌 [PL] |
+| Giant Rat | 巨鼠 | `giant_rat_e` = `giant_rat` | Enemy – Animal | S 3 | 2 | 1 | 原牌 [PL] |
+| Sneakthief | 潜行贼 | `sneakthief_e` = `sneakthief` | Enemy – Cultist | C 3 | 3 | 1 | 原牌 [PL] |
+| Cave Troll | 洞穴巨魔 | `cave_troll_e` = `cave_troll` | Enemy – Monster | S 6 | 2 | 1 | 原牌 [PL] |
+| Wraith | 亡灵 | `wraith_e` = `wraith` | Enemy – Spirit | C 5 | 3 | 1 | 原牌 [PL] |
+| Shadowsoul | 影魂 | `shadowsoul_e` = `shadowsoul` | Enemy – Spirit | C 1 | 3 | 1 | [EN] |
+| Broken Sword | 断剑 | `broken_sword_e` = `broken_sword` | Object |  | 5 | 1 | 原牌 [PL] |
+| Chest | 箱子 | `chest_e` = `chest` | Object |  | 5 | 1 | 原牌 [PL] |
+| Tome of Ages | 万古之书 | `tome_of_ages` | Magic Object |  | 5 | 1 | [PL]⚠ |
+| Pharaoh's Crown | 法老之冠 | `pharaohs_crown_e` = `pharaohs_crown` | Magic Object |  | 5 | 1 | [EN] |
+
+## N.9 隧道牌（20 张，19 种）
+| English | 中文名 | id | 类型 | 数值 | 编号 | 张数 | 文字来源 |
+|---|---|---|---|---|---|---|---|
+| Sphinx of Khayu | 卡尤的斯芬克斯 | `sphinx_of_khayu` | Event |  | 1 | 1 | [RB] |
+| Turing's Enigma | 图灵之谜 | `turings_enigma` | Event |  | 1 | 1 | [RB] |
+| Portcullis | 吊闸 | `portcullis` | Event |  | 1 | 2 | [PL]⚠ |
+| Sliding Walls | 移墙 | `sliding_walls_tunnel` | Event |  | 1 | 1 | 同 `sliding_walls` [PL]⚠ |
+| Rat Pack | 鼠群 | `rat_pack` | Enemy – Animal | S ? | 2 | 1 | [RB] |
+| Plague Rat | 瘟疫鼠 | `plague_rat` | Enemy – Animal | S 5 | 2 | 1 | [PL]⚠ |
+| Void Minotaur | 虚空牛头人 | `void_minotaur` | Enemy – Monster | S 5 | 2 | 1 | [PL]⚠ |
+| Will o' the Wisps | 鬼火 | `will_o_the_wisps` | Enemy – Spirit | C ? | 3 | 1 | [PL]⚠ |
+| Harbinger Wraith | 先驱亡灵 | `harbinger_wraith` | Enemy – Spirit | C 6 | 3 | 1 | [PL]⚠ |
+| Rage Demon | 狂怒恶魔 | `rage_demon` | Enemy – Demon* | C 3 | 3 | 1 | [PL]⚠ |
+| Giant Rat | 巨鼠 | `giant_rat_u` = `giant_rat` | Enemy – Animal | S 3 | 2 | 1 | 原牌 [PL] |
+| Living Statue | 活雕像 | `living_statue_u` = `living_statue` | Enemy – Construct | S 5 | 2 | 1 | 原牌 [PL] |
+| Tomb Warden | 墓穴守卫 | `tomb_warden_u` = `tomb_warden` | Enemy – Spirit | C 7 | 3 | 1 | 原牌 [PL] |
+| Feral Pet | 野化宠物 | `feral_pet_u` = `feral_pet` | Enemy – Animal | S 3 | 2 | 1 | 原牌 [PL] |
+| Crypt Wyvern | 墓穴飞龙 | `crypt_wyvern_u` = `crypt_wyvern` | Enemy – Dragon | C 5 | 3 | 1 | [EN] |
+| Dracolich | 龙巫妖 | `dracolich_u` = `dracolich` | Enemy – Dragon | C 10 | 3 | 1 | [EN] |
+| Skeleton Key | 骨钥匙 | `skeleton_key` | Object |  | 5 | 1 | [PL]⚠ |
+| Horn of Dread | 恐惧号角 | `horn_of_dread` | Magic Object |  | 5 | 1 | [PL]⚠ |
+| Stygian Talisman | 冥河护符 | `stygian_talisman` | Magic Object |  | 5 | 1 | [PL]⚠ |
+
+`*` 子类型 Undead / Demon 不在 `CardSub` 里，数据不写 `sub`，记在 `DEEP_REALMS_SUBTYPE`（与先驱者 `HARBINGER_SUBTYPE` 同法）。“= 原牌”是重印：桥牌堆加 `_e`、隧道牌堆加 `_u`（`DEEP_REALMS_REPRINTS`，15 张）；“同 `x`”是同名同文但子类型 / 关键字不同的变体（`DEEP_REALMS_VARIANTS`）。掷 2 颗骰定属性的敌人见 `DEEP_REALMS_VARIABLE`。
+
+## N.10 促销卡（Promo）
+Instructor、Doppelganger 是 The Reaper 的预购赠卡（冒险牌，R4 收割者 90 张不含它们，见 Part B）；Crown of Command、Danse Macabre 是 FFG 官网发布的可打印替代结局卡（都是标准结局，`PROMO_REVEALED_ONLY = PROMO_HIDDEN_ONLY = []`）。
+
+| English | 中文名 | id | 类型 | 数值 | 编号 | 张数 | 文字来源 |
+|---|---|---|---|---|---|---|---|
+| Instructor | 教官 | `instructor` | Stranger |  | 4 | 1 | [5e] |
+| Doppelganger | 二重身 | `doppelganger` | Enemy – Monster | S ? | 2 | 1 | [5e] |
+| Crown of Command | 谕令王冠 | `end_crown_of_command` | Event |  |  | 1 | [EN] |
+| Danse Macabre | 死亡之舞 | `end_danse_macabre` | Event |  |  | 1 | [EN] |
+
+- **Crown of Command**：王冠上独自一人时每回合开始必须施放谕令术（1–3 无效，4–6 其他所有角色各失 1 命）；有其他角色在场时改为遭遇那名角色。即基础游戏胜利条件的结局卡版本。
+- **Danse Macabre**：任何角色在死神表上掷骰都 −1（最低 1）；王冠上独自一人时必须派死神拜访任意区域的任意角色；有其他角色在场时回合开始必须攻击那名角色。需要收割者的死神（`PROMO_ENDING_REQUIRES`）。
+
+## N.11 ⚠ 不确定点
+1. **只有 [PL] / [RU] 文字的牌**：冥界 17 种（Hydro- / Pyro- / Necrochanter、Goblin Baby、Nether Bane、Glimmer、Nether Torment、Titan Wraith、Changeling、Crail、Mist Giant、Nether Blight、Polymorph、Poldhu、Nether Golem，以及 Mimic、Nightmare 两张重印按 [PL] 核对为同文）；深渊 16 种（Geminax、Trapsmith、Zombie Knight、Vampire Bats、Crawling Slime、Tome of Ages、Portcullis、Sliding Walls、Plague Rat、Void Minotaur、Will o' the Wisps、Harbinger Wraith、Rage Demon、Skeleton Key、Horn of Dread、Stygian Talisman）。英文名取自 [RU] 卡图文件名（Crail.png、TheGeminax.png、WillotheWisps.png 等）；**Crail** [PL] 作 Krail，**The Geminax** 是否带 “The” 未见卡面。
+2. **Nether Blight / Nether Torment**：“攻击骰低于对方即死”——[PL] 写 rzut ataku（攻击骰），[RU] 对 Blight 写 показатель атаки（攻击点数），数据按 [PL] 用攻击骰。
+3. **Polymorph**：[RU] 页头写“力量 12”，与形态表矛盾，按 [PL] 的掷骰表（数据 `str: 0`）。
+4. **Skeleton Key**：陷阱一句 [PL] 作“支付 1 金币”，[RU] 作“花费 1 点命运”，数据按 [PL]（官方译本），与陷阱匠相同。
+5. **Horn of Dread**：[PL] 掷骰表 6–11 都是“对方失去 1 条生命”，[RU] 为 6–8 失 1、9–11 失 2；数据按 [PL]。
+6. **Jinx 遭遇编号**：[RB] 卡图与 [PL] 都是 1，[RU] 写 5；数据 1。
+7. **深渊的子类型**：Vampire Bats（桥）[PL] / [RU] 都是 Animal（地下城版是 Spirit）、Crawling Slime（桥）是 Elemental（地下城版是 Monster），文字相同，按变体处理；Zombie Knight = Undead、Rage Demon = Demon。
+8. **Sliding Walls（隧道）**：[PL] 单独成页、带陷阱关键字和“随后弃掉此牌”，[RU] 与地下城版共页；按变体 `sliding_walls_tunnel`。
+9. **Stygian Talisman**：第一句是护符卡面原文，推断它本身算作护符（`DEEP_REALMS_COUNTS_AS_TALISMAN`），规则单没有明说。
+10. **国度与城市 / 地下城的相邻格**：规则单只说“从城市 / 地下城相邻格沿箭头进入”，具体格子靠第 3 页摆放图（分辨率有限）和本项目版图扫描判读（N.7）。若实物两张国度卡与版图的对齐行不同，只需改 `DEEP_REALMS_LINKS`。
+11. **“名字带 Rat 的敌人”是否包括鼠后本人**：鼠后不是敌人卡，数据不给她加国度加成；亡灵领主同理不算灵体。
+12. **结局星标**：规则单文本提取里条目前的缩进（图标占位）推断——试炼长廊除“须用冥界牌堆”“开局放牌”两句外都是星标，狩猎全部星标，潘多拉魔盒没有；Danse Macabre 第一句（死神表 −1）按文意标星。
+13. **Danse Macabre 的来源**：Part B 曾记“5 版 Reaper Classic 独有”，此处按促销覆盖表记为 FFG 官网可打印结局，[EN] 页面分类也是 “FFG Promo Card”。
+14. **中文名**：Nether = 冥界（沿用龙扩展 Nether Drake 冥界幼龙）；Deep Realms = 深渊国度；Bridge / Tunnel = 桥牌 / 隧道牌；Escape / Press On = 逃离 / 继续深入；Trap = 陷阱；Wraith = 亡灵（沿用基础版）、Wraith Lord = 亡灵领主；Rat Queen = 鼠后。
+
+## N.12 实现要点（需要引擎改动）
+- **数据接入**：`index.ts` 加 `NETHER_CARDS`、`DEEP_REALMS_CARDS`、`PROMO_CARDS`、`DEEP_REALMS_SPACES` 与 PACKS 条目；`types.ts` 已加 DeckId `'nether' | 'bridge' | 'tunnel'`、RegionId `'rat_lair' | 'wraith_domain'`。**`kindOf()` 要把 `_n`、`_e`、`_u` 加进重印后缀**（冥界 13 张、深渊 15 张）。促销冒险牌在启用收割者（或单独开关）时并入冒险牌堆。
+- **冥界**：只在冥界结局被选中时建冥界牌堆（独立弃牌堆）。狩猎：抽冒险牌后的“换 1 张”选择、冥界敌人面朝下计数（死亡保留）、带 4 个进王冠获胜。试炼长廊：内域每格 / 王冠放面朝下冥界牌，进格先遭遇牌，失败结束回合并锁定（可折返、折返无视），成功补牌；王冠 2 张都过才算闯过。潘多拉魔盒：王冠封闭（弹回 i0）、全场禁疗、王冠角色每回合用 6 张冥界牌“发牌”给其他角色（由王冠玩家选目标）、牌叠用完则王冠角色死亡其余共胜。
+- **冥界敌人钩子**（`NETHER_COMBAT_HOOKS`）：命运加攻、不掷攻击骰、攻击骰更低即死、双骰取低 / 取高、禁用随从 / 物品 / 法术、怒生（低于属性加 1 骰）、献祭随从、命运重掷更低即死、变蟾蜍；掷骰定形态（`NETHER_FORMS`）；冥界魔像技巧 = 全场命运总数、击杀恢复命运；冥界祸灵随从（敌人 +4、你失命后转给左手玩家）；咒师事件按区域群伤。
+- **深渊国度版图**：新标签页（4 × 2 网格）；城市 c15 / c14、地下城 d8 / d9 的移动多一个“沿箭头进入国度”的分支（花 1 步并立即停下）；国度内回合开始先选逃离 / 继续深入；逃离时从 `DEEP_REALMS_LINKS` 格开始走完骰点（城市按街道方向规则、地下城可前后走）。
+- **状态**：`player.tunnelStack: CardInst[]`（离开格子时弃回隧道牌堆）；桥格回合结束把格上牌洗回桥牌堆；鼠巢 / 王座厅的战利品堆（开局 `DEEP_REALMS_LOOT`，鼠后 / 领主属性随堆大小变化，落败时抛弃的物品 / 新放的宝藏留在格上）。
+- **统治者战斗**：不能回避、不能代战；胜 → 任拿 1 件 + 传送外域任意格；败 / 平 → 移到 c11 / d14 并结束回合（败另有惩罚）。
+- **国度加成与限制**：`DEEP_REALMS_BONUS`（`isRatEnemy` / 灵体）；国度内不遭遇角色；不能放地形牌 / 标记；谕令术等按区域的效果把两国度当独立区域。
+- **陷阱**：陷阱不能被“无视遭遇 / 回避”类能力跳过（如回避、“可以不遭遇”类效果），只有 `DEEP_REALMS_TRAP_IGNORE`（付 1 金币弃掉）；斯芬克斯失败后下回合继续深入须再答；吊闸把 2 张隧道牌塞到叠底；阿克巴的复仇无护符则失命并下回合强制逃离。
+- **深渊其他牌**：鼠群 / 鬼火掷 2 骰定属性；虚空牛头人力量标记累加；瘟疫鼠额外失命；僵尸骑士可收为一次性随从；龙亡灵禁盔甲武器法术命运；先驱亡灵弃光命运和法术；狂怒恶魔 2 骰攻击；双子魔掷骰表；扫把星（重掷同点即死，占卜师可弃）；万古之书（命运抵消失去回合、王冠上每轮可连续 2 回合）；恐惧号角（遭遇角色时掷 2 骰）；冥河护符（算护符，王冠上禁他人回血）；骨钥匙（威能之门只掷 1 骰）。
+- **促销**：教官留格、每 3 金币换 1 点力量 / 技巧并失去 1 回合；二重身同拟形怪（`PROMO_VARIABLE_STAT`）；两张结局的王冠流程（谕令术 / 派死神，死神表 −1）。

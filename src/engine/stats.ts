@@ -11,7 +11,7 @@ export const kindOf = (id: string) => {
   let k = id.startsWith('p_') ? id.slice(2) : id;
   // 高地冒险牌堆里的复本（earth_elemental_adv、rune_gate_h_adv）
   if (k.endsWith('_adv')) k = k.slice(0, -4);
-  if (/_(r|d|t|c|h|w|s|b|x|v|g)$/.test(k)) k = k.slice(0, -2);
+  if (/_(r|d|t|c|h|w|s|b|x|v|g|n|e|u)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
@@ -237,7 +237,7 @@ export function canOwn(p: Player, id: string): boolean {
   return true;
 }
 
-export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman');
+export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman' || o.id === 'stygian_talisman');
 
 /** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
 /** 护身符 / 魔法护壳：不能施法，也不受法术影响（谕令术除外） */

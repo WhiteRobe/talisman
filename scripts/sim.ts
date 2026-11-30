@@ -18,6 +18,9 @@ const blood = process.argv.includes('--blood');
 const fireOn = process.argv.includes('--fire');
 const harb = process.argv.includes('--harbinger');
 const drag = process.argv.includes('--dragon');
+const nether = process.argv.includes('--nether');
+const deep = process.argv.includes('--deep');
+const promo = process.argv.includes('--promo');
 const variantsArg = process.argv.find((a) => a.startsWith('--variants='))?.slice(11).split(',') ?? [];
 const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
@@ -79,7 +82,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : []), ...(fireOn ? ['firelands'] : []), ...(harb ? ['harbinger'] : []), ...(drag ? ['dragon'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : []), ...(fireOn ? ['firelands'] : []), ...(harb ? ['harbinger'] : []), ...(drag ? ['dragon'] : []), ...(nether ? ['nether_realm'] : []), ...(deep ? ['deep_realms'] : []), ...(promo ? ['promo'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {

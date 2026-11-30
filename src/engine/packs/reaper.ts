@@ -134,9 +134,13 @@ function reaperDests(start: string, steps: number): string[] {
 
 const REAPER_TABLE_ZH = ['', '“时辰到了。”失去全部生命', '“我是来找那位的。”随机失去一名随从（没有则失去 1 条生命）', '“和我掷骰吧！”各掷 2 骰，死神高则失去 1 条生命', '“下盘棋？”失去下一回合', '“弄错了！”死神转去找你选的另一名角色', '“我对你另有安排。”获得一项奖励'];
 
-function* reaperVisit(g: Game, q: Player, depth = 0): Gen {
+export function* reaperVisit(g: Game, q: Player, depth = 0): Gen {
   g.log(`死神指着 ${q.name}：“就是你！”`, { kind: 'warn', seat: q.seat, space: g.s.reaper! });
-  const [d] = yield* g.roll(q, 1, '死神', { rate: (x) => [0, -1, -0.5, -0.3, -0.4, 0.2, 0.8][x[0]] });
+  // 死亡之舞（促销结局）：死神表掷骰 -1（最低 1）
+  const minus = g.s.ending === 'end_danse_macabre' ? 1 : 0;
+  const [d0] = yield* g.roll(q, 1, '死神', { rate: (x) => [0, -1, -0.5, -0.3, -0.4, 0.2, 0.8][Math.max(1, x[0] - minus)] });
+  const d = Math.max(1, d0 - minus);
+  if (minus) g.log(`死亡之舞：点数 -1，为 ${d}`, { seat: q.seat });
   g.log(REAPER_TABLE_ZH[d], { seat: q.seat });
   switch (d) {
     case 1:

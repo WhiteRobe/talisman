@@ -2,6 +2,7 @@
 // 来源：docs/research-rules.md 6.1–6.6。坐标 gx/gy 取自 7×7 网格（列 A..G → 0..6，行 1..7 → 0..6）。
 
 import { DRAGON_TOWER_SPACE_DEFS } from './dragon';
+import { DEEP_REALMS_SPACES } from './deep_realms';
 import type { RegionId, SpaceDef } from './types';
 import { DUNGEON_SPACES } from './dungeon-board';
 import { CITY_SPACES } from './city-board';
@@ -257,6 +258,7 @@ export const SPACES: SpaceDef[] = [
   ...HIGHLAND_SPACES,
   ...WOODLAND_SPACES,
   ...DRAGON_TOWER_SPACE_DEFS,
+  ...DEEP_REALMS_SPACES,
 ];
 
 export const SPACE: Record<string, SpaceDef> = Object.fromEntries(SPACES.map((s) => [s.id, s]));

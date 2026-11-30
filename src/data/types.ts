@@ -1,7 +1,9 @@
 // 静态数据类型。所有内容都按内容包（pack）组织，基础游戏是 'base'。
 
 export type Alignment = 'good' | 'neutral' | 'evil';
-export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city' | 'highland' | 'woodland';
+export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city' | 'highland' | 'woodland'
+  // 深渊国度：鼠后巢穴、亡灵领主领域（各算一个独立区域）
+  | 'rat_lair' | 'wraith_domain';
 
 /** 冒险牌、法术牌、购买牌、护符牌、术士任务牌所属的牌堆 */
 export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' | 'dungeon' | 'treasure' | 'ending'
@@ -14,9 +16,15 @@ export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' |
   // 林地：林地牌堆、路途牌堆、天命牌堆
   | 'woodland' | 'path' | 'destiny'
   // 龙：三位龙主各自的龙牌堆（瓦斯拉克斯 / 卡多鲁斯 / 格里利普斯），以及三张龙主卡（不洗、不抽）
-  | 'varthrax' | 'cadorus' | 'grilipus' | 'draconic';
+  | 'varthrax' | 'cadorus' | 'grilipus' | 'draconic'
+  // 冥界：冥界牌堆（只配合冥界的三张替代结局使用）；深渊国度：桥牌堆、隧道牌堆
+  | 'nether' | 'bridge' | 'tunnel'
+  // 大灾变：遗物牌堆（开局面朝下放在版图遗物符号上）、居民牌堆
+  | 'remnant' | 'denizen';
 
-export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'follower' | 'place' | 'spell';
+export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'follower' | 'place' | 'spell'
+  // 大灾变：居民（Denizen，不是冒险牌，只能被版图格子 / 卡牌指示拜访）
+  | 'denizen';
 
 /** 敌人子类型；物品关键字（weapon / armour） */
 export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | 'construct' | 'elemental' | 'law' | 'weapon' | 'armour'

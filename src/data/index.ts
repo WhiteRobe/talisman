@@ -12,6 +12,9 @@ import { BLOOD_MOON_CARDS, BLOOD_MOON_CHARACTERS } from './blood_moon';
 import { FIRELANDS_CARDS, FIRELANDS_CHARACTERS } from './firelands';
 import { HARBINGER_CARDS, HARBINGER_CHARACTERS } from './harbinger';
 import { DRAGON_CARDS, DRAGON_CHARACTERS } from './dragon';
+import { NETHER_CARDS } from './nether_realm';
+import { DEEP_REALMS_CARDS } from './deep_realms';
+import { PROMO_CARDS } from './promo';
 
 export * from './types';
 export * from './cards';
@@ -28,6 +31,9 @@ export * from './blood_moon';
 export * from './firelands';
 export * from './harbinger';
 export * from './dragon';
+export * from './nether_realm';
+export * from './deep_realms';
+export * from './promo';
 
 /** 已收录的内容包 */
 export const PACKS: { id: string; name: string; desc: string }[] = [
@@ -42,11 +48,14 @@ export const PACKS: { id: string; name: string; desc: string }[] = [
   { id: 'firelands', name: '火焰之地', desc: '81 张冒险牌、19 张法术、19 张地形牌、火域标记、3 张替代结局、4 名角色' },
   { id: 'harbinger', name: '先驱者', desc: '75 张先驱者牌、10 张法术、4 套预兆（32 张）、10 张地形牌、先驱者人偶、2 张替代结局、3 名角色' },
   { id: 'dragon', name: '龙', desc: '168 张龙牌（三位龙主各 56 张）、龙标记与龙鳞、龙王之争、内域覆盖板（龙之国度 / 龙之塔）、3 张替代结局、6 名角色' },
+  { id: 'nether_realm', name: '冥界', desc: '36 张冥界牌、3 张替代结局（潘多拉魔盒、试炼长廊、狩猎）；冥界牌只在这三张结局下使用' },
+  { id: 'deep_realms', name: '深渊国度', desc: '城市与地下城之间的 6 格（鼠后巢穴、亡灵领主领域）、20 张桥牌、20 张隧道牌、陷阱；需要同时启用城市和地下城' },
+  { id: 'promo', name: '促销卡', desc: '教官、二重身 2 张冒险牌，谕令王冠、死亡之舞 2 张替代结局' },
   { id: 'city', name: '城市', desc: '30 格城市版图、82 张城市牌、5 家商店牌堆、18 张通缉令、3 张替代结局、6 名角色' },
 ];
 
 /** 所有内容包的卡牌和角色（开局时按启用的包过滤） */
-export const CARDS: CardDef[] = [...BASE_CARDS, ...REAPER_CARDS, ...DUNGEON_CARDS, ...FROSTMARCH_CARDS, ...CITY_CARDS, ...HIGHLAND_CARDS, ...WOODLAND_CARDS, ...SACRED_POOL_CARDS, ...BLOOD_MOON_CARDS, ...FIRELANDS_CARDS, ...HARBINGER_CARDS, ...DRAGON_CARDS];
+export const CARDS: CardDef[] = [...BASE_CARDS, ...REAPER_CARDS, ...DUNGEON_CARDS, ...FROSTMARCH_CARDS, ...CITY_CARDS, ...HIGHLAND_CARDS, ...WOODLAND_CARDS, ...SACRED_POOL_CARDS, ...BLOOD_MOON_CARDS, ...FIRELANDS_CARDS, ...HARBINGER_CARDS, ...DRAGON_CARDS, ...NETHER_CARDS, ...DEEP_REALMS_CARDS, ...PROMO_CARDS];
 export const CARD: Record<string, CardDef> = Object.fromEntries(CARDS.map((x) => [x.id, x]));
 export const CHARACTERS: CharacterDef[] = [...BASE_CHARACTERS, ...REAPER_CHARACTERS, ...DUNGEON_CHARACTERS, ...FROSTMARCH_CHARACTERS, ...CITY_CHARACTERS, ...HIGHLAND_CHARACTERS, ...WOODLAND_CHARACTERS, ...SACRED_POOL_CHARACTERS, ...BLOOD_MOON_CHARACTERS, ...FIRELANDS_CHARACTERS, ...HARBINGER_CHARACTERS, ...DRAGON_CHARACTERS];
 export const CHARACTER: Record<string, CharacterDef> = Object.fromEntries(CHARACTERS.map((x) => [x.id, x]));

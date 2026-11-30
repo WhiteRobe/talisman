@@ -545,7 +545,8 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     break;
   }
   if (result === 'lose' && prep.proxy === undefined && (yield* rescueLoss(g, p))) result = 'tie';
-  g.s.ext.lastFight = { me: total, foe: foeTotal };
+  // 攻击骰也记下来（冥界疫魔等：攻击骰低于它就死）
+  g.s.ext.lastFight = { me: total, foe: foeTotal, myRoll: dice[0] ? Math.max(1, best(dice) - pen) : 0, foeRoll: foeRoll[0] ?? 0 };
   if (prep.proxy === undefined) for (const h of REG.hooks) if (h.fightResult) result = yield* h.fightResult(g, p, result, foe.psychic, foe);
   for (const f of prep.used) {
     p.followers = p.followers.filter((x) => x !== f);
