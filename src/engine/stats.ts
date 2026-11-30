@@ -1,7 +1,8 @@
 // 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
-import { CARD, CHARACTER, CURSED, DRAGON_REALM_SPACES, FIRELANDS_TERRAIN_KIND, HARBINGER_SUBTYPE, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
+import { CARD, CATACLYSM_SPACES, CHARACTER, CURSED, DRAGON_REALM_SPACES, FIRELANDS_TERRAIN_KIND, HARBINGER_SUBTYPE, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
 
 const REALM: Record<string, SpaceDef> = Object.fromEntries(DRAGON_REALM_SPACES.map((x) => [x.id, x]));
+const CX: Record<string, SpaceDef> = Object.fromEntries(CATACLYSM_SPACES.map((x) => [x.id, x]));
 import type { CardInst, GameState, Player } from './types';
 import type { CardMods, SpaceDef } from '../data/types';
 
@@ -11,7 +12,7 @@ export const kindOf = (id: string) => {
   let k = id.startsWith('p_') ? id.slice(2) : id;
   // 高地冒险牌堆里的复本（earth_elemental_adv、rune_gate_h_adv）
   if (k.endsWith('_adv')) k = k.slice(0, -4);
-  if (/_(r|d|t|c|h|w|s|b|x|v|g|n|e|u)$/.test(k)) k = k.slice(0, -2);
+  if (/_(r|d|t|c|h|w|s|b|x|v|g|n|e|u|k)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
@@ -56,7 +57,8 @@ export interface StatCtx {
 
 /** 魔法物品当前是否可用（毁灭魔法 / 诅咒林地） */
 export function magicUsable(s: GameState, ctx: StatCtx = {}) {
-  return s.destroyMagic === null && !ctx.glade;
+  // 魔法凋零（大灾变事件）：几轮之内不能用魔法物品
+  return s.destroyMagic === null && !ctx.glade && !(((s.ext.deadMagic as number | undefined) ?? 0) > s.round);
 }
 
 /** 当前生效的物品 / 随从加成（武器另算） */
@@ -183,6 +185,7 @@ export function bound(p: Player): Bound {
 
 export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (p.toad > 0) return p.spells.length; // 蟾蜍保留原有法术，但不能获得
+  if (isChar(p, 'barbarian')) return 0; // 野蛮人不能拥有法术
   const c = craft(s, p, ctx);
   let n = c <= 2 ? 0 : c === 3 ? 1 : c <= 5 ? 2 : 3;
   if (isChar(p, 'prophetess') || isChar(p, 'wizard') || hasFol(p, 'glitter')) n = Math.max(n, 1);
@@ -211,7 +214,8 @@ export const objectLoad = (p: Player) => {
 export function spaceAt(s: GameState, id: string): SpaceDef {
   // 龙之国度覆盖板：内域各格换成龙之国度的格子
   if (s.ext.dragonOverlay === 'realm' && REALM[id]) return REALM[id];
-  const sp = SPACE[id];
+  // 大灾变：整块主版图换成大灾变版图（同 id 同位置）
+  const sp = (s.options.packs.includes('cataclysm') && CX[id]) || SPACE[id];
   const t = (s.ext.terrain as Record<string, string> | undefined)?.[id];
   if (!t) return sp;
   const kind = FIRELANDS_TERRAIN_KIND[t] ?? HARBINGER_TERRAIN_KIND[t];
@@ -221,6 +225,8 @@ export function spaceAt(s: GameState, id: string): SpaceDef {
 }
 
 export function capacity(p: Player): number {
+  // 拾荒者：可以携带任意件物品
+  if (isChar(p, 'scavenger')) return 99;
   // 发条柜作为随从时多带 4 件（工匠的自动随从没有能力）；林地路途（重负之途 -2、贪婪之途 +2）
   // 蝇群（战利品）：携带上限 -1
   return 4 - p.trophies.filter((t) => t.id === 'swarm_of_flies').length + (p.path ? CARD[p.path]?.mods?.capacity ?? 0 : 0) + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0) + (f.id === 'clockwork_cabinet' && !f.auto ? 4 : 0), 0);
@@ -237,11 +243,13 @@ export function canOwn(p: Player, id: string): boolean {
   return true;
 }
 
-export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman' || o.id === 'stygian_talisman');
+export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman' || o.id === 'stygian_talisman' || o.id === 'ageless_talisman'
+  // 大灾变的护符牌（伪护符不算）
+  || (CARD[o.id]?.deck === 'talisman' && o.id !== 'false_talisman'));
 
 /** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
 /** 护身符 / 魔法护壳：不能施法，也不受法术影响（谕令术除外） */
-export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s)) || !!p.shell || p.path === 'runebound_path';
+export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s)) || !!p.shell || p.path === 'runebound_path' || isChar(p, 'barbarian');
 
 export function canEvadeIn(p: Player): string | null {
   const sp = SPACE[p.space];

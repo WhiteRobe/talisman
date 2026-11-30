@@ -1,6 +1,7 @@
 import { CARD, CHARACTER, SPACE } from '../../data';
 import type { GameView } from '../../engine/view';
-import { alive } from '../../engine/stats';
+import { alive, spaceAt } from '../../engine/stats';
+import type { GameState } from '../../engine/types';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt } from '../art';
 import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
 import { DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
@@ -186,6 +187,22 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             </g>
           );
         })()}
+        {/* 大灾变：与基础版图不同的格子名、面朝下的遗物 */}
+        {board === 'main' && view.options.packs.includes('cataclysm') && Object.keys(RECTS).map((id) => {
+          const r = RECTS[id];
+          const nm = spaceAt(view as unknown as GameState, id).name;
+          const rem = ((view.ext.remnants as Record<string, string[]> | undefined) ?? {})[id]?.length ?? 0;
+          if ((nm === SPACE[id]?.name || (view.ext.terrain as Record<string, string> | undefined)?.[id]) && !rem) return null;
+          return (
+            <g key={'cx' + id} transform={`translate(${(r[0] + r[2]) / 2},${r[1] + 40})`} pointer-events="none">
+              {nm !== SPACE[id]?.name && !(view.ext.terrain as Record<string, string> | undefined)?.[id] && <>
+                <rect x="-100" y="-26" width="200" height="40" rx="10" fill="#2a2a40dd" stroke="#c0c0ff" stroke-width="2" />
+                <text y="4" class="badge-n small">{nm}</text>
+              </>}
+              {rem > 0 && <text y="60" class="badge-n small">遗物 ×{rem}</text>}
+            </g>
+          );
+        })}
         {/* 龙：龙之国度覆盖板的格子名 */}
         {board === 'main' && view.ext.dragonOverlay === 'realm' && DRAGON_REALM_SPACES.map((x) => {
           const r = RECTS[x.id];
@@ -255,7 +272,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
 }
 
 function SpaceTip({ id, view, rect: r, w: BOARD_W, h: BOARD_H }: { id: string; view: GameView; rect: [number, number, number, number]; w: number; h: number }) {
-  const sp = SPACE[id];
+  const sp = spaceAt(view as unknown as GameState, id);
   const st = view.spaces[id];
   const left = ((r[0] + r[2]) / 2 / BOARD_W) * 100;
   const top = (r[3] / BOARD_H) * 100;

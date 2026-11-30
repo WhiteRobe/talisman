@@ -1,6 +1,6 @@
 // 引擎核心：对局状态机。整局是一个生成器，每次需要玩家选择就 yield 一组 Decision；
 // 对局可以由 setup + 选择历史完整重建（回放、断线恢复、存档都靠这一点）。
-import { CARD, CARDS, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
+import { CARD, CARDS, CATACLYSM_FROM_BASE, CATACLYSM_SPACES, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
   alive, bound, canOwn, capacity, charDef, darkFate, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
@@ -38,12 +38,14 @@ export interface HistoryEntry {
 export const cardName = (id: string) => CARD[id]?.name ?? id;
 /** 城市牌堆和商店牌堆（state.decks 里的） */
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
-export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger' | 'varthrax' | 'cadorus' | 'grilipus' | 'nether' | 'bridge' | 'tunnel';
+export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger' | 'varthrax' | 'cadorus' | 'grilipus' | 'nether' | 'bridge' | 'tunnel' | 'denizen';
 /** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
-const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger', 'varthrax', 'cadorus', 'grilipus', 'nether', 'bridge', 'tunnel'];
+const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger', 'varthrax', 'cadorus', 'grilipus', 'nether', 'bridge', 'tunnel', 'remnant', 'denizen'];
 /** 弃牌放在 `<牌堆>_discard`、用完洗回的牌堆 */
-const PILE_DECKS: Record<string, string> = { highland: '高地', woodland: '林地', harbinger: '先驱者', varthrax: '瓦斯拉克斯', cadorus: '卡多鲁斯', grilipus: '格里利普斯', nether: '冥界', bridge: '桥', tunnel: '隧道' };
-export const spaceName = (id: string) => SPACE[id]?.name ?? id;
+const PILE_DECKS: Record<string, string> = { highland: '高地', woodland: '林地', harbinger: '先驱者', varthrax: '瓦斯拉克斯', cadorus: '卡多鲁斯', grilipus: '格里利普斯', nether: '冥界', bridge: '桥', tunnel: '隧道', denizen: '居民' };
+/** 大灾变版图的格子名（开局时按选项设置；每个进程同时只跑一局时有效，日志用） */
+let boardNames: Record<string, string> | null = null;
+export const spaceName = (id: string) => boardNames?.[id] ?? SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
   // 旧存档可能缺少新加的选项
@@ -119,6 +121,7 @@ export class Game {
 
   constructor(public setup: GameSetup) {
     this.s = initialState(setup);
+    boardNames = this.s.options.packs.includes('cataclysm') ? Object.fromEntries(CATACLYSM_SPACES.map((x) => [x.id, x.name])) : null;
     this.gen = this.main();
     this.resume(undefined);
   }
@@ -344,6 +347,7 @@ export class Game {
     if (c.id === 'wanted_list' && c.held) for (const id of c.held) (this.s.decks.wanted ??= []).unshift(id);
     if (c.id === 'wanted_list' || c.id === 'pantheon') c.held = undefined;
     if (d.deck === 'purchase') this.s.purchase[c.id] = (this.s.purchase[c.id] ?? 0) + 1;
+    else if (d.deck === 'talisman' && c.id !== 'talisman_card' && this.s.decks.ctalisman) this.s.decks.ctalisman.push(c.id);
     else if (d.deck === 'talisman') this.s.talismans++;
     else if (d.deck === 'spell') this.s.spellDiscard.push(c.id);
     else if (d.deck === 'dungeon') this.s.dungeonDiscard.push(c.id);
@@ -375,6 +379,12 @@ export class Game {
   }
 
   takeTalisman(): CardInst | null {
+    // 大灾变：护符改为面朝下的护符牌堆，每张不同
+    const deck = this.s.decks.ctalisman;
+    if (deck) {
+      if (!deck.length) return null;
+      return this.inst(deck.splice(this.rand(deck.length), 1)[0]);
+    }
     if (this.s.talismans <= 0) return null;
     this.s.talismans--;
     return this.inst('talisman_card');
@@ -884,7 +894,8 @@ export class Game {
     const c = CHARACTER[id];
     p.char = id;
     p.used.push(id);
-    p.space = c.start;
+    // 大灾变版图：起始格换成同名格（基础版的城堡 m15 → 大灾变的 m1 等）
+    p.space = this.s.options.packs.includes('cataclysm') ? CATACLYSM_FROM_BASE[c.start] ?? c.start : c.start;
     p.lives = c.life;
     p.fate = c.fate;
     p.dark = 0;
@@ -962,7 +973,7 @@ function* preserve(g: Game, p: Player, why: string): Gen<boolean> {
 /** 此刻能否施法（蟾蜍、护身符、毁灭魔法、次数限制） */
 export function canCastNow(g: Game, p: Player): boolean {
   const s = g.s;
-  if (!alive(p) || p.toad > 0 || hasAmulet(s, p) || s.destroyMagic !== null) return false;
+  if (!alive(p) || p.toad > 0 || hasAmulet(s, p) || s.destroyMagic !== null || ((s.ext.deadMagic as number | undefined) ?? 0) > s.round) return false;
   if (p.seat === s.active) return p.cast < Math.max(p.castMax, 0);
   return p.cast < 1;
 }

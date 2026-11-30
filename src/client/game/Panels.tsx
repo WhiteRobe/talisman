@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { CARD, CHARACTER, SPACE } from '../../data';
 import type { GameView, PlayerView } from '../../engine/view';
-import { ALIGN_ZH, type LogEntry } from '../../engine/types';
+import { ALIGN_ZH, type GameState, type LogEntry } from '../../engine/types';
+import { spaceAt } from '../../engine/stats';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError } from '../art';
 import { questText } from '../../engine/encounter';
 import { CardView } from './CardView';
@@ -29,7 +30,7 @@ function stats(p: PlayerView, view: GameView) {
   return { str, craft };
 }
 
-const TOKEN_ZH: Record<string, string> = { growthRed: '生长（红）', growthBlue: '生长（蓝）', portal: '传送门', hidden: '隐秘小径', spider: '蜘蛛', totem: '图腾之灵', scale_varthrax: '瓦斯拉克斯龙鳞', scale_cadorus: '卡多鲁斯龙鳞', scale_grilipus: '格里利普斯龙鳞', nether: '冥界猎物' };
+const TOKEN_ZH: Record<string, string> = { growthRed: '生长（红）', growthBlue: '生长（蓝）', portal: '传送门', hidden: '隐秘小径', spider: '蜘蛛', totem: '图腾之灵', scale_varthrax: '瓦斯拉克斯龙鳞', scale_cadorus: '卡多鲁斯龙鳞', scale_grilipus: '格里利普斯龙鳞', nether: '冥界猎物', wonder: '奇迹' };
 
 export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: GameView; onCard: (id: string) => void; onChar?: (id: string) => void }) {
   const c = p.char ? CHARACTER[p.char] : null;
@@ -44,7 +45,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
         <div class="pc-name">
           <b>{p.name}{view.me === p.seat && <span class="you">（你）</span>}</b>
           <span class="muted">{p.out ? '已出局' : c ? `${c.name} · ${ALIGN_ZH[p.align]}` : view.phase === 'setup' ? '正在选择角色' : '阵亡，等待新角色'}</span>
-          {c && <span class="muted pc-where">📍{SPACE[p.space]?.name}</span>}
+          {c && <span class="muted pc-where">📍{spaceAt(view as unknown as GameState, p.space)?.name}</span>}
         </div>
       </div>
       {c && (
@@ -162,7 +163,7 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
     );
   }
   const me = view.me !== null ? view.players[view.me] : null;
-  const here = me && SPACE[me.space];
+  const here = me && spaceAt(view as unknown as GameState, me.space);
   return (
     <div class="decision">
       <div class="d-prompt">{d.prompt}</div>

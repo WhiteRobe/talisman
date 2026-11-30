@@ -3028,6 +3028,353 @@ Stat 列：S = 力量、C = 技巧、S/C = 力量/技巧（同值，可选战斗
 - **覆盖板**：龙之国度把 `SPACE['i0'..'i7','crown']` 换成 `DRAGON_REALM_SPACES`（同 id），按 kind 实现新格（龙鳞总数 = 三张龙主卡上龙鳞之和）；龙之塔需要独立的路径与“回合开始抽牌、结算后按击杀数前进、阶梯落败后退、回合结束清空”的流程。两种覆盖板都把谕令王冠换成“与龙王对决”（`DRAGON_KING_RULES`），有人对决后死亡即出局。
 - **角色**：猎龙人（移动到最近的龙、致命一击双骰）；火焰巫师（回合开始得法术、炎爆、免疫喷吐）；驭龙者（对龙 +3、俘获龙当随从：移动骰 +0–3、双骰取高）；戏法师（始终至少 1 法术、把同区域冒险牌挪到本格）；龙之女祭司（收邪教徒为随从、随从加祈祷点数、对龙献祭、免疫龙怒）；牛头人（冲撞：移动骰点数加力量、不能用盔甲）。
 
+# Part M — The Cataclysm（大灾变，2016，大盒，整块替换主版图）
+
+> 调研日期：2026-12-01。实现文件：`src/data/cataclysm.ts`（pack `'cataclysm'`）、`test/cataclysm.test.ts`。只做了数据层；`src/data/index.ts`、引擎、客户端都尚未接入。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则书 The Cataclysm（1j1ju.com PDF，8 页，文本提取） | 组件表、新版图规则（居民、遗物、内域改动）、地形牌、替代结局、饰品、护符牌堆；卡图给出约 30 张牌的官方英文（Hidden Power、Lost Knowledge、Ancient Vault、Salvage、Healer's Kit、三种护符、Market Day 等） |
+| [EN] | talismanwiki.com（Wayback 存档）63 页 + 类目页 `Adventure Card (Cataclysm Expansion)`（41 页） | 约 55 张牌的英文文字；**冒险牌 / 遗物牌的划分** |
+| [PL] | wiki.magiaimiecz.eu（Galakta 官方波兰语译本《Kataklizm》）182 页 | **唯一完整的来源**：全部卡牌、全部 49 格版图文字、张数、遭遇编号；类目 “Talia Pozostałości”（遗物牌堆 23 种）、“Karty Talizmanów”（护符 6）、“Talia Ekwipunku (Kataklizm)”（购买 12 种）、居民特质（Rodzaj obszaru） |
+| [RU] | Talisman Digital Edition 俄语 wiki 44 页 | 交叉核对；类目 “Карта Пережитка / Карта Талисмана”；Haversack、Healer's Kit 页上有官方英文 |
+| [IMG] | BGG 照片 pic2977701（版图，倒着拍）+ `board_layout_from_photo.txt` | 版图格子顺序、四角、哨兵桥位置 |
+
+**张数核对**：[RB] 组件表 = [PL] 类目逐张加总——冒险 47、遗物 25、居民 40、法术 10、购买 24、护符 6、术士任务 6、地形 10、替代结局 4、角色 5（人偶 5）、大灾变版图 1 块。
+- 冒险牌 41 种 / 47 张：事件 11（8 种）、敌人 17（14 种）、陌生人 5、物品 2、随从 6、地点 6。多张：Chance Meeting、Dead Magic、Scavenging、Ashfield Looters、Blightwood Slaver、Rusthill Marauders 各 2。
+- 遗物牌 23 种 / 25 张：事件 3、敌人 4、物品 9（Salvage 3）、魔法物品 4、地点 5。
+- 冒险 / 遗物的划分：[EN] 冒险牌类目 41 页（含多张正好 47）与 [PL] 遗物类目 23 页（+ Salvage 3 张 = 25）互补、无重叠，合计正好是 [PL] 全部 72 张非居民冒险类牌。
+- 护符牌堆 6 张 = [PL]/[RU] 的护符类目：Talisman of Power / Wisdom / Protection / Censure、Spellbound Talisman、**False Talisman**；**Ageless Talisman 是遗物牌**（不是护符牌堆）。
+- 购买牌 12 种 × 2：Greatsword、Bow、Spiked Shield、Map、Shovel、Whetstone、Personal Journal、Healer's Kit、Haversack、Psychic Crystal、Crystal Sceptre、Scroll。[RU] 写 Scroll 1 张、Spiked Shield “2（5 в …）”是笔误；按 12 × 2 = 24。
+- **[EN]/[PL] 张数会重复计算**其他扩展的同名牌（Giant Fly、Scavenging Beasts 3 = 先驱者 2 + 大灾变 1、Rune Gate 12、Psychic Crystal 6 等），数据只记大灾变的张数。
+
+## M.1 组件 [RB]
+1 块大灾变主版图（替换基础版图）；47 张冒险牌；25 张遗物牌（Remnant）；40 张居民牌（Denizen）；10 张法术；24 张购买牌；6 张护符牌；6 张术士任务牌；10 张地形牌；4 张替代结局；5 张角色卡和人偶。卡牌带大灾变图标。
+
+## M.2 规则要点 [RB]
+- **开局**（追加到基础开局）：1）用大灾变版图替换基础版图；2）洗遗物牌堆，每个遗物符号面朝下放 1 张（废墟 2 张），**其余遗物牌放回盒中**；3）洗居民牌堆放在版图旁；4）6 张护符牌洗成面朝下的护符牌堆；5）术士任务洗成牌堆；6）把“永恒王冠”放在谕令王冠上（也可以改为随机抽 1 张其他替代结局）。
+- **居民（Denizen）**：版图上的城市、酒馆、村庄、墓地、礼拜堂、城堡格（`CATACLYSM_DENIZEN_SPACES`）和地形牌“定居点”指示“抽居民”：抽 1 张居民加到格子上，再拜访格子上的 1 名居民。
+  - 拜访 = 结算卡面文字；没有特殊说明的编号列表掷 1 颗骰。无法结算也算拜访过（例：没钱没伤时拜访医生什么也不发生）。
+  - 拜访后，居民**特质与所在格子名字相符**则留下，否则弃掉；“任意（Any）”永不弃掉；没有特质的总是弃掉（`CATACLYSM_DENIZEN_TRAITS`、`CATACLYSM_TRAIT_SPACE`）。
+  - 居民不是冒险牌，不计入格上牌数；只有格子或卡牌指示时才能拜访。
+  - 卡牌 / 规则让你“拜访某格的某人”（如 Hag 让你拜访村庄的神秘人）时，可以改为拜访同名的居民，不管它在哪一格。
+  - 卡牌让你“按某格（城市、酒馆、礼拜堂……）的结果掷 1 颗骰”时，改为选择并拜访该格上的 1 名居民；该格没有居民则无事发生（例：Carnival 的酒馆表）。
+  - 地形牌放到有居民的格子 → 该格居民全部弃掉；有居民的格子上的地形牌被移除 → 该格居民也全部弃掉。
+- **遗物（Remnant）**：面朝下的遗物不是冒险牌、不计入格上牌数。角色停在有面朝下遗物的格子时，**在决定遭遇格子还是遭遇角色之前**先把它翻开；翻开后视为冒险牌。弃掉时进冒险弃牌堆，冒险弃牌堆洗回时一起洗进冒险牌堆；游戏结束后放回遗物牌堆。
+- **牌的去留**（大灾变冒险牌不印默认去留）：事件结算后弃掉；敌人留到被击败；陌生人遭遇后留下（除非另有说明）；物品 / 随从留到被拿走；地点遭遇后留下（除非另有说明）。
+- **内域改动**（规则书第 6 页；其余内域移动 / 遭遇规则照旧）：
+  - 危难平原：必须停下；回合中若此格有其他角色，不能遭遇此格，必须在战斗中攻击其中一人，胜者必须拿 1 条生命作为奖励。
+  - 巫妖（原死神）：掷 1 颗骰失去等量生命，每弃 1 名随从少失 1 条。
+  - 冰霜尖塔（原吸血鬼之塔）：掷 1 颗骰，失去等量生命，或留在此格下一回合再遭遇。
+  - 变异者巢穴（原狼人巢穴）：每次遭遇掷 3 颗骰决定变异者力量，击败前不能前进。
+  - 深坑：雪兽力量 = 战斗者的力量（含全部加成），击败前不能前进。
+  - 谕令王冠：默认胜利条件见“永恒王冠”结局卡。
+- **地形牌**（与火焰之地 / 先驱者同规则，大灾变规则书重复了一遍）：覆盖格子名字和文字；提到被覆盖的格子的效果作废（例：威能之门上有修道院时，地穴掷出 3 的“移到威能之门”无效）；只有明确移除地形的效果才能移除；不能放内域、城市的 Jail / Town Square；缺货时挪版图上同种的一张；放在已有地形的格子时旧地形回堆；放新角色时无视地形。哨兵格有地形 → 外域到中域自由通过；威能之门有地形 → 中域到内域自由通过（不用撬锁 / 破门，有未完成术士任务也不会被术士拦下）。扩展版图的连接格有地形照常进出；放在扩展版图最后一格（如地牢宝藏室）时进入必须停下并遭遇地形。
+- **替代结局**：明置 / 暗置变体与其他扩展的结局混用；王冠上的角色必须遭遇结局卡；内域生物与结局卡不受法术影响、不能回避；有人到达王冠后被杀死的角色直接输；★ 条目影响所有角色。
+- **饰品（Trinket）**：物品关键字，不计入携带上限，可照常抛弃 / 弃掉 / 偷走 / 卖掉（数据【饰品】，`CATACLYSM_TRINKETS` 11 种）。
+- **护符牌**：护符是面朝下的牌堆；“获得护符”= 抽护符牌堆顶的牌。弃掉的护符进护符弃牌堆；牌堆空了把弃牌堆洗成新牌堆。
+- **部分使用**：没有特别说明时，新角色和替代结局可以不用大灾变版图和其他新牌单独使用。
+
+## M.3 大灾变版图（49 格）[PL][IMG][RB]
+**对齐方式**：BGG 照片是倒着拍的（版图文字上下颠倒）。转 180° 后，外域四角是 左上村庄、右上礼拜堂、右下城市、左下酒馆，中域四角是 左上威能之门、右上诅咒林地、右下术士洞穴、左下神殿——与 `board.ts` 的基础版图完全一致。因此大灾变格子**直接沿用基础 id**：外域 `o0`（左上村庄）起顺时针、中域 `m0`（威能之门）起顺时针、内域 `i0`（危难平原）起顺时针，坐标 gx/gy 也相同；pack 为 `'cataclysm'`，作为“替换版图”使用（与龙之国度覆盖板沿用 i0–crown 同理）。
+- **外域 24 格与基础版图逐格同名**（Fields 6、Plains 4、Woods 3、Hills 2、Ruins、Forest、Crags、Sentinel、City、Tavern、Village、Graveyard、Chapel），文字变了的是：五个城镇格（改抽居民；墓地善良者先失 1 命，礼拜堂邪恶者先失 1 命）、森林、峭壁、哨兵（力量 8 或技巧 8）。
+- **中域**与基础版图有 4 格不同：`m1` 黑骑士 → **城堡**（黑骑士变成角色 / 居民）；`m3` 丘陵 → **树林**；`m13` 树林 → **沙漠**；`m15` 城堡 → **丘陵**。照片上哨兵塔跨过风暴河落在中域上排第 4 格（树林），所以**哨兵桥 = o4 ↔ m3（树林）**，id 与基础 `BRIDGE` 相同。
+- **威能之门** `m0`、危难平原 `i0`、烈焰谷 `i4` 的 id 不变；矿坑 `i1` / 地穴 `i7` 文字与基础版图完全相同（6 及以上分别到酒馆 / 城市）。
+- 文字与基础版图逐字相同的格子沿用基础 kind（fields、plains、woods、hills、ruins、hidden_valley、mines、valley_of_fire、crypt），其余都是 `cx_` 新 kind；`CATACLYSM_KIND_BASE` 把同名的新 kind 映射回基础 kind（效果按名字提到“城市”“神殿”“威能之门”时用），`CATACLYSM_REPLACED_KIND` 记换了名字的三格（冰霜尖塔 / 变异者巢穴 / 巫妖 ← 吸血鬼之塔 / 狼人巢穴 / 死神，名字不同，提到原格子的效果不适用）。
+- `CATACLYSM_FROM_BASE`：基础格 id → 大灾变同名格 id（m15 城堡 → m1；m3 丘陵 → m15；m13 树林 → m3；m1 黑骑士、i2、i5、i6 → null）。基础 / 其他扩展角色的起始格、写死格子 id 的常量（如先驱者 `CIVILIZATION_FALLS_SPACES` 里的城堡 m15）在大灾变版图上要过一遍这张表。
+- 抽居民的格子 `CATACLYSM_DENIZEN_SPACES` = o0 村庄、o2 墓地、o6 礼拜堂、o12 城市、o18 酒馆、m1 城堡。
+- **遗物符号**：⚠ 照片分辨率看不清，规则书只说“废墟放 2 张”。数据 `CATACLYSM_REMNANT_SPACES` 是推测：外域 / 中域所有普通“抽 1 张牌”地形格（田野 6、平原 4、树林 3+1、丘陵 2+1）各 1 + 废墟 2 = **19 张**（≤ 25 − 5，保证拾荒者开局还能从遗物牌堆拿 5 张）；`CATACLYSM_REMNANT_SPACES_VERIFIED = false`。
+
+### M.3.1 格子一览（`CATACLYSM_SPACES`）
+| id | Space | 中文名 | kind | draw | 文字（数据） |
+|---|---|---|---|---|---|
+| o0 | Village | 村庄 | `cx_village` |  | 拜访村庄：抽 1 张居民牌，加到此格。然后拜访此格的 1 名居民。 |
+| o1 | Fields | 田野 | `fields` | 1 | （同基础版图） |
+| o2 | Graveyard | 墓地 | `cx_graveyard` |  | 拜访墓地：若你是善良阵营，失去 1 条生命。抽 1 张居民牌，加到此格。然后拜访此格的 1 名居民。 |
+| o3 | Woods | 树林 | `woods` | 1 | （同基础版图） |
+| o4 | Sentinel | 哨兵 | `cx_sentinel` | 1 | 抽 1 张牌。若此格已有牌，则不抽。 / 若你要渡河前往中域，则不抽牌，而是必须先击败哨兵（力量 8 或技巧 8）。从中域渡河返回时无须与哨兵战斗。 |
+| o5 | Hills | 丘陵 | `hills` | 1 | （同基础版图） |
+| o6 | Chapel | 礼拜堂 | `cx_chapel` |  | 拜访礼拜堂：若你是邪恶阵营，失去 1 条生命。抽 1 张居民牌，加到此格。然后拜访此格的 1 名居民。 |
+| o7 | Fields | 田野 | `fields` | 1 | （同基础版图） |
+| o8 | Crags | 峭壁 | `cx_crags` |  | 掷 1 颗骰。1–2）迷路：弃掉 1 件物品，或失去下一回合；3–4）安全；5–6）遭到技巧 6 的食腐者攻击，若你击败它们，获得 1 点力量。 |
+| o9 | Plains | 平原 | `plains` | 1 | （同基础版图） |
+| o10 | Woods | 树林 | `woods` | 1 | （同基础版图） |
+| o11 | Fields | 田野 | `fields` | 1 | （同基础版图） |
+| o12 | City | 城市 | `cx_city` |  | 拜访城市：抽 1 张居民牌，加到此格。然后拜访此格的 1 名居民。 |
+| o13 | Fields | 田野 | `fields` | 1 | （同基础版图） |
+| o14 | Hills | 丘陵 | `hills` | 1 | （同基础版图） |
+| o15 | Plains | 平原 | `plains` | 1 | （同基础版图） |
+| o16 | Woods | 树林 | `woods` | 1 | （同基础版图） |
+| o17 | Plains | 平原 | `plains` | 1 | （同基础版图） |
+| o18 | Tavern | 酒馆 | `cx_tavern` |  | 拜访酒馆：抽 1 张居民牌，加到此格。然后拜访此格的 1 名居民。 |
+| o19 | Fields | 田野 | `fields` | 1 | （同基础版图） |
+| o20 | Ruins | 废墟 | `ruins` | 2 | （同基础版图） |
+| o21 | Plains | 平原 | `plains` | 1 | （同基础版图） |
+| o22 | Forest | 森林 | `cx_forest` |  | 掷 1 颗骰。1–2）迷路：弃掉 1 名随从，或失去下一回合；3–4）安全；5–6）遭到力量 6 的荒木林狂信徒攻击，若你击败他们，获得 1 点技巧。 |
+| o23 | Fields | 田野 | `fields` | 1 | （同基础版图） |
+| m0 | Portal of Power | 威能之门 | `cx_portal` | 1 | 抽 1 张牌。若此格已有牌，或你要穿越前往危难平原，则不抽。 / 你可以用力量破门或用技巧撬锁：选择所用的属性并掷 2 颗骰，若你有未完成的术士任务，点数 +2。若总点数小于或等于该属性，你可以移动到危难平原；若大于该属性，威能之门仍然紧闭，你失去 1 点该属性。 |
+| m1 | Castle | 城堡 | `cx_castle` |  | 拜访城堡：抽 1 张居民牌，加到此格。然后拜访此格的 1 名居民。 |
+| m2 | Hidden Valley | 隐秘山谷 | `hidden_valley` | 3 | （同基础版图） |
+| m3 | Woods | 树林 | `woods` | 1 | （同基础版图） |
+| m4 | Cursed Glade | 诅咒林地 | `cx_cursed_glade` | 2 | 抽 2 张牌。若此格已有牌，只需补足到 2 张。 / 在此格，你不能使用物品、随从或法术。 |
+| m5 | Runes | 符文 | `cx_runes` | 2 | 抽 2 张牌。若此格已有牌，只需补足到 2 张。 / 你在此格与之战斗的任何生物，攻击骰点数 +2。 |
+| m6 | Chasm | 深渊 | `cx_chasm` |  | 弃掉你的 1 件物品或 1 名随从。 |
+| m7 | Runes | 符文 | `cx_runes` | 2 | 抽 2 张牌。若此格已有牌，只需补足到 2 张。 / 你在此格与之战斗的任何生物，攻击骰点数 +2。 |
+| m8 | Warlock's Cave | 术士洞穴 | `cx_warlock` |  | 你可以抽 1 张术士任务牌。完成任务后，术士会立即将你传送回此处，并给你一张护符（若还有剩余）作为奖励。若你已有术士任务，可以弃掉它，改抽 1 张新任务。你同时只能有 1 张术士任务。 |
+| m9 | Desert | 沙漠 | `cx_desert` | 2 | 失去 1 条生命，然后抽 2 张牌。若此格已有牌，只需补足到 2 张。 |
+| m10 | Oasis | 绿洲 | `cx_oasis` | 1 | 恢复 1 条生命，然后抽 1 张牌。若此格已有牌，则不抽。 |
+| m11 | Desert | 沙漠 | `cx_desert` | 2 | 失去 1 条生命，然后抽 2 张牌。若此格已有牌，只需补足到 2 张。 |
+| m12 | Temple | 神殿 | `cx_temple` |  | 祈祷：掷 2 颗骰。 / 2）失去 2 条生命；3）失去 1 条生命；4）失去 1 名随从；5）失去 1 件物品；6）恢复 1 点命运；7）恢复 1 条生命；8）获得 1 点技巧；9）获得 1 点力量；10）获得 1 个法术；11）获得 2 点命运；12）获得 2 条生命。 |
+| m13 | Desert | 沙漠 | `cx_desert` | 2 | 失去 1 条生命，然后抽 2 张牌。若此格已有牌，只需补足到 2 张。 |
+| m14 | Runes | 符文 | `cx_runes` | 2 | 抽 2 张牌。若此格已有牌，只需补足到 2 张。 / 你在此格与之战斗的任何生物，攻击骰点数 +2。 |
+| m15 | Hills | 丘陵 | `hills` | 1 | （同基础版图） |
+| i0 | Plain of Peril | 危难平原 | `cx_plain_of_peril` |  | 在此停下。在你的回合，若此格有其他角色，你不能遭遇此格，而是必须在战斗中攻击其中 1 名角色。胜者必须夺走对方 1 条生命作为奖励。 |
+| i1 | Mines | 矿坑 | `mines` |  | （同基础版图） |
+| i2 | Frozen Spire | 冰霜尖塔 | `cx_frozen_spire` |  | 刺骨严寒：掷 1 颗骰，失去等量的生命；或者不失去生命，改为留在此格，在你的下一回合再次遭遇此格。 |
+| i3 | Pits | 深坑 | `cx_pits` |  | 与雪兽战斗：雪兽的力量等于你的力量（含所有加成）。若你落败，失去 1 条生命，并在下一回合再次与同一只雪兽战斗。击败雪兽之前你不能继续前进。 |
+| i4 | Valley of Fire | 烈焰谷 | `valley_of_fire` |  | （同基础版图） |
+| i5 | Mutant's Den | 变异者巢穴 | `cx_mutants_den` |  | 与变异者战斗：每次遭遇时掷 3 颗骰决定变异者的力量。若你落败，失去 1 条生命，并在下一回合再次与它战斗（重新掷 3 颗骰决定它的力量）。击败变异者之前你不能继续前进。 |
+| i6 | Lich | 巫妖 | `cx_lich` |  | 致命代价：掷 1 颗骰，失去等量的生命。你可以弃掉任意名随从，每弃掉 1 名随从少失去 1 条生命。 |
+| i7 | Crypt | 地穴 | `crypt` |  | （同基础版图） |
+| crown | Crown of Command | 谕令王冠 | `cx_crown` |  | 结算替代结局卡（使用大灾变版图时默认是“永恒王冠”）。 |
+
+## M.4 角色（5）[EN][RB]
+| Character | 中文名 | id | Start | Align | S | C | L | F | 备注 |
+|---|---|---|---|---|---|---|---|---|---|
+| Arcane Scion | 奥术后裔 | `arcane_scion` | City（`o12`） | Neutral | 2 | 4 | 4 | 2 | 开局 2 法术 |
+| Barbarian | 野蛮人 | `barbarian` | Crags（`o8`） | Neutral | 4 | 1 | 5 | 2 | 开局巨剑 `p_greatsword`；不能有法术 |
+| Black Knight | 黑骑士 | `black_knight` | Castle（`m1`） | Evil | 4 | 2 | 4 | 2 | 开局尖刺盾 `p_spiked_shield` |
+| Mutant | 变异者 | `mutant` | Forest（`o22`） | Evil | 2 | 2 | 5 | 3 | `MUTANT_START_BONUS`、`MUTANT_MUTATION_TABLE` |
+| Scavenger | 拾荒者 | `scavenger` | Ruins（`o20`） | Neutral | 3 | 3 | 4 | 3 | 开局 5 张遗物进冒险弃牌堆 |
+
+能力原文见 [EN]（全部 5 人都有 talismanwiki 页，Mutant / Black Knight 另有 [RB] 卡图）；数据 `abilities` 逐条翻译。
+
+## M.5 冒险牌（47 张，41 种）
+来源列：RB = 规则书卡图，EN = talismanwiki，PL ⚠ = 只有波兰语（按波兰语翻译）。
+
+| Card | 中文名 | id | 类型 | 子类型 | 数值 | Enc | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|---|---|---|---|
+| Apocalypse Storm | 天启风暴 | `apocalypse_storm` | 事件 |  |  | 1 | 1 | EN | 天启的余孽仍在威胁这个世界。弃掉每个有角色的区域（内域除外）中所有正面朝上的冒险牌、地形牌和居民。 |
+| Chance Meeting | 不期而遇 | `chance_meeting` | 事件 |  |  | 1 | 2 | PL ⚠ | 你在路上遇到一张熟悉的面孔。抽 1 张居民牌并拜访它。然后把这名居民移到酒馆、村庄、墓地、礼拜堂、城市或城堡。 |
+| Dead Magic | 魔法凋零 | `dead_magic` | 事件 |  |  | 1 | 2 | PL ⚠ | 很久以前，大灾变把魔法撕成了碎片，至今仍未完全修复。在接下来的 3 轮中，角色不能施放法术，也不能使用魔法物品。 |
+| Divine Blessings | 神圣赐福 | `divine_blessings` | 事件 |  |  | 1 | 1 | RB | 神圣的力量从天界照耀下来，赐福于值得之人。获得 1 点力量或 1 点技巧。然后选择另一名角色获得 1 点力量和 1 点技巧。 |
+| Market Day | 集市日 | `market_day_cataclysm` | 事件 |  |  | 1 | 1 | RB | 今天是全境的集市日！从你开始按顺时针方向，所有角色可以按以下价格购买现有物品：卷轴 1 金币、背囊 1 金币、铲子 2 金币、水晶权杖 3 金币、医疗包 1 金币、磨刀石 2 金币、地图 2 金币。 |
+| Rebirth | 重生 | `rebirth` | 事件 |  |  | 1 | 1 | RB | 神秘的光芒从天而降，所到之处世界得以复苏。每名角色将生命恢复至生命值，并将命运补满至命运值。 |
+| Rebuilding | 重建 | `rebuilding` | 事件 |  |  | 1 | 1 | PL ⚠ | 从你开始按顺时针方向，每名角色可以支付 1 金币，在自己所在的格子放 1 张地形牌：定居点、修道院、尸骨场、前哨站或大道。 |
+| Scavenging | 拾荒 | `scavenging` | 事件 |  |  | 1 | 2 | PL ⚠ | 弃掉任意一个冒险牌堆顶的 5 张牌。然后拿走该牌堆弃牌堆最上面的 1 件物品。 |
+| Abomination Wraith | 憎恶怨灵 | `abomination_wraith` | 敌人 | spirit | C 0 | 3 | 1 | EN | 上千亡魂的聚合体，渴望吞噬更多亡者。憎恶怨灵掷 3 颗骰，以点数之和作为攻击骰点数。若你击败它，获得 2 点技巧，而不是把它作为战利品。 |
+| Aeon Demon | 永劫恶魔 | `aeon_demon` | 敌人 | demon | C 7 | 3 | 1 | EN | 它存在于时间的夹缝之中，随它邪恶的意志篡改事件。若你击败永劫恶魔，可以从弃牌堆中选择 1 张事件并遭遇它。 |
+| Ancient Lich | 远古巫妖 | `ancient_lich` | 敌人 | undead | C 10 | 3 | 1 | EN | 抽到远古巫妖时，它会扭曲魔法的织锦。每名角色必须弃掉自己的全部法术。弃掉 1 个法术的角色失去 1 条生命；弃掉 2 个法术的角色失去 1 点技巧；弃掉 3 个或更多法术的角色变成蟾蜍 3 回合。 |
+| Ashfield Looters | 灰烬原掠夺者 | `ashfield_looters` | 敌人 | outlaw | C 4 | 3 | 2 | EN | 抽到掠夺者时，把它们放到绿洲。然后把你的 1 件物品放到绿洲。 |
+| Blightwood Rabble | 荒木林暴民 | `blightwood_rabble` | 敌人 | cultist | C 5 | 3 | 1 | EN | 抽到暴民时，把它们放到森林。然后每名角色必须把自己的 1 名随从放到森林。此格每有 1 名随从，暴民的攻击点数 +1。若你被暴民击败，必须抛弃 1 名随从。 |
+| Blightwood Slaver | 荒木林奴隶贩子 | `blightwood_slaver` | 敌人 | cultist | S 4 | 2 | 2 | EN | 抽到奴隶贩子时，把他放到森林。然后把你的 1 名随从，或任意区域中 1 张正面朝上的陌生人，放到森林。 |
+| Blightwood Terror | 荒木林恐魔 | `blightwood_terror` | 敌人 | monster | S 0 | 2 | 1 | EN | 这个可怖的变异怪物掷 3 颗骰，以点数之和作为攻击骰点数。若你击败它，获得 2 点力量，而不是把它作为战利品。 |
+| Ironscale Dragon | 铁鳞龙 | `ironscale_dragon` | 敌人 | dragon | S 7 | 2 | 1 | EN | 这条龙熬过了大灾变，不会轻易倒在你的剑下。若你击败这条龙，为它掷 1 颗骰：掷出 4、5 或 6，此次攻击改为视为平局；掷出 1、2 或 3，你可以从购买牌堆拿 1 件盔甲。 |
+| Junk Golem | 废料魔像 | `junk_golem` | 敌人 | construct | S 0 | 2 | 1 | PL ⚠ | 这个魔像的力量等于所有角色持有的物品总数。若你击败它，从另一名角色那里拿走 1 件你选择的物品，而不是把它作为战利品。 |
+| Mongrel Sprite | 杂种精灵 | `mongrel_sprite` | 敌人 | fae | C 2 | 3 | 1 | EN | 许多妖精逃往其他世界躲避天启，留下来的少数则沦为昔日自我的可悲影子。遭遇精灵时，你可以支付 1 金币回避它；若这样做，获得 1 点命运。 |
+| Queen of Ashes | 灰烬女王 | `queen_of_ashes` | 敌人 | outlaw | S 5 | 2 | 1 | PL ⚠ | 抽到女王时，把她放到绿洲。然后每名角色必须把自己的 1 件物品放到绿洲。此格每有 1 件物品，女王的攻击点数 +1。若你被灰烬女王击败，必须抛弃 1 件物品。 |
+| Rusthill Marauders | 锈丘劫掠者 | `rusthill_marauders` | 敌人 | outlaw | S 4 | 2 | 2 | PL ⚠ | 抽到劫掠者时，弃掉任意区域中 1 张正面朝上的地点。 |
+| Undying Horde | 不灭尸群 | `undying_horde` | 敌人 | undead | S 5 | 2 | 1 | PL ⚠ | 抽到不灭尸群时，每名角色必须把自己所有力量战利品放到这一格。 |
+| Void Demon | 虚空恶魔 | `void_demon` | 敌人 | demon | S/C 5 | 1 | 1 | PL ⚠ | 若你的力量低于你的技巧，你必须与虚空恶魔战斗；否则必须与它进行灵能战斗。若它击败你，你失去 1 点力量或 1 点技巧，并把失去的属性标记放到此牌上。若你击败虚空恶魔，可以获得此牌上的所有标记，而不是把它作为战利品。 |
+| Astral Spirit | 星界幽魂 | `astral_spirit` | 陌生人 |  |  | 4 | 1 | EN | 早已逝去之人的回响，获得了新的生命。遭遇星界幽魂时，你可以从任意弃牌堆中选择 1 张陌生人放到此格；若这样做，弃掉星界幽魂。 |
+| Brakwater Traders | 咸水镇商队 | `brakwater_traders` | 陌生人 |  |  | 4 | 1 | EN | 在商队顺时针移动 4 格之前，你可以按以下价格购买现有物品：水壶 1 金币、医疗包 2 金币、背囊 2 金币、灵能水晶 2 金币、地图 3 金币、铲子 3 金币、私人日志 3 金币、水晶权杖 3 金币。 |
+| Fugitive Demon | 逃亡恶魔 | `fugitive_demon` | 陌生人 |  |  | 4 | 1 | PL ⚠ | 你遇到一个堕落的恶魔，自旧世界终结以来它一直躲避着天界的追捕。你可以弃掉 1 点命运获得 1 条生命，或失去 1 条生命获得 1 点命运。 |
+| Junk Dealer | 废品商人 | `junk_dealer` | 陌生人 |  |  | 4 | 1 | PL ⚠ | 拜访废品商人时，你可以随机弃掉你的 1 件物品，从购买牌堆拿 1 件你选择的物品。然后废品商人顺时针移动 4 格。 |
+| Order of Josephine | 圣约瑟芬修会 | `order_of_josephine` | 陌生人 |  |  | 4 | 1 | PL ⚠ | 修会尊奉这位早已逝去的圣徒，延续她重建世界的使命。你可以恢复至多 2 条生命；若这样做，你选择的另一名角色获得 1 条生命。 |
+| Broken Relic | 残破圣物 | `broken_relic` | 物品 |  |  | 5 | 1 | EN | 【饰品】你感觉到其中潜藏着力量。当任何角色从冒险牌堆抽到物品时，你可以弃掉此圣物，拿走那件物品。 |
+| Personal Invitation | 私人请柬 | `personal_invitation` | 物品 |  |  | 5 | 1 | PL ⚠ | 【饰品】你抽居民牌时，可以弃掉其中 1 张你选择的牌，改抽 1 张新的（新抽的必须保留）。 |
+| Barrowtown Hunter | 坟丘镇猎人 | `barrowtown_hunter` | 随从 |  |  | 5 | 1 | EN | 坟丘镇的居民发誓要涤清世间的邪恶。你可以不掷骰移动，改为移动到你所在区域内任意一个有正面朝上敌人的格子。 |
+| Brakwater Diver | 咸水镇潜水者 | `brakwater_diver` | 随从 |  |  | 5 | 1 | PL ⚠ | 当你渡过风暴河时，可以掷 1 颗骰：掷出 1，弃掉潜水者；掷出 5 或 6，你可以拿走冒险弃牌堆最上面的 1 件物品。 |
+| Deadlands Survivor | 死地幸存者 | `deadlands_survivor` | 随从 |  |  | 5 | 1 | PL ⚠ | 你在沙漠中不会失去生命。你在峭壁或森林掷骰时，可以把点数 +1。 |
+| Havenville Recruiter | 天佑镇征募官 | `havenville_recruiter` | 随从 |  |  | 5 | 1 | PL ⚠ | 天佑镇欢迎所有人。若你的回合开始时冒险弃牌堆最上面是随从，你可以拿走它；若这样做，把你的 1 名随从交给另一名角色。 |
+| Rotsnout Dog | 腐鼻犬 | `rotsnout_dog` | 随从 |  |  | 5 | 1 | PL ⚠ | 若你的回合开始时冒险弃牌堆最上面是敌人，你可以把它作为战利品拿走；若这样做，弃掉你的 1 张战利品。 |
+| Trashtown Thief | 垃圾镇窃贼 | `trashtown_thief` | 随从 |  |  | 5 | 1 | PL ⚠ | 若你的回合开始时冒险弃牌堆最上面是物品，你可以拿走它；若这样做，抛弃你的 1 件物品。 |
+| Ashfield Hideout | 灰烬原藏身处 | `ashfield_hideout` | 地点 |  |  | 6 | 1 | EN | 掷 1 颗骰。若点数大于你的力量，获得 1 点力量并弃掉 1 件物品；若点数小于或等于你的力量，获得 2 金币并弃掉此牌。 |
+| Astral Rift | 星界裂隙 | `astral_rift` | 地点 |  |  | 6 | 1 | EN | 创造之力从裂隙中倾泻而出，重建昔日之物。遭遇星界裂隙时，你可以从任意弃牌堆中选择 1 张地点加到此格；若这样做，弃掉此牌。 |
+| Blightwood Shrine | 荒木林神龛 | `blightwood_shrine` | 地点 |  |  | 6 | 1 | EN | 一处散发恶臭的变异巢穴。掷 1 颗骰。若点数大于你的技巧，获得 1 点技巧并弃掉 1 名随从；若点数小于或等于你的技巧，获得 1 个法术并弃掉此牌。 |
+| Havenville | 天佑镇 | `havenville` | 地点 |  |  | 6 | 1 | PL ⚠ | 抽到此牌时，在你所在的格子放地形牌“定居点”。然后把冒险弃牌堆中的所有随从放到此牌上。角色拜访天佑镇时，可以从此牌上拿走 1 名随从。此牌上的随从都被拿走后，天佑镇消失，置入弃牌堆。 |
+| Meeting Place | 聚会所 | `meeting_place` | 地点 |  |  | 6 | 1 | PL ⚠ | 抽 4 张居民牌放到此牌上。拜访聚会所时，拜访此牌上的 1 名居民。此牌上没有居民时，弃掉此牌。 |
+| Trashtown | 垃圾镇 | `trashtown` | 地点 |  |  | 6 | 1 | PL ⚠ | 抽到此牌时，在你所在的格子放地形牌“定居点”。然后把冒险弃牌堆中的所有物品放到此牌上。角色拜访垃圾镇时，可以从此牌上拿走 1 件物品。此牌上的物品都被拿走后，垃圾镇崩塌，置入弃牌堆。 |
+
+## M.6 遗物牌（25 张，23 种，`'remnant'`）
+| Card | 中文名 | id | 类型 | 子类型 | 数值 | Enc | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|---|---|---|---|
+| Ancient Vault | 远古宝库 | `ancient_vault` | 事件 |  |  | 1 | 1 | RB/EN | 翻开冒险牌堆顶的 10 张牌。拿走其中所有物品，弃掉其余的牌。若没有翻到任何物品，改为获得 3 金币。 |
+| Hidden Power | 潜藏之力 | `hidden_power` | 事件 |  |  | 1 | 1 | RB | 你在探索往昔的废墟时，突然被一股神秘而强大的力量笼罩。获得 2 点力量或 2 点技巧。 |
+| Lost Knowledge | 失落的知识 | `lost_knowledge` | 事件 |  |  | 1 | 1 | RB | 你发现了一座古老的图书馆，里面满是失落年代的学识。掷 1 颗骰：（1）失去 1 点技巧（2）失去 1 回合（3–4）获得 1 个法术（5–6）获得 1 点技巧。 |
+| Demon of Decay | 腐朽恶魔 | `demon_of_decay` | 敌人 | demon | S 3 | 2 | 1 | PL ⚠ | 这个恶魔触碰到的一切都开始腐烂朽坏。遭遇腐朽恶魔时，你必须弃掉你的 1 件物品。 |
+| Ravenous Wraith | 饕餮怨灵 | `ravenous_wraith` | 敌人 | spirit | C 3 | 3 | 1 | PL ⚠ | 这个永远饥饿的幽灵不停地想要填满它扭曲之心的空洞。遭遇饕餮怨灵时，你必须弃掉你的 1 名随从。 |
+| Giant Fly | 巨蝇 | `giant_fly_k` | 敌人 | animal | S 2 | 2 | 1 | PL ⚠ | 垃圾的恶臭引来了这只恶心的大苍蝇。 |
+| Scavenging Beasts | 食腐兽群 | `scavenging_beasts_k` | 敌人 | animal | S 3 | 2 | 1 | EN | 这些饥饿的生物嗅到了你身上的死亡气息。当你击败它们，必须弃掉你的 1 张战利品。 |
+| Rusty Boomstick | 锈火铳 | `rusty_boomstick` | 物品 |  |  | 5 | 1 | PL ⚠ | 在战斗中掷骰之后，你可以弃掉你的 1 件物品（包括此物品），把你的攻击点数 +2。 |
+| Treasure Map | 藏宝图 | `treasure_map_cataclysm` | 物品 |  |  | 5 | 1 | PL ⚠ | 【饰品】每当你抽到物品，在此牌上放 1 金币。你可以随时弃掉此牌，拿走此牌上的全部金币。 |
+| Salvage | 废料 | `salvage` | 物品 |  |  | 5 | 3 | RB | 【饰品】你拜访居民时，可以弃掉此牌获得 1 金币。 |
+| Treasure Chest | 宝箱 | `treasure_chest_cataclysm` | 物品 |  |  | 5 | 1 | PL ⚠ | 掷 1 颗骰打开宝箱：（1–2）陷阱！失去 1 条生命（3–4）宝藏！获得 2 金币（5–6）远古遗物！拿走弃牌堆最上面的 1 件物品，或获得 1 张护符。宝箱打开后碎裂，置入弃牌堆。若你持有藏宝图，可以把点数 +1、+2 或 +3。 |
+| Broken Weapon | 破损武器 | `broken_weapon` | 物品 |  |  | 5 | 1 | EN | 若你拜访城市、村庄或城堡，可以支付 1 金币并弃掉此牌，从购买牌堆拿 1 件任意武器。 |
+| Broken Armour | 破损盔甲 | `broken_armour_remnant` | 物品 |  |  | 5 | 1 | EN | 若你拜访城市、村庄或城堡，可以支付 1 金币并弃掉此牌，从购买牌堆拿 1 件任意盔甲。 |
+| Steam Wagon | 蒸汽车 | `steam_wagon` | 物品 |  |  | 5 | 1 | PL ⚠ | 此物品不计入你的携带上限。你可以重掷你的移动骰（必须接受新的结果）。 |
+| Orb of Time | 时间宝珠 | `orb_of_time` | 魔法物品 |  |  | 5 | 1 | PL ⚠ | 【饰品】抽到此牌时，在上面放 3 个命运标记。每轮一次，在你的回合开始时，你可以花费此牌上的 1 个命运标记，连续进行两个回合（而不是一个），然后才轮到下一名玩家。此牌上没有命运标记时，重新放上 3 个命运标记，并把此牌交给你左边的玩家。 |
+| Cataclysm Blade | 大灾变之刃 | `cataclysm_blade` | 魔法物品 | weapon |  | 5 | 1 | PL ⚠ | 传说这是终结了世界的武器之一。在任何战斗中掷骰之前，你可以抛弃大灾变之刃，把你的攻击点数 +5。 |
+| Ageless Talisman | 不朽护符 | `ageless_talisman` | 魔法物品 |  |  | 5 | 1 | EN | 只有持有传说中的护符，你才能进入烈焰谷。当有角色在谕令王冠上时，你的力量和技巧各 +5。 |
+| Mysterious Elixir | 神秘药剂 | `mysterious_elixir` | 魔法物品 |  |  | 5 | 1 | PL ⚠ | 【饰品】弃掉此药剂，掷 1 颗骰：（1）失去 1 点力量（2）失去 1 条生命（3–4）获得 1 条生命（5–6）获得 1 点力量。 |
+| Haunted Castle | 闹鬼城堡 | `haunted_castle` | 地点 |  |  | 6 | 1 | PL ⚠ | 掷 2 颗骰：（2–3）恶灵！弃掉你的 1 件物品或 1 名随从，并弃掉此牌（4–5）噩梦，失去 1 回合（6–8）军械库，从购买牌堆拿 1 件武器（9）训练场，获得 1 点力量（10–11）宝库，获得 4 金币（12）闹鬼地穴，获得 2 点力量和 1 张护符，然后弃掉此牌。 |
+| Rune Gate | 符文门 | `rune_gate_k` | 地点 |  |  | 6 | 1 | EN | 在你的下一回合，你可以不进行正常移动，改为传送到任意另一张正面朝上的符文门或符文格。符文门使用一次后消失，置入弃牌堆。 |
+| Toxic Spring | 毒泉 | `toxic_spring` | 地点 |  |  | 6 | 1 | PL ⚠ | 翻开毒泉时，在上面放 2 个力量标记和 2 个技巧标记。拜访毒泉时，你可以饮用泉水并失去 1 条生命，获得 1 点力量或 1 点技巧（从此牌上拿走相应的标记）。4 个标记都被拿走后，毒泉干涸，置入弃牌堆。 |
+| Broken Spire | 倾颓法塔 | `broken_spire` | 地点 |  |  | 6 | 1 | EN | 掷 2 颗骰：（2–3）诅咒！你变成蟾蜍 3 回合，然后弃掉此牌（4–5）时间陷阱！失去 1 回合（6–7）发霉的卷轴，获得 1 个法术（8–9）古怪的药水，获得 1 点技巧（10–11）法术书，获得 2 个法术（12）巫师的实验室，获得 2 点技巧和 1 个法术，然后弃掉此牌。 |
+| Ruined City | 废墟之城 | `ruined_city` | 地点 |  |  | 6 | 1 | PL ⚠ | 你发现了一座大灾变之前的城市，半沉在沼泽之中。掷 2 颗骰搜索它：（2–3）城市沉入水下！失去 2 条生命，然后弃掉此牌（4–7）你穿过空荡荡的街道（8–9）你找到一处藏匿点，获得 2 金币（10–12）古董店，从购买牌堆拿 1 件你选择的物品，然后弃掉此牌。 |
+
+## M.7 居民牌（40 张，`'denizen'`，id 前缀 `dz_`）
+特质统计（[PL] Rodzaj obszaru）：城市 23、村庄 14、酒馆 10、礼拜堂 9、墓地 8、城堡 7、任意 3（Alchemist、Boatman、Wagoner）、无 2（Faerie Caravan、Wanderer）。
+
+| Denizen | 中文名 | id | 特质 | 来源 | 文字（数据，去掉特质行） |
+|---|---|---|---|---|---|
+| Alchemist | 炼金术士 | `dz_alchemist` | any | EN | 你可以弃掉任意件物品，每弃掉 1 件获得 1 金币。若炼金术士要被弃掉，改为把他洗回居民牌堆。 |
+| Auctioneer | 拍卖师 | `dz_auctioneer` | city | PL ⚠ | 每名角色秘密地拿出任意数量的金币（拿出的金币花掉），然后所有玩家同时亮出各自拿出了多少。拿出金币最多的每名角色可以从购买牌堆拿 1 张自选的牌。若没有角色拿出金币，你可以从购买牌堆拿 1 张自选的牌，然后弃掉此牌。 |
+| Bard | 吟游诗人 | `dz_bard` | city, tavern, village | EN | （1）他实在太迷人了，你随机抛弃你的 1 名随从（2）他的音乐难听极了，向任意方向移动 1 格（3）多么美妙的歌声！（4–5）他的音乐鼓舞人心，每名角色可以接受 1 张术士任务（6）他原来是一位半神，赐予你一张护符：从护符牌堆中拿 1 张你选择的护符，然后弃掉此牌。 |
+| Barmaid | 女侍 | `dz_barmaid` | city, tavern, village | RB/EN | （1）喝得烂醉，倒在角落里，失去 1 回合（2）给她小费，失去 1 金币（3）玩得很开心！（4–5）丰盛的一餐，获得 1 条生命（6）奇怪的酒，获得 1 点力量或 1 点技巧。拜访女侍后，你可以支付 1 金币再拜访她一次。 |
+| Master Builder | 建筑大师 | `dz_master_builder` | castle, city, village | PL ⚠ | 你可以付给建筑大师任意数量的金币。每付 2 金币，在本区域内任意一格放 1 张地形牌：定居点、前哨站、修道院或大道。 |
+| Mayor | 镇长 | `dz_mayor` | city, village | PL ⚠ | （1）你被逮捕了，失去下一回合（2–3）你被无视了（4）他向你悬赏：你可以弃掉 1 张战利品，获得等同于该敌人力量或技巧的金币（5）他派卫兵对付你的对手：你可以付给他 1 金币，把另一名角色移回其起始格（6）他想把你引荐给他的王室表亲：你的下一次移动是前往城堡。 |
+| Black Knight | 黑骑士 | `dz_black_knight` | castle | EN | 你可以支付 1 金币，选择 1 名角色失去 1 条生命。若你不这样做，你失去 1 条生命。若黑骑士要被弃掉，改为把黑骑士移到城堡。 |
+| Enchantress | 女魔法师 | `dz_enchantress` | city | PL ⚠ | （1）变成蟾蜍 3 回合（2）失去 1 点力量（3）失去 1 点技巧（4）获得 1 点技巧（5）获得 1 点力量（6）获得 1 个法术。若女魔法师要被弃掉，改为把女魔法师移到城市。 |
+| Doctor | 医生 | `dz_doctor` | castle, city | PL ⚠ | 每支付 1 金币恢复 1 条生命，至多恢复 2 条。 |
+| Farmer | 农夫 | `dz_farmer` | tavern, village | RB/EN | （1）他说服你去农场帮忙：移动到你选择的一处田野，并失去 2 回合（2）农夫攻击你，力量 3（3）你们愉快地聊了聊天气（4–5）他愿以 1 金币卖给你他最好的农产品；若你接受，恢复 1 条生命（6）你打赌赢走了他唯一的骡子：从购买牌堆拿 1 头骡子，然后弃掉此牌。 |
+| Gravedigger | 掘墓人 | `dz_gravedigger` | graveyard | EN | 依阵营而定。 / 邪恶：你可以支付 1 金币，把弃牌堆最上面的敌人作为战利品拿走。 / 中立：你可以弃掉任意张战利品，每弃掉 1 张获得 1 金币。 / 善良：弃掉你的 1 张战利品。 |
+| Inquisitor | 审判官 | `dz_inquisitor` | city, chapel | PL ⚠ | 依阵营而定。 / 善良：恢复 1 条生命，或掷 1 颗骰祈祷：1）失去 1 条生命；2–4）不予理睬；5–6）选择 1 名邪恶角色失去 1 条生命。 / 中立：变为善良阵营，或失去 1 条生命。 / 邪恶：失去 2 条生命。 |
+| Captain of the Guard | 卫队长 | `dz_captain_of_the_guard` | castle, city | EN | （1）他看你不顺眼，把你关进牢里：失去下一回合（2）他派人护送你回家：回到你的起始格（3）走开，公民（4–5）他派卫兵巡逻乡间：弃掉本区域的所有敌人（6）宵禁：每名角色必须支付 1 金币，否则回到自己的起始格。 |
+| Faerie Caravan | 妖精商队 | `dz_faerie_caravan` | — | PL ⚠ | 从你开始按顺时针方向，每名角色必须把自己的 1 件物品、1 名随从或 1 个法术交给右边的角色（若能）。然后每名角色必须把 1 条生命、1 点命运或 1 金币交给右边的角色。 |
+| Gambler | 赌徒 | `dz_gambler` | city, tavern | RB | （1）赌注超过了你的本钱：把你的 1 件物品放到此牌上（2）拿到一手烂牌：失去 1 金币（3）不输不赢（4–5）拿到一手好牌：获得 1 金币（6）同花大顺！获得 3 金币并拿走此牌上的所有物品，然后弃掉此牌。拜访赌徒后，你可以支付 1 金币再拜访他一次。 |
+| Blacksmith | 铁匠 | `dz_blacksmith` | castle, city, village | EN | 你可以按以下价格购买任意件物品：头盔 1 金币、剑 1 金币、磨刀石 1 金币、斧头 2 金币、盾牌 2 金币、铲子 2 金币、弓 3 金币、尖刺盾 3 金币、盔甲 4 金币、巨剑 4 金币。 |
+| Royal Emissary | 王室女使 | `dz_royal_emissary` | castle, city | PL ⚠ | （1）她的贴身卫兵攻击你，力量 5（2）她要求献礼：失去 1 金币或 1 回合（3）你不值得她关注（4–5）她接见了你：获得 1 金币或 1 个法术（6）她邀请你去她的宫廷：从居民牌堆中选择 1 名居民，放到此格并拜访他；拜访这名居民时若要掷骰，点数 +2。 |
+| Gold Lender | 放贷人 | `dz_gold_lender` | city | EN | （1）他坚称你欠他钱：失去你的全部金币，或失去 1 条生命（2）你被迫填了一大堆表格，申请还是被驳回了：失去 1 回合（3）他不理你（4–5）他批准了你的申请：获得 1 金币（6）他觉得你值得投资：获得 3 金币。 |
+| Village Mystic | 神秘人 | `dz_village_mystic` | village | PL ⚠ | （1）变为邪恶阵营（2–3）不予理睬（4）变为善良阵营（5）获得 1 点技巧（6）获得 1 个法术。若神秘人要被弃掉，改为把神秘人移到村庄。 |
+| Dark Being | 黑暗存在 | `dz_dark_being` | city, graveyard | PL ⚠ | 依阵营而定。 / 邪恶：将命运补满至你的命运值，或掷 1 颗骰祈祷：1）所有角色各失去 1 点命运；2–3）不予理睬；4–5）获得 1 点命运；6）从其他每名角色那里各拿走 1 点命运。 / 中立：选择另一名角色失去 1 点命运。 / 善良：每名善良角色失去全部命运。 |
+| Sage | 贤者 | `dz_sage` | city, chapel, graveyard | PL ⚠ | 你可以支付 1 金币，选择 1 名角色，把他的阵营改为你选择的阵营。 |
+| Gravetender | 守墓人 | `dz_gravetender` | graveyard | PL ⚠ | 依阵营而定。 / 邪恶：将命运补满至你的命运值，或掷 1 颗骰祈祷：1–4）不予理睬；5）获得 1 点命运；6）获得 1 个法术。 / 中立：每支付 1 金币补充 1 点命运，至多补满至你的命运值。 / 善良：失去 1 条生命。 / 若守墓人要被弃掉，改为把守墓人移到墓地。 |
+| Enlightened Monk | 开悟僧侣 | `dz_enlightened_monk` | chapel, village | PL ⚠ | 依阵营而定。 / 善良：将生命恢复至你的生命值，或掷 1 颗骰祈祷：1）失去 1 点技巧；2–3）不予理睬；4–5）获得 1 个法术；6）获得 1 点技巧。 / 中立：恢复 1 条生命。 / 邪恶：失去 1 点技巧。 |
+| Wanderer | 流浪者 | `dz_wanderer` | — | PL ⚠ | （1）和她说话会带来厄运：所有角色各失去 1 点命运（2）她给你指错了路：你的下一回合只能移动 1 格（3）她给你讲了一个难以置信的旅行故事（4–5）她愿以 1 金币卖给你 1 张地图；若你付钱，从购买牌堆拿 1 张地图（6）她决定不再旅行，把行囊送给你：从购买牌堆拿 1 个背囊和 1 个水壶。 |
+| Boatman | 船夫 | `dz_boatman` | any | EN | （1）他原来是死神：失去 1 条生命或杀死你的 1 名随从，然后弃掉此牌（2）你帮他舀出船里的水：失去 1 回合（3）你们愉快地聊了聊钓鱼（4–5）他愿把你摆渡到村庄、酒馆或城市，作为你的下一次移动（6）他愿把你摆渡到礼拜堂、墓地或城堡，作为你的下一次移动。被船夫摆渡到某格后，把船夫移到你所在的格子。 |
+| Cult Leader | 教团首领 | `dz_cult_leader` | graveyard, village | PL ⚠ | 依阵营而定。 / 邪恶：恢复 1 点命运，或掷 1 颗骰祈祷（你可以弃掉 1 名随从，把点数 +2）：1）失去 1 条生命；2–3）不予理睬；4–5）获得 1 点命运；6）获得 1 个法术；7 及以上）失去 1 条生命，并获得 1 点力量或 1 点技巧。 / 中立：弃掉 1 名随从，或变为邪恶阵营。 / 善良：弃掉你的全部随从，或变为邪恶阵营。 |
+| Shopkeeper | 店主 | `dz_shopkeeper` | city | PL ⚠ | 你可以按以下价格购买任意件物品：磨刀石 1 金币、水壶 1 金币、医疗包 1 金币、卷轴 1 金币、背囊 2 金币、头盔 2 金币、地图 2 金币、铲子 2 金币、骡子 3 金币、灵能水晶 3 金币、私人日志 3 金币、水晶权杖 3 金币。 |
+| Old Wizard | 老巫师 | `dz_old_wizard` | city, tavern | PL ⚠ | （1）你无端打扰了他，他把你变成蟾蜍 3 回合（2）他认为你不配使用魔法：弃掉你的 1 个法术或 1 件魔法物品（3）你没有打扰他（4–5）他愿把你传送到本区域内任意一格，作为你的下一次移动（6）他与你分享学识：从购买牌堆拿 1 个卷轴或 1 本私人日志。 |
+| Chapelwarden | 礼拜堂守护者 | `dz_chapelwarden` | chapel | PL ⚠ | 依阵营而定。 / 善良：将生命恢复至你的生命值，或掷 1 颗骰祈祷：1–5）获得 1 条生命；6）获得 1 个法术。 / 中立：每支付 1 金币恢复 1 条生命，至多恢复至你的生命值。 / 邪恶：失去 1 条生命。 / 若礼拜堂守护者要被弃掉，改为把礼拜堂守护者移到礼拜堂。 |
+| Swindler | 骗子 | `dz_swindler` | city, tavern, village | PL ⚠ | （1–2）他狠狠骗了你一把：随机弃掉你的 1 件物品或 1 名随从（3–4）你识破了他的骗局（5）你比骗子更狡猾：从购买牌堆拿 1 件你选择的物品（6）你把骗子交给了官府：他被流放（弃掉此牌），你获得 1 张护符作为奖赏。 |
+| Apprentice Healer | 见习治疗师 | `dz_apprentice_healer` | chapel, village | EN | （1）治疗师搞砸了，失去 1 条生命（2）治疗师说你的伤势远超她的能力（3–5）恢复 1 条生命（6）趁她转过身，你可以偷走她的药品：若这样做，从购买牌堆拿 1 个医疗包，然后弃掉此牌。拜访见习治疗师后，你可以支付 1 金币再拜访她一次。 |
+| Wagoner | 车夫 | `dz_wagoner` | any | PL ⚠ | 车夫愿以 1 金币载你一程。若你接受，在你的下一回合掷 3 颗骰决定移动，你可以移动不超过点数之和的任意格数。载过你之后，把车夫移到城市、酒馆、村庄、墓地、礼拜堂或城堡。 |
+| Fortune Teller | 算命师 | `dz_fortune_teller` | tavern, village | PL ⚠ | （1）她对你下了诅咒：失去你的全部命运（2）她预言了你可怕的未来：在你的下一回合，你的所有掷骰点数 -1（最低为 1）（3）她预言你会遇到一个好人（4–5）她让你左右未来：查看冒险牌堆顶的 4 张牌，以任意顺序放回（6）她看到了你光明的未来：获得 2 点命运。 |
+| Master Healer | 治疗大师 | `dz_master_healer` | city, chapel, village | PL ⚠ | 每支付 1 金币恢复 1 条生命，至多恢复至你的生命值。你也可以按医疗包 1 金币的价格，从购买牌堆购买 1 个医疗包。 |
+| Itinerant Priest | 游方祭司 | `dz_itinerant_priest` | city, chapel, graveyard | PL ⚠ | 依阵营而定。 / 善良：恢复 1 条生命。 / 中立：你可以变为善良或邪恶阵营。 / 邪恶：恢复 1 点命运。 |
+| Corrupt Chaplain | 堕落牧师 | `dz_corrupt_chaplain` | chapel, graveyard | PL ⚠ | 依阵营而定。 / 善良：支付 1 金币恢复 1 条生命，或掷 1 颗骰祈祷：1）变为邪恶阵营；2–4）不予理睬；5–6）恢复 1 条生命。 / 中立：支付 1 金币恢复 1 条生命。 / 邪恶：恢复 1 条生命。 |
+| Famous Brawler | 知名斗士 | `dz_famous_brawler` | city, tavern | EN | 如果你请他喝一杯，斗士很乐意指点你几招。你可以付给他 1 金币，掷 1 颗骰并加上你的力量：（1–5）他的左勾拳真狠！失去 1 条生命（6–8）他教了你一两招：获得 1 点命运（9–12）打成平手：获得 1 点力量（13 及以上）你成为新的冠军！其他每名角色必须交给你 1 件物品或 1 名随从，然后弃掉此牌。 |
+| Monster Hunter | 怪物猎人 | `dz_monster_hunter` | castle, city, tavern | PL ⚠ | 你可以支付 2 金币，把本区域内任意一张正面朝上的敌人作为战利品拿走。 |
+| Temple Priest | 神殿祭司 | `dz_temple_priest` | chapel, graveyard | PL ⚠ | 掷 2 颗骰祈祷：2）失去 2 条生命；3）失去 1 条生命；4）弃掉 1 名随从；5）弃掉 1 件物品；6）恢复 1 点命运；7）恢复 1 条生命；8）获得 1 点技巧；9）获得 1 点力量；10）获得 1 个法术；11）获得 2 点命运；12）获得 2 条生命。 |
+| Beggar | 乞丐 | `dz_beggar` | city, tavern, village | EN | 若你有金币，失去 1 金币；若你没有金币，获得 1 金币。 |
+
+## M.8 法术（10 张，8 种）
+| Card | 中文名 | id | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|
+| Arcane Construction | 奥术营造 | `arcane_construction` | 1 | RB/EN | 对你所在区域内某名角色刚结束移动的格子施放。在该格放 1 张地形牌：定居点、前哨站、大道、修道院或尸骨场。 |
+| Astral Journey | 星界之旅 | `astral_journey` | 1 | EN | 在你的回合开始时对自己施放。你的回合立即结束，你获得 1 点力量和 1 点技巧。 |
+| Blink | 闪现 | `blink_spell` | 2 | RB/EN | 在某名角色完成移动后，对任意一名角色施放。将该角色向任意方向传送 1 格。 |
+| Curse of Rust | 锈蚀诅咒 | `curse_of_rust` | 1 | EN | 在你完成移动后，对你所在格的 1 名角色施放。该角色为他的每件物品各掷 1 颗骰：掷出 1、2 或 3，弃掉那件物品。 |
+| Death Pact | 死亡契约 | `death_pact` | 1 | EN | 在你即将失去任意条生命时对自己施放。选择另一名角色代替你失去这么多生命。然后你失去 1 点力量和 1 点技巧。 |
+| Miser's Grasp | 守财奴之握 | `misers_grasp` | 1 | EN | 当另一名角色试图从你那里拿走物品或随从时，对他施放。抵消该效果，并从该角色那里拿走 1 件物品或 1 名随从。 |
+| Mutation | 变异术 | `mutation` | 2 | RB/EN | 随时对自己施放。直到回合结束，你的力量或技巧 +5。 |
+| Reclamation | 回收 | `reclamation` | 1 | EN | 在任意一名角色即将抽冒险牌时对其施放。从冒险弃牌堆拿 1 张牌，放到冒险牌堆顶。 |
+
+## M.9 购买牌（24 张）、护符牌（6）、术士任务（6）、地形牌（10）、替代结局（4）
+### 购买牌（12 种 × 2，`p_` 前缀；`CATACLYSM_PURCHASE_SAME_AS` 记已收录的同效牌）
+| Card | 中文名 | id | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|
+| Greatsword | 巨剑 | `p_greatsword` | 2 | =原牌 | 战斗中你的力量 +2。 |
+| Bow | 弓 | `p_bow` | 2 | =原牌 | 战斗开始时，你可以掷 1 颗骰，把点数加到你的攻击点数上。每场战斗只能这样做一次。每次使用弓，你须弃掉 1 金币或弃掉这把弓。 |
+| Spiked Shield | 尖刺盾 | `p_spiked_shield` | 2 | PL ⚠ | 当另一名角色在战斗中攻击你时，该角色失去 1 条生命。若你在战斗中落败并要失去生命，掷 1 颗骰：掷出 5 或 6，你不失去这条生命。 |
+| Map | 地图 | `p_map` | 2 | =原牌 | 在矿坑中掷骰后，将点数 -2。 |
+| Shovel | 铲子 | `p_shovel` | 2 | =原牌 | 在地穴中掷骰后，将点数 -2。 |
+| Whetstone | 磨刀石 | `p_whetstone` | 2 | EN | 【饰品】若你在战斗中使用武器，你的力量 +1。 |
+| Personal Journal | 私人日志 | `p_personal_journal` | 2 | EN | 【饰品】当你用战利品兑换力量或技巧时，所需的点数减 1。 |
+| Healer's Kit | 医疗包 | `p_healers_kit` | 2 | RB | 【饰品】当你失去 1 条或更多生命时，可以掷 1 颗骰：掷出 6，防止这次失去的全部生命；掷出 1，弃掉此牌。 |
+| Haversack | 背囊 | `p_haversack` | 2 | RU-EN | 【饰品】你可以额外携带 1 件物品。若你失去背囊，须将多出的物品（由你选择）留在你所在的格子上。当你须抛弃、弃掉或以其他方式失去另一件物品时，可以弃掉背囊来取消该效果。 |
+| Psychic Crystal | 灵能水晶 | `p_psychic_crystal` | 2 | RB | 灵能战斗中你的技巧 +1。 |
+| Crystal Sceptre | 水晶权杖 | `p_crystal_sceptre` | 2 | =原牌 | 你攻击另一名角色时，可以选择进行灵能战斗。被其他角色攻击时不能这样做。 |
+| Scroll | 卷轴 | `p_scroll` | 2 | RB | 【饰品】你可以随时弃掉卷轴，获得 1 个法术（若技巧允许）。 |
+
+### 护符牌（`CATACLYSM_TALISMANS`）
+| Card | 中文名 | id | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|
+| Talisman of Power | 力量护符 | `talisman_of_power` | 1 | RB | 只有持有传说中的护符，你才能进入烈焰谷。你在中域或内域时，力量 +2。 |
+| Talisman of Wisdom | 智慧护符 | `talisman_of_wisdom` | 1 | PL ⚠ | 只有持有传说中的护符，你才能进入烈焰谷。你在中域或内域时，技巧 +2。 |
+| Talisman of Protection | 守护护符 | `talisman_of_protection` | 1 | PL ⚠ | 只有持有传说中的护符，你才能进入烈焰谷。你在内域时，每回合至多失去 1 条生命。 |
+| Talisman of Censure | 谴责护符 | `talisman_of_censure` | 1 | RB | 只有持有传说中的护符，你才能进入烈焰谷。其他角色穿过威能之门时，必须额外掷 2 颗骰。 |
+| Spellbound Talisman | 咒缚护符 | `spellbound_talisman` | 1 | RB | 只有持有传说中的护符，你才能进入烈焰谷。你在内域时，除谕令术外，法术对你无效。 |
+| False Talisman | 伪护符 | `false_talisman` | 1 | PL ⚠ | 这张护符受到了诅咒！你必须拿取它。在获得另一张护符之前，你不能进入烈焰谷。获得另一张护符后，你可以弃掉伪护符。 |
+
+### 术士任务（id 前缀 `q_cx_`；`CATACLYSM_QUEST_TRIGGER`）
+| Card | 中文名 | id | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|
+| Witness the Strange | 见识奇观 | `q_cx_witness_strange` | 1 | RB | “你还年轻，对这世界的道理所知甚少。等你亲眼见过真正的奇观再回来找我吧。”任务：每当你遭遇事件，在此牌上放 1 个命运标记。若此牌上有 2 个或更多命运标记，你可以在回合结束时完成此任务。 |
+| Champion of the People | 人民的捍卫者 | `q_cx_champion_of_the_people` | 1 | RB | “若你想成为真正的英雄，就必须赢得你所守护之人的心。去见见他们，和他们交谈，证明你配做他们的捍卫者。”任务：每当你拜访陌生人或遭遇居民，在此牌上放 1 个命运标记。若此牌上有 2 个或更多命运标记，你可以在回合结束时完成此任务。 |
+| Face Thy Rivals | 直面劲敌 | `q_cx_face_thy_rivals` | 1 | RB | “只有挑战你最强大的对手，才能证明你配得上我所守护的宝藏。”任务：每当你攻击另一名角色，在此牌上放 1 个命运标记。若此牌上有 2 个或更多命运标记，你可以在回合结束时完成此任务。 |
+| Hunt Them Down | 猎杀邪物 | `q_cx_hunt_them_down` | 1 | PL ⚠ | “种种可怖之物在世间横行。追踪它们、与之交战，你就能得到你等待已久的东西。”任务：每当你在任何战斗中攻击敌人，在此牌上放 1 个命运标记。若此牌上有 2 个或更多命运标记，你可以在回合结束时完成此任务。 |
+| Travel the World | 周游世界 | `q_cx_travel_the_world` | 1 | PL ⚠ | “见识如此之少的人，我怎能慷慨地奖赏他？去吧，等你有故事可讲了再回来。”任务：每当你拜访地点，在此牌上放 1 个命运标记。若此牌上有 2 个或更多命运标记，你可以在回合结束时完成此任务。 |
+| Unveil Treasures | 发掘宝藏 | `q_cx_unveil_treasures` | 1 | PL ⚠ | “在时间的尘埃之下，埋藏着你所寻找的东西。去翻遍每一寸土地，直到你找到黄金的光芒。”任务：每当你抽到物品，在此牌上放 1 个命运标记。若此牌上有 2 个或更多命运标记，你可以在回合结束时完成此任务。 |
+
+### 地形牌（`CATACLYSM_TERRAIN`）
+| Card | 中文名 | id | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|
+| Settlement | 定居点 | `terrain_settlement` | 2 | EN | 拜访定居点：抽 1 张居民牌，加到此格。然后拜访此格的 1 名居民。 |
+| Outpost | 前哨站 | `terrain_outpost` | 2 | RB/EN | 抽 2 张牌。若此格已有牌，只需补足到 2 张。 / 你在此格与任何生物战斗时，你的攻击骰点数 +2。 |
+| Highway | 大道 | `terrain_highway` | 4 | EN | 抽 1 张牌。若此格已有牌，则不抽。 / 你在此格掷移动骰时，可以把点数 +1 或 -1（最低为 1）。 |
+| Monastery | 修道院 | `terrain_monastery` | 1 | RB/EN | 依阵营而定。 / 善良：获得 1 点命运。 / 邪恶：失去 1 条生命。 / 中立：你可以支付 1 金币，获得 1 点命运。 |
+| Bonefield | 尸骨场 | `terrain_bonefield` | 1 | RB/EN | 依阵营而定。 / 邪恶：获得 1 条生命。 / 善良：失去 1 条生命。 / 中立：你可以支付 1 金币，获得 1 条生命。 |
+
+### 替代结局
+| Card | 中文名 | id | # | 来源 | 文字（数据） |
+|---|---|---|---|---|---|
+| The Eternal Crown | 永恒王冠 | `end_eternal_crown` | 1 | RB/EN | 若角色在谕令王冠上且没有其他角色在场，他必须在自己每个回合开始时施放谕令术：掷 1 颗骰，（1）失去 1 条生命（2）所有角色失去 1 条生命（3–5）其他所有角色失去 1 条生命（6）生命最少的其他所有角色被杀死。若角色在谕令王冠上且有其他角色在场，他必须遭遇该角色，而不是施放谕令术。 |
+| Cult of the Damned | 诅咒教团 | `end_cult_of_the_damned` | 1 | RB/EN | ★翻开此牌时，在城市、酒馆、森林、村庄、墓地和礼拜堂各放 1 张居民牌。然后把居民牌堆移出游戏（本局不能再抽新的居民牌）。然后最先到达谕令王冠的角色可以传送到内域以外的任意一格。★本局剩余时间，每名居民都视为力量 4、遭遇编号 2 的邪教徒敌人冒险牌，忽略其原本的文字。居民被杀死时移出游戏，不能作为战利品。★在每名角色的回合开始时，他必须把等同于玩家人数的邪教徒各向危难平原移动 1 格。邪教徒从哨兵格进入中域，从威能之门进入内域。★若有邪教徒到达危难平原，游戏结束，所有角色都输了。★若版图上没有邪教徒了，所有角色都获胜！ |
+| Lands of Wonder | 奇迹之地 | `end_lands_of_wonder` | 1 | RB/EN | ★角色遭遇指示抽 1 张或更多冒险牌的格子、抽完规定数量的牌之后，再额外抽 1 张牌加到他所在的格子。★每回合一次，角色遭遇敌人、物品或地点之后，可以掷 2 颗骰：若点数小于或等于他的力量，他拿走那张牌，面朝下放在自己的游戏区，而不是照常保留、弃掉或留在格子上。★每回合一次，角色遭遇事件、陌生人或随从之后，可以掷 2 颗骰：若点数小于或等于他的技巧，他拿走那张牌，面朝下放在自己的游戏区，而不是照常保留、弃掉或留在格子上。★第一个带着 12 张或更多面朝下的牌到达谕令王冠的角色赢得游戏！ |
+| The One Talisman | 唯一护符 | `end_one_talisman` | 1 | EN | 开局时，从护符牌堆拿 1 张普通护符放到此牌上，它就是唯一护符。然后把其余所有护符牌放回盒中。每当角色要获得护符时，改为拿取唯一护符：若唯一护符在另一名角色那里，从该角色处拿走；若它正面朝上放在某个格子上，从该格拿走。持有唯一护符的角色力量和技巧各 +2。唯一护符要被弃掉或以其他方式移出游戏时，改为把它抛弃。第一个持有唯一护符到达谕令王冠的角色赢得游戏！ |
+
+`CATACLYSM_DEFAULT_ENDING = 'end_eternal_crown'`（Standard，没有明置 / 暗置图标）、`CATACLYSM_REVEALED_ONLY = [end_lands_of_wonder, end_one_talisman]`、`CATACLYSM_HIDDEN_ONLY = [end_cult_of_the_damned]`、`CATACLYSM_ENDING_USES`（诅咒教团需要居民牌堆，唯一护符需要护符牌堆）。
+
+## M.10 ⚠ 不确定点
+1. **遗物符号位置**（见 M.3）：推测值，需要实物或高清版图核对；规则书唯一确定的是废墟 2 个。
+2. **69 种牌只有 [PL] 文字**（表中“PL ⚠”）：冒险牌 Chance Meeting、Dead Magic、Rebuilding、Scavenging、Junk Golem、Queen of Ashes、Rusthill Marauders、Undying Horde、Void Demon、Fugitive Demon、Junk Dealer、Order of Josephine、Personal Invitation、Brakwater Diver、Deadlands Survivor、Havenville Recruiter、Rotsnout Dog、Trashtown Thief、Havenville、Meeting Place、Trashtown；遗物 Demon of Decay、Ravenous Wraith、Giant Fly、Rusty Boomstick、Treasure Map、Treasure Chest、Steam Wagon、Orb of Time、Cataclysm Blade、Mysterious Elixir、Haunted Castle、Toxic Spring、Ruined City；居民 26 种（Auctioneer、Master Builder、Mayor、Enchantress、Doctor、Inquisitor、Faerie Caravan、Royal Emissary、Village Mystic、Dark Being、Sage、Gravetender、Enlightened Monk、Wanderer、Cult Leader、Shopkeeper、Old Wizard、Chapelwarden、Swindler、Wagoner、Fortune Teller、Master Healer、Itinerant Priest、Corrupt Chaplain、Monster Hunter、Temple Priest）；购买牌 Spiked Shield；护符 Talisman of Wisdom / Protection、False Talisman；任务 Hunt Them Down、Travel the World、Unveil Treasures；版图格子 Crags、Portal of Power、Warlock's Cave、Cursed Glade、Chasm、Desert、Oasis、Temple、Castle 及五个城镇格（Castle / Forest 有 [EN] 页，Cursed Glade / Desert / Oasis 照片标题可辨认）。效果与 [RU]（有页的）一致，措辞不是官方英文。
+3. **英文名只来自 talismanwiki 页面名列表**（没有正文）：Wanderer（Podróżniczka）、Village Mystic（Mistyk，规则书正文提到 “Village Mystic”）、Itinerant Priest、Gravetender、Chapelwarden、Dark Being、Master Builder、Corrupt Chaplain、Rusty Boomstick（Grzmiący Kij）、Unveil Treasures（Odkryj skarby）等——按 [PL] 卡名与页面名一一对应推断。峭壁 5–6 的敌人（PL “trupojady”，技巧 6）英文名未知，暂译“食腐者”。
+4. **威能之门“有未完成的术士任务 +2”**：只见于 [PL] 格子文字；规则书只提到“有未完成术士任务时会被术士拦下”（来自收割者的任务规则）。数据按 [PL]（`CATACLYSM_PORTAL_QUEST_PENALTY`）。
+5. **护符牌堆是否混入基础版 4 张护符**：规则书说“把 Talisman 卡洗成护符牌堆”；The One Talisman 说“从护符牌堆拿 1 张**普通**护符”。可能指 6 张里的 5 张“传说中的护符”（非伪护符），也可能暗示基础 4 张也洗进去。建议：用大灾变时护符牌堆 = 大灾变 6 张（基础护符牌堆不用），唯一护符从中选 1 张非伪护符；⚠ 推断。
+6. **遭遇编号**：Astral Rift（地点）[EN]/[PL] 都写 1，Astral Spirit（陌生人）[PL] 写 1、[EN] 写 4、Ironscale Dragon（力量 7）[PL] 写 3、[EN] 写 2——数据按类型通例取 6 / 4 / 2。Ageless Talisman [RU] 写 1（[RU] 遗物页是复制粘贴的残页），按 [EN] 5。
+7. **Orb of Time 是否为饰品**：[PL] 类目 “Drobiazg (Kataklizm)” 收了它，页面正文没印 Drobiazg；数据按饰品。Steam Wagon 不是饰品，但卡面写“不计入携带上限”。
+8. **Ancient Lich**：[EN] “discards 3 Spells → 蟾蜍”，[PL]/[RU] “3 张或更多”；数据按后者（弃 4 张以上时 [EN] 没有效果，显然是漏写）。
+9. **Market Day**：[RB] 卡图 7 种商品（含 Crystal Sceptre 3G、Whetstone 2G），[PL] 页只列 5 种；数据按 [RB]。
+10. **Scavenging Beasts 重印**：先驱者版写“其他战利品”并有“留在这里”，大灾变版 [EN] 写 “1 of your trophies”；按同效重印处理（`scavenging_beasts_k`），文字按大灾变卡面（不能与先驱者文字逐字相同，否则先驱者测试会把它当作未标记的重印）。
+11. **替代结局的星号**：Cult of the Damned、Lands of Wonder 的每条在 [RB] 卡图上都有图标（按 ★ 处理）；The One Talisman 没有卡图，[EN] 页没有标记，数据不加 ★。
+12. **Cult of the Damned 的“森林”**：放居民的格子是 City、Tavern、**Forest**、Village、Graveyard、Chapel（不是城堡），[EN]/[PL]/[RB] 一致，照录。邪教徒向危难平原移动的路径（外域沿哪个方向走到哨兵）卡面没说，建议走最短路径（⚠ 推断）。
+13. **Black Knight 角色的“威吓”**：“停在有其他角色的格子或其他角色停在你的格子时”，与遭遇角色是否同时发生没说；按额外可选效果处理。
+14. **中文名**：Denizen = 居民，Remnant = 遗物，Trinket = 饰品，Settlement = 定居点，Outpost = 前哨站，Highway = 大道，Monastery = 修道院，Bonefield = 尸骨场，Frozen Spire = 冰霜尖塔，Mutant's Den = 变异者巢穴，Lich = 巫妖，Snowbeast = 雪兽，Blightwood = 荒木林，Ashfield = 灰烬原，Brakwater = 咸水镇，Havenville = 天佑镇，Trashtown = 垃圾镇，Barrowtown = 坟丘镇，Rusthill = 锈丘。
+
+## M.11 实现要点（需要引擎改动）
+- **数据接入**：`src/data/index.ts` 加 `CATACLYSM_CARDS` / `CATACLYSM_CHARACTERS` 和 PACKS 条目。新 DeckId `'remnant'`（不洗进任何牌堆，开局按 `CATACLYSM_REMNANT_SPACES` 面朝下摆放，其余回盒；拾荒者开局再拿 5 张进冒险弃牌堆）、`'denizen'`（独立牌堆 + 弃牌堆；Alchemist 洗回）；新 CardType `'denizen'`。`kindOf()`（src/engine/stats.ts）要把 **`_k`** 加进重印后缀（giant_fly_k、scavenging_beasts_k、rune_gate_k）。`CardSub` 若加 `'demon' | 'undead' | 'outlaw'`，把 `CATACLYSM_SUBTYPE`（和先驱者的 `HARBINGER_SUBTYPE`）迁到 `sub`。
+- **换版图**：开局选“大灾变版图”时，`SPACE` 里 o0–crown 改用 `CATACLYSM_SPACES`（同 id）。`BRIDGE`、`PORTAL`、`PLAIN`、`VALLEY`、木筏正对面表都不变；角色起始格和写死格子 id 的常量经 `CATACLYSM_FROM_BASE` 转换（黑骑士格已不存在 → 相关效果作废）。引擎按 kind 判断的地方：`cx_` kind 先查 `CATACLYSM_KIND_BASE` 当作同名基础格（例如“传送到神殿”“威能之门”判定、酒馆 6 摆渡、矿坑 / 地穴目的地）。默认结局强制 `CATACLYSM_DEFAULT_ENDING`（大灾变版图的王冠没有谕令术，`CATACLYSM_CROWN_USES_ENDING`）。
+- **格子效果**：城镇格（抽居民 + 拜访；墓地 / 礼拜堂先按阵营失命）；森林 / 峭壁新表（迷路时“弃 1 随从 / 物品或失去下一回合”二选一；5–6 打力量 6 / 技巧 6 的敌人，胜得 1 技巧 / 力量）；哨兵 = 力量 / 技巧 8 敌人（`CATACLYSM_SENTINEL`，玩家选战斗或灵能战斗）；威能之门有未完成任务 +2、谴责护符持有者以外的人多掷 2 颗骰（3 或 4 颗骰之和与属性比较）；诅咒林地禁用物品 / 随从 / 法术（不止魔法物品）；深渊弃 1 物品或随从；沙漠失 1 命 + 补到 2 张；绿洲回 1 命 + 补到 1 张；术士洞穴改为抽任务卡（可弃旧换新、同时 1 张）；神殿新 2d6 表（没有获得护符的结果）；内域五格见 M.2。
+- **居民系统**：`state.denizens: Record<spaceId, cardId[]>` + 居民牌堆 / 弃牌堆。拜访流程：抽 1 加到格子 → 选 1 拜访 → 结算 → 按特质（`CATACLYSM_DENIZEN_TRAITS` vs 所在格子名字，`'any'` 永留，`[]` 必弃）决定留 / 弃；`CATACLYSM_DENIZEN_HOME`（要弃时移到指定格 / 洗回）、`CATACLYSM_DENIZEN_REVISIT`（付 1 金币再拜访）、`CATACLYSM_DENIZEN_MOVES`（船夫 / 车夫拜访后移动）。地形放上 / 移除时清空该格居民；Apocalypse Storm 也弃居民。商店类（铁匠、店主、治疗大师、咸水镇商队、集市日）价目在 `CATACLYSM_SHOP_PRICES`。“按某格的掷骰结果”类旧牌改为拜访该格居民；“拜访某格的某人”可拜访同名居民（神秘人 `dz_village_mystic`、医生、女魔法师、铁匠……）。其他需要代码的居民：拍卖（秘密出价）、建筑大师（每 2 金放地形）、镇长（战利品换金、遣返他人、去城堡）、王室女使（搜居民牌堆、+2）、算命师（看冒险牌堆顶 4 张、下回合 −1）、妖精商队（向右传递）、掘墓人 / 守墓人 / 教团首领等按阵营。
+- **遗物**：角色停在有面朝下遗物的格子，先翻开（翻开即视为冒险牌，参与本格遭遇顺序）再决定遭遇格子或角色；遗物弃到冒险弃牌堆；Scavenger 能力。
+- **饰品**：`CATACLYSM_TRINKETS` 不占携带上限（Steam Wagon 也不占）；Haversack +1 上限且可弃掉抵消一次失去物品；Healer's Kit（失命时掷 6 免伤、1 弃掉）。
+- **护符牌堆**：`'talisman'` 牌堆在大灾变时换成 `CATACLYSM_TALISMANS`（面朝下、弃牌堆洗回）；`hasTalisman()` 要认这 5 张“传说中的护符”和 Ageless Talisman，但**不认伪护符**（伪护符必须拿取、获得别的护符后才可弃掉）。各护符效果：力量 / 智慧（中域、内域 +2）、守护（内域每回合至多失 1 命）、谴责（他人过威能之门 +2 骰）、咒缚（内域免疫法术，谕令术除外）、不朽（有人在王冠时 +5 / +5）。Bard 6 / Swindler 6 / Haunted Castle 12 / Treasure Chest 5–6 给护符。
+- **术士任务**：`'quest'` 牌堆在大灾变时用 6 张新任务（命运标记计数制，`CATACLYSM_QUEST_TRIGGER`，≥ `CATACLYSM_QUEST_TOKENS` 后回合结束可完成 → 传送回术士洞穴得护符）；Bard 4–5 让所有角色可接任务。
+- **地形牌**：与火焰之地 / 先驱者共用 `'terrain'`；新地形：定居点（抽居民，`CATACLYSM_DENIZEN_TERRAIN`）、前哨站（补到 2 张、自己攻击 +2）、大道（移动骰 ±1）、修道院 / 尸骨场（按阵营）。放地形的牌见 `CATACLYSM_PLACES_TERRAIN`。
+- **敌人特殊效果**：抽到时放到绿洲 / 森林并让玩家放物品 / 随从过去（`CATACLYSM_PLACED_ON_DRAW`；Queen of Ashes / Blightwood Rabble 按格上物品 / 随从数 +攻击，击败你时抛弃 1 件）；3 颗骰攻击的 Blightwood Terror / Abomination Wraith（`CATACLYSM_THREE_DICE`，胜得 2 属性不作战利品）；Ancient Lich（抽到时全员弃法术按张数受罚）；Aeon Demon（击败后从弃牌堆选 1 事件遭遇）；Void Demon（按较弱属性强制战斗方式，属性标记存放 / 取回）；Junk Golem（力量 = 全场物品数，胜则拿别人 1 物品）；Ironscale Dragon（击败后掷骰 4–6 改平局，1–3 拿盔甲）；Mongrel Sprite（付 1 金回避得 1 命运）；Undying Horde（全员把力量战利品放到格子上）；Rusthill Marauders（弃 1 张地点）；Demon of Decay / Ravenous Wraith（遭遇时弃物品 / 随从）。
+- **其他牌**：Dead Magic（3 轮禁法术 / 魔法物品）；Ancient Vault；Chance Meeting；Orb of Time（额外回合、轮流传递）；Toxic Spring（属性标记池）；Trashtown / Havenville（收弃牌堆物品 / 随从 + 放定居点）；Meeting Place（4 名居民）；Rotsnout Dog / Trashtown Thief / Havenville Recruiter（回合开始从冒险弃牌堆顶拿牌）；Brakwater Diver（渡河掷骰）；Barrowtown Hunter（移动到本区域有敌人的格）；Broken Weapon / Armour（在城市 / 村庄 / 城堡付 1 金换购买牌堆武器 / 盔甲）；Broken Relic（截取别人抽到的物品）；Personal Invitation（重抽居民）；Treasure Map（抽到物品时攒金）。法术：Death Pact（转嫁失命）、Miser's Grasp（反抢）、Curse of Rust、Blink、Astral Journey、Arcane Construction、Reclamation、Mutation。
+- **角色**：
+  - Arcane Scion（城市，2 法术）：停在角色格可偷看法术并拿 1 法术或魔法物品；任何人获得技巧时自己可得 1 法术；掷骰后弃 1 法术 / 魔法物品 ±1（每次掷骰一次）。
+  - Barbarian（峭壁，开局巨剑）：不能有法术、法术无效（谕令术除外，`CATACLYSM_NO_SPELLS`）；灵能战斗落败失命时 4–6 免伤；拜访峭壁可改为回 1 命或 1 命运。
+  - Black Knight（城堡 m1，开局尖刺盾）：与其他角色同格时可威吓（付 1 金或失 1 命）；拜访城堡可改为回满生命（大灾变城堡是居民格，这一条代替抽居民）。
+  - Mutant（森林）：开局掷骰加成（`MUTANT_START_BONUS`）；回合开始生命 ≥2 可失 1 命变异（`MUTANT_MUTATION_TABLE`，2d6）；变蟾蜍时可改为失 1 命。
+  - Scavenger（废墟）：开局 5 张遗物进冒险弃牌堆；携带无上限；所有物品视为遭遇编号 1；回合结束可藏 1 件物品（不可被夺）；移动骰 1 可改为拾荒（拿冒险弃牌堆顶的物品并结束回合）。
+- **结局**：永恒王冠（独自在王冠每回合掷谕令术表 `ETERNAL_CROWN_CHART`，有他人则遭遇角色）；诅咒教团（暗置：6 格放居民后移走居民牌堆，居民全变力量 4 邪教徒 `CULT_CULTIST`，每回合按玩家数推进邪教徒，到危难平原全员输，清光全员赢——合作结局）；奇迹之地（明置：抽牌格多抽 1 张；每回合一次 2d6 ≤ 力量 / 技巧可把遭遇的牌面朝下收走；带 `LANDS_OF_WONDER_GOAL` 张到王冠获胜）；唯一护符（明置：只留 1 张护符，谁获得护符都改为夺取它，+2 / +2，带着到王冠获胜；需要护符牌堆 `CATACLYSM_ENDING_USES`）。
+- **美术**：版图需要大灾变版图扫描（现有 playmat 里没有，见 docs/expansions.md）；新卡约 150 张（冒险 41 + 遗物 20 + 居民 40 + 法术 8 + 新购买牌 3 + 护符 6 + 任务 6 + 地形 5 + 角色 5），重印牌不出图。
+
 # Part N — The Nether Realm / The Deep Realms / 促销卡（Promo）
 
 > 调研日期：2026-12-01。实现文件：`src/data/nether_realm.ts`（pack `'nether_realm'`）、`src/data/deep_realms.ts`（pack `'deep_realms'`）、`src/data/promo.ts`（pack `'promo'`）；测试 `test/nether_realm.test.ts`、`test/deep_realms.test.ts`、`test/promo.test.ts`。`src/data/index.ts` 尚未接入，引擎未实现。

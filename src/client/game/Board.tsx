@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS, SPACE } from '../../data';
-import type { LogEntry } from '../../engine/types';
+import type { GameState, LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
-import { alive } from '../../engine/stats';
+import { alive, spaceAt } from '../../engine/stats';
 import { SEAT_COLORS, charArt, hideOnError } from '../art';
 import { go, prefs, setPrefs } from '../store';
 import { BoardMap, boardOf, type BoardId } from './BoardMap';
@@ -168,7 +168,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     <div class="game">
       <header class="g-top">
         <button class="btn ghost" onClick={() => go('/')}>← 返回</button>
-        <span class="g-round">第 {view.round} 轮 · 冒险牌 {view.advCount} · 法术 {view.spellCount} · 护符 {view.talismans}{cityOn ? ` · 城市牌 ${view.deckCounts.city ?? 0}` : ''}</span>
+        <span class="g-round">第 {view.round} 轮 · 冒险牌 {view.advCount} · 法术 {view.spellCount} · 护符 {view.deckCounts.ctalisman ?? view.talismans}{cityOn ? ` · 城市牌 ${view.deckCounts.city ?? 0}` : ''}</span>
         {view.blizzard && <span class="flag bad">暴风雪</span>}
         {view.options.packs.includes('blood_moon') && <span class={`flag ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚' : '☀ 白天'}</span>}
         {((view.ext.lunar as string[] | undefined) ?? []).map((id) => <span class="flag" title={CARD[id]?.text} onClick={() => setPeek({ card: id })}>{CARD[id]?.name}</span>)}
@@ -259,7 +259,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
 
 /** 格子详情：格子文字、格上的全部牌、在这里的角色 */
 function SpaceDetail({ id, view, onCard }: { id: string; view: GameView; onCard: (id: string) => void }) {
-  const sp = SPACE[id];
+  // 地形牌 / 大灾变版图 / 覆盖板改写后的格子
+  const sp = spaceAt(view as unknown as GameState, id);
   const st = view.spaces[id];
   const here = view.players.filter((p) => alive(p) && p.space === id);
   return (

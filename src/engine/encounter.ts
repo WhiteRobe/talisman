@@ -103,7 +103,7 @@ function* rogueRoll(g: Game, p: Player, why: string, rate: (d: number) => number
 
 export function* encounterSpace(g: Game, p: Player): Gen {
   const sp = spaceAt(g.s, p.space);
-  const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade', runes: sp.kind === 'runes' };
+  const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' || sp.kind === 'terrain_outpost' };
   if (ctx.glade) yield* g.fixSpells(p, true);
   if (sp.kind === 'woods' && isChar(p, 'druid') && p.spells.length < spellLimit(g.s, p)) {
     if (yield* g.yesNo(p.seat, '德鲁伊在树林中：补满法术？', '补满', '不用', [1, 0])) yield* g.fillSpells(p);
@@ -246,7 +246,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
     } else yield* fightGroup(g, p, group, true, ctx);
   }
   // 蔓延的死亡（先驱者预兆）：陌生人和随从改当敌人－亡灵
-  for (const c of vis().filter((x) => type(x) === 'stranger' || type(x) === 'follower')) {
+  for (const c of vis().filter((x) => type(x) === 'stranger' || type(x) === 'follower' || type(x) === 'denizen')) {
     const v = REG.hooks.reduce<number | null>((a, h) => a ?? h.asEnemy?.(g, c) ?? null, null);
     if (v === null || !st.cards.includes(c) || !alive(p)) continue;
     const r = yield* fightCreature(g, p, { name: `${cardName(c.id)}（亡灵）`, value: v, psychic: false, cards: [c] }, ctx);

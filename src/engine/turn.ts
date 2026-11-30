@@ -497,7 +497,9 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   let dests: Dest[];
   let v: string;
   for (;;) {
-    const portalOk = !p.quest && !p.moreQuests?.length && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus') && !g.s.ext.noInner && !(g.s.ending === 'end_demon_lord' && g.living().some((q) => q.space === 'crown'));
+    // 大灾变：带着术士任务也能开门（掷骰 +2）
+    const cx = g.s.options.packs.includes('cataclysm');
+    const portalOk = (cx || (!p.quest && !p.moreQuests?.length)) && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus') && !g.s.ext.noInner && !(g.s.ending === 'end_demon_lord' && g.living().some((q) => q.space === 'crown'));
     // 驼背人、发条猫头鹰：可以走 1 到掷出的点数之间任意格
     const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl');
     if (upTo) {
@@ -556,7 +558,9 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     crossRiver(g, p);
   } else if (dest.via === 'out') {
     g.moveTo(p, BRIDGE.outer, '走');
-    const r = yield* fightCreature(g, p, { name: '哨兵', value: 9, psychic: false }, {});
+    // 大灾变的哨兵：力量 8 或技巧 8，由角色选择
+    const cxPsy = g.s.options.packs.includes('cataclysm') && craft(g.s, p, { psychic: true }) > strength(g.s, p, { battle: true });
+    const r = yield* fightCreature(g, p, { name: '哨兵', value: g.s.options.packs.includes('cataclysm') ? 8 : 9, psychic: cxPsy }, {});
     if (r === 'lose' || r === 'tie') {
       g.log(`${p.name} 没能通过哨兵，停在桥头`, { seat: p.seat });
       throw new EndTurn('哨兵');
@@ -653,7 +657,8 @@ function* openPortal(g: Game, p: Player): Gen<boolean> {
   // 骨钥匙（深渊国度）：不论力量还是技巧都只掷 1 颗
   const n = (v === 'craft' && oneDie) || hasObj(p, 'skeleton_key') ? 1 : 2;
   const dice = yield* g.roll(p, n, '威能之门', { rate: (d) => (d.reduce((a, b) => a + b, 0) <= attr ? 1 : -1) });
-  const sum = dice.reduce((a, b) => a + b, 0);
+  // 大灾变：有未完成的术士任务时点数 +2
+  const sum = dice.reduce((a, b) => a + b, 0) + (g.s.options.packs.includes('cataclysm') && p.quest ? 2 : 0);
   if (sum <= attr) {
     g.moveTo(p, PLAIN, '穿过威能之门');
     p.inner = { done: true };
@@ -688,7 +693,7 @@ function backward(space: string): string {
 }
 
 // 龙之国度：龙巢、九头蛇龙、贪婪之龙也要完成才能前进
-const INNER_TASK = new Set(['werewolf', 'pits', 'death', 'dr_hatchery', 'dr_hydra', 'dr_covetous']);
+const INNER_TASK = new Set(['werewolf', 'pits', 'death', 'dr_hatchery', 'dr_hydra', 'dr_covetous', 'cx_frozen_spire', 'cx_pits', 'cx_mutants_den']);
 
 function* innerMove(g: Game, p: Player): Gen<boolean> {
   for (const h of REG.hooks) if (h.innerMove) {
@@ -712,7 +717,8 @@ function* innerMove(g: Game, p: Player): Gen<boolean> {
   const end = REG.ending[g.s.ending];
   const ready = !end?.crownReady || end.crownReady(g, p);
   if (pending) {
-    opts.push({ v: 'stay', label: `再次挑战${spaceAt(g.s, p.space).name}`, rate: 0.5 });
+    // 冰霜尖塔：生命不多时 AI 宁可回头
+    opts.push({ v: 'stay', label: `再次挑战${spaceAt(g.s, p.space).name}`, rate: kind === 'cx_frozen_spire' && p.lives <= 3 ? -0.6 : 0.5 });
   } else {
     for (const to of forward(p.space)) {
       if (to === VALLEY && !hasTalisman(p)) continue;

@@ -12,6 +12,7 @@ import './harbinger';
 import './dragon';
 import './nether_realm';
 import './deep_realms';
+import './cataclysm';
 import { CARDS } from '../../data';
 import { REG } from '../registry';
 import { kindOf } from '../stats';

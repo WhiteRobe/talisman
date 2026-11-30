@@ -68,3 +68,4 @@
 - **先驱者：已完成**。`src/data/harbinger.ts`、`src/engine/packs/harbinger.ts`。先驱者人偶与先驱者表、4 套预兆、先驱者牌堆、受诅咒关键字、地形牌（与火焰之地共用）、3 名角色、2 张结局（末日王冠、末日）。裁定见 `rulings.md` K1–K11。
 - **龙：已完成**。`src/data/dragon.ts`、`src/engine/packs/dragon.ts`。龙标记池与龙鳞、三位龙主争夺龙王、龙牌堆、沉睡与喷吐、龙之国度 / 龙之塔覆盖板与龙王对决、3 张结局、6 名角色。裁定见 `rulings.md` G1–G10。
 - **冥界、深渊国度、促销卡：已完成**。`src/data/{nether_realm,deep_realms,promo}.ts`、`src/engine/packs/{nether_realm,deep_realms}.ts`（促销卡的效果在 nether_realm 包里）。裁定见 `rulings.md` N1–N5、D1–D4、P1。
+- **大灾变：已完成**。`src/data/cataclysm.ts`、`src/engine/packs/cataclysm.ts`。大灾变版图（同 id 换格子）、居民、遗物、护符牌堆、命运标记任务、地形牌、4 张结局、5 名角色。裁定见 `rulings.md` X1–X7。至此所有实体扩展都已收录（传奇故事 Legendary Tales 是独立合作游戏，不收）。
