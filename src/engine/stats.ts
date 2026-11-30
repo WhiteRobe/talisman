@@ -109,6 +109,17 @@ export const craftValue = (p: Player) => charDef(p)?.craft ?? 0;
 export const lifeValue = (p: Player) => charDef(p)?.life ?? 0;
 export const fateValue = (p: Player) => charDef(p)?.fate ?? 0;
 
+/** 林地：光明 / 黑暗命运与命运归属 */
+export const darkFate = (p: Player) => Math.min(p.dark ?? 0, p.fate);
+export const lightFate = (p: Player) => p.fate - darkFate(p);
+export type Bound = 'light' | 'dark' | 'unbound' | 'fateless';
+export function bound(p: Player): Bound {
+  if (p.fate <= 0) return 'fateless';
+  const d = darkFate(p);
+  const l = p.fate - d;
+  return l > d ? 'light' : d > l ? 'dark' : 'unbound';
+}
+
 export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (p.toad > 0) return p.spells.length; // 蟾蜍保留原有法术，但不能获得
   const c = craft(s, p, ctx);

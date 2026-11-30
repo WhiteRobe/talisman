@@ -5,7 +5,7 @@ import {
 } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
 import {
-  alive, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
+  alive, darkFate, lightFate, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
 } from './stats';
 import type { Option, Player } from './types';
 import { encounterPhase, markVisit, questCheck } from './encounter';
@@ -507,7 +507,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
       hint: [d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : '', d.portal ? '' : spaceHint(g, p, d.space)].filter(Boolean).join(' · ') || undefined,
     }));
-    if (!rerolled && p.fate > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${p.fate} 点）`, rate: -0.2 });
+    if (!rerolled && lightFate(p) > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${lightFate(p)} 点）`, rate: -0.2 });
     if (!opts.length) {
       g.log(`${p.name} 被屏障挡住，无处可走`, { seat: p.seat });
       throw new EndTurn('无路可走');

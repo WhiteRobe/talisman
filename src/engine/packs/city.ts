@@ -486,7 +486,7 @@ register({
     *soothsayer(g, p) {
       const need = Math.max(0, fateValue(p) - p.fate);
       const n = yield* pickGold(g, p, need, '占卜师：每 1 金币恢复 1 点命运', (k) => k * 0.2 - 0.1);
-      if (n) g.replenishFate(p, p.fate + n);
+      if (n) g.replenishFate(p, n);
     },
     *armoury(g, p) {
       yield* buyAny(g, p, 'armoury');
@@ -1312,7 +1312,7 @@ register({
           g.gainGold(p, 1);
           g.log('满溢钱袋里又多了 1 金币', { seat: p.seat });
         }
-        if (hasFol(p, 'lucky') && p.fate < fateValue(p)) g.replenishFate(p, p.fate + 1);
+        if (hasFol(p, 'lucky') && p.fate < fateValue(p)) g.replenishFate(p, 1);
         if (hasFol(p, 'physician') && p.gold >= 1 && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '医师：付 1 金币治疗 1 条生命？', '治疗', '不用', [0.6, 0]))) {
           g.loseGold(p, 1);
           g.heal(p, 1);

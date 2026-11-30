@@ -51,7 +51,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             <span class="st-str" title={`印刷 ${c.str} + 标记 ${p.toad ? p.tStr : p.str}`}>力 {st.str}</span>
             <span class="st-craft" title={`印刷 ${c.craft} + 标记 ${p.toad ? p.tCraft : p.craft}`}>技 {st.craft}</span>
             <span class="st-life" title={`生命值 ${c.life}`}>命 {p.lives}<small>/{c.life}</small></span>
-            <span class="st-fate" title={`命运值 ${c.fate}`}>运 {p.fate}</span>
+            <span class="st-fate" title={`命运值 ${c.fate}`}>{view.options.packs.includes('woodland') ? <>运 <span title="光明命运">☀{p.fate - Math.min(p.dark ?? 0, p.fate)}</span> <span title="黑暗命运">☾{Math.min(p.dark ?? 0, p.fate)}</span></> : <>运 {p.fate}</>}</span>
             <span class="st-gold">金 {p.gold}</span>
           </div>
           <div class="pc-flags">

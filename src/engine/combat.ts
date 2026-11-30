@@ -2,7 +2,7 @@
 import { CARD, SPACE } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, counterWindow } from './game';
 import {
-  alive, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, strength, weaponBonus,
+  alive, darkFate, lightFate, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, strength, weaponBonus,
 } from './stats';
 import type { CardInst, FightInfo, Option, Player } from './types';
 import { REG, type EnemyRule } from './registry';
@@ -472,7 +472,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       total = base + myRoll();
       g.log(`獠牙：重掷为 ${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
     }
-    if (total <= foeTotal && p.fate > 0 && dice[0] !== 0 && !rule?.noFate) {
+    if (total <= foeTotal && lightFate(p) > 0 && dice[0] !== 0 && !rule?.noFate) {
       const lowI = dice.indexOf(Math.min(...dice));
       const need = foeTotal - base + 1;
       const pWin = Math.max(0, 7 - need) / 6;
@@ -768,7 +768,7 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
     [ta, tb] = tot();
     const mine = who === a ? ta : tb;
     const theirs = who === a ? tb : ta;
-    if (!dice.length || who.fate <= 0 || mine > theirs) continue;
+    if (!dice.length || lightFate(who) <= 0 || mine > theirs) continue;
     const need = theirs - base + 1;
     const again = yield* g.yesNo(who.seat, `你 ${mine} 对 ${theirs}，花 1 点命运重掷攻击骰？`, '重掷', '接受', [Math.max(0, 7 - need) / 6 - 0.2, 0]);
     if (again) {
@@ -776,6 +776,18 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
       const i = dice.indexOf(Math.min(...dice));
       (dice as number[])[i] = yield* rerollDie(g, who);
       g.log(`${who.name} 花 1 点命运重掷：${dice.join('、')}`, { seat: who.seat });
+    }
+  }
+  // 林地：落后的一方可以花 1 点黑暗命运，迫使领先方重掷攻击骰
+  [ta, tb] = tot();
+  if (ta !== tb) {
+    const [lead, trail, dice] = ta > tb ? [a, b, da] : [b, a, db];
+    if (dice.length && dice[0] && darkFate(trail) > 0 && (yield* g.yesNo(trail.seat, `花 1 点黑暗命运，迫使 ${lead.name} 重掷攻击骰？`, '迫使重掷', '不用', [0.4, 0]))) {
+      trail.dark = darkFate(trail) - 1;
+      trail.fate--;
+      const i = dice.indexOf(Math.max(...dice));
+      (dice as number[])[i] = g.d6();
+      g.log(`${trail.name} 用黑暗命运迫使 ${lead.name} 重掷：${dice.join('、')}`, { seat: trail.seat });
     }
   }
   [ta, tb] = tot();

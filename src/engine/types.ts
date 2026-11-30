@@ -142,6 +142,8 @@ export interface Player {
   craft: number;
   lives: number;
   fate: number;
+  /** 其中的黑暗命运（林地规则；不开林地恒为 0）。有效值取 min(dark, fate)，失去命运时先失去光明命运 */
+  dark?: number;
   gold: number;
   objects: CardInst[];
   followers: CardInst[];

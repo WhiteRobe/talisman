@@ -29,7 +29,6 @@ export function CardView({ id, size = 'md', extra }: { id: string; size?: 'sm' |
       </div>
       <div class="card-type">
         <span>{typeLine(id)}</span>
-        <span class="card-en">{d.en}</span>
         {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先结算">{d.enc}</span>}
       </div>
       {size !== 'sm' && (
@@ -47,7 +46,7 @@ export function CharacterCard({ id }: { id: string }) {
   const c = CHARACTER[id];
   return (
     <div class="card card-lg type-character">
-      <div class="card-head"><span class="card-name">{c.name}</span><span class="card-en">{c.en}</span></div>
+      <div class="card-head"><span class="card-name">{c.name}</span></div>
       <div class="card-art tall"><img src={charArt(id)} alt="" onError={hideOnError} /></div>
       <div class="char-stats">
         <span class="st-str">力量 {c.str}</span>

@@ -166,7 +166,7 @@ function SpaceTip({ id, view, rect: r, w: BOARD_W, h: BOARD_H }: { id: string; v
   const top = (r[3] / BOARD_H) * 100;
   return (
     <div class="sp-tip" style={{ left: `${Math.min(80, Math.max(20, left))}%`, top: `${Math.min(88, top)}%` }}>
-      <b>{sp.name}</b> <span class="muted">{sp.en}</span>
+      <b>{sp.name}</b>
       <div class="sp-tip-text">{sp.text}</div>
       {st.cards.length > 0 && <div class="sp-tip-cards">格上：{st.cards.map((c) => (c.id === 'hex' ? '妖咒' : CARD[c.id]?.name)).join('、')}</div>}
       {st.gold > 0 && <div class="sp-tip-cards">金币 {st.gold}</div>}

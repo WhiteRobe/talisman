@@ -290,7 +290,7 @@ register({
       if (!opts.length) return;
       const v = yield* g.ask(p.seat, 'choice', '瀑布', opts);
       if (v === 'life') g.heal(p, 1);
-      else if (v === 'fate') g.replenishFate(p, p.fate + 1);
+      else if (v === 'fate') g.replenishFate(p, 1);
       else yield* g.gainSpell(p, 1);
     },
     *lost_city(g, p) {
@@ -598,7 +598,7 @@ register({
         }
         if (d === 2) p.fate = 0;
         else if (d === 3) p.fate = Math.max(0, p.fate - 1);
-        else if (d <= 5) g.replenishFate(p, p.fate + d - 3);
+        else if (d <= 5) g.replenishFate(p, d - 3);
         else g.replenishFate(p);
       });
     },
@@ -729,7 +729,7 @@ register({
         if (v === 'done') return;
         g.loseGold(p, 1);
         if (v === 'life') g.heal(p, 1);
-        else g.replenishFate(p, p.fate + 1);
+        else g.replenishFate(p, 1);
       }
     },
     *mountain_trail(g, p) {
@@ -982,7 +982,7 @@ register({
               if (pick === 'done') break;
               g.loseGold(p, 1);
               if (pick === 'life') g.heal(p, 1);
-              else if (pick === 'fate') g.replenishFate(p, p.fate + 1);
+              else if (pick === 'fate') g.replenishFate(p, 1);
               else yield* g.gainSpell(p, 1);
             }
             return true;

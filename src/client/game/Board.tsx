@@ -246,7 +246,7 @@ function SpaceDetail({ id, view, onCard }: { id: string; view: GameView; onCard:
   const here = view.players.filter((p) => alive(p) && p.space === id);
   return (
     <div class="space-detail">
-      <h2>{sp.name} <span class="muted">{sp.en}</span></h2>
+      <h2>{sp.name}</h2>
       <p class="sd-text">{sp.text}</p>
       {here.length > 0 && <p>在这里：{here.map((p) => <b style={{ color: SEAT_COLORS[p.seat] }}>{p.name} </b>)}</p>}
       {st.gold > 0 && <p>格上金币：{st.gold}</p>}

@@ -3,7 +3,7 @@
 import { CARD, CARDS, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, canOwn, capacity, charDef, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
+  alive, bound, canOwn, capacity, charDef, darkFate, lightFate, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -235,7 +235,7 @@ export class Game {
     this.log(`${p.name} 掷骰（${why}）：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
     // 结果已经是最好的就不问了
     const best = opts.rate && dice.every((_, i) => [1, 2, 3, 4, 5, 6].every((f) => opts.rate!(dice.map((x, j) => (j === i ? f : x))) <= opts.rate!(dice)));
-    if (opts.fate !== false && p.fate > 0 && alive(p) && !best) {
+    if (opts.fate !== false && lightFate(p) > 0 && alive(p) && !best) {
       const rate = opts.rate;
       const cur = rate ? rate(dice) : 0;
       const options: Option[] = [{ v: 'keep', label: '接受结果', rate: cur }];
@@ -422,15 +422,24 @@ export class Game {
     this.log(`${p.name} 失去 ${k} 金币`, { kind: 'loss', seat: p.seat });
   }
 
-  gainFate(p: Player, n = 1) {
+  /** 林地：获得的命运是光明还是黑暗（没指定时跟随当前归属，黑暗归属得黑暗命运） */
+  private fateSide(p: Player, kind?: 'light' | 'dark'): 'light' | 'dark' {
+    if (!this.s.options.packs.includes('woodland')) return 'light';
+    return kind ?? (bound(p) === 'dark' ? 'dark' : 'light');
+  }
+
+  gainFate(p: Player, n = 1, kind?: 'light' | 'dark') {
+    const side = this.fateSide(p, kind);
+    p.dark = darkFate(p) + (side === 'dark' ? n : 0);
     p.fate += n;
-    this.log(`${p.name} 获得 ${n} 点命运`, { kind: 'gain', seat: p.seat });
+    this.log(`${p.name} 获得 ${n} 点${side === 'dark' && this.s.options.packs.includes('woodland') ? '黑暗' : this.s.options.packs.includes('woodland') ? '光明' : ''}命运`, { kind: 'gain', seat: p.seat });
   }
 
   /** 恢复命运到命运值 */
-  replenishFate(p: Player, max = 99): number {
+  replenishFate(p: Player, max = 99, kind?: 'light' | 'dark'): number {
     const k = Math.min(max, Math.max(0, fateValue(p) - p.fate));
     if (k > 0) {
+      p.dark = darkFate(p) + (this.fateSide(p, kind) === 'dark' ? k : 0);
       p.fate += k;
       this.log(`${p.name} 恢复 ${k} 点命运`, { kind: 'gain', seat: p.seat });
     }
@@ -817,6 +826,7 @@ export class Game {
     p.space = c.start;
     p.lives = c.life;
     p.fate = c.fate;
+    p.dark = 0;
     p.gold = c.gold ?? 1;
     p.align = c.align;
     p.str = 0;
