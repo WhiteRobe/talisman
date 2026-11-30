@@ -10,6 +10,7 @@ import { WOODLAND_CARDS, WOODLAND_CHARACTERS } from './woodland';
 import { SACRED_POOL_CARDS, SACRED_POOL_CHARACTERS } from './sacred_pool';
 import { BLOOD_MOON_CARDS, BLOOD_MOON_CHARACTERS } from './blood_moon';
 import { FIRELANDS_CARDS, FIRELANDS_CHARACTERS } from './firelands';
+import { HARBINGER_CARDS, HARBINGER_CHARACTERS } from './harbinger';
 
 export * from './types';
 export * from './cards';
@@ -24,6 +25,7 @@ export * from './woodland';
 export * from './sacred_pool';
 export * from './blood_moon';
 export * from './firelands';
+export * from './harbinger';
 
 /** 已收录的内容包 */
 export const PACKS: { id: string; name: string; desc: string }[] = [
@@ -36,11 +38,12 @@ export const PACKS: { id: string; name: string; desc: string }[] = [
   { id: 'sacred_pool', name: '圣池', desc: '72 张冒险牌、16 张法术、24 张任务奖励（可选）、12 张马厩牌、3 张替代结局、4 名角色' },
   { id: 'blood_moon', name: '血月', desc: '111 张冒险牌、10 张法术、白天 / 夜晚、狼人与狼化、3 张替代结局、3 名角色' },
   { id: 'firelands', name: '火焰之地', desc: '81 张冒险牌、19 张法术、19 张地形牌、火域标记、3 张替代结局、4 名角色' },
+  { id: 'harbinger', name: '先驱者', desc: '75 张先驱者牌、10 张法术、4 套预兆（32 张）、10 张地形牌、先驱者人偶、2 张替代结局、3 名角色' },
   { id: 'city', name: '城市', desc: '30 格城市版图、82 张城市牌、5 家商店牌堆、18 张通缉令、3 张替代结局、6 名角色' },
 ];
 
 /** 所有内容包的卡牌和角色（开局时按启用的包过滤） */
-export const CARDS: CardDef[] = [...BASE_CARDS, ...REAPER_CARDS, ...DUNGEON_CARDS, ...FROSTMARCH_CARDS, ...CITY_CARDS, ...HIGHLAND_CARDS, ...WOODLAND_CARDS, ...SACRED_POOL_CARDS, ...BLOOD_MOON_CARDS, ...FIRELANDS_CARDS];
+export const CARDS: CardDef[] = [...BASE_CARDS, ...REAPER_CARDS, ...DUNGEON_CARDS, ...FROSTMARCH_CARDS, ...CITY_CARDS, ...HIGHLAND_CARDS, ...WOODLAND_CARDS, ...SACRED_POOL_CARDS, ...BLOOD_MOON_CARDS, ...FIRELANDS_CARDS, ...HARBINGER_CARDS];
 export const CARD: Record<string, CardDef> = Object.fromEntries(CARDS.map((x) => [x.id, x]));
-export const CHARACTERS: CharacterDef[] = [...BASE_CHARACTERS, ...REAPER_CHARACTERS, ...DUNGEON_CHARACTERS, ...FROSTMARCH_CHARACTERS, ...CITY_CHARACTERS, ...HIGHLAND_CHARACTERS, ...WOODLAND_CHARACTERS, ...SACRED_POOL_CHARACTERS, ...BLOOD_MOON_CHARACTERS, ...FIRELANDS_CHARACTERS];
+export const CHARACTERS: CharacterDef[] = [...BASE_CHARACTERS, ...REAPER_CHARACTERS, ...DUNGEON_CHARACTERS, ...FROSTMARCH_CHARACTERS, ...CITY_CHARACTERS, ...HIGHLAND_CHARACTERS, ...WOODLAND_CHARACTERS, ...SACRED_POOL_CHARACTERS, ...BLOOD_MOON_CHARACTERS, ...FIRELANDS_CHARACTERS, ...HARBINGER_CHARACTERS];
 export const CHARACTER: Record<string, CharacterDef> = Object.fromEntries(CHARACTERS.map((x) => [x.id, x]));

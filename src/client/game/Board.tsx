@@ -170,6 +170,10 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         {view.blizzard && <span class="flag bad">暴风雪</span>}
         {view.options.packs.includes('blood_moon') && <span class={`flag ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚' : '☀ 白天'}</span>}
         {((view.ext.lunar as string[] | undefined) ?? []).map((id) => <span class="flag" title={CARD[id]?.text} onClick={() => setPeek({ card: id })}>{CARD[id]?.name}</span>)}
+        {view.options.packs.includes('harbinger') && (() => {
+          const om = (view.ext.omens as string[] | undefined) ?? [];
+          return <span class={`flag ${om.length <= 3 ? 'bad' : ''}`} title={om[0] ? `${CARD[om[0]]?.name}：${CARD[om[0]]?.text}` : ''} onClick={() => om[0] && setPeek({ card: om[0] })}>预兆 {om.length}：{om[0] ? CARD[om[0]]?.name : '—'}</span>;
+        })()}
         {view.destroyMagic !== null && <span class="flag bad">毁灭魔法</span>}
         {view.crownReached && <span class="flag bad">王冠已被占领：阵亡即出局</span>}
         {view.ending !== 'command' && <span class="flag" title={REG.ending[view.ending]?.text}>结局：{view.ending === 'hidden' ? '暗置' : REG.ending[view.ending]?.name ?? view.ending}</span>}

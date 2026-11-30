@@ -3,7 +3,7 @@ import { Game, ENGINE_VERSION } from '../src/engine/game';
 import { aiChoose } from '../src/ai';
 import { DEFAULT_OPTIONS } from '../src/engine/types';
 import { CARDS } from '../src/data';
-import { alive, capacity, objectLoad } from '../src/engine/stats';
+import { alive, capacity, isCursed, objectLoad, protectedObj } from '../src/engine/stats';
 
 const games = Number(process.argv[2] ?? 5);
 const seats = Number(process.argv[3] ?? 4);
@@ -16,12 +16,13 @@ const woodland = process.argv.includes('--woodland');
 const sacred = process.argv.includes('--sacred');
 const blood = process.argv.includes('--blood');
 const fireOn = process.argv.includes('--fire');
+const harb = process.argv.includes('--harbinger');
 const variantsArg = process.argv.find((a) => a.startsWith('--variants='))?.slice(11).split(',') ?? [];
 const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
 
 const FAMILY = (deck: string) => (['adventure', 'dungeon', 'city', 'highland', 'woodland'].includes(deck) ? 'adv' : deck);
-const TRACKED = ['adv', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
+const TRACKED = ['adv', 'harbinger', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
 const DEF = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
 function check(g: Game) {
@@ -56,7 +57,7 @@ function check(g: Game) {
   }
   const next = g.waiting.find((_, j) => g.answers[j] === undefined);
   for (const p of s.players) {
-    if (objectLoad(p) > capacity(p) && next?.tag === 'turnMenu' && !(p.space === 'crown' && s.ending === 'end_thieves_guild')) throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
+    if (objectLoad(p) > capacity(p) && p.objects.some((o) => !protectedObj(o) && !isCursed(o.id)) && next?.tag === 'turnMenu' && !(p.space === 'crown' && s.ending === 'end_thieves_guild')) throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
     if (alive(p) && p.lives <= 0) throw new Error(`${p.name} 生命为 ${p.lives} 却还活着`);
     if (p.gold < 0 || p.fate < 0) throw new Error(`${p.name} 金币或命运为负`);
   }
@@ -66,7 +67,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : []), ...(fireOn ? ['firelands'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : []), ...(fireOn ? ['firelands'] : []), ...(harb ? ['harbinger'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {

@@ -5,7 +5,7 @@ import {
 } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
 import {
-  alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
+  alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, strength, trophyPoints,
 } from './stats';
 import type { Option, Player } from './types';
 import { encounterPhase, markVisit, questCheck } from './encounter';
@@ -107,7 +107,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
   // 战利品兑换
   for (const kind of ['str', 'craft'] as const) {
     const cards = p.trophies.filter((c) => (kind === 'str' ? CARD[c.id].str : CARD[c.id].craft));
-    const val = (c: typeof cards[number]) => (kind === 'str' ? CARD[c.id].str! : CARD[c.id].craft!);
+    const val = (c: typeof cards[number]) => trophyPoints(s, p, c, kind);
     let total = cards.reduce((a, c) => a + val(c), 0);
     // 私人日志、智慧之途：所需点数 -1
     const need = Math.max(1, s.options.trophy - (hasObj(p, 'personal_journal') ? 1 : 0) - (p.path === 'path_of_wisdom' ? 1 : 0));
@@ -296,7 +296,7 @@ function extraMenu(g: Game, p: Player): Option[] {
     for (const a of ['good', 'neutral', 'evil'] as const) if (a !== p.align) opts.push({ v: 'align:' + a, label: `改为${a === 'good' ? '善良' : a === 'evil' ? '邪恶' : '中立'}阵营`, rate: -0.5 });
   }
   if (hasFol(p, 'alchemist') && p.objects.length) opts.push({ v: 'alchemist', label: '让炼金术士把物品换成金币', rate: -0.5 });
-  if (p.objects.length || p.followers.some((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist')) opts.push({ v: 'ditch', label: '丢下物品或随从', rate: -1 });
+  if ([...p.objects, ...p.followers].some((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist' && !isCursed(f.id))) opts.push({ v: 'ditch', label: '丢下物品或随从', rate: -1 });
   return opts;
 }
 
@@ -310,7 +310,7 @@ function* doExtra(g: Game, p: Player, v: string): Gen<boolean> {
     return true;
   }
   if (v === 'ditch') {
-    const items = [...p.objects, ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist')];
+    const items = [...p.objects, ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist')].filter((c) => !isCursed(c.id));
     const pick = yield* g.ask(p.seat, 'drop', '丢下哪一件？（本回合不能捡回）', [
       ...items.map((c) => ({ v: String(c.uid), label: cardName(c.id) })),
       { v: 'cancel', label: '取消' },

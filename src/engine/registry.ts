@@ -1,6 +1,6 @@
 // 内容包注册表：扩展包把卡牌效果、敌人规则、法术、任务、角色钩子登记在这里，
 // 引擎结算时先查注册表，没有再走基础版的内置处理。基础版本身不需要注册。
-import type { Game, Gen } from './game';
+import type { AdvDeck, Game, Gen } from './game';
 import type { CardInst, Option, Player } from './types';
 import type { Foe, FightCtx, FightResult } from './combat';
 
@@ -49,6 +49,8 @@ export interface EnemyRule {
   noTrophy?: boolean;
   /** 战斗没赢（输或平手）之后（缠魂：成为随从） */
   afterFight?: (g: Game, p: Player, c: CardInst, result: FightResult) => Gen;
+  /** 角色掷完攻击骰之后（先驱者的使者们）：返回敌人攻击点数的加值 */
+  afterRoll?: (g: Game, p: Player, dice: number[]) => Gen<number | void>;
 }
 
 /** 法术：在哪些时机出现在菜单里，以及效果 */
@@ -134,6 +136,22 @@ export interface Hooks {
   afterCast?: (g: Game, p: Player, c: CardInst) => Gen;
   /** 本回合只能走 1 格（节日庆典） */
   oneStep?: (g: Game, p: Player) => boolean;
+  /** 抽“冒险牌”时改用哪个牌堆（先驱者：改抽先驱者牌）；null 表示不改 */
+  drawDeck?: (g: Game, p: Player) => AdvDeck | null;
+  /** 停在格子上、遭遇之前（先驱者人偶）：返回 true 表示已处理，不再遭遇格子和角色 */
+  landOverride?: (g: Game, p: Player) => Gen<boolean>;
+  /** 格上的陌生人 / 随从改当敌人（蔓延的死亡）：返回力量值，null 表示照常 */
+  asEnemy?: (g: Game, c: CardInst) => number | null;
+  /** 失去生命之后（冥府之钥） */
+  afterLoseLife?: (g: Game, p: Player, n: number) => Gen;
+  /** 获得 / 恢复生命之后（天界使者、冥府之钥） */
+  afterGainLife?: (g: Game, p: Player, n: number, heal: boolean) => void;
+  /** 祈祷掷骰之后：返回新的点数和；'skip' 表示放弃结果（天界使者改为恢复命运） */
+  prayRoll?: (g: Game, p: Player, sum: number) => Gen<number | 'skip'>;
+  /** 击杀的敌人不能留作战利品（怨毒的鬼魂） */
+  noTrophy?: (g: Game, p: Player, c: CardInst) => boolean;
+  /** 战斗中掷完攻击骰（鲜血连枷：改掷 2 颗相加，对子自动落败）：返回 true 表示自动落败 */
+  attackDice?: (g: Game, p: Player, dice: number[], psychic: boolean) => boolean;
 }
 
 /** 扩展的战斗前行动的效果 */

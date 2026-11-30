@@ -65,3 +65,4 @@
 - **圣池：已完成**（2026-12-01）。`src/data/sacred_pool.ts`、`src/engine/packs/sacred_pool.ts`。任务奖励为可选规则 `rewards`；3 张结局（恶魔领主、审判日、圣池）。裁定见 `rulings.md` S1–S6。
 - **血月：已完成**（2026-12-01）。`src/data/blood_moon.ts`、`src/engine/packs/blood_moon.ts`。白天 / 夜晚与 16 张月相事件、狼人人偶与狼化者、3 张结局（血月狼人、恐怖黑洞、持光者）。裁定见 `rulings.md` B1–B7。
 - **火焰之地：已完成**（2026-12-01）。`src/data/firelands.ts`、`src/engine/packs/firelands.ts`。焚毁 / 防火、火域标记、地形牌、伊夫利特、3 张结局。裁定见 `rulings.md` L1–L5。
+- **先驱者：已完成**。`src/data/harbinger.ts`、`src/engine/packs/harbinger.ts`。先驱者人偶与先驱者表、4 套预兆、先驱者牌堆、受诅咒关键字、地形牌（与火焰之地共用）、3 名角色、2 张结局（末日王冠、末日）。裁定见 `rulings.md` K1–K11。

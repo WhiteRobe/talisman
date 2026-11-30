@@ -3,7 +3,7 @@
 import { CARD, CARDS, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, bound, canOwn, capacity, charDef, darkFate, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
+  alive, bound, canOwn, capacity, charDef, darkFate, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -38,9 +38,9 @@ export interface HistoryEntry {
 export const cardName = (id: string) => CARD[id]?.name ?? id;
 /** 城市牌堆和商店牌堆（state.decks 里的） */
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
-export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland';
+export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger';
 /** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
-const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward'];
+const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger'];
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
@@ -233,7 +233,7 @@ export class Game {
    */
   *roll(p: Player, n: number, why: string, opts: { rate?: (dice: number[]) => number; fate?: boolean } = {}): Gen<number[]> {
     // 林地：泥沼、愚行之途每颗骰 -1（最低 1）
-    const minus = SPACE[p.space]?.kind === 'bog' || p.path === 'path_of_folly' ? 1 : 0;
+    const minus = spaceAt(this.s, p.space).kind === 'bog' || p.path === 'path_of_folly' ? 1 : 0;
     const dice = Array.from({ length: n }, () => Math.max(1, this.d6() - minus));
     this.log(`${p.name} 掷骰（${why}）：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
     // 结果已经是最好的就不问了
@@ -280,14 +280,14 @@ export class Game {
       }
       return this.inst(s.decks.city.pop()!);
     }
-    if (deck === 'highland' || deck === 'woodland') {
+    if (deck === 'highland' || deck === 'woodland' || deck === 'harbinger') {
       const d = (s.decks[deck] ??= []);
       if (!d.length) {
         const dis = s.decks[`${deck}_discard`] ?? [];
         if (!dis.length) return null;
         s.decks[deck] = shuffle(s, dis);
         s.decks[`${deck}_discard`] = [];
-        this.log(`${deck === 'highland' ? '高地' : '林地'}牌堆用完，弃牌洗回成为新牌堆`);
+        this.log(`${deck === 'highland' ? '高地' : deck === 'woodland' ? '林地' : '先驱者'}牌堆用完，弃牌洗回成为新牌堆`);
       }
       return this.inst(s.decks[deck].pop()!);
     }
@@ -311,6 +311,10 @@ export class Game {
 
   /** 这名角色此刻抽“冒险牌”时实际用哪个牌堆（在地下城里、黑暗住民期间抽地下城牌） */
   deckFor(p: Player): AdvDeck {
+    for (const h of REG.hooks) {
+      const d = h.drawDeck?.(this, p);
+      if (d) return d;
+    }
     if (SPACE[p.space]?.region === 'city') return 'city';
     if (SPACE[p.space]?.region === 'highland') return 'highland';
     if (SPACE[p.space]?.region === 'woodland') return 'woodland';
@@ -343,7 +347,7 @@ export class Game {
     else if (d.deck === 'dungeon') this.s.dungeonDiscard.push(c.id);
     else if (d.deck === 'treasure') this.log(`宝藏【${d.name}】被移出游戏`);
     else if (d.deck === 'city') this.s.cityDiscard.push(c.id);
-    else if (d.deck === 'highland' || d.deck === 'woodland') (this.s.decks[`${d.deck}_discard`] ??= []).push(c.id);
+    else if (d.deck === 'highland' || d.deck === 'woodland' || d.deck === 'harbinger') (this.s.decks[`${d.deck}_discard`] ??= []).push(c.id);
     // 路途 / 天命回到牌堆底
     else if (d.deck === 'path' || d.deck === 'destiny' || d.deck === 'terrain') (this.s.decks[d.deck] ??= []).unshift(c.id);
     else if (d.deck === 'relic') this.log(`圣物【${d.name}】被移出游戏`);
@@ -463,6 +467,7 @@ export class Game {
     }
     p.lives += n;
     this.log(`${p.name} 获得 ${n} 点生命`, { kind: 'gain', seat: p.seat });
+    for (const h of REG.hooks) h.afterGainLife?.(this, p, n, false);
   }
 
   /** 治疗：不超过生命值 */
@@ -473,6 +478,7 @@ export class Game {
     if (k > 0) {
       p.lives += k;
       this.log(`${p.name} 治疗 ${k} 点生命`, { kind: 'gain', seat: p.seat });
+      for (const h of REG.hooks) h.afterGainLife?.(this, p, k, true);
     }
     return k;
   }
@@ -607,6 +613,7 @@ export class Game {
         break;
       }
     }
+    if (lost) for (const h of REG.hooks) if (h.afterLoseLife) yield* h.afterLoseLife(this, p, lost);
     return lost;
   }
 
@@ -686,7 +693,10 @@ export class Game {
     // 盗贼公会：谕令王冠上的角色可以携带任意件物品
     if (p.space === 'crown' && this.s.ending === 'end_thieves_guild') return;
     while (objectLoad(p) > capacity(p)) {
-      const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选一件留在格上`, p.objects.filter((c) => !protectedObj(c)).map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
+      // 受诅咒的物品不能抛弃
+      const list = p.objects.filter((c) => !protectedObj(c) && !isCursed(c.id));
+      if (!list.length) break;
+      const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选一件留在格上`, list.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
       const c = p.objects.find((x) => String(x.uid) === v)!;
       this.ditch(p, c);
     }
@@ -743,6 +753,13 @@ export class Game {
   /** 改变阵营（每回合最多一次）；阵营不允许的物品立即丢下 */
   setAlign(p: Player, a: Alignment): boolean {
     if (p.align === a) return false;
+    // 天界使者始终善良、附身者始终邪恶：变向另一极时还要失去 1 条生命（回合结束时结算）
+    const fixed = isChar(p, 'celestial') ? 'good' : isChar(p, 'possessed') ? 'evil' : null;
+    if (fixed) {
+      if (a !== 'neutral') this.s.ext[`alignHurt${p.seat}`] = ((this.s.ext[`alignHurt${p.seat}`] as number | undefined) ?? 0) + 1;
+      this.log(`${p.name} 的阵营不会改变`, { seat: p.seat });
+      return false;
+    }
     if (isChar(p, 'knight') || isChar(p, 'dark_cultist')) {
       this.log(`${p.name} 的阵营不会改变`, { seat: p.seat });
       return false;
@@ -919,7 +936,7 @@ function charHint(id: string) {
 }
 
 // 魔法盾 4–6、魔法头盔 5–6（战斗中失去生命时）
-const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6, magic_shield: 4, magic_helmet: 5 };
+const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6, magic_shield: 4, magic_helmet: 5, armour_of_humility: 3 };
 export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 
 function bestArmour(p: Player): CardInst | null {
@@ -1026,13 +1043,14 @@ function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
 /** 反制窗口：持有反制法术的其他角色可以抵消刚施放的法术（含谕令术） */
 export function* counterWindow(g: Game, caster: Player, what: string, target?: Player): Gen<boolean> {
   // 反制法术：抵消；反射：只对有目标的法术，把效果转回施法者身上
-  const counterOf = (q: Player) => q.spells.find((c) => c.id === 'counterspell');
+  // 驱散术（先驱者）：抵消，除非施法者弃掉 1 件魔法物品
+  const counterOf = (q: Player) => q.spells.find((c) => c.id === 'counterspell') ?? q.spells.find((c) => c.id === 'dispellation');
   const reflectOf = (q: Player) => (target && target !== caster ? q.spells.find((c) => c.id === 'reflection') : undefined);
   const holders = g.others(caster).filter((q) => (counterOf(q) || reflectOf(q)) && canCastNow(g, q));
   if (!holders.length) return false;
   const answers = yield* g.askAll(holders.map((q) => {
     const opts: Option[] = [{ v: 'no', label: '不理会', rate: 0 }];
-    if (counterOf(q)) opts.push({ v: 'counter', label: '施放【反制法术】抵消它', rate: what === '谕令术' ? 1 : q === target ? 0.4 : -0.2 });
+    if (counterOf(q)) opts.push({ v: 'counter', label: `施放【${cardName(counterOf(q)!.id)}】抵消它`, rate: what === '谕令术' ? 1 : q === target ? 0.4 : -0.2 });
     if (reflectOf(q)) opts.push({ v: 'reflect', label: '施放【反射】把它转回施法者', rate: q === target ? 0.6 : -0.3 });
     return { seat: q.seat, tag: 'spell' as const, prompt: `${caster.name} 施放了【${what}】${target ? `，目标是 ${target === q ? '你' : target.name}` : ''}`, options: opts };
   }));
@@ -1050,7 +1068,19 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
     g.s.ext.reflected = true;
     return false;
   }
-  g.log(`${q.name} 施放【反制法术】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: c.id });
+  if (c.id === 'dispellation') {
+    const mo = caster.objects.filter((o) => CARD[o.id]?.type === 'magic' && !isCursed(o.id));
+    const v = mo.length ? yield* g.ask(caster.seat, 'drop', `【驱散术】要抵消你的【${what}】：弃掉 1 件魔法物品保住它？`, [{ v: 'no', label: '不弃', rate: 0 }, ...mo.map((o) => ({ v: String(o.uid), label: `弃掉【${cardName(o.id)}】`, rate: what === '谕令术' ? 1 : -0.4 }))]) : 'no';
+    const o = mo.find((x) => String(x.uid) === v);
+    if (o) {
+      caster.objects = caster.objects.filter((x) => x !== o);
+      g.discard(o);
+      g.log(`${caster.name} 弃掉【${cardName(o.id)}】，抵挡住了驱散术`, { seat: caster.seat });
+      yield* g.fixSpells(caster);
+      return false;
+    }
+  }
+  g.log(`${q.name} 施放【${cardName(c.id)}】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: c.id });
   return true;
 }
 

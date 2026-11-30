@@ -48,6 +48,8 @@ export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
   };
   // 街头智者给的暗置城市牌：只有自己看得到
   for (const k of Object.keys(view.ext)) if (k.startsWith('sage') && k !== `sage${me}`) view.ext[k] = '?';
+  // 飞升神祇的神赐面朝下：别人只看得到张数
+  for (const k of Object.keys(view.ext)) if (k.startsWith('gifts') && k !== `gifts${me}` && Array.isArray(view.ext[k])) view.ext[k] = (view.ext[k] as unknown[]).map(() => ({ uid: 0, id: '?' }));
   // 暗置的结局：揭晓前谁都看不到
   if (!s.endingRevealed && s.phase !== 'over') view.ending = 'hidden';
   if (me !== null && isChar(s.players[me], 'sage')) view.peek = { adventure: adventure[adventure.length - 1], spell: spellDeck[spellDeck.length - 1] };

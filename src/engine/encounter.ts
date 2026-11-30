@@ -2,7 +2,7 @@
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, charName as charNameOf, spaceName } from './game';
 import {
-  spaceAt, alive, canOwn, capacity, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
+  spaceAt, alive, canOwn, capacity, isCursed, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
 } from './stats';
 import type { CardInst, Option, Player, Quest } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
@@ -38,6 +38,7 @@ export function* encounterPhase(g: Game, p: Player): Gen {
 const CHAR_SPACES_INNER = new Set(['i0', 'i4', 'crown']);
 
 function* encounterAt(g: Game, p: Player): Gen {
+  for (const h of REG.hooks) if (h.landOverride && (yield* h.landOverride(g, p))) return;
   const sp = spaceAt(g.s, p.space);
   const st = g.s.spaces[p.space];
   // 妖咒：落在这一格就失去 1 条生命
@@ -244,6 +245,19 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
       if (mind.length) yield* fightGroup(g, p, mind.filter((x) => st.cards.includes(x)), true, ctx);
     } else yield* fightGroup(g, p, group, true, ctx);
   }
+  // 蔓延的死亡（先驱者预兆）：陌生人和随从改当敌人－亡灵
+  for (const c of vis().filter((x) => type(x) === 'stranger' || type(x) === 'follower')) {
+    const v = REG.hooks.reduce<number | null>((a, h) => a ?? h.asEnemy?.(g, c) ?? null, null);
+    if (v === null || !st.cards.includes(c) || !alive(p)) continue;
+    const r = yield* fightCreature(g, p, { name: `${cardName(c.id)}（亡灵）`, value: v, psychic: false, cards: [c] }, ctx);
+    if (r === 'evade') {
+      ctx.blocked = true;
+      continue;
+    }
+    if (r !== 'win') throw new EndTurn('战败');
+    st.cards = st.cards.filter((x) => x !== c);
+    g.discard(c);
+  }
   // 王室敕令：把一个陌生人或地点连同敕令一起弃掉
   const decree = p.objects.find((o) => o.id === 'royal_decree');
   const banishable = vis().filter((x) => type(x) === 'stranger' || type(x) === 'place');
@@ -409,7 +423,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   for (const c of fighters) {
     st.cards = st.cards.filter((x) => x !== c);
     const er = REG.enemy[c.id];
-    if (g.s.ext.wandKill) {
+    if (g.s.ext.wandKill || REG.hooks.some((h) => h.noTrophy?.(g, p, c))) {
       g.discard(c);
       continue;
     }
@@ -450,11 +464,22 @@ export function* keepTrophy(g: Game, p: Player, c: CardInst, psychic: boolean): 
 /** 拿取格上的物品、随从、金币 */
 export function* pickup(g: Game, p: Player): Gen {
   const st = g.s.spaces[p.space];
+  const tried = new Set<number>();
   for (;;) {
     const items = st.cards.filter((c) => {
       const t = CARD[c.id]?.type;
       return (t === 'object' || t === 'magic' || t === 'follower') && !p.ditched.includes(c.uid) && !c.jailed && c.id !== 'cursed_by_a_hag' && c.id !== 'poltergeist';
     });
+    // 受诅咒的物品 / 随从：必须拿取（即使已达携带上限）
+    const cursed = items.find((c) => isCursed(c.id) && !tried.has(c.uid) && canOwn(p, c.id) && !(CARD[c.id].type === 'follower' && hasFol(p, 'cursed_by_a_hag')));
+    if (cursed) {
+      tried.add(cursed.uid);
+      g.log(`${p.name} 必须拿取受诅咒的【${cardName(cursed.id)}】`, { kind: 'warn', seat: p.seat, card: cursed.id });
+      st.cards = st.cards.filter((x) => x !== cursed);
+      yield* g.give(p, cursed);
+      if (!alive(p)) return;
+      continue;
+    }
     const opts: Option[] = [];
     if (st.gold > 0) opts.push({ v: 'gold', label: `拿走 ${st.gold} 金币`, rate: 1 });
     for (const c of items) {
@@ -695,6 +720,12 @@ export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'templ
   };
   const dice = yield* g.roll(p, n, '祈祷', { rate: (d) => val(d.reduce((a, b) => a + b, 0) + (bonus ? 1 : 0)) });
   let sum = dice.reduce((a, b) => a + b, 0);
+  // 天界使者（放弃结果改恢复命运）、被逐教士（+0–2）
+  for (const h of REG.hooks) if (h.prayRoll) {
+    const r = yield* h.prayRoll(g, p, sum);
+    if (r === 'skip') return;
+    sum = r;
+  }
   if (bonus) {
     const plus = where !== 'temple' || (yield* g.yesNo(p.seat, `祈祷结果 ${sum}，要 +1 吗？`, `+1（${sum + 1}）`, `保持 ${sum}`, [val(sum + 1), val(sum)]));
     if (plus && sum < 12) {
@@ -1111,7 +1142,10 @@ function* innerSpace(g: Game, p: Player, kind: string): Gen {
         return r <= 0 ? 0.8 : r === 1 ? 0 : r <= 3 ? -0.5 : r <= 5 ? -0.7 : -1;
       } });
       const tool = mines ? hasObj(p, 'map') : hasObj(p, 'shovel');
-      const r = dice.reduce((a, b) => a + b, 0) - attr - (tool ? 2 : 0);
+      // 受诅咒的护符：结果 +3
+      const curse = hasObj(p, 'cursed_talisman') ? 3 : 0;
+      if (curse) g.log('受诅咒的护符让结果 +3', { kind: 'warn', seat: p.seat });
+      const r = dice.reduce((a, b) => a + b, 0) - attr - (tool ? 2 : 0) + curse;
       if (tool) g.log(`${mines ? '地图' : '铲子'}让结果 −2`, { seat: p.seat });
       const to = dest(r);
       g.log(`结果 ${dice.reduce((a, b) => a + b, 0)} − ${attr} = ${r}`, { seat: p.seat });

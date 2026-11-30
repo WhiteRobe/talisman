@@ -161,6 +161,19 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             </g>
           );
         })()}
+        {typeof view.ext.harbinger === 'string' && RECTS[view.ext.harbinger as string] && (() => {
+          const hb = view.ext.harbinger as string;
+          const r = RECTS[hb];
+          const cy = center(hb)[1];
+          return (
+            <g class="token reaper-tok" style={{ transform: `translate(${r[0] + 70}px, ${cy + 40}px)` }}>
+              <circle r="52" fill="#120a1a" stroke="#8a4ad0" stroke-width="8" />
+              <text y="24" class="reaper-ic">👁</text>
+              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#6a2aa0" />
+              <text y="62" class="tok-name">先驱者</text>
+            </g>
+          );
+        })()}
         {[...bySpace.entries()].map(([id, seats]) => seats.map((seat, k) => {
           const p = view.players[seat];
           const [cx, cy] = center(id);

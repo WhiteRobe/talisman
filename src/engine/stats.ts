@@ -1,5 +1,5 @@
 // 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
-import { CARD, CHARACTER, FIRELANDS_TERRAIN_KIND as TERRAIN_KIND, SPACE, SPACES } from '../data';
+import { CARD, CHARACTER, CURSED, FIRELANDS_TERRAIN_KIND, HARBINGER_SUBTYPE, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
 import type { CardInst, GameState, Player } from './types';
 import type { CardMods, SpaceDef } from '../data/types';
 
@@ -17,6 +17,23 @@ export const hasObj = (p: Player, id: string) => has(p.objects, id);
 export const hasFol = (p: Player, id: string) => has(p.followers, id);
 
 export const charDef = (p: Player) => (p.char ? CHARACTER[p.char] : null);
+/** 先驱者：受诅咒的物品 / 随从（必须拿取、不能抛弃） */
+export const isCursed = (id: string) => !!CARD[id]?.text.startsWith(CURSED);
+/** 灵体或亡灵（先驱者的亡灵子类型记在 HARBINGER_SUBTYPE） */
+export const isUndeadOrSpirit = (id: string) => CARD[id]?.sub === 'spirit' || HARBINGER_SUBTYPE[id] === 'undead';
+/** 战利品兑换时一张战利品值几点：复仇幽魂每张 -1；躁动的亡者让灵体和亡灵 +1 */
+export function trophyPoints(s: GameState, p: Player, c: CardInst, kind: 'str' | 'craft'): number {
+  const d = CARD[c.id];
+  let n = (kind === 'str' ? d.str : d.craft) ?? 0;
+  if (topOmen(s, p) === 'omen_restless_dead' && isUndeadOrSpirit(c.id)) n += 1;
+  n -= p.trophies.filter((t) => t.id === 'vengeful_ghosts').length;
+  return Math.max(0, n);
+}
+/** 先驱者：预兆牌堆最上面的预兆（黑色星盘的持有者无视它） */
+export const topOmen = (s: GameState, p?: Player): string | null => {
+  const id = (s.ext.omens as string[] | undefined)?.[0] ?? null;
+  return id && p && p.objects.some((o) => o.id === 'black_astrolabe') ? null : id;
+};
 export const isChar = (p: Player, id: string) => p.char === id && p.toad === 0;
 export const alive = (p: Player) => !p.out && p.char !== null;
 export const regionOf = (space: string) => SPACE[space].region;
@@ -82,7 +99,8 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  let n = c.str + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
+  // 附身者：力量 = 当前生命
+  let n = (isChar(p, 'possessed') ? p.lives : c.str) + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
     + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' ? 2 : 0);
   if (ctx.battle) {
     n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
@@ -103,7 +121,8 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tCraft + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  let n = c.craft + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0)
+  // 天界使者：技巧 = 当前命运
+  let n = (isChar(p, 'celestial') ? p.fate : c.craft) + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0)
     + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' ? 2 : 0);
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
   // 复仇誓约：在地下城中进行灵能战斗时 +2
@@ -118,10 +137,17 @@ export const destiniesOf = (p: Player): string[] => [
   ...(p.destinies ?? []),
   ...p.objects.filter((o) => o.id === 'stone_of_lia_fal' && o.held?.length).map((o) => o.held![0]),
 ];
+/** 禁忌典籍：每有 1 个法术，生命值和命运值 -1（最低为 1） */
+const tomeMinus = (p: Player) => (p.objects.some((o) => o.id === 'forbidden_tome') ? p.spells.length : 0);
 export const lifeValue = (p: Player) => {
   const c = charDef(p);
   if (!c) return 0;
-  return c.life + (p.rewards?.includes('qr_ironskin_charm') ? 1 : 0) + destiniesOf(p).filter((d) => d === 'the_blessed' || d === 'the_immortal').length
+  // 冥府之钥：拿到时按游戏中的角色数记在牌上（每名 +2）
+  const n = lifeValueRaw(p, c.life) + p.objects.filter((o) => o.id === 'key_to_hades').reduce((a, o) => a + (o.n ?? 0), 0);
+  return tomeMinus(p) ? Math.max(1, n - tomeMinus(p)) : n;
+};
+const lifeValueRaw = (p: Player, life: number) => {
+  return life + (p.rewards?.includes('qr_ironskin_charm') ? 1 : 0) + destiniesOf(p).filter((d) => d === 'the_blessed' || d === 'the_immortal').length
     + (isChar(p, 'ancient_oak') ? (p.tokens?.growthRed ?? 0) + (p.tokens?.growthBlue ?? 0) : 0)
     + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
     + p.objects.filter((o) => o.id === 'book_of_binding').reduce((a, o) => a + (o.held?.filter((x) => x === 'dark').length ?? 0), 0);
@@ -129,7 +155,11 @@ export const lifeValue = (p: Player) => {
 export const fateValue = (p: Player) => {
   const c = charDef(p);
   if (!c) return 0;
-  return c.fate + (p.rewards?.includes('qr_good_luck_knot') ? 1 : 0) + destiniesOf(p).length + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
+  const n = fateValueRaw(p, c.fate);
+  return tomeMinus(p) ? Math.max(1, n - tomeMinus(p)) : n;
+};
+const fateValueRaw = (p: Player, fate: number) => {
+  return fate + (p.rewards?.includes('qr_good_luck_knot') ? 1 : 0) + destiniesOf(p).length + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
     + p.objects.filter((o) => o.id === 'book_of_binding').reduce((a, o) => a + (o.held?.filter((x) => x === 'dark').length ?? 0), 0);
 };
 
@@ -155,7 +185,11 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   // 图腾杖、法术指环：多持有 1 个法术
   if (p.objects.some((o) => o.id === 'totem_staff' || o.id === 'spell_ring') && magicUsable(s)) n += 1;
   for (const o of p.objects) if (o.id === 'book_of_binding') n += o.held?.filter((x) => x === 'light').length ?? 0;
-  return n;
+  // 先驱者：星辰连珠一套预兆改变法术上限
+  const om = topOmen(s, p);
+  if (om === 'omen_world_without_magic') return 0;
+  n += ({ omen_the_conjunction: 1, omen_mysterious_knowledge: 1, omen_power_overwhelming: 2, omen_arcane_feedback: 2, omen_burnt_away: 1, omen_fleeting_magic: -1 } as Record<string, number>)[om ?? ''] ?? 0;
+  return Math.max(0, n);
 }
 
 /** 暗袋本身和袋里的物品不占携带上限，也不能被抢走 */
@@ -169,18 +203,21 @@ export const objectLoad = (p: Player) => {
   return isChar(p, 'dervish') && p.objects.some((o) => CARD[o.id]?.sub === 'weapon') ? n - 1 : n;
 };
 /** 火焰之地：格子上盖了地形牌时，按地形牌对应的格子类型结算（名字、文字、抽牌数都换掉） */
+// 先驱者：与版图格不同名的地形牌（不毛之地、陨坑……）以地形牌 id 作为格子种类，效果登记在 REG.space
 export function spaceAt(s: GameState, id: string): SpaceDef {
   const sp = SPACE[id];
   const t = (s.ext.terrain as Record<string, string> | undefined)?.[id];
   if (!t) return sp;
-  const kind = TERRAIN_KIND[t];
-  const base = SPACES.find((x) => x.pack === 'base' && x.kind === kind);
+  const kind = FIRELANDS_TERRAIN_KIND[t] ?? HARBINGER_TERRAIN_KIND[t];
+  if (!kind) return CARD[t] ? { ...sp, kind: t, name: CARD[t].name, text: CARD[t].text, draw: undefined } : sp;
+  const base = SPACES.find((x) => x.pack === 'base' && x.kind === kind) ?? SPACES.find((x) => x.kind === kind);
   return base ? { ...sp, kind, name: base.name, text: base.text, draw: base.draw } : sp;
 }
 
 export function capacity(p: Player): number {
   // 发条柜作为随从时多带 4 件（工匠的自动随从没有能力）；林地路途（重负之途 -2、贪婪之途 +2）
-  return 4 + (p.path ? CARD[p.path]?.mods?.capacity ?? 0 : 0) + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0) + (f.id === 'clockwork_cabinet' && !f.auto ? 4 : 0), 0);
+  // 蝇群（战利品）：携带上限 -1
+  return 4 - p.trophies.filter((t) => t.id === 'swarm_of_flies').length + (p.path ? CARD[p.path]?.mods?.capacity ?? 0 : 0) + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0) + (f.id === 'clockwork_cabinet' && !f.auto ? 4 : 0), 0);
 }
 
 export function canOwn(p: Player, id: string): boolean {

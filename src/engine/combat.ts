@@ -2,7 +2,7 @@
 import { CARD, SPACE } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, counterWindow } from './game';
 import {
-  alive, darkFate, lightFate, spendDark, spendLight, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, strength, weaponBonus,
+  alive, darkFate, lightFate, spendDark, spendLight, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, strength, weaponBonus,
 } from './stats';
 import type { CardInst, FightInfo, Option, Player } from './types';
 import { REG, type EnemyRule } from './registry';
@@ -358,6 +358,15 @@ export function* rerollDie(g: Game, p: Player): Gen<number> {
     }
     return Number(yield* g.ask(p.seat, 'choice', '命运宝珠：选一个点数', [Math.max(a, b), Math.min(a, b)].map((d) => ({ v: String(d), label: String(d), rate: d / 6 }))));
   }
+  // 女巫之猫：花命运重掷掷出 1，变成蟾蜍 3 回合
+  if (hasFol(p, 'witch_cat')) {
+    const d = g.d6();
+    if (d === 1) {
+      g.log('女巫之猫：重掷出 1，你变成了一只黏糊糊的小蟾蜍', { kind: 'warn', seat: p.seat });
+      g.toadify(p);
+    }
+    return d;
+  }
   const tw = p.spells.find((c) => c.id === 'twist_of_fate');
   if (tw && canCastNow(g, p) && (yield* g.yesNo(p.seat, '施放【命运逆转】，自选这颗骰子的点数？', '施放', '照常重掷', [0.5, 0])) && (yield* castSpell(g, p, tw))) {
     return Number(yield* g.ask(p.seat, 'choice', '选择点数', [6, 5, 4, 3, 2, 1].map((d) => ({ v: String(d), label: String(d), rate: d / 6 }))));
@@ -384,9 +393,9 @@ function* rescueLoss(g: Game, p: Player): Gen<boolean> {
 }
 
 /** 攻击骰的减值（弄臣、缠魂：-1，最低 1） */
-export function rollPenalty(p: Player) {
+export function rollPenalty(g: Game, p: Player) {
   // 林地：泥沼、愚行之途 -1
-  return p.followers.filter((f) => f.id === 'jester' || f.id === 'haunt').length + (SPACE[p.space]?.kind === 'bog' || p.path === 'path_of_folly' ? 1 : 0);
+  return p.followers.filter((f) => f.id === 'jester' || f.id === 'haunt').length + (spaceAt(g.s, p.space).kind === 'bog' || p.path === 'path_of_folly' ? 1 : 0);
 }
 
 const best = (dice: number[]) => Math.max(...dice);
@@ -435,7 +444,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   // 召唤物代打：用它的数值，输了不掉血
   const wctx = { ...ctx, magicWeaponsOnly: rule?.magicWeaponsOnly };
   const base = prep.proxy ?? attackBase(g, p, foe.psychic, wctx, foe) + prep.extra + hookBonus(g, p, foe.psychic, foe);
-  const pen = prep.proxy !== undefined ? 0 : rollPenalty(p);
+  const pen = prep.proxy !== undefined ? 0 : rollPenalty(g, p);
   const noRoll = rule?.noRoll || rule?.noRollIf?.(g, p);
   let dice: number[] = [];
   let foeRoll: number[] = [];
@@ -452,6 +461,8 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       dice = [1 + d2];
     }
     const flailDoubles = prep.proxy === undefined && !noRoll ? flail(g, p, prep, dice) : false;
+    // 鲜血连枷：改掷 2 颗骰相加，掷出对子自动落败
+    const bloodDoubles = prep.proxy === undefined && !noRoll && dice[0] ? REG.hooks.some((h) => h.attackDice?.(g, p, dice, foe.psychic)) : false;
     let deadly = false;
     if (prep.assassinate || prep.freeze || flailDoubles) foeRoll = [];
     else if (rule?.extraDie || rule?.deadlyDoubles) {
@@ -494,7 +505,23 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
         g.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
       }
     }
+    // 先驱者的使者们：看角色的攻击骰结算
+    for (const c of foe.cards ?? []) {
+      const ar = REG.enemy[c.id]?.afterRoll;
+      if (!ar || !dice[0]) continue;
+      const plus = yield* ar(g, p, dice);
+      if (plus) {
+        foeBase += plus;
+        foeTotal += plus;
+        g.log(`${foe.name}攻击 +${plus}：${foeTotal}`, { seat: p.seat });
+      }
+    }
+    if (!alive(p)) return 'lose';
     result = total > foeTotal ? 'win' : total < foeTotal ? 'lose' : 'tie';
+    if (bloodDoubles) {
+      g.log('鲜血连枷掷出对子，你自动落败', { kind: 'warn', seat: p.seat });
+      result = 'lose';
+    }
     const bauble = p.objects.find((o) => o.id === 'celestial_bauble');
     if (result !== 'win' && foe.psychic && foe.cards?.length && bauble && magicUsable(g.s, ctx)
       && (yield* g.yesNo(p.seat, `你 ${total} 对 ${foe.name} ${foeTotal}：弃掉天界宝珠直接获胜？`, '用宝珠', '不用', [0.6, 0]))) {
@@ -771,8 +798,8 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   const dbFlail = pa.proxy === undefined && !pb.freeze && flail(g, a, pa, da);
   const db = pa.assassinate || pa.freeze || dbFlail ? [] : yield* attackRoll(g, b, psychic);
   if (db.length && pb.proxy === undefined && !pa.freeze && flail(g, b, pb, db)) da.splice(0, da.length, 0);
-  const penA = pa.proxy !== undefined ? 0 : rollPenalty(a);
-  const penB = pb.proxy !== undefined ? 0 : rollPenalty(b);
+  const penA = pa.proxy !== undefined ? 0 : rollPenalty(g, a);
+  const penB = pb.proxy !== undefined ? 0 : rollPenalty(g, b);
   const tot = () => [baseA + (da[0] ? Math.max(1, best(da) - penA) : 0), baseB + (db.length ? Math.max(1, best(db) - penB) : 0)];
   let [ta, tb] = tot();
   g.log(`${a.name} ${baseA}+${best(da)}=${ta}　对　${b.name} ${baseB}${db.length ? '+' + best(db) : '（被暗杀）'}=${tb}`, { seat: a.seat });

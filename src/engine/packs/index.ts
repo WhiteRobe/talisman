@@ -8,6 +8,7 @@ import './woodland';
 import './sacred_pool';
 import './blood_moon';
 import './firelands';
+import './harbinger';
 import { CARDS } from '../../data';
 import { REG } from '../registry';
 import { kindOf } from '../stats';
