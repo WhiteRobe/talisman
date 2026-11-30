@@ -109,7 +109,7 @@ export function* encounterSpace(g: Game, p: Player): Gen {
     if (yield* g.yesNo(p.seat, '德鲁伊在树林中：补满法术？', '补满', '不用', [1, 0])) yield* g.fillSpells(p);
   }
   if (sp.kind === 'desert') {
-    const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx));
+    const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'magic_tankard') && magicUsable(g.s, ctx)) || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx));
     if (safe) g.log(`${p.name} 带着水，沙漠没能伤到他`, { seat: p.seat });
     else yield* g.loseLife(p, 1, '沙漠');
   }
@@ -423,6 +423,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   for (const c of fighters) {
     st.cards = st.cards.filter((x) => x !== c);
     const er = REG.enemy[c.id];
+    if (REG.hooks.some((h) => h.takeKill?.(g, p, c))) continue;
     if (g.s.ext.wandKill || REG.hooks.some((h) => h.noTrophy?.(g, p, c))) {
       g.discard(c);
       continue;
@@ -1123,6 +1124,8 @@ function* innerSpace(g: Game, p: Player, kind: string): Gen {
   const st = p.inner ?? (p.inner = { done: false });
   const hermit = s.spaces[p.space].cards.find((c) => c.id === 'hermit');
   if (hermit) yield* hermitVisit(g, p, hermit);
+  // 覆盖板（龙之国度）的内域格子
+  if (REG.space[kind]) return yield* REG.space[kind](g, p, kind);
   switch (kind) {
     case 'plain_of_peril':
     case 'valley_of_fire':

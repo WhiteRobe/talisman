@@ -7,10 +7,22 @@ import { DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 import { CITY_H, CITY_RECTS, CITY_W } from './city-layout';
 import { HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
 import { WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
+import { TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
+import { DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
 
-export type BoardId = 'main' | 'dungeon' | 'city' | 'highland' | 'woodland';
+const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
+const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
+
+export type BoardId = 'main' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'tower';
 /** 格子在哪块版图上 */
-export const boardOf = (space: string | undefined): BoardId | null => (!space ? null : /^d\d/.test(space) ? 'dungeon' : /^c\d/.test(space) ? 'city' : /^h\d/.test(space) ? 'highland' : /^w\d/.test(space) ? 'woodland' : 'main');
+export const boardOf = (space: string | undefined): BoardId | null => (!space ? null : /^d\d/.test(space) ? 'dungeon' : /^c\d/.test(space) ? 'city' : /^h\d/.test(space) ? 'highland' : /^w\d/.test(space) ? 'woodland' : /^dt\d/.test(space) ? 'tower' : 'main');
+
+/** 龙之塔格子下方的简短说明 */
+const towerHint = (id: string) => {
+  if (id === 'crown') return '与龙王对决';
+  const t = DRAGON_TOWER_SPACES.find((x) => x.id === (id === 'i0' ? 'dt0' : id));
+  return t ? `抽 ${t.draw} 张${t.stairway ? ' · 败则退 1 格' : ''}` : '';
+};
 
 const small = typeof window !== 'undefined' && window.innerWidth < 900;
 
@@ -25,7 +37,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
 }) {
-  const LAYOUT = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H] } as const;
+  const LAYOUT = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H] } as const;
   const [RECTS, BOARD_W, BOARD_H] = LAYOUT[board] as unknown as [Record<string, [number, number, number, number]>, number, number];
   const center = (id: string): [number, number] => {
     const r = RECTS[id];
@@ -48,7 +60,18 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
           <clipPath id="frame"><rect x="16" y="26" width={BOARD_W - 44} height={BOARD_H - 52} rx="18" /></clipPath>
         </defs>
-        {board !== 'main'
+        {board === 'tower'
+          ? <g>
+            <rect width={BOARD_W} height={BOARD_H} fill="#2a1410" />
+            {Object.entries(RECTS).map(([id, r]) => (
+              <g key={'tw' + id} pointer-events="none">
+                <rect x={r[0] + 6} y={r[1] + 6} width={r[2] - r[0] - 12} height={r[3] - r[1] - 12} rx="18" fill={id === 'crown' ? '#6a4a10' : id.startsWith('dt') && Number(id.slice(2)) % 2 === 1 ? '#4a2a20' : '#3a2018'} stroke="#e8b830" stroke-width="4" />
+                <text x={(r[0] + r[2]) / 2} y={r[1] + 70} class="badge-n">{SPACE[id]?.name ?? id}</text>
+                <text x={(r[0] + r[2]) / 2} y={r[3] - 40} class="badge-n small">{towerHint(id)}</text>
+              </g>
+            ))}
+          </g>
+          : board !== 'main'
           ? <image href={`/art/board/${board}.webp`} width={BOARD_W} height={BOARD_H} />
           : <image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={BOARD_W} height={BOARD_H} clip-path="url(#frame)" />}
         {Object.entries(RECTS).map(([id, r]) => {
@@ -161,6 +184,28 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             </g>
           );
         })()}
+        {/* 龙：龙之国度覆盖板的格子名 */}
+        {board === 'main' && view.ext.dragonOverlay === 'realm' && DRAGON_REALM_SPACES.map((x) => {
+          const r = RECTS[x.id];
+          if (!r) return null;
+          return (
+            <g key={'dr' + x.id} transform={`translate(${(r[0] + r[2]) / 2},${r[1] + 40})`} pointer-events="none">
+              <rect x="-110" y="-26" width="220" height="40" rx="10" fill="#4a1010dd" stroke="#e8b830" stroke-width="2" />
+              <text y="4" class="badge-n small">{x.name}</text>
+            </g>
+          );
+        })}
+        {/* 龙：版图上的龙鳞 */}
+        {Object.entries((view.ext.dscales as Record<string, string> | undefined) ?? {}).map(([id, l]) => {
+          const r = RECTS[id];
+          if (!r) return null;
+          return (
+            <g key={'ds' + id} transform={`translate(${r[0] + 36},${r[1] + 40})`} pointer-events="none">
+              <title>{LORD_NAME[l]}的龙鳞</title>
+              <polygon points="0,-26 22,0 0,26 -22,0" fill={LORD_COLOR[l]} stroke={view.ext.dragonKing === l ? '#fff' : '#1b130c'} stroke-width="5" />
+            </g>
+          );
+        })}
         {typeof view.ext.harbinger === 'string' && RECTS[view.ext.harbinger as string] && (() => {
           const hb = view.ext.harbinger as string;
           const r = RECTS[hb];

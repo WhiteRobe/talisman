@@ -148,6 +148,12 @@ export interface Hooks {
   afterGainLife?: (g: Game, p: Player, n: number, heal: boolean) => void;
   /** 祈祷掷骰之后：返回新的点数和；'skip' 表示放弃结果（天界使者改为恢复命运） */
   prayRoll?: (g: Game, p: Player, sum: number) => Gen<number | 'skip'>;
+  /** 内域移动之前（龙之塔）：返回 null 表示照常；true 落到新格要遭遇；false 不遭遇 */
+  innerMove?: (g: Game, p: Player) => Gen<boolean | null>;
+  /** 击杀的敌人另有去处（驭龙者俘获龙）：返回 true 表示已处理 */
+  takeKill?: (g: Game, p: Player, c: CardInst) => boolean;
+  /** 掷骰移动的目的地能否选择（龙鳞挡住哨兵 / 威能之门） */
+  moveFilter?: (g: Game, p: Player, d: { space: string; via?: string; portal?: boolean }) => boolean;
   /** 击杀的敌人不能留作战利品（怨毒的鬼魂） */
   noTrophy?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 战斗中掷完攻击骰（鲜血连枷：改掷 2 颗相加，对子自动落败）：返回 true 表示自动落败 */

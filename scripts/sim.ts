@@ -17,14 +17,17 @@ const sacred = process.argv.includes('--sacred');
 const blood = process.argv.includes('--blood');
 const fireOn = process.argv.includes('--fire');
 const harb = process.argv.includes('--harbinger');
+const drag = process.argv.includes('--dragon');
 const variantsArg = process.argv.find((a) => a.startsWith('--variants='))?.slice(11).split(',') ?? [];
 const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
 
-const FAMILY = (deck: string) => (['adventure', 'dungeon', 'city', 'highland', 'woodland'].includes(deck) ? 'adv' : deck);
-const TRACKED = ['adv', 'harbinger', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
+const FAMILY = (deck: string) => (['adventure', 'dungeon', 'city', 'highland', 'woodland'].includes(deck) ? 'adv' : ['varthrax', 'cadorus', 'grilipus'].includes(deck) ? 'dragon' : deck);
+const TRACKED = ['adv', 'harbinger', 'dragon', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
 const DEF = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
+let lastIds: Record<string, number> = {};
+let lastWhere: Record<string, string[]> = {};
 function check(g: Game) {
   const s = g.s;
   // 牌数守恒：冒险牌（含地下城、城市牌）和各商店牌堆
@@ -36,25 +39,34 @@ function check(g: Game) {
     if (TRACKED.includes(f)) want[f] = (want[f] ?? 0) + c.copies;
   }
   const have: Record<string, number> = {};
+  const ids: Record<string, number> = {};
+  const where: Record<string, string[]> = {};
   const add = (id: string) => {
     const d = DEF[id];
     if (!d) return;
+    ids[id] = (ids[id] ?? 0) + 1;
     const f = FAMILY(d.deck);
     have[f] = (have[f] ?? 0) + 1;
   };
-  const addInst = (c: { id: string; on?: { id: string }[]; held?: string[] }) => {
+  const addInst = (c: { id: string; on?: { id: string }[]; held?: string[] }, w = '') => {
     add(c.id);
+    (where[c.id] ??= []).push(w);
     for (const o of c.on ?? []) add(o.id);
     if (c.id === 'wanted_list') for (const h of c.held ?? []) add(h);
   };
   for (const id of [...s.adventure, ...s.advDiscard, ...s.dungeonDeck, ...s.dungeonDiscard, ...s.cityDiscard, ...Object.values(s.decks).flat(), ...((s.ext.posters as string[]) ?? []), ...((s.ext.lunar as string[]) ?? []), ...((s.ext.burnt as string[]) ?? [])]) add(id);
   for (const [k, v] of Object.entries(s.ext)) if (k.startsWith('sage') || k.startsWith('astro')) for (const id of [v].flat()) if (typeof id === 'string') add(id);
-  for (const st of Object.values(s.spaces)) st.cards.forEach(addInst);
-  for (const p of s.players) [...p.objects, ...p.followers, ...p.trophies].forEach(addInst);
+  for (const [sp, st] of Object.entries(s.spaces)) st.cards.forEach((c) => addInst(c, sp));
+  for (const p of s.players) [...p.objects, ...p.followers, ...p.trophies].forEach((c) => addInst(c, p.name));
   for (const f of TRACKED) {
     if (f === 'wanted' && s.ending === 'end_assassins_guild') continue;
-    if ((have[f] ?? 0) !== (want[f] ?? 0)) throw new Error(`${f} 牌数不守恒：${have[f] ?? 0} ≠ ${want[f] ?? 0}`);
+    if ((have[f] ?? 0) !== (want[f] ?? 0)) {
+      const lost = Object.keys(lastIds).filter((id) => (ids[id] ?? 0) < lastIds[id]).map((id) => `${id}×${lastIds[id] - (ids[id] ?? 0)}（之前在 ${lastWhere[id]?.join('/') || '牌堆'}）`);
+      throw new Error(`${f} 牌数不守恒：${have[f] ?? 0} ≠ ${want[f] ?? 0}；少了 ${lost.join('、')}`);
+    }
   }
+  lastIds = ids;
+  lastWhere = where;
   const next = g.waiting.find((_, j) => g.answers[j] === undefined);
   for (const p of s.players) {
     if (objectLoad(p) > capacity(p) && p.objects.some((o) => !protectedObj(o) && !isCursed(o.id)) && next?.tag === 'turnMenu' && !(p.space === 'crown' && s.ending === 'end_thieves_guild')) throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
@@ -67,7 +79,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : []), ...(fireOn ? ['firelands'] : []), ...(harb ? ['harbinger'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : []), ...(fireOn ? ['firelands'] : []), ...(harb ? ['harbinger'] : []), ...(drag ? ['dragon'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {

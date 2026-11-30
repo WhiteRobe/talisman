@@ -2721,3 +2721,309 @@ Stat 列：S = 力量、C = 技巧、S/C = 力量/技巧（同值，可选战斗
   - Possessed：阵营锁定邪恶；力量 = 当前生命（动态）；战斗击败敌人可回 1 命；回合开始可蹂躏本格 1 张陌生人或地点（弃掉并回 1 命）。
 - **结局**：Armageddon Crown（独自在王冠时每回合开始掷表；同在王冠则攻击对方 [PL]；有人在王冠时全场改抽先驱者牌；最后一张预兆被弃 → 王冠上的角色获胜；最后存活者获胜）。End of Days（开局取出 9 张先驱者牌：末日之兽放王冠、其余 8 张随机放到 8 个格子；末日之兽 S/C 18、只能在战斗中被杀死 / 移动 / 弃掉；进入王冠须付 2 命；被它击败改为弃顶部预兆；杀死它获胜）。
 - **美术**：`scripts/artgen/prompts-harbinger.json` 收录 111 张新卡（先驱者牌 64 种 + 法术 5 + 预兆 32 + 先驱者卡 + 地形 9）+ 3 名角色的提示词；重印牌（`terrain_ruins_v`）和结局卡不出图。
+
+# Part L — The Dragon（龙，2011，大盒，内域覆盖板）
+
+> 调研日期：2026-12-01。实现文件：`src/data/dragon.ts`（pack `'dragon'`）、`test/dragon.test.ts`。`src/data/index.ts` 尚未接入，引擎未实现。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则书 The Dragon（1j1ju.com PDF，20 页，文本提取） | 组件数量、龙标记 / 龙鳞 / 加冕 / 龙怒 / 沉睡 / 喷吐规则、覆盖板与龙之塔移动、与龙王对决、替代结局通用规则、可选规则 |
+| [EN] | talismanwiki.com（经 Wayback Machine 存档）龙扩展类目 160 页 | 140 种龙牌、3 张龙主卡、3 张结局、6 名角色、龙之国度 8 种格子、龙之塔的危难平原与谕令王冠 |
+| [PL] | wiki.magiaimiecz.eu（波兰语，Galakta 译本《Smoki》）；论坛 forum.magiaimiecz.eu t=3482 逐张清单（56 / 56 / 56 / 3 / 3 / 6，含每个牌堆逐张编号） | 张数、遭遇编号、数值核对；**龙之塔 14 格台阶（Schody1–14）的抽牌数和“被击败后退 1 格”只在 [PL]**；Dragon Slayers 的“平局则回合结束” |
+| [RU] | Talisman Digital Edition 俄语 wiki（7 页） | Valley of Fire、Dracolich、Dragon Toad、Nether Drake、Holy Lance、Mist Dragon、Storm Dragon 核对 |
+| [IMG] | FFG 宣传图 talismanisland.com/ffg-news/talisman-the-dragon-board.png；规则书第 12 页覆盖板缩略图 | 龙之国度格子顺序；龙之塔“Draw 1/2/3 Cards”格 |
+| [DE] | Nomad Games《Talisman Digital Edition》在线手册（nomadgames.co.uk/talisman-digital-edition-manual-uk） | 龙之塔规则复述、FAQ（Gilded Dragon、Covetous Dragon 勘误）、“最后一格抽 3 张需护符”的数字版规则 |
+
+**张数核对**：[RB] 组件表 = [PL] 清单——龙牌 168（瓦斯拉克斯 / 卡多鲁斯 / 格里利普斯各 56）、替代结局 3、龙主卡 3、龙标记 140（每位龙主 40 枚龙鳞、龙袭 Dragon Strike 6、龙怒 Dragon Rage 6、龙眠 Dragon Slumber 8）、王冠标记 1、沉睡标记 19、角色卡 6 + 人偶 6、双面覆盖板 1。**没有冒险牌和法术牌。**
+- 按类型（张数）：瓦斯拉克斯 事件 6 / 龙 22 / 邪教徒 9 / 陌生人 3 / 魔法物品 7 / 随从 4 / 地点 5；卡多鲁斯 事件 6 / 龙 19 / 邪教徒 9 / 陌生人 5 / 物品 2 / 魔法物品 7 / 随从 4 / 地点 4；格里利普斯 事件 6 / 龙 21 / 邪教徒 9 / 陌生人 4 / 魔法物品 6 / 随从 4 / 地点 6。
+- 每个牌堆都有 9 张邪教徒（瓦斯拉克斯 Zealot 4 / Warrior 3 / Warlord 2；卡多鲁斯 Acolyte 4 / Priestess 3 / Archpriest 2；格里利普斯 Shaman 4 / Druid 3 / Druidess 2）。
+- 多张的牌：Castle / Village / Temple Raid、Red / Gold / Green Dragon、Dragon Whelp、Wyvern Fledgling、Copper Wyvern、Wyrmling 各 2。
+- **两个牌堆共有的牌**：Dragon Sleep、Deadly Rivals 在瓦斯拉克斯、格里利普斯牌堆各 1 张（[EN] 写 2 张、列出两位龙主；[PL] 清单 V1 / V5、G12 / G22）。数据：瓦斯拉克斯用本名 id，格里利普斯加 `_g`（`DRAGON_SHARED`）。
+- **[EN] 张数会重复计算**：Amphiptere / Cloud Dragon / Mountain Dragon / Wyvern 2 = 高地 1 + 龙 1；Bronze Dragon 2 = 地下城 1 + 龙 1；Miser Dragon 3 = 收割者 + 地下城 + 龙；Eastern Dragon 2 = 冰霜之地 + 龙；Holy Lance 2 = 基础版 + 龙；Tranquil Glade、Woodland Drake = 林地 + 龙；Zombie Dragon = 血月 + 龙；Dracolich = 龙 + Deep Realms；Dragon Toad、Mist Dragon、Nether Drake、Storm Dragon = 龙 + Nether Realm。数据只记龙的张数。
+
+## L.1 组件 [RB]
+1 本规则书；1 块双面覆盖板（龙之国度 Dragon Realm / 龙之塔 Dragon Tower）；168 张龙牌（三个牌堆，卡背红 / 金 / 绿）；3 张替代结局；3 张龙主卡（Draconic Lord）；140 个龙标记；1 个王冠标记（Crown token）；19 个沉睡标记（Sleep token）；6 张角色卡和人偶。卡牌带龙形扩展符号。
+
+## L.2 规则要点 [RB]
+- **开局**：选覆盖板的一面（首次推荐龙之国度），盖住主版图内域，使两块板上威能之门的门洞对齐。三张龙主卡面朝下洗混，随机翻 1 张放王冠标记（初始龙王），另两张也翻正；每张龙主卡放 5 个生命标记。三个龙牌堆分别洗混放在对应龙主卡旁。龙标记全部面朝下放成池；沉睡标记另成一池。
+- **抽龙标记**：每名玩家回合开始时必须从池中随机抽 1 个龙标记并结算，然后照常进行回合。失去回合的那一轮不抽。
+  - **龙袭**：立即再抽 2 个，按顺序结算；又抽到龙袭则继续加抽。结算后弃掉。
+  - **龙怒**：遭受当前龙王的龙怒。弃掉。
+  - **龙眠**：在任意区域中自选一条龙放 1 个沉睡标记；版图上没有龙则可放到任意敌人；也没有敌人则无效。弃掉。
+  - **龙鳞**：放到匹配的龙主卡上。
+  - 弃掉的龙标记（包括弃掉的龙鳞）移出游戏；池抽空时把所有移出的龙标记放回池中重新洗混。
+- **加冕龙王**：龙主卡上第 3 枚龙鳞放上时，他立即成为新龙王，王冠标记移到他卡上。抽到的角色从龙王卡上拿 1 枚龙鳞放到**自己所在格**；该格已有龙鳞则放到逆时针方向下一个没有龙鳞的格子；本区域每格都有龙鳞则弃掉这枚龙鳞，角色改为遭受龙王的龙怒。龙王卡上另外 2 枚弃掉。**角色在内域时不放龙鳞**，3 枚全弃。已是龙王的龙主再次加冕：照常（可选规则“龙王之怒”另有效果）。
+- **龙（Dragon）**：卡上类型栏写 “Dragon” 的敌人（数据 `sub: 'dragon'`）。只影响龙的效果不影响龙主和内域生物。
+- **遭遇龙鳞**：停在有龙鳞的格子时，可选择遭遇该格、该格的角色或龙鳞；龙鳞与当前龙王匹配时**必须**遭遇龙鳞。遭遇龙鳞 = 从匹配的龙牌堆抽 1 张（即使格上已有牌），然后按正常规则结算格上所有牌（按遭遇编号，同编号敌人合并属性）；**格子文字全部无效**（所以可能不能在村庄买东西、在神殿祈祷）。哨兵有与龙王匹配的龙鳞时，不能从外域过桥到中域（反向可以）；威能之门有与龙王匹配的龙鳞时，不能进内域（出来可以）。
+- **收取龙鳞**：杀死来自龙牌的敌人时，除战利品外还可以收取本格的龙鳞放到自己游戏区。龙鳞不是物品 / 法术 / 随从，不能被抛弃、偷走、卖掉、交易；角色死亡后由玩家的新角色继承。效果：(1) 遭遇敌人或龙主时，每枚与对手匹配的龙鳞攻击点数 +1（同时对多个敌人时对每个匹配的敌人分别算）；(2) 即将遭受某龙主的龙怒时，可弃 1 枚匹配的龙鳞取消。
+- **龙怒**：瓦斯拉克斯弃 1 名随从、卡多鲁斯弃 1 件物品、格里利普斯弃 1 个法术；没有则失去 1 条生命。弃哪张由角色自选（除非另有说明）。
+- **沉睡标记**：遭遇有沉睡标记的敌人时，它的力量和技巧各 −3（最低 1）。每个敌人最多 1 个。遭遇过的沉睡敌人在回合结束时把标记放回池（无论胜负）。杀死沉睡敌人仍按卡面全值算战利品。
+- **喷吐（breath attack）**：在战斗 / 灵能战斗结算前发生；结算后仍要进行战斗（除非另说）。“即将战斗时”使用的法术 / 能力先于喷吐结算。回避了龙就不结算喷吐。
+- **龙王的牌堆**：= 当前龙王对应的龙牌堆。龙牌堆抽空时把它的弃牌堆洗混成新牌堆。
+- **影响冒险牌的能力**：只在龙牌抽出并放到版图上之后才适用（例：女先知不能对龙牌换牌；毁灭术可以对版图上的龙牌施放）。
+- **内域（覆盖板）通用**：从威能之门进入（必须开门）；可以回头（每回合 1 格、无视格子文字、必须一直退回危难平原）；内域的生物、敌人、龙主不受任何法术影响、不能回避；只能在危难平原和烈焰谷遭遇其他角色；卡牌效果要求内域角色在本区域放龙鳞时改为弃掉。
+- **龙之国度**：不掷骰，每回合沿格子上的箭头前进 1 格；完成格子指示才能前进；规则同主版图内域，只是格子换了且随龙主卡上的龙鳞总数变难。引用矿坑 / 地穴的效果也适用于龙石矿坑 / 龙骨地穴。
+- **龙之塔**：不掷骰。回合开始时从龙王牌堆抽当前格指示的张数并遭遇（不是落地时抽；抽数与格上已有的牌无关）；遭遇龙牌照常结算，但生物不受法术影响、不能回避；可以照常用龙鳞。被击败或被要求失去回合时，不再遭遇本格剩下的牌。结算完后前进 1 格，本回合每杀死 1 个敌人再多前进 1 格。**在阶梯（stairway）被击败须后退 1 格**（即使也杀死了敌人）；平局照常前进。回合结束时弃掉龙之塔上的所有牌和标记。被迫顺 / 逆时针移动时沿 / 逆格上箭头。
+- **与龙王对决**（谕令王冠）：进入时立即用力量或技巧攻击龙王；每击败一次移除他 1 条生命并立即再攻击；移除最后一条生命者获胜。平局或落败则回合结束、下回合开始再攻击；落败另遭受龙王的龙怒。角色被杀死且王冠上没有其他角色时，龙王恢复全部生命。王冠上的角色不移动、不能回头。有角色在王冠上时加冕照常放 / 弃龙鳞，但王冠标记不移动（龙王不变）。有角色到达王冠并对决后，任何被杀死的角色直接输掉（持续到游戏结束）。
+- **替代结局**：可选；**不能与完整的龙扩展（覆盖板 + 龙王胜利条件）同时使用**（`DRAGON_FULL_EXCLUDES_ENDINGS`）。新角色和替代结局可以单独使用；龙牌和龙主卡也可以不用覆盖板（此时用主版图内域，龙王仍是胜利条件）。王冠上的角色必须遭遇结局卡，不能施放谕令术、不能遭遇王冠上的其他角色；★ 条目影响所有角色。
+- **与其他扩展**：可与任何扩展同用；无论入口格上有什么龙标记 / 龙牌，角色都可以进入地牢、高地等扩展区域。
+- **可选规则**：
+  - **龙王之怒**（Wrath of the Dragon King）：已是龙王的龙主再次加冕时（在放龙鳞之前），每个有与龙王匹配龙鳞的格子：格上所有角色遭受龙怒；弃掉格上所有牌（龙鳞保留）。
+  - **王冠挑战**（Challenge for the Crown）：龙之塔板放在主版图旁；先按主版图内域走到谕令王冠，进入时移到龙之塔的危难平原，只有到达龙之塔的谕令王冠才能对决龙王。让角色移到内域某格的效果都指主版图内域。建议同时用基础规则书的“起始奖励”“力量与技巧”快速规则。
+  - **龙之孵化**（Dragon Spawn）：开局从先手开始，每名角色翻龙标记直到出现龙鳞（其他标记暂放一旁），掷骰把龙鳞放到起始格顺时针相应格数处（已有龙鳞则放逆时针下一个空格）；再抽一枚放到逆时针方向相应格数处。每人 2 枚，然后把翻开的其他标记洗回池中。
+
+## L.3 龙主卡（3，`'draconic'`）[EN]
+| Lord | 中文名 | card id | S | C | Lives | Dragon Rage [EN] |
+|---|---|---|---|---|---|---|
+| Varthrax | 瓦斯拉克斯 | `lord_varthrax` | 14 | 10 | 5 | Discard one of your Followers. If you do not have any Followers, lose one life instead. |
+| Cadorus | 卡多鲁斯 | `lord_cadorus` | 12 | 12 | 5 | Discard one of your Objects. If you do not have any Objects, lose one life instead. |
+| Grilipus | 格里利普斯 | `lord_grilipus` | 10 | 14 | 5 | Discard one of your Spells. If you do not have any Spells, lose one life instead. |
+
+卡面规则（三张相同）：A character confronting X must choose whether to attack using Strength or Craft. Each time he defeats X he must remove one life from this card and immediately attack him again. If the character is defeated, in addition to losing a life, his turn ends and he must suffer the Dragon Rage effect. / If a character removes X's last life, he wins the game! If another character has already removed some of X's lives, then a character only needs to remove X's remaining lives to win the game.
+
+数据：龙主卡是 `type: 'enemy'`、`either: true`、**没有** `sub: 'dragon'`（只影响龙的效果不影响龙主）、没有遭遇编号。`DRACONIC_LORDS` 汇总（`rageDiscards`、`deck`）。
+
+## L.4 角色（6）
+| Character | 中文名 | id | Start | Align | S | C | L | F | Abilities [EN] |
+|---|---|---|---|---|---|---|---|---|---|
+| Dragon Hunter | 猎龙人 | `dragon_hunter` | Ruins（`o20`） | Neutral | 3 | 3 | 4 | 2 | You begin the game with an Axe from the Purchase deck. / Instead of rolling a die for movement, you may move to the closest Dragon on another space in your Region. If two or more Dragons are an equal distance away, you choose which Dragon to move to. / Whenever you engage an Enemy in battle, you may make a deathblow. Roll two dice and add them together to determine your attack roll. If you make a deathblow and roll doubles, you are automatically defeated regardless of your attack score. |
+| Fire Wizard | 火焰巫师 | `fire_wizard` | Sentinel（`o4`） | Neutral | 2 | 4 | 4 | 3 | At the start of your turn, you may gain 1 Spell, if your Craft allows. / You may hurl a pyroblast whenever you are about to engage in battle with a character or creature. Roll one die and add your Craft. If the score is higher than the character's Strength, he must lose one life. If the score is higher than the creature's Strength, it is killed. Enemies killed may not be taken as trophies. If the score is equal to or lower than the character or creature's Strength, the pyroblast has no effect and the battle is resolved normally except you may not roll a die for your attack roll. / You are not affected by a Dragon's breath attack. |
+| Dragon Rider | 驭龙者 | `dragon_rider` | Forest（`o22`） | Good | 3 | 4 | 4 | 3 | Whenever you engage a Dragon in battle or psychic combat, add 3 to your attack roll. / If you defeat a Dragon, you may capture it and take it as a Follower instead of a trophy. You may only have one captured Dragon at a time. While you have a captured Dragon, you gain the following benefits: • After you roll the die for your move, you may add up to 3 to the score. • You may roll two dice in battle and psychic combat and use the higher attack roll to determine your attack score. |
+| Conjurer | 戏法师 | `conjurer` | City（`o12`） | Good | 2 | 4 | 4 | 1 | You begin the game with 1 Spell. / During the game, you always have at least 1 Spell. (Gain a Spell each time you cast your last Spell). / You may conjure whenever you encounter a space with instructions to draw one or more Adventure Cards. If the space does not already have any Adventure Cards, you may move a faceup Adventure Card in the same Region to your space. You may only do this once per round. |
+| Dragon Priestess | 龙之女祭司 | `dragon_priestess` | Temple（`m12`） | Evil | 2 | 4 | 4 | 5 | You begin the game with 2 Spells. / Whenever you encounter a Cultist, you may take it as a Follower instead of attacking it. / After rolling the die when praying, you may use all, none, or some of your Followers to perform a ritual. Each Follower used in the ritual adds 1 to your score. / Whenever you encounter a Dragon, you may offer a sacrifice instead of attacking it. To do so, discard one of your Followers, Objects, or Spells and roll two dice to pray with the same results as at the Temple. If you are enslaved, you must miss your next turn instead. / You are not affected by Dragon Rage. |
+| Minotaur | 牛头人 | `minotaur` | Crags（`o8`） | Evil | 4 | 2 | 5 | 2 | Whenever you are about to engage in battle during your turn, you may stampede and add the result of your movement die to your Strength until the end of the battle. / You may not use any Armour. |
+
+起始法术：戏法师 1、龙之女祭司 2，其余 0。猎龙人 `items: ['p_axe']`。
+
+## L.5 龙牌（168 张，三个牌堆）
+遭遇编号规律同基础版：事件 1、力量龙 / 瓦斯拉克斯邪教徒 2、技巧龙 / 格里利普斯邪教徒 3、陌生人 4、物品 / 随从 5、地点 6。例外：**卡多鲁斯的三种邪教徒和 Eastern Dragon 是 1**（力量 = 技巧，按角色较弱的属性强制战斗方式，`either: true`）；**Dragonspine Pass、Sacrificial Stone 两个地点印 1**（[EN]、[PL] 一致）。
+文字取自 [EN]；`*(reprint)*` 是与已收录扩展同名同效的重印牌（id 加 `_g`，中文名 / 文字取自原牌），Dragon Sleep / Deadly Rivals 的格里利普斯份也加 `_g`。
+
+### L.5.1 瓦斯拉克斯 Varthrax（红）牌堆（56 张，47 种）
+| Card | 中文名 | id | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|---|
+| Dragon Sleep | 龙之沉睡 | `dragon_sleep` | Event |  |  | 1 | 1 | Place a sleep token on all Dragons in every Region that do not already have a sleep token, then discard this card. |
+| Deadly Rivals | 死敌 | `deadly_rivals` | Event |  |  | 1 | 1 | Choose 2 Dragons from any Regions and discard them, along with this card. If there are less than 2 Dragons on the board, discard this card without any effect. |
+| Reign of Fire | 烈焰统治 | `reign_of_fire` | Event |  |  | 1 | 1 | Clockwise starting with yourself, all characters take 1 dragon scale from a Draconic Lord of his choice and place it on his space following the normal rules, until all dragon scales on each Draconic Lord has been placed on the board, then discard this card. |
+| Fire Storm | 火焰风暴 | `fire_storm` | Event |  |  | 1 | 1 | Discard all cards on every space in this Region, then discard this card. If Varthrax is the Dragon King, this Event affects every Region. |
+| Castle Raid | 突袭城堡 | `castle_raid` | Event |  |  | 1 | 2 | Draw 4 cards from the Dragon King’s deck and place them faceup on the Castle (discard any Events without resolving their effects), then discard this card. |
+| Exalted Dragon | 崇高之龙 | `exalted_dragon` | Enemy | Dragon | S 7 | 2 | 1 | Add 1 to the Dragon's attack score for each dragon scale on every Draconic Lord Card. If you kill the Dragon, you may claim 1 dragon scale from each Draconic Lord Card. It will remain here until it is killed. |
+| Brimstone Wyvern | 硫磺飞龙 | `brimstone_wyvern` | Enemy | Dragon | S 5 | 2 | 1 | A Brimstone Wyvern’s sulphurous stench permeates the scorch-marked landscape. It will remain here until it is killed. |
+| Red Dragon | 红龙 | `red_dragon` | Enemy | Dragon | S 9 | 2 | 2 | If you are defeated, you do not lose a life. Instead, you must place 1 of your Followers on this card. If you kill the Dragon, you may take any Followers on this card then discard the rest. The Followers do not count towards the number of cards on this space. It will remain here until it is killed. |
+| Two-Headed Dragon | 双头龙 | `two_headed_dragon` | Enemy | Dragon | S 7 | 2 | 1 | The Dragon rolls 2 dice and adds them together to determine its attack roll. It will remain here until it is killed. |
+| Dragon Matriarch | 龙母 | `dragon_matriarch` | Enemy | Dragon | S 7 | 2 | 1 | Add 1 to the Dragon’s attack score for all other faceup Dragons in every Region. It will remain here until it is killed. |
+| Dragon Whelp | 龙崽 | `dragon_whelp` | Enemy | Dragon | S 3 | 2 | 2 | If you attack and do not kill the Whelp, move this card to another Dragon of your choice. If there are no other Dragons on the board, it will flee to the discard pile instead. |
+| Swordscale Dragon | 剑鳞龙 | `swordscale_dragon` | Enemy | Dragon | S 7 | 2 | 1 | If you kill the Dragon, you may take a Sword from the Purchase deck. It will remain here until it is killed. |
+| Ruby Dragon | 红玉龙 | `ruby_dragon` | Enemy | Dragon | S 7 | 2 | 1 | The Dragon cannot be evaded. It will remain here until it is killed. |
+| Amphiptere *(reprint)* | 翼蛇 | `amphiptere_g` | Enemy | Dragon | S 4 | 2 | 1 | Before you engage the Amphiptere in battle, it makes a breath attack; if you have any Armour you lose 1 life. It will remain here until it is killed. |
+| Black Dragon | 黑龙 | `black_dragon` | Enemy | Dragon | S 7 | 2 | 1 | You may not use any Armour during battle unless it is a Magic Object. It will remain here until it is killed. |
+| Ivory Dragon | 象牙龙 | `ivory_dragon` | Enemy | Dragon | S 7 | 2 | 1 | You may not use any Weapon during battle unless it is a Magic Object. It will remain here until it is killed. |
+| Volcanic Dragon | 火山龙 | `volcanic_dragon` | Enemy | Dragon | S 8 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Craft you must discard all other cards on this space. It will remain here until it is killed. |
+| Dragon Toad | 龙蟾 | `dragon_toad` | Enemy | Dragon | S 1 | 2 | 1 | If your attack roll is lower than the Dragon’s attack roll, you are turned into a Toad for 3 turns after the battle is resolved. It will remain here until it is killed. |
+| Wyvern *(reprint)* | 双足飞龙 | `wyvern_g` | Enemy | Dragon | S 5 | 2 | 1 | This foul creature has made its lair here. It will remain here until it is killed. |
+| Inferno Dragon | 炼狱龙 | `inferno_dragon` | Enemy | Dragon | S 7 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; each character in this space must roll 1 die. If a character's result is equal to or higher than his Craft he must lose 1 life. It will remain here until it is killed. |
+| Hydra Dragon | 九头蛇龙 | `hydra_dragon` | Enemy | Dragon | S 7 | 2 | 1 | If you defeat the Dragon, the attack counts as a stand-off unless your attack score wins by 3 or more points. It will remain here until it is killed. |
+| Mountain Dragon *(reprint)* | 山岳巨龙 | `mountain_dragon_g` | Enemy | Dragon | S 8 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Craft you lose 1 life. It will remain here until it is killed. |
+| Cloud Dragon *(reprint)* | 云龙 | `cloud_dragon_g` | Enemy | Dragon | S 8 | 2 | 1 | A monstrous Cloud Dragon is terrorising this area. It will remain here until it is killed. |
+| Storm Dragon | 风暴龙 | `storm_dragon` | Enemy | Dragon | S 8 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; if you have any Weapon or Armour you lose 1 life. It will remain here until it is killed. |
+| Fire Drake | 火焰幼龙 | `fire_drake` | Enemy | Dragon | S 6 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Craft you lose 1 life. It will remain here until it is killed. |
+| Varthrax Zealot | 瓦斯拉克斯狂信徒 | `varthrax_zealot` | Enemy | Cultist | S 2 | 2 | 4 | If Varthrax is the Dragon King, add 3 to the Cultist’s attack roll. He will remain here until he is killed. |
+| Varthrax Warrior | 瓦斯拉克斯战士 | `varthrax_warrior` | Enemy | Cultist | S 3 | 2 | 3 | If Varthrax is the Dragon King, add 3 to the Cultist’s attack roll. He will remain here until he is killed. |
+| Varthrax Warlord | 瓦斯拉克斯军阀 | `varthrax_warlord` | Enemy | Cultist | S 4 | 2 | 2 | If Varthrax is the Dragon King, add 3 to the Cultist’s attack roll. He will remain here until he is killed. |
+| Dream Singer | 梦歌者 | `dream_singer` | Stranger |  |  | 4 | 1 | Place a total of 4 sleep tokens here when revealed. Once per visit you may take 1 sleep token from the Dream Singer and place it on an Enemy in any Region. When all 4 have been taken, the Dream Singer departs to the discard pile. |
+| Dragon Speaker | 龙语者 | `dragon_speaker` | Stranger |  |  | 4 | 1 | The Dragon Speaker will remain here for the rest of the game. Draw the top 5 cards from the Dragon King’s deck and place them back on top of the deck in any order you wish. |
+| Martial Artist | 武术大师 | `martial_artist` | Stranger |  |  | 4 | 1 | The Martial Artist will remain here for the rest of the game. You may discard any number of your dragon scales. Gain 1 Strength or Craft for each dragon scale you discard. |
+| Banner of Valour | 勇武战旗 | `banner_of_valour` | Magic Object |  |  | 5 | 1 | Each of your Followers adds 1 to your Strength during battle. Any Follower that fights in your place adds 3 to his Strength. You must ditch the Banner if you do not have any Followers. |
+| Holy Lance *(reprint)* | 圣枪 | `holy_lance_g` | Magic Object | Weapon |  | 5 | 1 | No evil character may have the Holy Lance. Add 1 to your Strength during battle. Add 3 to your Strength during battle against Dragons. |
+| Dragon Talon | 龙爪 | `dragon_talon` | Magic Object | Weapon |  | 5 | 1 | Each dragon scale that matches your opponent adds 2 to your attack score instead of 1 during battle and psychic combat. |
+| Exorcist's Blade | 驱魔者之刃 | `exorcists_blade` | Magic Object | Weapon |  | 5 | 1 | You may use your Strength instead of your Craft during psychic combat. |
+| Dragon Helm | 龙盔 | `dragon_helm` | Magic Object | Armour |  | 5 | 1 | Add 1 to your Strength during battle. You are not affected by a Dragon’s breath attack. |
+| Dragon Bane | 屠龙刃 | `dragon_bane` | Magic Object | Weapon |  | 5 | 1 | Double your Strength value during battle against Dragons. If you are defeated by a Dragon, you must ditch the Dragon Bane. |
+| Dragonscale Shirt | 龙鳞衫 | `dragonscale_shirt` | Magic Object | Armour |  | 5 | 1 | You are not affected by a Dragon’s breath attack. If you are defeated in battle or psychic combat, you may discard one of your dragon scales. If you choose to do so, the attack is considered a stand-off instead. |
+| Battle Seeker | 求战者 | `battle_seeker` | Follower |  |  | 5 | 1 | If you move into a space that has one or more Enemies, you may end your move there, instead of moving the full distance as indicated by the die roll. |
+| Dragon Stalkers | 猎龙追踪者 | `dragon_stalkers` | Follower |  |  | 5 | 1 | If you defeat a Dragon during your turn, you may take an extra turn. You may only do this once per round. |
+| Wyrm Slayer | 屠龙勇士 | `wyrm_slayer` | Follower |  |  | 5 | 1 | Add 2 to your Strength during battle. While the Wyrm Slayer is your Follower, you cannot evade Dragons. |
+| Firelands Envoy | 火焰之地使者 | `firelands_envoy` | Follower |  |  | 5 | 1 | Whenever you encounter a dragon scale, you may draw a Dragon Card from any deck instead of matching the dragon scale on your space. |
+| Great Portal | 巨门 | `great_portal` | Place |  |  | 6 | 1 | The Portal will remain here for the rest of the game. Roll 1 die. You may add your Strength, Craft and 1 to the score for each dragon scale you have: 2-7) Lose 1 life and miss your next turn 8-14) Miss your next turn 15-21) Move to the Plain of Peril 22+) Move to the Crown of Command |
+| Dragonspine Pass | 龙脊隘口 | `dragonspine_pass` | Place |  |  | 1 | 1 | Dragonspine Pass will remain here for the rest of the game. Roll 1 die. If the result is equal to or higher than the number of Dragons in this Region, you may teleport to any other space in this Region. If it is lower, you must move a Dragon of your choice in this Region to this space. |
+| Dragon Hatchery | 龙巢 | `dragon_hatchery` | Place |  |  | 6 | 1 | The Hatchery will remain here for the rest of the game. Take the top 3 cards from the Dragon King's deck without looking at them or changing their order, and place them on top of the Adventure deck. If Varthrax is the Dragon King, take 6 cards from his deck instead of only 3 cards. |
+| Temple of Varthrax | 瓦斯拉克斯神庙 | `temple_of_varthrax` | Place |  |  | 6 | 1 | The Temple will remain here for the rest of the game. The Dragon Cultists demand an offering; discard 1 of your Followers. If you have none, lose 1 life instead. |
+| Varthrax War Council | 瓦斯拉克斯战争议会 | `varthrax_war_council` | Place |  |  | 6 | 1 | The War Council will remain here for the rest of the game. You may discard one of your Followers to claim one dragon scale from any Draconic Lord Card. If you do not discard a Follower, you must draw a dragon token instead. |
+
+### L.5.2 卡多鲁斯 Cadorus（金）牌堆（56 张，46 种）
+| Card | 中文名 | id | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|---|
+| Dragon Rage | 龙怒 | `dragon_rage` | Event |  |  | 1 | 1 | You suffer the Dragon Rage of the Dragon King, then discard this card. If Cadorus is the Dragon King, all characters suffer his Dragon Rage. |
+| Village Raid | 突袭村庄 | `village_raid` | Event |  |  | 1 | 2 | Draw 4 cards from the Dragon King’s deck and place them faceup on the Village (discard any Events without resolving their effects), then discard this card. |
+| Fiery Onslaught | 烈焰猛攻 | `fiery_onslaught` | Event |  |  | 1 | 1 | Take the top 5 cards from the Dragon King’s deck without looking at them or changing their order, and place them on top of the Adventure deck, then discard this card. If Cadorus is the Dragon King, take 10 cards from his deck instead of only 5 cards. |
+| Dragon Dawn | 群龙苏醒 | `dragon_dawn` | Event |  |  | 1 | 1 | Discard sleep tokens on all Dragons in every Region, then discard this card. |
+| Surprise Attack | 突然袭击 | `surprise_attack` | Event |  |  | 1 | 1 | A Dragon grabs you and drops you to the ground! Roll 1 die and move that many spaces counter-clockwise, then lose 1 life. The Dragon then flies off to the discard pile. |
+| Dragon's Lair | 龙穴 | `dragons_lair` | Enemy | Dragon | S 7 | 2 | 1 | If you kill the Dragon you may loot its lair: Draw the top 5 cards from the Cadorus deck and take 1 Object of your choice, then discard the remaining cards. It will remain here until it is killed. |
+| Wyvern Fledgling | 雏飞龙 | `wyvern_fledgling` | Enemy | Dragon | S 3 | 2 | 2 | If you attack and do not kill the Fledgling, move this card to another Dragon of your choice. If there are no other Dragons on the board, it will flee to the discard pile instead. |
+| Desert Drake | 沙漠幼龙 | `desert_drake` | Enemy | Dragon | S 6 | 2 | 1 | It will remain here until it is killed. If you are defeated, in addition to losing 1 life, the Dragon drops you in the Desert space of your choice. |
+| Amber Dragon | 琥珀龙 | `amber_dragon` | Enemy | Dragon | S 7 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength you must miss your next turn. It will remain here until it is killed. |
+| Eastern Dragon *(reprint)* | 东方龙 | `eastern_dragon_g` | Enemy | Dragon | S 6 / C 6 | 1 | 1 | If your Strength is lower than your Craft, you must fight in battle. Otherwise you must fight in psychic combat. If you are defeated, in addition to losing 1 life, you must ditch 1 Magic Object at random. It will remain here until it is killed. |
+| Topaz Dragon | 黄玉龙 | `topaz_dragon` | Enemy | Dragon | C 7 | 3 | 1 | The Dragon cannot be evaded. It will remain here until it is killed. |
+| Gold Dragon | 金龙 | `gold_dragon` | Enemy | Dragon | C 9 | 3 | 2 | If you are defeated, you do not lose a life. Instead, you must place all of your gold on this card. If you kill the Dragon, you may take any gold on this card then discard the rest. It will remain here until it is killed. |
+| Copper Wyvern | 铜飞龙 | `copper_wyvern` | Enemy | Dragon | C 5 | 3 | 2 | A Copper Wyvern is attacking everything in this area. It will remain here until it is killed. |
+| Bronze Dragon *(reprint)* | 青铜龙 | `bronze_dragon_g` | Enemy | Dragon | S 8 | 2 | 1 | A mighty Bronze Dragon has made its lair in this area. It will remain here until it is killed. |
+| Covetous Dragon | 贪婪之龙 | `covetous_dragon` | Enemy | Dragon | C 7 | 3 | 1 | If you are defeated, you do not lose a life. Instead, you must place one of your Objects on this card. If you kill the Dragon, you may take any Objects on this card then discard the rest. The Objects do not count towards the number of cards on this space. It will remain here until it is killed. |
+| Frost Drake | 霜龙 | `frost_drake_dragon` | Enemy | Dragon | S 6 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength you must miss your next turn. It will remain here until it is killed. |
+| Gilded Dragon | 镀金龙 | `gilded_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Craft you are automatically defeated. It will remain here until it is killed.（FAQ 勘误：原印 battle） |
+| Ethereal Drake | 灵体幼龙 | `ethereal_drake` | Enemy | Dragon | C 6 | 3 | 1 | If you defeat the Dragon, roll 1 die. If you roll a 1 or 2, the attack counts as a stand-off. It will remain here until it is killed. |
+| Ancient Dragon | 远古巨龙 | `ancient_dragon` | Enemy | Dragon | S 10 | 2 | 1 | If you are defeated, in addition to losing 1 life, you suffer the Dragon Rage of the Dragon King. It will remain here until it is killed. |
+| Miser Dragon *(reprint)* | 守财龙 | `miser_dragon_g` | Enemy | Dragon | S 8 | 2 | 1 | If you kill the Dragon, roll 1 die and gain that much gold. It will remain here until it is killed. |
+| Radiant Dragon | 光辉龙 | `radiant_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Craft, you must discard all of your fate. It will remain here until it is killed. |
+| Cadorus Priestess | 卡多鲁斯女祭司 | `cadorus_priestess` | Enemy | Cultist | S 3 / C 3 | 1 | 3 | If your Strength is lower than your Craft, you must fight in battle. Otherwise you must fight in psychic combat. If Cadorus is the Dragon King, add 3 to the Cultist’s attack roll. She will remain here until she is killed. |
+| Cadorus Archpriest | 卡多鲁斯大祭司 | `cadorus_archpriest` | Enemy | Cultist | S 4 / C 4 | 1 | 2 | If your Strength is lower than your Craft, you must fight in battle. Otherwise you must fight in psychic combat. If Cadorus is the Dragon King, add 3 to the Cultist’s attack roll. He will remain here until he is killed. |
+| Cadorus Acolyte | 卡多鲁斯侍僧 | `cadorus_acolyte` | Enemy | Cultist | S 2 / C 2 | 1 | 4 | If your Strength is lower than your Craft, you must fight in battle. Otherwise you must fight in psychic combat. If Cadorus is the Dragon King, add 3 to the Cultist’s attack roll. She will remain here until she is killed. |
+| Shrine Priest | 神龛祭司 | `shrine_priest` | Stranger |  |  | 4 | 1 | The Shrine Priest will remain here for the rest of the game. You must choose to either kill one of your Followers or lose a life. If you kill a Follower, you become evil. If you have a Follower and choose to lose a life instead, you become good. |
+| Dragonwing Flyer | 龙翼飞行者 | `dragonwing_flyer` | Stranger |  |  | 4 | 1 | The Dragonwing Flyer will remain here for the rest of the game. On your next turn, instead of rolling the die for your move, you may teleport to any other space that has a dragon scale or faceup Dragon Card in any Region. |
+| Dragonfire Warlock | 龙火术士 | `dragonfire_warlock` | Stranger |  |  | 4 | 1 | The first character to visit the Warlock and discard one of his dragon scales gains a Talisman. The Warlock departs to the discard pile once the Talisman has been collected. |
+| Dragon Spirits | 龙魂 | `dragon_spirits` | Stranger |  |  | 4 | 1 | Once per visit, you may either take a dragon scale in this Region and place it on this card, or take a dragon scale on this card and place it on any space in this Region that does not already have a dragon scale. The Dragon Spirits fade to the discard pile if 4 dragon scales are placed on this card. |
+| Faerie Dragon | 妖精龙 | `faerie_dragon` | Stranger |  |  | 4 | 1 | The Faerie Dragon will grant one of the following wishes of your choice, then vanish to the discard pile: Gain one Spell, gold, Strength, Craft, life, or fate; or teleport to any space in this Region. |
+| Dragon Tears | 龙泪 | `dragon_tears` | Object |  |  | 5 | 1 | If you visit the Alchemist in the City, you may discard the Dragon Tears to gain 5 gold. |
+| Dragon Eggs | 龙蛋 | `dragon_eggs` | Object |  |  | 5 | 1 | You may discard the Dragon Eggs at the Warlock's Cave to gain a Talisman. If you are defeated by a Dragon, you must ditch the Dragon Eggs. |
+| Wyvern Staff | 飞龙法杖 | `wyvern_staff` | Magic Object |  |  | 5 | 1 | You may enslave 1 Dragon you encounter instead of attacking it in battle (place it on this card). You may discard the Staff and the enslaved Dragon to add its Strength to yours until the end of the turn. |
+| Dragon Amulet | 龙纹护身符 | `dragon_amulet` | Magic Object |  |  | 5 | 1 | All of your dragon scales are considered to match your opponent during battle and psychic combat. |
+| Golden Gauntlet | 黄金护手 | `golden_gauntlet` | Magic Object |  |  | 5 | 1 | Add 2 to your Strength. |
+| Dragon Bracelet | 龙镯 | `dragon_bracelet` | Magic Object |  |  | 5 | 1 | As long as you have the Dragon Bracelet, you count as having a total of 7 Strength (even if your Strength is actually higher). You cannot count any bonuses to your Strength from other Objects, Followers, Spells, or special abilities. |
+| Magic Tankard | 魔法酒杯 | `magic_tankard` | Magic Object |  |  | 5 | 1 | Whenever you visit the Tavern, you may heal up to your life value before you roll the die. You do not lose a life in the Desert. |
+| Hand of Midas | 迈达斯之手 | `hand_of_midas` | Magic Object |  |  | 5 | 1 | The Hand of Midas can convert any number of Objects and Followers you have into gold. Discard the chosen Objects and Followers and gain 1 gold for each. You cannot reverse the procedure. |
+| Crown of Domination | 支配王冠 | `crown_of_domination` | Magic Object |  |  | 5 | 1 | You may enslave 1 Dragon you encounter instead of attacking it in psychic combat (place it on this card). You may discard the Crown and the enslaved Dragon to add its Craft to yours until the end of the turn. |
+| Hoard Thief | 宝藏窃贼 | `hoard_thief` | Follower |  |  | 5 | 1 | Whenever you encounter an Enemy you may gain 2 gold. You may only do this once per turn. |
+| Treasure Hunter *(reprint)* | 寻宝人 | `treasure_hunter_g` | Follower |  |  | 5 | 1 | If you move into a space that has one or more Objects, you may end your move there, instead of moving the full distance as indicated by the die roll. The Treasure Hunter departs to the discard pile if you lose a battle or psychic combat. |
+| Dragon Rider | 驭龙骑手 | `dragon_rider_follower` | Follower |  |  | 5 | 1 | Instead of rolling the die for your move, you may discard one of your dragon scales to teleport to any space in the same Region. |
+| Luck Dragon | 幸运龙 | `luck_dragon` | Follower |  |  | 5 | 1 | At the start of your turn, you may replenish 1 fate. You may discard the Dragon at any time to replenish fate up to your fate value. |
+| Dragon Roost | 龙栖地 | `dragon_roost` | Place |  |  | 6 | 1 | The Roost will remain here for the rest of the game. Draw 1 dragon token. If you draw a dragon scale, place it on any space in this Region that does not already have a dragon scale. Otherwise resolve the dragon token normally. |
+| Cadorus Conclave | 卡多鲁斯秘会 | `cadorus_conclave` | Place |  |  | 6 | 1 | The Conclave will remain here for the rest of the game. You may discard one of your Objects to claim one dragon scale from any Draconic Lord Card. If you do not discard an Object, you must draw a dragon token instead. |
+| Treasure Hoard | 宝藏堆 | `treasure_hoard` | Place |  |  | 6 | 1 | Place a total of 8 gold here when revealed. Once per visit, you may take 2 gold from the Hoard. When all 8 gold have been taken, the Treasure Hoard is exhausted to the discard pile. |
+| Shrine of Cadorus | 卡多鲁斯神龛 | `shrine_of_cadorus` | Place |  |  | 6 | 1 | The Shrine will remain here for the rest of the game. The Dragon Cultists demand an offering; discard all of your gold. If you have none, lose 1 life instead. |
+
+### L.5.3 格里利普斯 Grilipus（绿）牌堆（56 张，47 种）
+| Card | 中文名 | id | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|---|
+| Temple Raid | 突袭神殿 | `temple_raid` | Event |  |  | 1 | 2 | Draw 4 cards from the Dragon King’s deck and place them faceup on the Temple (discard any Events without resolving their effects), then discard this card. |
+| Dragon Sleep *(reprint)* | 龙之沉睡 | `dragon_sleep_g` | Event |  |  | 1 | 1 | Place a sleep token on all Dragons in every Region that do not already have a sleep token, then discard this card. |
+| Deadly Rivals *(reprint)* | 死敌 | `deadly_rivals_g` | Event |  |  | 1 | 1 | Choose 2 Dragons from any Regions and discard them, along with this card. If there are less than 2 Dragons on the board, discard this card without any effect. |
+| Dragon Fury | 龙之狂暴 | `dragon_fury` | Event |  |  | 1 | 1 | For 2 rounds, characters draw 2 dragon tokens at the start of their turns instead of only 1 dragon token, then discard this card. |
+| Dragon Decree | 龙之敕令 | `dragon_decree` | Event |  |  | 1 | 1 | Draw and place 1 card from the Dragon King's deck faceup on each space in this Region that has a dragon scale (discard any Events without resolving their effect), then discard this card. If Grilipus is the Dragon King, this Event affects every Region. |
+| Green Dragon | 绿龙 | `green_dragon` | Enemy | Dragon | C 9 | 3 | 2 | If you are defeated, you do not lose a life. Instead, you must place all of your Spells on this card. If you kill the Dragon, you may take any Spells on this card, if your Craft allows, then discard the rest. The Spells do not count towards the number of cards on this space. It will remain here until it is killed. |
+| Zombie Dragon *(reprint)* | 僵尸龙 | `zombie_dragon_g` | Enemy | Dragon | C 8 | 3 | 1 | A dreadful Zombie Dragon is terrorising this area. It will remain here until it is killed. |
+| Shadow Dragon | 暗影龙 | `shadow_dragon` | Enemy | Dragon | C 8 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength, you must subtract the result from your attack score. It will remain here until it is killed. |
+| Dracolich | 龙巫妖 | `dracolich` | Enemy | Dragon | C 10 | 3 | 1 | If you are defeated, in addition to losing 1 life, place 1 life counter on this card. If the Dracolich is defeated and has any life counters, it is not killed and it loses 1 life counter instead. It will remain here until it is killed. |
+| Vampiric Dragon | 吸血龙 | `vampiric_dragon` | Enemy | Dragon | C 9 | 3 | 1 | If you are defeated, in addition to losing 1 life, the Dragon will kill 1 of your Followers at random. If you have none, you lose 1 additional life instead. It will remain here until it is killed. |
+| Wyrmling | 小龙 | `wyrmling` | Enemy | Dragon | C 3 | 3 | 2 | If you attack and do not kill the Wyrmling, move this card to another Dragon of your choice. If there are no other Dragons on the board, it will flee to the discard pile instead. |
+| Arboreal Dragon | 树龙 | `arboreal_dragon` | Enemy | Dragon | C 7 | 3 | 1 | If you kill the Dragon, you may gain your full complement of Spells, according to your current Craft. It will remain here until it is killed. |
+| Mist Dragon | 雾龙 | `mist_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, roll 2 dice. You must use the lowest result for your attack roll and the Dragon uses the highest result for its attack roll. It will remain here until it is killed. |
+| Vapour Dragon | 水汽龙 | `vapour_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength you must miss your next turn. It will remain here until it is killed. |
+| Woodland Drake *(reprint)* | 林地幼龙 | `woodland_drake_g` | Enemy | Dragon | C 6 | 3 | 1 | If the Dragon is encountered in the Woods, add 3 to its attack roll. It will remain here until it is killed. |
+| Emerald Dragon | 翡翠龙 | `emerald_dragon` | Enemy | Dragon | C 7 | 3 | 1 | The Dragon cannot be evaded. It will remain here until it is killed. |
+| Spectral Dragon | 幽灵龙 | `spectral_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength, you must discard all of your Spells. It will remain here until it is killed. |
+| Slumbering Dragon | 沉睡之龙 | `slumbering_dragon` | Enemy | Dragon | C 9 | 3 | 1 | Place a sleep token on the Dragon when revealed. It will remain here until it is killed. |
+| Venomous Dragon | 毒龙 | `venomous_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength you lose 2 additional life if you are defeated. It will remain here until it is killed. |
+| Nether Drake | 冥界幼龙 | `nether_drake` | Enemy | Dragon | C 6 | 3 | 1 | If you pay a fate to reroll your attack roll and you roll a lower result, you are killed. It will remain here until it is killed. |
+| Amethyst Dragon | 紫晶龙 | `amethyst_dragon` | Enemy | Dragon | C 8 | 3 | 1 | A powerful Amethyst Dragon uses its vast arcane skill to dominate this region. It will remain here until it is killed. |
+| Plague Dragon | 瘟疫龙 | `plague_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength you lose 1 Strength. It will remain here until it is killed. |
+| Carrion Drake | 食腐幼龙 | `carrion_drake` | Enemy | Dragon | C 6 | 3 | 1 | If you are defeated, you do not lose a life. Instead, you must discard all of your trophies. It will remain here until it is killed. |
+| Swamp Dragon | 沼泽龙 | `swamp_dragon` | Enemy | Dragon | C 7 | 3 | 1 | Before you engage the Dragon in psychic combat, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Strength, you must move 1 space next turn instead of moving normally. It will remain here until it is killed. |
+| Grilipus Druid | 格里利普斯德鲁伊 | `grilipus_druid` | Enemy | Cultist | C 3 | 3 | 3 | If Grilipus is the Dragon King, add 3 to the Cultist’s attack roll. He will remain here until he is killed. |
+| Grilipus Druidess | 格里利普斯女德鲁伊 | `grilipus_druidess` | Enemy | Cultist | C 4 | 3 | 2 | If Grilipus is the Dragon King, add 3 to the Cultist’s attack roll. She will remain here until she is killed. |
+| Grilipus Shaman | 格里利普斯萨满 | `grilipus_shaman` | Enemy | Cultist | C 2 | 3 | 4 | If Grilipus is the Dragon King, add 3 to the Cultist’s attack roll. He will remain here until he is killed. |
+| Celestial Dragon | 天界龙 | `celestial_dragon` | Stranger |  |  | 4 | 1 | You may either heal up to your life value or replenish fate up to your fate value. The Dragon then flies off to the discard pile. |
+| Sprite Dragon | 精怪龙 | `sprite_dragon` | Stranger |  |  | 4 | 1 | Draw 4 Spells and place them on this card faceup when revealed. Once per visit, you may take a Spell of your choice from this card, if your Craft allows. When all 4 Spells have been taken, the Dragon flies off to the discard pile. The Spells do not count towards the number of cards on this space. |
+| Spell Caller | 唤法者 | `spell_caller` | Stranger |  |  | 4 | 1 | The Spell Caller will remain here for the rest of the game. You may take the top Spell from the discard pile, if your Craft allows. You cannot cast the Spell during the same round that you took it from the discard pile. |
+| St. George | 圣乔治 | `st_george` | Stranger |  |  | 4 | 1 | You may move St. George to any space with a Dragon Card. You must then choose 1 Dragon Card on that space and discard it. |
+| Dragonskull Wand | 龙颅魔杖 | `dragonskull_wand` | Magic Object |  |  | 5 | 1 | You may discard one of your dragon scales to gain your full complement of Spells, according to your current Craft. |
+| Dragonfire Skull | 龙火颅骨 | `dragonfire_skull` | Magic Object |  |  | 5 | 1 | If you engage a character or creature in battle or psychic combat, you may discard the Skull after you make your attack roll to automatically win the battle or psychic combat regardless of your attack score. |
+| Psionic Wand | 灵能魔杖 | `psionic_wand` | Magic Object | Weapon |  | 5 | 1 | You may use your Craft instead of your Strength during battle. |
+| Dragon Charm | 龙形挂饰 | `dragon_charm` | Magic Object |  |  | 5 | 1 | When you have just completed your move, you may move one dragon scale in the same Region to your space. You may only do this once per round. You may discard one of your dragon scales to evade any Dragons until the end of the turn. |
+| Wand of Terror | 恐惧魔杖 | `wand_of_terror` | Magic Object |  |  | 5 | 1 | You may use the Wand when you are about to engage an Enemy in battle or psychic combat. Roll 2 dice. If the score is equal to or higher than the Enemy's Strength or Craft, move the Enemy to any other space in this Region. If it is lower, resolve the attack normally. |
+| Dragon Lore | 龙之学识 | `dragon_lore` | Magic Object |  |  | 5 | 1 | Whenever you draw Dragon Cards, you may discard one card of your choice that you do not wish to encounter and draw one more card from the same deck to replace it, which you must encounter. If you are defeated by a Cultist, you must ditch the Dragon Lore. |
+| Woodland Elf | 林地精灵 | `woodland_elf` | Follower |  |  | 5 | 1 | Instead of rolling the die for your move, you may teleport to the Woods in any Region. |
+| Verdant Witch | 翠绿女巫 | `verdant_witch` | Follower |  |  | 5 | 1 | Whenever you draw Spells, you may draw one more card than required. You must then discard one Spell that you do not wish to keep. |
+| Dragonet | 龙仔 | `dragonet` | Follower |  |  | 5 | 1 | Add your Craft value to your Strength during battle with Dragons. |
+| Mystic Dragon | 秘法龙 | `mystic_dragon` | Follower |  |  | 5 | 1 | At the start of your turn, you may gain 1 Spell, if your Craft allows. |
+| Grilipus Coven | 格里利普斯女巫集会 | `grilipus_coven` | Place |  |  | 6 | 1 | The Coven will remain here for the rest of the game. You may discard one of your Spells to claim one dragon scale from any Draconic Lord Card. If you do not discard a Spell, you must draw a dragon token instead. |
+| Dragonspire | 龙之尖塔 | `dragonspire` | Place |  |  | 6 | 1 | The Dragonspire will remain here for the rest of the game. Roll 1 die. You may add 1 to the score for each dragon scale in this Region and for each dragon scale you have: 2-7) Suffer the Dragon Rage of the Dragon King 8-14) Draw 1 dragon token 15-21) Move to the Plain of Peril 22+) Move to the Crown of Command |
+| Tranquil Glade *(reprint)* | 宁静空地 | `tranquil_glade_g` | Place |  |  | 6 | 1 | The Glade will remain here for the rest of the game. You may miss your next turn to heal life up to your life value. |
+| Verdant Altar | 翠绿祭坛 | `verdant_altar` | Place |  |  | 6 | 1 | The Altar will remain here for the rest of the game. Roll 2 dice and pray here with the same results as at the Temple. If you are enslaved, you must miss your next turn instead. If Grilipus is the Dragon King, you may add up to 3 to the score. |
+| Cave of Bones | 白骨洞穴 | `cave_of_bones` | Place |  |  | 6 | 1 | The Cave will remain here for the rest of the game. Draw 1 dragon token. If you draw a dragon scale that matches the Dragon King, you may immediately claim it. Otherwise resolve the dragon token normally. |
+| Sacrificial Stone | 献祭石 | `sacrificial_stone` | Place |  |  | 1 | 1 | The Stone will remain here for the rest of the game. Draw 1 card from the from the Adventure deck and place it on this space. If you draw a Dragon, you are killed. Otherwise encounter the card normally. |
+
+## L.6 替代结局（3）
+| Ending | 中文名 | id | Variant | Text [EN] |
+|---|---|---|---|---|
+| Dragon King | 龙王 | `end_dragon_king` | Standard（两种变体都可用） | Strength 12, Craft 12, Life 5. A character on the Crown of Command must roll one die for the Dragon King during each of his turns: 1-2) Discard a Talisman. If you do not have a Talisman to discard, you are killed instead. 3-4) Clockwise starting with yourself, all characters must attack the Dragon King using Strength or Craft. Each time the Dragon King is defeated, remove one of his lives. 5-6) Attack the Dragon King using Strength or Craft. Each time you defeat the Dragon King, remove one of his lives and immediately attack him again. If you have a stand-off or are defeated, your turn ends. / If a character removes the Dragon King's last life, he wins the game! / Characters on the Crown of Command cannot encounter each other; they must roll one die for the Dragon King instead. / If there are no characters on the Crown of Command, the Dragon King heals all his lives. |
+| Domain of Dragons | 群龙领域 | `end_domain_of_dragons` | Revealed | At the start of the game, draw one Draconic Lord Card at random and place it faceup on the Crown of Command; this is the Dragon King for the game. / Whenever a character draws an Enemy with Strength, immediately take the top card from the Varthrax deck and place it on top of the Adventure deck of the character's Region. / Whenever a character draws an Object, … Cadorus deck … / Whenever a character draws an Enemy with Craft, … Grilipus deck … / Whenever a character kills an Enemy from a Dragon Card, he may claim a matching dragon scale from the pool of dragon tokens. / Whenever a character is instructed to draw a dragon token, he suffers the Dragon Rage of the Dragon King instead. / A character on the Crown of Command must confront the Dragon King. If a character removes the Dragon King's last life, he wins the game! |
+| Dragon Slayers | 屠龙者 | `end_dragon_slayers` | Revealed | At the start of the game, place the Draconic Lords Cards faceup next to the board. Instead of placing life counters on the Draconic Lords, place five dragon scales on each card. / During each of his turns, a character on the Crown of Command must choose a Draconic Lord to attack using Strength or Craft. Each time he defeats a Draconic Lord he must take one dragon scale from the Draconic Lord's card, place it in his play area, and then either attack a Draconic Lord or move to the Portal of Power. If the character is defeated, in addition to losing a life, his turn ends and he must suffer the Dragon Rage effect. **[PL only] In case of a stand-off, his turn ends.** / When all five dragon scales have been taken from a Draconic Lord, his card is removed from the game. When all Draconic Lords have been removed from the game, the character with the most dragon scales in his play area wins the game! If two or more characters tie for the most dragon scales, they share the win. / Draconic Lords do not heal even if there are no characters on the Crown of Command. |
+
+`DRAGON_REVEALED_ONLY = ['end_domain_of_dragons', 'end_dragon_slayers']`、`DRAGON_HIDDEN_ONLY = []`（[EN] Variant 栏；[PL] 同：Jawne / Standardowe Zakończenie）。`DRAGON_ENDING_USES` 记各结局要用的组件（龙主卡 / 龙牌堆 / 龙鳞池）；`DRAGON_KING_ENDING_STATS = { str: 12, craft: 12, lives: 5 }`（数据不把属性写进 CardDef，免得被当成敌人）。
+
+## L.7 覆盖板 A：龙之国度（Dragon Realm）[EN][PL][IMG]
+布局与主版图内域相同（[RB]：“similar layout to the Inner Region”）。[IMG] 宣传图上的环形顺序：危难平原 → 龙石矿坑 → 吸血龙 → 龙巢 → 烈焰谷 → 九头蛇龙 → 贪婪之龙 → 龙骨地穴 → 危难平原，中央谕令王冠——与主版图内域逐格同位，所以 `DRAGON_REALM_SPACES` 直接用主版图 id（坐标也照抄），`DRAGON_REALM_PATHS` = `INNER_PATHS`。
+| id | 对应主版图格 | Space | 中文名 | kind | Text [EN] |
+|---|---|---|---|---|---|
+| `i0` | Plain of Peril | Plain of Peril | 危难平原 | `plain_of_peril`（同主版图） | "Stop Here" Move only one space per turn. |
+| `i1` | Mines | Dragonstone Mines | 龙石矿坑 | `dr_mines` | Roll 3 dice and add 1 to the score for each dragon scale on every Draconic Lord Card. Then subtract your **Strength** from the total and move directly to: 0) Dragonstone Mines 1) Plain of Peril 2-3) Portal of Power 4-5) Temple 6+) Chapel |
+| `i2` | Vampire's Tower | Vampiric Dragon | 吸血龙 | `dr_vampire` | Roll 1 die and add 1 to the score for each dragon scale on every Draconic Lord Card to determine how many lives the Dragon takes. You may kill any number of Followers to avoid this loss of life. Each Follower you kill prevents the loss of 1 life. 1-2) Lose 1 life 3-4) Lose 2 lives 5-6) Lose 3 lives 7-8) Lose 4 lives 9-10) Lose 5 lives 11+) Lose 6 lives |
+| `i3` | Pits | Dragon Hatchery | 龙巢 | `dr_hatchery` | Roll 1 die and fight that many Hatchlings each one-by-one until either you are defeated or you defeat all of the Hatchlings. Each Hatchling has a Craft of 4 and adds 1 to its attack score for each dragon scale on every Draconic Lord Card. You cannot move on until all Hatchlings are defeated. |
+| `i4` | Valley of Fire | Valley of Fire | 烈焰谷 | `valley_of_fire`（同主版图） | "You Must Have a Talisman to Enter" You can only enter if you have a Talisman. If you do not have one, you must turn back. The Crown of Command can only be reached from this space. |
+| `i5` | Werewolf Den | Hydra Dragon | 九头蛇龙 | `dr_hydra` | Roll 2 dice for yourself and add 1 to the score for each dragon scale on every Draconic Lord Card to determine the Dragon's Strength, then fight it. If you are defeated, lose 1 life and fight the same Dragon again on your next turn. You cannot move on until you have defeated the Dragon. |
+| `i6` | Death | Covetous Dragon | 贪婪之龙 | `dr_covetous` | Roll 2 dice for yourself and 2 dice for the Dragon. If your score is equal to or lower, discard 1 gold and roll again for yourself and the Dragon next turn. If you do not have any gold, lose 1 life instead.（FAQ 1.1 勘误） If your score is higher, you may move on your next turn. |
+| `i7` | Crypt | Dragonbone Crypt | 龙骨地穴 | `dr_crypt` | Roll 3 dice and add 1 to the score for each dragon scale on every Draconic Lord Card. Then subtract your **Craft** from the total and move directly to: 0) Dragonbone Crypt 1) Plain of Peril 2-3) Portal of Power 4-5) Cursed Glade 6+) Graveyard |
+| `crown` | Crown of Command | Crown of Command | 谕令王冠 | `dr_crown` | "Confront the Dragon King!" |
+
+注意：龙石矿坑减**力量**、龙骨地穴减**技巧**，与主版图（矿坑减技巧、地穴减力量）相反，目的地也不同（神殿 / 礼拜堂、诅咒林地 / 墓地）。`DRAGON_REALM_ALIAS = { dr_mines: 'mines', dr_crypt: 'crypt' }`（引用矿坑 / 地穴的效果也适用）；`DRAGON_REALM_SCALING` 列出按龙鳞总数加成的 5 格；`DRAGON_HATCHLING_CRAFT = 4`。
+
+## L.8 覆盖板 B：龙之塔（Dragon Tower）[EN][PL][IMG]
+单一螺旋路径：危难平原 → 14 格台阶 → 谕令王冠（`DRAGON_TOWER_SPACES`，id `dt0`–`dt14` + `crown`）。抽牌数和“阶梯”取自 [PL] 的 Równiny Grozy (Smocza Wieża) 与 Schody1–14 页；[IMG] 上可辨认的 “Draw 3 Cards / Draw 2 Cards / Draw 1 Card / Draw 2 Cards” 与之一致。
+| id | Space | 抽牌 | 阶梯 | Text |
+|---|---|---|---|---|
+| `dt0` | Plain of Peril（危难平原） | 1 | | [EN] "Draw 1 Card" Move one space per turn plus an additional space for each Enemy you kill. |
+| `dt1` | 阶梯 | 2 | ✓ | Draw 2 cards. If you are defeated, move back 1 space.（[PL] Wylosuj 2 karty / Jeśli zostaniesz pokonany, cofnij się o 1 obszar.） |
+| `dt2` | 塔层 | 1 | | Draw 1 card. |
+| `dt3` | 阶梯 | 2 | ✓ | 同 dt1 |
+| `dt4` | 塔层 | 1 | | Draw 1 card. |
+| `dt5` | 阶梯 | 2 | ✓ | 同 dt1 |
+| `dt6` | 塔层 | 3 | | Draw 3 cards. |
+| `dt7` | 阶梯 | 2 | ✓ | 同 dt1 |
+| `dt8` | 塔层 | 3 | | Draw 3 cards. |
+| `dt9` | 阶梯 | 2 | ✓ | 同 dt1 |
+| `dt10` | 塔层 | 3 | | Draw 3 cards. |
+| `dt11` | 阶梯 | 4 | ✓ | Draw 4 cards. If you are defeated, move back 1 space. |
+| `dt12` | 塔层 | 3 | | Draw 3 cards. |
+| `dt13` | 阶梯 | 4 | ✓ | 同 dt11 |
+| `dt14` | 塔层 | 3 | | Draw 3 cards.（[DE]：进入谕令王冠需持有护符，见 L.9） |
+| `crown` | Crown of Command（谕令王冠） | — | | "Confront the Dragon King!" |
+
+## L.9 ⚠ 不确定点
+1. **龙之塔格子**：只有 [PL] 逐格列出（页名 Schody1–14 没有说明是否就是版图顺序，按编号排）；[EN] 只有危难平原和谕令王冠两页。英文版图上台阶格只印 “Draw N Card(s)” 和一行说明，没有格名，数据里的“阶梯 / 塔层”（en `Stairway` / `Landing`）是为 UI 起的名字。阶梯格的英文原文未见，按 [RB]（“defeated on a stairway … move one space back towards the Portal of Power as indicated on the space’s instructions”）和 [PL] 翻译。
+2. **龙之塔进王冠是否需要护符**：[DE] 手册写“谕令王冠只能从烈焰谷或龙之塔最后一个抽 3 张的格进入，且需持有护符”；[RB] 和 [PL] 格子文字都没有提护符，FFG 设计师访谈也只说“fight their way forward”。数据不加护符要求（`DRAGON_TOWER_SPACES` 文字照 [PL]），引擎可作为数字版选项。
+3. **龙之国度的箭头**：[RB] 说“沿格子上的箭头前进 1 格”，但宣传图分辨率不够看清箭头方向；按主版图内域（危难平原两条路都通向烈焰谷）处理（`DRAGON_REALM_PATHS = INNER_PATHS`）。
+4. **龙之国度格子位置**：按 [IMG] 宣传图（斜放、低分辨率）读出环形顺序，与主版图内域逐格对应；若实物左右镜像，只影响两条路线的标签，不影响规则。
+5. **Dragon Hatchery 格**：“fight … Hatchlings … Craft of 4” 没写是战斗还是灵能战斗；按技巧值推断为灵能战斗（数据文字写“交战”）。
+6. **Dragon Slayers**：“平局则回合结束”只见于 [PL]，数据收录；落败遭受的“龙怒效果”按被攻击龙主的龙怒。
+7. **Covetous Dragon 格**：数据含 FAQ 1.1 勘误（没有金币时失去 1 条生命）。**Gilded Dragon**：数据按 FAQ 勘误为“灵能战斗之前”喷吐。
+8. **Miser Dragon**：龙牌版文字没有收割者 / 地下城版的引言，效果相同；按重印处理（`miser_dragon_g`），文字按龙牌版翻译。
+9. **Frost Drake**：龙牌版（S6、喷吐使人失去下一回合）与冰霜之地 / 高地版（S7、无喷吐）同名不同效，id `frost_drake_dragon`，中文名都叫“霜龙”。
+10. **Dragon Rider**：随从牌与角色同名（[PL] 也同名 Smocza amazonka），随从中文名改为“驭龙骑手”、id `dragon_rider_follower`，角色“驭龙者” `dragon_rider`。
+11. **Venomous Dragon**：“you lose 2 additional life if you are defeated”——喷吐判定在战斗前，额外失命只在随后落败时发生（[PL] 同）。
+12. **Sacrificial Stone / Dragonspine Pass 遭遇编号 1**：地点通常是 6，但 [EN]、[PL] 都写 1，照录。
+13. **两个牌堆共有的牌**（Dragon Sleep、Deadly Rivals）：[EN] 页写 “2 copies” 并列两位龙主，按 [PL] 清单拆成两个牌堆各 1 张。
+14. **中文名**：Draconic Lord = 龙主，Dragon King = 龙王，dragon scale = 龙鳞，dragon token = 龙标记，Dragon Strike / Rage / Slumber = 龙袭 / 龙怒 / 龙眠，Sleep token = 沉睡标记，breath attack = 喷吐（沿用高地 Amphiptere 的译法），Cultist = 邪教徒，Drake = 幼龙（沿用林地 Woodland Drake），Wyvern = 飞龙，Dragon Realm = 龙之国度，Dragon Tower = 龙之塔，Dragonstone Mines = 龙石矿坑，Dragonbone Crypt = 龙骨地穴。
+
+## L.10 实现要点（需要引擎改动）
+- **数据接入**：`src/data/index.ts` 加 `DRAGON_CARDS` / `DRAGON_CHARACTERS` 和 PACKS 条目；`types.ts` 已加 DeckId `'varthrax' | 'cadorus' | 'grilipus' | 'draconic'`（龙主卡不洗、不抽）。**`kindOf()` 要把 `_g` 加进重印后缀**（`amphiptere_g` → `amphiptere`、`dragon_sleep_g` → `dragon_sleep` 等 14 张）。启用龙扩展时三个龙牌堆独立洗混、各有弃牌堆；龙牌敌人被击败时可作战利品，其他龙牌弃到各自弃牌堆。
+- **状态**：`state.dragon = { king: LordId; lordScales: Record<LordId, number>; lordLives: Record<LordId, number>; pool: Token[]; removed: Token[]; spaceScales: Record<spaceId, LordId>; sleep: Set<cardInstId>; overlay: 'realm' | 'tower' | null }`；玩家 `scales: Record<LordId, number>`（死亡后由新角色继承）。
+- **回合开始抽龙标记**（`DRAGON_TOKENS`、`DRAGON_TOKEN_TEXT`）：龙袭链式加抽；龙眠放沉睡标记（龙优先，其次任意敌人）；龙鳞上龙主卡，满 `SCALES_TO_CROWN` 加冕：王冠标记移动（有人在王冠上则不移动）、抽者所在格放 1 枚（已有则逆时针下一个空格，全满则弃并受龙怒；在内域则全弃）。龙之狂暴（Dragon Fury）：2 轮内每人抽 2 个。失去回合的那一轮不抽。
+- **遭遇龙鳞**：移动结束时多一个选项（与龙王匹配时强制）；抽对应龙牌堆 1 张 → 按编号结算格上所有牌、无视格子文字。哨兵 / 威能之门的单向封锁。火焰之地使者可改从任意龙牌堆抽；龙之学识可换牌。杀死龙牌敌人可收取本格龙鳞。
+- **战斗**：匹配龙鳞 +1 / 张（多敌时逐敌累加；龙爪 +2；龙纹护身符使全部龙鳞视为匹配）；沉睡 −3（最低 1，回合结束回池）；喷吐（`DRAGON_BREATH` 16 种）在战斗前结算，龙盔 / 龙鳞衫 / 火焰巫师免疫，回避则跳过；邪教徒在对应龙主是龙王时 +3（`DRAGON_CULTIST_LORD`）；龙王强化牌 `DRAGON_KING_BOOST`。龙主 / 内域生物不算“龙”。
+- **龙怒**：按龙王 `rageDiscards` 弃牌，否则失 1 命；可弃匹配龙鳞取消；龙之女祭司免疫。
+- **特殊敌人**：Red / Gold / Green / Covetous Dragon 把随从 / 金币 / 法术 / 物品放在牌上（不计格上牌数，击杀可取回）；Dracolich 生命标记；Wyrmling / Whelp / Fledgling 没被杀死就移到另一条龙（没有则弃）；Hydra Dragon 领先 3 才算胜；Ethereal Drake 1–2 改平局；Two-Headed 掷 2 骰；Mist Dragon 双骰取低 / 取高；Nether Drake 命运重掷更低即死；Exalted / Matriarch 按龙鳞 / 龙数加攻；Black / Ivory Dragon 禁用非魔法盔甲 / 武器；Ruby / Topaz / Emerald 不能回避；Carrion Drake 落败弃光战利品；Desert Drake 落败丢到沙漠；Ancient Dragon 落败另受龙怒；Dragon Toad 变蟾蜍；Swordscale / Dragon's Lair / Exalted 击杀奖励；Slumbering Dragon 揭示时沉睡。
+- **物品 / 随从**：Wyvern Staff / Crown of Domination 奴役龙（放牌上，之后弃掉加其力量 / 技巧）；Dragon Bracelet 力量固定 7；Hand of Midas；Dragon Bane（对龙力量翻倍）、Dragonet（对龙加技巧）；Banner of Valour；Exorcist's Blade / Psionic Wand 换属性；Dragonfire Skull 自动获胜；Wand of Terror 移走敌人；Dragon Charm 拉龙鳞 / 弃龙鳞回避龙；Dragonskull Wand 弃龙鳞补满法术；Dragonscale Shirt 弃龙鳞改平局；Dragon Eggs / Dragon Tears 兑换；Magic Tankard；Battle Seeker / Treasure Hunter 中途停下；Dragon Stalkers 额外回合；Wyrm Slayer 不能回避龙；Dragon Rider（随从）弃龙鳞传送；Woodland Elf 传送树林；Verdant Witch 多抽法术；Luck Dragon / Mystic Dragon 回合开始。
+- **陌生人 / 地点 / 事件**：Dream Singer（4 沉睡标记）、Sprite Dragon（4 法术）、Treasure Hoard（8 金币）见 `DRAGON_ON_REVEAL`；Dragon Spirits（龙鳞存取，满 4 离去）；Dragonwing Flyer、Faerie Dragon、St. George、Dragon Speaker、Martial Artist、Spell Caller、Shrine Priest、Dragonfire Warlock；三座“议会”（弃随从 / 物品 / 法术换龙鳞，否则抽龙标记）；两座神庙 / 神龛（索要随从 / 全部金币）；Great Portal / Dragonspire 掷骰表（可直达危难平原 / 谕令王冠）；Dragonspine Pass；Dragon Roost / Cave of Bones 抽龙标记；Dragon Hatchery / Fiery Onslaught 把龙牌塞进冒险牌堆顶；Sacrificial Stone；Verdant Altar；Tranquil Glade。事件：三种 Raid（龙王牌堆 4 张放到城堡 / 村庄 / 神殿，事件弃掉）、Dragon Decree、Fire Storm、Reign of Fire、Deadly Rivals、Dragon Sleep / Dragon Dawn、Dragon Rage、Surprise Attack（逆时针移动 1d6 格后失 1 命）。
+- **覆盖板**：龙之国度把 `SPACE['i0'..'i7','crown']` 换成 `DRAGON_REALM_SPACES`（同 id），按 kind 实现新格（龙鳞总数 = 三张龙主卡上龙鳞之和）；龙之塔需要独立的路径与“回合开始抽牌、结算后按击杀数前进、阶梯落败后退、回合结束清空”的流程。两种覆盖板都把谕令王冠换成“与龙王对决”（`DRAGON_KING_RULES`），有人对决后死亡即出局。
+- **角色**：猎龙人（移动到最近的龙、致命一击双骰）；火焰巫师（回合开始得法术、炎爆、免疫喷吐）；驭龙者（对龙 +3、俘获龙当随从：移动骰 +0–3、双骰取高）；戏法师（始终至少 1 法术、把同区域冒险牌挪到本格）；龙之女祭司（收邪教徒为随从、随从加祈祷点数、对龙献祭、免疫龙怒）；牛头人（冲撞：移动骰点数加力量、不能用盔甲）。

@@ -1,5 +1,7 @@
 // 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
-import { CARD, CHARACTER, CURSED, FIRELANDS_TERRAIN_KIND, HARBINGER_SUBTYPE, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
+import { CARD, CHARACTER, CURSED, DRAGON_REALM_SPACES, FIRELANDS_TERRAIN_KIND, HARBINGER_SUBTYPE, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
+
+const REALM: Record<string, SpaceDef> = Object.fromEntries(DRAGON_REALM_SPACES.map((x) => [x.id, x]));
 import type { CardInst, GameState, Player } from './types';
 import type { CardMods, SpaceDef } from '../data/types';
 
@@ -9,7 +11,7 @@ export const kindOf = (id: string) => {
   let k = id.startsWith('p_') ? id.slice(2) : id;
   // 高地冒险牌堆里的复本（earth_elemental_adv、rune_gate_h_adv）
   if (k.endsWith('_adv')) k = k.slice(0, -4);
-  if (/_(r|d|t|c|h|w|s|b|x|v)$/.test(k)) k = k.slice(0, -2);
+  if (/_(r|d|t|c|h|w|s|b|x|v|g)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
@@ -98,6 +100,8 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const c = charDef(p);
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
+  // 龙镯：力量视为 7，不计任何加成
+  if (p.objects.some((o) => o.id === 'dragon_bracelet') && magicUsable(s, ctx)) return 7 + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
   // 附身者：力量 = 当前生命
   let n = (isChar(p, 'possessed') ? p.lives : c.str) + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
@@ -205,6 +209,8 @@ export const objectLoad = (p: Player) => {
 /** 火焰之地：格子上盖了地形牌时，按地形牌对应的格子类型结算（名字、文字、抽牌数都换掉） */
 // 先驱者：与版图格不同名的地形牌（不毛之地、陨坑……）以地形牌 id 作为格子种类，效果登记在 REG.space
 export function spaceAt(s: GameState, id: string): SpaceDef {
+  // 龙之国度覆盖板：内域各格换成龙之国度的格子
+  if (s.ext.dragonOverlay === 'realm' && REALM[id]) return REALM[id];
   const sp = SPACE[id];
   const t = (s.ext.terrain as Record<string, string> | undefined)?.[id];
   if (!t) return sp;

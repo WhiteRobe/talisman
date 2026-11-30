@@ -1,0 +1,1572 @@
+// 扩展包：龙（The Dragon）。龙标记池与龙鳞、三位龙主争夺龙王、龙牌堆、沉睡标记、喷吐、
+// 内域覆盖板（龙之国度 / 龙之塔）与龙王对决、3 张替代结局、6 名角色和卡牌效果。
+// 覆盖板格子在 stats.ts 的 spaceAt（龙之国度）和 board.ts 的 DRAGON_TOWER_SPACE_DEFS（龙之塔）。
+import {
+  BRIDGE, CARD, DRACONIC_LORDS, DRAGON_BREATH, DRAGON_CARD_LORD, DRAGON_CULTIST_LORD, DRAGON_HATCHLING_CRAFT, DRAGON_KING_ENDING_STATS,
+  DRAGON_ON_REVEAL, DRAGON_SLEEP_TOKENS, DRAGON_TOKENS, DRAGON_TOWER_SPACES, PLAIN, PORTAL, SCALES_TO_CROWN, SLEEP_PENALTY, SPACE, SPACES,
+  type LordId,
+} from '../../data';
+import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
+import {
+  alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, regionOf, spellLimit, strength,
+} from '../stats';
+import type { CardInst, Option, Player } from '../types';
+import { REG, register, type EnemyRule } from '../registry';
+import { enemyValue, fightCreature, type Foe } from '../combat';
+import { itemValue, pray, resolveCards, type EncCtx } from '../encounter';
+import { missTurn, resolveEvent, wish } from '../effects';
+import { pickSpace, regionSpaces } from '../turn';
+import { shuffle } from '../rng';
+
+const LORDS: LordId[] = ['varthrax', 'cadorus', 'grilipus'];
+const LORD = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l])) as Record<LordId, (typeof DRACONIC_LORDS)[number]>;
+const on = (g: Game) => g.s.options.packs.includes('dragon');
+/** 覆盖板：'realm' 龙之国度、'tower' 龙之塔、null 不用 */
+const overlay = (g: Game) => (g.s.ext.dragonOverlay as 'realm' | 'tower' | null | undefined) ?? null;
+const king = (g: Game) => (g.s.ext.dragonKing as LordId | undefined) ?? 'varthrax';
+const lordScales = (g: Game) => (g.s.ext.lordScales ??= { varthrax: 0, cadorus: 0, grilipus: 0 }) as Record<LordId, number>;
+const lordLives = (g: Game) => (g.s.ext.lordLives ??= { varthrax: 5, cadorus: 5, grilipus: 5 }) as Record<LordId, number>;
+/** 版图上的龙鳞：格子 → 龙主 */
+const boardScales = (g: Game) => (g.s.ext.dscales ??= {}) as Record<string, LordId>;
+const pool = (g: Game) => (g.s.ext.dpool ??= []) as string[];
+const gone = (g: Game) => (g.s.ext.dgone ??= []) as string[];
+/** 沉睡的敌人（牌 uid） */
+const sleeping = (g: Game) => (g.s.ext.dsleep ??= []) as number[];
+const scaleKey = (l: LordId) => `scale_${l}`;
+const myScales = (p: Player, l: LordId) => p.tokens?.[scaleKey(l)] ?? 0;
+const totalMine = (p: Player) => LORDS.reduce((a, l) => a + myScales(p, l), 0);
+const totalLordScales = (g: Game) => LORDS.reduce((a, l) => a + lordScales(g)[l], 0);
+const isDragon = (id: string) => CARD[id]?.sub === 'dragon';
+const lordOfCard = (id: string): LordId | null => DRAGON_CARD_LORD[id] ?? (id.startsWith('lord_') ? (id.slice(5) as LordId) : null);
+const outerish = (sp: string) => !['inner', 'crown'].includes(SPACE[sp]?.region);
+const removeAt = (g: Game, space: string, c: CardInst) => {
+  g.s.spaces[space].cards = g.s.spaces[space].cards.filter((x) => x !== c);
+};
+const discardHere = (g: Game, p: Player, c: CardInst) => {
+  removeAt(g, p.space, c);
+  g.discard(c);
+};
+const fromSeat = (g: Game, p: Player) => {
+  const n = g.s.players.length;
+  return Array.from({ length: n }, (_, k) => g.p((p.seat + k) % n)).filter(alive);
+};
+function addScale(p: Player, l: LordId, n = 1) {
+  p.tokens ??= {};
+  p.tokens[scaleKey(l)] = (p.tokens[scaleKey(l)] ?? 0) + n;
+}
+function takeScale(g: Game, p: Player, l: LordId) {
+  if (!myScales(p, l)) return false;
+  p.tokens![scaleKey(l)]--;
+  gone(g).push('scale:' + l);
+  return true;
+}
+/** 所有区域中正面朝上的龙（内域除外） */
+function dragonsOnBoard(g: Game, region?: string): { sp: string; c: CardInst }[] {
+  const out: { sp: string; c: CardInst }[] = [];
+  for (const [sp, st] of Object.entries(g.s.spaces)) {
+    if (!outerish(sp) || (region && regionOf(sp) !== region)) continue;
+    for (const c of st.cards) if (!c.jailed && isDragon(c.id)) out.push({ sp, c });
+  }
+  return out;
+}
+function enemiesOnBoard(g: Game): { sp: string; c: CardInst }[] {
+  const out: { sp: string; c: CardInst }[] = [];
+  for (const [sp, st] of Object.entries(g.s.spaces)) if (outerish(sp)) for (const c of st.cards) if (!c.jailed && CARD[c.id]?.type === 'enemy') out.push({ sp, c });
+  return out;
+}
+
+// ---------- 龙标记池 ----------
+
+function fillPool(g: Game) {
+  const list: string[] = [];
+  for (const l of LORDS) for (let i = 0; i < DRAGON_TOKENS.scales[l]; i++) list.push('scale:' + l);
+  for (let i = 0; i < DRAGON_TOKENS.strike; i++) list.push('strike');
+  for (let i = 0; i < DRAGON_TOKENS.rage; i++) list.push('rage');
+  for (let i = 0; i < DRAGON_TOKENS.slumber; i++) list.push('slumber');
+  g.s.ext.dpool = shuffle(g.s, list);
+  g.s.ext.dgone = [];
+}
+function popToken(g: Game): string | null {
+  if (!pool(g).length) {
+    if (!gone(g).length) return null;
+    g.s.ext.dpool = shuffle(g.s, gone(g).splice(0));
+    g.log('龙标记池抽空，弃掉的标记洗回池中');
+  }
+  return pool(g).pop() ?? null;
+}
+const TOKEN_ZH: Record<string, string> = { strike: '龙袭', rage: '龙怒', slumber: '龙眠' };
+const tokenName = (t: string) => (t.startsWith('scale:') ? `${LORD[t.slice(6) as LordId].name}的龙鳞` : TOKEN_ZH[t]);
+
+/** 抽 1 个龙标记并结算 */
+function* drawToken(g: Game, p: Player): Gen {
+  // 群龙领域：抽龙标记改为遭受龙怒
+  if (g.s.ending === 'end_domain_of_dragons') return yield* dragonRage(g, p, king(g));
+  const t = popToken(g);
+  if (!t) return;
+  g.log(`${p.name} 抽到龙标记：${tokenName(t)}`, { kind: 'warn', seat: p.seat });
+  yield* resolveToken(g, p, t);
+}
+function* resolveToken(g: Game, p: Player, t: string): Gen {
+  if (t.startsWith('scale:')) {
+    const l = t.slice(6) as LordId;
+    lordScales(g)[l]++;
+    if (lordScales(g)[l] >= SCALES_TO_CROWN) yield* crownLord(g, p, l);
+    return;
+  }
+  gone(g).push(t);
+  if (t === 'strike') {
+    yield* drawToken(g, p);
+    yield* drawToken(g, p);
+  } else if (t === 'rage') yield* dragonRage(g, p, king(g));
+  else yield* slumber(g, p);
+}
+/** 龙主集满龙鳞：加冕为龙王（有人在王冠上时不换），并把 1 枚龙鳞放到角色所在格 */
+function* crownLord(g: Game, p: Player, l: LordId) {
+  const onCrown = g.living().some((q) => q.space === 'crown');
+  if (!onCrown && king(g) !== l) {
+    g.s.ext.dragonKing = l;
+    g.log(`👑 ${LORD[l].name}成为了新的龙王！`, { kind: 'warn' });
+  } else if (!onCrown) g.log(`👑 ${LORD[l].name}再次加冕为龙王`, { kind: 'warn' });
+  const n = lordScales(g)[l];
+  lordScales(g)[l] = 0;
+  for (let i = 0; i < n - 1; i++) gone(g).push('scale:' + l);
+  if (!(yield* placeBoardScale(g, p, p.space, l))) gone(g).push('scale:' + l);
+}
+/** 把龙鳞放到某格（已有龙鳞就放到逆时针方向下一格没有龙鳞的格子）；整个区域都满了就遭受龙怒。返回是否放下 */
+function* placeBoardScale(g: Game, p: Player, sp: string, l: LordId): Gen<boolean> {
+  if (!outerish(sp)) return false;
+  const bs = boardScales(g);
+  const ring = regionSpaces(sp);
+  let at: string | null = bs[sp] ? null : sp;
+  if (!at && ring.length) {
+    const i = ring.indexOf(sp);
+    for (let d = 1; d < ring.length && !at; d++) {
+      const x = ring[(i - d + ring.length * 2) % ring.length];
+      if (!bs[x] && outerish(x)) at = x;
+    }
+  }
+  if (!at) {
+    yield* dragonRage(g, p, king(g));
+    return false;
+  }
+  bs[at] = l;
+  g.log(`${spaceName(at)}出现了${LORD[l].name}的龙鳞`, { kind: 'warn', space: at });
+  return true;
+}
+/** 龙怒：瓦斯拉克斯弃随从、卡多鲁斯弃物品、格里利普斯弃法术，没有就失去 1 条生命；可弃 1 枚匹配的龙鳞抵消 */
+function* dragonRage(g: Game, p: Player, l: LordId): Gen {
+  if (!alive(p)) return;
+  if (isChar(p, 'dragon_priestess')) return void g.log(`${p.name} 不受龙怒影响`, { seat: p.seat });
+  const L = LORD[l];
+  g.log(`🔥 ${p.name} 遭受${L.name}的龙怒`, { kind: 'warn', seat: p.seat });
+  if (myScales(p, l) && (yield* g.yesNo(p.seat, `弃掉 1 枚${L.name}的龙鳞，抵消这次龙怒？`, '抵消', '承受', [0.5, 0]))) {
+    takeScale(g, p, l);
+    return;
+  }
+  const list = L.rageDiscards === 'follower' ? p.followers : L.rageDiscards === 'object' ? p.objects : p.spells;
+  if (!list.length) {
+    yield* g.loseLife(p, 1, `${L.name}的龙怒`);
+    return;
+  }
+  const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', `${L.name}的龙怒：弃掉 1 ${L.rageDiscards === 'follower' ? '名随从' : L.rageDiscards === 'object' ? '件物品' : '个法术'}`, list.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: -itemValue(g, p, c) })));
+  const c = list.find((x) => String(x.uid) === v)!;
+  p.objects = p.objects.filter((x) => x !== c);
+  p.followers = p.followers.filter((x) => x !== c);
+  p.spells = p.spells.filter((x) => x !== c);
+  g.discard(c);
+  yield* g.fixObjects(p);
+  yield* g.fixSpells(p);
+}
+/** 龙眠：在 1 条龙（没有龙就任意敌人）身上放沉睡标记 */
+function* slumber(g: Game, p: Player) {
+  if (sleeping(g).length >= DRAGON_SLEEP_TOKENS) return;
+  let list = dragonsOnBoard(g).filter((x) => !sleeping(g).includes(x.c.uid));
+  if (!list.length) list = enemiesOnBoard(g).filter((x) => !sleeping(g).includes(x.c.uid));
+  if (!list.length) return;
+  const v = list.length === 1 ? String(list[0].c.uid) : yield* g.ask(p.seat, 'target', '龙眠：让哪个敌人沉睡？', list.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: enemyValue(x.c) / 10 })), { spaces: list.map((x) => x.sp) });
+  const pick = list.find((x) => String(x.c.uid) === v)!;
+  sleeping(g).push(pick.c.uid);
+  g.log(`${spaceName(pick.sp)}的${cardName(pick.c.id)}陷入了沉睡`, { space: pick.sp });
+}
+
+// ---------- 龙牌 ----------
+
+function drawDragon(g: Game, l: LordId): CardInst | null {
+  const c = g.drawAdventure(l);
+  if (!c) return null;
+  const rv = DRAGON_ON_REVEAL[c.id];
+  if (rv?.sleep && kindOf(c.id) === 'slumbering_dragon') sleeping(g).push(c.uid);
+  if (rv?.sleep && c.id === 'dream_singer') c.n = rv.sleep;
+  if (rv?.gold) c.n = rv.gold;
+  if (rv?.spells) {
+    c.on = [];
+    for (let i = 0; i < rv.spells; i++) {
+      const s = g.drawSpellCard();
+      if (s) c.on.push(s);
+    }
+  }
+  return c;
+}
+/** 从龙王牌堆抽 n 张正面朝上放到某格（事件直接弃掉） */
+function raid(g: Game, sp: string, n: number) {
+  if (!g.s.spaces[sp]) return;
+  for (let i = 0; i < n; i++) {
+    const c = drawDragon(g, king(g));
+    if (!c) return;
+    if (CARD[c.id].type === 'event') g.discard(c);
+    else g.s.spaces[sp].cards.push(c);
+  }
+  g.log(`龙王的爪牙袭击了${spaceName(sp)}`, { kind: 'warn', space: sp });
+}
+/** 把龙王牌堆顶 n 张放到冒险牌堆顶（不改变顺序） */
+function stackOnAdventure(g: Game, n: number) {
+  const d = (g.s.decks[king(g)] ??= []);
+  const top = d.splice(Math.max(0, d.length - n), n);
+  g.s.adventure.push(...top);
+  g.log(`${LORD[king(g)].name}牌堆顶的 ${top.length} 张牌被放到了冒险牌堆顶`, { kind: 'warn' });
+}
+const spaceOfKind = (g: Game, kind: string) => SPACES.find((x) => x.kind === kind && x.pack === 'base' && g.s.spaces[x.id])?.id;
+
+// ---------- 遭遇龙鳞 ----------
+
+/** 遭遇格上的龙鳞：抽 1 张匹配的龙牌（火焰之地使者可任选牌堆），不结算格子文字 */
+function* encounterScale(g: Game, p: Player, l: LordId): Gen {
+  let deck = l;
+  if (hasFol(p, 'firelands_envoy')) deck = (yield* g.ask(p.seat, 'choice', '火焰之地使者：从哪个龙牌堆抽？', LORDS.map((x) => ({ v: x, label: LORD[x].name, rate: x === l ? 0.1 : 0 })))) as LordId;
+  const c = drawDragon(g, deck);
+  const st = g.s.spaces[p.space];
+  if (c) {
+    st.cards.push(c);
+    g.log(`${p.name} 遭遇龙鳞，抽到龙牌【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
+    // 龙之学识：可以换掉不想遭遇的牌
+    if (hasObj(p, 'dragon_lore') && (yield* g.yesNo(p.seat, `龙之学识：弃掉【${cardName(c.id)}】再抽一张？`, '换', '不换', [CARD[c.id].type === 'enemy' ? 0.2 : -0.3, 0]))) {
+      discardHere(g, p, c);
+      const r = drawDragon(g, deck);
+      if (r) st.cards.push(r);
+    }
+  }
+  yield* resolveCards(g, p, { blocked: false });
+  yield* claimScale(g, p);
+}
+/** 杀死来自龙牌的敌人后，可以收取所在格的龙鳞 */
+function* claimScale(g: Game, p: Player) {
+  if (g.s.ext.dkill !== p.seat) return;
+  delete g.s.ext.dkill;
+  const l = boardScales(g)[p.space];
+  if (!l || !alive(p)) return;
+  if (!(yield* g.yesNo(p.seat, `收取这里${LORD[l].name}的龙鳞？`, '收取', '不要', [0.8, 0]))) return;
+  delete boardScales(g)[p.space];
+  addScale(p, l);
+  g.log(`${p.name} 收取了${LORD[l].name}的龙鳞`, { kind: 'gain', seat: p.seat });
+}
+
+// ---------- 喷吐 ----------
+
+const breathImmune = (p: Player) => isChar(p, 'fire_wizard') || hasObj(p, 'dragon_helm') || hasObj(p, 'dragonscale_shirt');
+function* breathRoll(g: Game, p: Player, stat: 'str' | 'craft', name: string): Gen<number | null> {
+  if (breathImmune(p)) {
+    g.log(`${p.name} 不受${name}的喷吐影响`, { seat: p.seat });
+    return null;
+  }
+  const v = stat === 'str' ? strength(g.s, p) : craft(g.s, p);
+  const [d] = yield* g.roll(p, 1, `${name}的喷吐`, { rate: (x) => (x[0] >= v ? -1 : 1) });
+  return d >= v ? d : null;
+}
+const breath = (stat: 'str' | 'craft', fx: (g: Game, p: Player, c: CardInst, d: number) => Gen): EnemyRule => ({
+  *before(g, p, c) {
+    const d = yield* breathRoll(g, p, stat, cardName(c.id));
+    if (d !== null) yield* fx(g, p, c, d);
+  },
+});
+
+// ---------- 与龙王对决 ----------
+
+/** 与龙主交战一次：返回结果 */
+function* fightLord(g: Game, p: Player, l: LordId, stats?: { str: number; craft: number }): Gen<'win' | 'lose' | 'tie' | 'evade'> {
+  const L = LORD[l];
+  const sv = stats ?? { str: L.str, craft: L.craft };
+  const ps = (yield* g.ask(p.seat, 'choice', `与${L.name}对决：用力量还是技巧？`, [
+    { v: 'str', label: `力量（你 ${strength(g.s, p, { battle: true }) + myScales(p, l)} 对 ${sv.str}）`, rate: (strength(g.s, p, { battle: true }) - sv.str) / 10 },
+    { v: 'craft', label: `技巧（你 ${craft(g.s, p, { psychic: true }) + myScales(p, l)} 对 ${sv.craft}）`, rate: (craft(g.s, p, { psychic: true }) - sv.craft) / 10 },
+  ])) === 'craft';
+  const lc: CardInst = { uid: -1 - LORDS.indexOf(l), id: `lord_${l}` };
+  const foe: Foe = { name: L.name, value: ps ? sv.craft : sv.str, psychic: ps, cards: [lc], inner: true, rule: { noEvade: true, noTrophy: true } };
+  return yield* fightCreature(g, p, foe, { noEvade: true });
+}
+/** 龙之国度 / 龙之塔：在谕令王冠上与龙王对决，每胜一次移除 1 条生命并再战 */
+function* confrontKing(g: Game, p: Player, stats?: { str: number; craft: number }) {
+  const l = king(g);
+  const lives = lordLives(g);
+  for (let guard = 0; guard < 20 && alive(p); guard++) {
+    const r = yield* fightLord(g, p, l, stats);
+    if (r === 'win') {
+      lives[l]--;
+      g.log(`${LORD[l].name}失去 1 条生命（还剩 ${lives[l]}）`, { kind: 'warn' });
+      if (lives[l] <= 0) throw new GameOver(p.seat, `击败了龙王${LORD[l].name}`);
+      continue;
+    }
+    if (r === 'lose' && alive(p)) yield* dragonRage(g, p, l);
+    throw new EndTurn('龙王');
+  }
+}
+const kingReady = (g: Game, p: Player) => {
+  const L = LORD[king(g)];
+  return Math.max(strength(g.s, p, { battle: true }) - L.str, craft(g.s, p, { psychic: true }) - L.craft) + myScales(p, king(g)) >= -1;
+};
+
+// ---------- 龙之国度的格子 ----------
+
+function* realmRoll3(g: Game, p: Player, stat: 'str' | 'craft', self: string, d45: string, d6: string) {
+  const st = p.inner ?? (p.inner = { done: false });
+  const attr = stat === 'str' ? strength(g.s, p) : craft(g.s, p);
+  const plus = totalLordScales(g);
+  const dice = yield* g.roll(p, 3, spaceName(p.space), { rate: (d) => {
+    const r = d.reduce((a, b) => a + b, 0) + plus - attr;
+    return r <= 0 ? 0.8 : r === 1 ? 0 : -0.6;
+  } });
+  const r = dice.reduce((a, b) => a + b, 0) + plus - attr;
+  g.log(`结果 ${dice.reduce((a, b) => a + b, 0)} + ${plus} − ${attr} = ${r}`, { seat: p.seat });
+  st.done = true;
+  const to = r <= 0 ? self : r === 1 ? PLAIN : r <= 3 ? PORTAL : r <= 5 ? d45 : d6;
+  if (to === self) return;
+  g.moveTo(p, to, '被送');
+  if (to === PLAIN) p.inner = { done: true };
+  throw new Moved(true);
+}
+
+// ======================================================================
+
+register({
+  ending: {
+    // 完整使用龙扩展（覆盖板）时的胜利条件：到谕令王冠击败龙王
+    dragon_overlay: {
+      id: 'dragon_overlay', pack: '__dragon_overlay', name: '龙王', crownShared: true,
+      text: '在谕令王冠上与龙王对决：每击败他一次移除 1 条生命并再战；移除最后一条生命的角色获胜。落败还要遭受龙怒。',
+      crownReady: kingReady,
+      *crownArrive(g, p) {
+        yield* confrontKing(g, p);
+      },
+      *crownTurn(g, p) {
+        yield* confrontKing(g, p);
+        return true;
+      },
+    },
+    end_dragon_king: {
+      id: 'end_dragon_king', pack: 'dragon', name: '龙王', crownShared: true,
+      text: '谕令王冠上的角色每回合为龙王（力量 12、技巧 12、5 条生命）掷骰：1–2 弃掉护符（没有则被杀死）；3–4 所有角色依次攻击龙王；5–6 攻击龙王，每胜一次再战。移除龙王最后一条生命者获胜；王冠上没人时龙王恢复生命。',
+      *crownTurn(g, p) {
+        const stats = { str: DRAGON_KING_ENDING_STATS.str, craft: DRAGON_KING_ENDING_STATS.craft };
+        const [d] = yield* g.roll(p, 1, '龙王', { rate: (x) => (x[0] <= 2 ? -1 : 0.5) });
+        if (d <= 2) {
+          const t = p.objects.find((o) => kindOf(o.id) === 'talisman');
+          if (t) {
+            p.objects = p.objects.filter((o) => o !== t);
+            g.discard(t);
+            g.log(`${p.name} 失去了护符`, { kind: 'loss', seat: p.seat });
+          } else yield* g.loseLife(p, p.lives, '龙王');
+          return true;
+        }
+        if (d <= 4) {
+          for (const q of fromSeat(g, p)) {
+            const r = yield* fightLord(g, q, king(g), stats);
+            if (r === 'win' && --lordLives(g)[king(g)] <= 0) throw new GameOver(q.seat, '击败了龙王');
+          }
+          return true;
+        }
+        yield* confrontKing(g, p, stats);
+        return true;
+      },
+      turnStart: function* (g) {
+        if (!g.living().some((q) => q.space === 'crown')) lordLives(g)[king(g)] = DRAGON_KING_ENDING_STATS.lives;
+      },
+    },
+    end_domain_of_dragons: {
+      id: 'end_domain_of_dragons', pack: 'dragon', name: '群龙领域', revealedOnly: true, crownShared: true,
+      text: '开局随机一位龙主成为本局的龙王。抽到有力量的敌人 / 物品 / 有技巧的敌人时，分别把瓦斯拉克斯 / 卡多鲁斯 / 格里利普斯牌堆顶牌放到冒险牌堆顶；杀死龙牌敌人收取匹配龙鳞；抽龙标记改为遭受龙怒。谕令王冠上的角色必须与龙王对决，移除最后一条生命者获胜。',
+      crownReady: kingReady,
+      *setup(g) {
+        g.s.ext.dragonKing = LORDS[g.rand(3)];
+        g.log(`本局的龙王是${LORD[king(g)].name}`, { kind: 'warn' });
+      },
+      *crownArrive(g, p) {
+        yield* confrontKing(g, p);
+      },
+      *crownTurn(g, p) {
+        yield* confrontKing(g, p);
+        return true;
+      },
+    },
+    end_dragon_slayers: {
+      id: 'end_dragon_slayers', pack: 'dragon', name: '屠龙者', revealedOnly: true, crownShared: true,
+      text: '三位龙主各有 5 枚龙鳞。谕令王冠上的角色每回合选一位龙主攻击，每胜一次拿走他 1 枚龙鳞，再攻击或回到威能之门；落败失去生命、回合结束并遭受龙怒。三位龙主的龙鳞都被拿光后，龙鳞最多的角色获胜。',
+      *setup(g) {
+        g.s.ext.slayerScales = { varthrax: 5, cadorus: 5, grilipus: 5 };
+      },
+      crownReady: (g, p) => LORDS.some((l) => (g.s.ext.slayerScales as Record<LordId, number>)[l] > 0
+        && Math.max(strength(g.s, p, { battle: true }) - LORD[l].str, craft(g.s, p, { psychic: true }) - LORD[l].craft) + myScales(p, l) >= -1),
+      *crownArrive(g, p) {
+        yield* slayerTurn(g, p);
+      },
+      *crownTurn(g, p) {
+        yield* slayerTurn(g, p);
+        return true;
+      },
+    },
+  },
+
+  event: {
+    *dragon_sleep(g) {
+      for (const x of dragonsOnBoard(g)) if (!sleeping(g).includes(x.c.uid) && sleeping(g).length < DRAGON_SLEEP_TOKENS) sleeping(g).push(x.c.uid);
+      g.log('所有的龙都陷入了沉睡');
+    },
+    *deadly_rivals(g, p) {
+      const list = dragonsOnBoard(g);
+      if (list.length < 2) return;
+      for (let k = 0; k < 2; k++) {
+        const left = dragonsOnBoard(g);
+        const v = yield* g.ask(p.seat, 'target', `死敌：选择第 ${k + 1} 条龙弃掉`, left.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: enemyValue(x.c) / 10 })), { spaces: left.map((x) => x.sp) });
+        const pick = left.find((x) => String(x.c.uid) === v)!;
+        removeAt(g, pick.sp, pick.c);
+        g.discard(pick.c);
+      }
+    },
+    *reign_of_fire(g, p) {
+      const order = fromSeat(g, p);
+      for (let guard = 0; guard < 60 && totalLordScales(g) > 0; guard++) {
+        const q = order[guard % order.length];
+        const ls = LORDS.filter((l) => lordScales(g)[l] > 0);
+        const l = ls.length === 1 ? ls[0] : ((yield* g.ask(q.seat, 'choice', '烈焰统治：从哪位龙主身上拿龙鳞？', ls.map((x) => ({ v: x, label: `${LORD[x].name}（${lordScales(g)[x]}）`, rate: x === king(g) ? -0.2 : 0 })))) as LordId);
+        lordScales(g)[l]--;
+        if (!(yield* placeBoardScale(g, q, q.space, l))) gone(g).push('scale:' + l);
+      }
+    },
+    *fire_storm(g, p) {
+      const all = king(g) === 'varthrax';
+      const region = regionOf(p.space);
+      for (const [sp, st] of Object.entries(g.s.spaces)) {
+        if (!outerish(sp) || (!all && regionOf(sp) !== region)) continue;
+        for (const c of st.cards.filter((x) => !x.jailed)) {
+          removeAt(g, sp, c);
+          g.discard(c);
+        }
+      }
+      g.log(all ? '火焰风暴席卷了所有区域' : '火焰风暴席卷了本区域', { kind: 'warn' });
+    },
+    *castle_raid(g) {
+      raid(g, spaceOfKind(g, 'castle') ?? 'm15', 4);
+    },
+    *village_raid(g) {
+      raid(g, spaceOfKind(g, 'village') ?? 'o0', 4);
+    },
+    *temple_raid(g) {
+      raid(g, spaceOfKind(g, 'temple') ?? 'm12', 4);
+    },
+    *dragon_rage(g, p) {
+      if (king(g) === 'cadorus') for (const q of fromSeat(g, p)) yield* dragonRage(g, q, king(g));
+      else yield* dragonRage(g, p, king(g));
+    },
+    *fiery_onslaught(g) {
+      stackOnAdventure(g, king(g) === 'cadorus' ? 10 : 5);
+    },
+    *dragon_dawn(g) {
+      sleeping(g).splice(0);
+      g.log('所有的龙都醒了', { kind: 'warn' });
+    },
+    *surprise_attack(g, p) {
+      const [d] = yield* g.roll(p, 1, '突然袭击', { fate: false });
+      const ring = regionSpaces(p.space);
+      if (ring.length) {
+        const i = ring.indexOf(p.space);
+        g.moveTo(p, ring[(i - d + ring.length * 6) % ring.length], '被龙抓起，摔');
+      }
+      yield* g.loseLife(p, 1, '突然袭击');
+      if (ring.length && alive(p)) throw new Moved(true);
+    },
+    *dragon_fury(g) {
+      g.s.ext.dragonFury = g.s.round + 2;
+      g.log('龙之狂暴：接下来 2 轮，每回合开始抽 2 个龙标记', { kind: 'warn' });
+    },
+    *dragon_decree(g, p) {
+      const all = king(g) === 'grilipus';
+      for (const sp of Object.keys(boardScales(g))) if (all || regionOf(sp) === regionOf(p.space)) raid(g, sp, 1);
+    },
+    // 遭遇编号 1 的地点：按事件流程进来，先放回格上（“留在这里直到游戏结束”）
+    *dragonspine_pass(g, p, c) {
+      unDiscard(g, p, c);
+      const region = regionOf(p.space);
+      const n = dragonsOnBoard(g, region).length;
+      const [d] = yield* g.roll(p, 1, '龙脊隘口', { rate: (x) => (x[0] >= n ? 1 : -1) });
+      if (d >= n) {
+        const ring = regionSpaces(p.space).filter((x) => x !== p.space);
+        if (ring.length && (yield* g.yesNo(p.seat, '龙脊隘口：传送到本区域另一格？', '传送', '不必', [0.1, 0]))) {
+          g.moveTo(p, yield* pickSpace(g, p, ring, '传送到'), '翻过龙脊隘口');
+          throw new Moved(true);
+        }
+        return;
+      }
+      const list = dragonsOnBoard(g, region).filter((x) => x.sp !== p.space);
+      if (!list.length) return;
+      const v = yield* g.ask(p.seat, 'target', '龙脊隘口：把本区域哪条龙引到这里？', list.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: -enemyValue(x.c) / 10 })));
+      const pick = list.find((x) => String(x.c.uid) === v)!;
+      removeAt(g, pick.sp, pick.c);
+      g.s.spaces[p.space].cards.push(pick.c);
+    },
+    *sacrificial_stone(g, p, c) {
+      unDiscard(g, p, c);
+      const r = g.drawAdventure('adventure');
+      if (!r) return;
+      g.s.spaces[p.space].cards.push(r);
+      g.log(`献祭石：抽到【${cardName(r.id)}】`, { kind: 'card', seat: p.seat, card: r.id });
+      if (isDragon(r.id)) {
+        g.log('献祭石召来了龙——你被当作祭品', { kind: 'warn', seat: p.seat });
+        yield* g.loseLife(p, p.lives, '献祭石');
+        return;
+      }
+      if (CARD[r.id].type === 'event') yield* resolveEvent(g, p, r, true);
+    },
+  },
+
+  enemy: {
+    // ---- 瓦斯拉克斯 ----
+    exalted_dragon: {
+      value: (g) => 7 + totalLordScales(g),
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        for (const l of LORDS) if (lordScales(g)[l] > 0) {
+          lordScales(g)[l]--;
+          addScale(p, l);
+        }
+        g.log(`${p.name} 从每位龙主身上各收取了 1 枚龙鳞`, { kind: 'gain', seat: p.seat });
+      },
+    },
+    red_dragon: {
+      *replaceLoss(g, p, c) {
+        if (!p.followers.length) return false;
+        const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '红龙叼走你的 1 名随从', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
+        const f = p.followers.find((x) => String(x.uid) === v)!;
+        p.followers = p.followers.filter((x) => x !== f);
+        (c.on ??= []).push(f);
+        yield* g.fixObjects(p);
+        return true;
+      },
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        yield* hoardBack(g, p, c);
+      },
+    },
+    two_headed_dragon: { bonusDie: () => true },
+    dragon_matriarch: { value: (g) => 7 + dragonsOnBoard(g).length - 1 },
+    dragon_whelp: { *afterFight(g, p, c) { yield* flee(g, p, c); } },
+    wyvern_fledgling: { *afterFight(g, p, c) { yield* flee(g, p, c); } },
+    wyrmling: { *afterFight(g, p, c) { yield* flee(g, p, c); } },
+    swordscale_dragon: {
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        const s = g.takePurchase('p_sword');
+        if (s) {
+          g.s.spaces[p.space].cards.push(s);
+          removeAt(g, p.space, s);
+          yield* g.give(p, s);
+        }
+      },
+    },
+    ruby_dragon: { noEvade: true },
+    topaz_dragon: { noEvade: true },
+    emerald_dragon: { noEvade: true },
+    ivory_dragon: { magicWeaponsOnly: true },
+    volcanic_dragon: breath('craft', function* (g, p, c) {
+      const st = g.s.spaces[p.space];
+      // 正在交战的敌人不算（它们由这场战斗处理）
+      for (const x of st.cards.filter((y) => y !== c && !y.jailed && CARD[y.id]?.type !== 'enemy')) {
+        removeAt(g, p.space, x);
+        g.discard(x);
+      }
+    }),
+    dragon_toad: { *afterFight(g, p, c, result) { if (result === 'lose' && alive(p)) g.toadify(p); void c; } },
+    inferno_dragon: {
+      *before(g, p, c) {
+        for (const q of g.living().filter((x) => x.space === p.space)) {
+          const d = yield* breathRoll(g, q, 'craft', cardName(c.id));
+          if (d !== null) yield* g.loseLife(q, 1, '炼狱龙的喷吐');
+        }
+      },
+    },
+    hydra_dragon: {
+      winCheck(g) {
+        const lf = g.s.ext.lastFight as { me: number; foe: number } | undefined;
+        return !!lf && lf.me - lf.foe >= 3;
+      },
+    },
+    storm_dragon: {
+      *before(g, p, c) {
+        if (breathImmune(p)) return;
+        if (p.objects.some((o) => ['weapon', 'armour'].includes(CARD[o.id]?.sub ?? ''))) yield* g.loseLife(p, 1, `${cardName(c.id)}的喷吐`);
+      },
+    },
+    fire_drake: breath('craft', function* (g, p) { yield* g.loseLife(p, 1, '火焰幼龙的喷吐'); }),
+    // ---- 卡多鲁斯 ----
+    dragons_lair: {
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        const d = (g.s.decks.cadorus ??= []);
+        const top = d.slice(-5);
+        const objs = [...new Set(top.filter((id) => ['object', 'magic'].includes(CARD[id]?.type)))];
+        let pick: string | null = null;
+        if (objs.length) {
+          const v = yield* g.ask(p.seat, 'take', '洗劫龙穴：拿走 1 件物品', [{ v: 'none', label: '不拿', rate: 0 }, ...objs.map((id) => ({ v: id, label: cardName(id), rate: itemValue(g, p, { uid: 0, id }) }))]);
+          if (v !== 'none') pick = v;
+        }
+        d.splice(d.length - top.length, top.length);
+        if (pick) top.splice(top.indexOf(pick), 1);
+        (g.s.decks.cadorus_discard ??= []).push(...top);
+        if (pick) {
+          const o = g.inst(pick);
+          g.s.spaces[p.space].cards.push(o);
+          removeAt(g, p.space, o);
+          yield* g.give(p, o);
+        }
+      },
+    },
+    desert_drake: {
+      *onDefeat(g, p) {
+        const list = SPACES.filter((x) => x.kind === 'desert' && g.s.spaces[x.id]).map((x) => x.id);
+        if (list.length) g.moveTo(p, yield* pickSpace(g, p, list, '沙漠幼龙把你丢到哪个沙漠？'), '被沙漠幼龙丢');
+      },
+    },
+    amber_dragon: breath('str', function* (g, p) { p.miss++; g.log(`${p.name} 将失去下一回合`, { seat: p.seat }); }),
+    frost_drake_dragon: breath('str', function* (g, p) { p.miss++; g.log(`${p.name} 将失去下一回合`, { seat: p.seat }); }),
+    vapour_dragon: breath('str', function* (g, p) { p.miss++; g.log(`${p.name} 将失去下一回合`, { seat: p.seat }); }),
+    gold_dragon: {
+      *replaceLoss(g, p, c) {
+        if (p.gold <= 0) return false;
+        c.n = (c.n ?? 0) + 0;
+        g.s.ext[`goldOn${c.uid}`] = ((g.s.ext[`goldOn${c.uid}`] as number | undefined) ?? 0) + p.gold;
+        g.log(`金龙夺走了 ${p.name} 的 ${p.gold} 金币`, { kind: 'loss', seat: p.seat });
+        p.gold = 0;
+        return true;
+      },
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        const n = (g.s.ext[`goldOn${c.uid}`] as number | undefined) ?? 0;
+        delete g.s.ext[`goldOn${c.uid}`];
+        if (n) g.gainGold(p, n);
+      },
+    },
+    covetous_dragon: {
+      *replaceLoss(g, p, c) {
+        if (!p.objects.length) return false;
+        const v = p.objects.length === 1 ? String(p.objects[0].uid) : yield* g.ask(p.seat, 'drop', '贪婪之龙夺走你的 1 件物品', p.objects.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, p, o) })));
+        const o = p.objects.find((x) => String(x.uid) === v)!;
+        p.objects = p.objects.filter((x) => x !== o);
+        (c.on ??= []).push(o);
+        yield* g.fixSpells(p);
+        return true;
+      },
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        yield* hoardBack(g, p, c);
+      },
+    },
+    gilded_dragon: {
+      *before(g, p, c) {
+        if ((yield* breathRoll(g, p, 'craft', cardName(c.id))) !== null) g.s.ext.autoLose = p.seat;
+      },
+      autoLoseIf: (g, p) => {
+        if (g.s.ext.autoLose !== p.seat) return false;
+        delete g.s.ext.autoLose;
+        return true;
+      },
+    },
+    ethereal_drake: { regen: 2 },
+    ancient_dragon: { *onDefeat(g, p) { yield* dragonRage(g, p, king(g)); } },
+    radiant_dragon: breath('craft', function* (g, p) { p.fate = 0; p.dark = 0; g.log(`${p.name} 失去了全部命运`, { kind: 'loss', seat: p.seat }); }),
+    // ---- 格里利普斯 ----
+    green_dragon: {
+      *replaceLoss(g, p, c) {
+        if (!p.spells.length) return false;
+        (c.on ??= []).push(...p.spells);
+        p.spells = [];
+        g.log(`绿龙吞下了 ${p.name} 的全部法术`, { kind: 'loss', seat: p.seat });
+        return true;
+      },
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        const list = c.on ?? [];
+        c.on = undefined;
+        for (const s of list) {
+          if (p.spells.length < spellLimit(g.s, p)) p.spells.push(s);
+          else g.discard(s);
+        }
+      },
+    },
+    shadow_dragon: breath('str', function* (g, p, c, d) { g.s.ext.shadowMinus = d; void c; }),
+    dracolich: {
+      *onDefeat(g, p, c) {
+        c.held = [...(c.held ?? []), 'life'];
+      },
+      winCheck(g, p, c) {
+        if (!c.held?.length) return true;
+        c.held = c.held.slice(1);
+        g.log('龙巫妖失去 1 个生命标记，没有被杀死');
+        return false;
+      },
+    },
+    vampiric_dragon: {
+      *onDefeat(g, p) {
+        if (p.followers.length) {
+          const f = p.followers[g.rand(p.followers.length)];
+          p.followers = p.followers.filter((x) => x !== f);
+          g.discard(f);
+          g.log(`吸血龙杀死了 ${p.name} 的${cardName(f.id)}`, { kind: 'loss', seat: p.seat });
+          yield* g.fixObjects(p);
+        } else yield* g.loseLife(p, 1, '吸血龙');
+      },
+    },
+    arboreal_dragon: { *onKill(g, p, c) { p.trophies.push(c); yield* g.fillSpells(p); } },
+    mist_dragon: { hinder: true, extraDie: true },
+    spectral_dragon: breath('str', function* (g, p) {
+      for (const s of p.spells) g.discard(s);
+      p.spells = [];
+      g.log(`${p.name} 的法术全被吹散了`, { kind: 'loss', seat: p.seat });
+    }),
+    venomous_dragon: {
+      *before(g, p, c) {
+        if ((yield* breathRoll(g, p, 'str', cardName(c.id))) !== null) g.s.ext.venom = p.seat;
+      },
+      *onDefeat(g, p) {
+        if (g.s.ext.venom === p.seat) {
+          delete g.s.ext.venom;
+          yield* g.loseLife(p, 2, '毒龙的剧毒');
+        }
+      },
+    },
+    plague_dragon: breath('str', function* (g, p) { g.loseStr(p, 1); }),
+    carrion_drake: {
+      *replaceLoss(g, p) {
+        if (!p.trophies.length) return false;
+        for (const t of p.trophies) g.discard(t);
+        p.trophies = [];
+        g.log(`食腐幼龙叼走了 ${p.name} 的全部战利品`, { kind: 'loss', seat: p.seat });
+        return true;
+      },
+    },
+    swamp_dragon: breath('str', function* (g, p) { p.slow = Math.max(p.slow ?? 0, 2); }),
+    // ---- 邪教徒（卡多鲁斯：按较弱属性） ----
+    cadorus_priestess: { forceStat: (g, p) => (strength(g.s, p) < craft(g.s, p) ? 'str' : 'craft') },
+    cadorus_archpriest: { forceStat: (g, p) => (strength(g.s, p) < craft(g.s, p) ? 'str' : 'craft') },
+    cadorus_acolyte: { forceStat: (g, p) => (strength(g.s, p) < craft(g.s, p) ? 'str' : 'craft') },
+  },
+
+  stranger: {
+    *dream_singer(g, p, c) {
+      if ((c.n ?? 0) <= 0) return discardHere(g, p, c);
+      const list = enemiesOnBoard(g).filter((x) => !sleeping(g).includes(x.c.uid));
+      if (!list.length) return;
+      const v = yield* g.ask(p.seat, 'target', '梦歌者：让哪个敌人沉睡？', [{ v: 'none', label: '不用', rate: 0 }, ...list.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: x.sp === p.space ? 0.5 : 0.1 }))]);
+      const pick = list.find((x) => String(x.c.uid) === v);
+      if (!pick) return;
+      sleeping(g).push(pick.c.uid);
+      c.n = (c.n ?? 0) - 1;
+      if (c.n <= 0) discardHere(g, p, c);
+    },
+    *dragon_speaker(g, p) {
+      const d = (g.s.decks[king(g)] ??= []);
+      g.log(`龙王牌堆顶：${d.slice(-5).reverse().map(cardName).join('、')}`, { to: p.seat });
+    },
+    *martial_artist(g, p) {
+      for (const l of LORDS) while (myScales(p, l) > 0 && (yield* g.yesNo(p.seat, `武术大师：弃掉 1 枚${LORD[l].name}的龙鳞换 1 点力量或技巧？`, '换', '不换', [myScales(p, l) > 1 ? 0.3 : -0.2, 0]))) {
+        takeScale(g, p, l);
+        if (yield* g.yesNo(p.seat, '获得力量还是技巧？', '力量', '技巧', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, 1);
+        else yield* g.gainCraft(p, 1);
+      }
+    },
+    *shrine_priest(g, p) {
+      if (p.followers.length && (yield* g.yesNo(p.seat, '神龛祭司：杀死 1 名随从（变为邪恶），还是失去 1 条生命（变为善良）？', '杀死随从', '失去生命', [p.lives <= 2 ? 0.5 : -0.1, 0]))) {
+        const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '杀死哪名随从？', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
+        const f = p.followers.find((x) => String(x.uid) === v)!;
+        p.followers = p.followers.filter((x) => x !== f);
+        g.discard(f);
+        g.setAlign(p, 'evil');
+        yield* g.fixObjects(p);
+        return;
+      }
+      const had = p.followers.length > 0;
+      yield* g.loseLife(p, 1, '神龛祭司');
+      if (had && alive(p)) g.setAlign(p, 'good');
+    },
+    *dragonwing_flyer(g, p) {
+      g.s.ext[`flyer${p.seat}`] = g.s.turn;
+      g.log(`${p.name} 下回合可以乘龙翼飞行`, { seat: p.seat });
+    },
+    *dragonfire_warlock(g, p, c) {
+      const ls = LORDS.filter((l) => myScales(p, l) > 0);
+      if (!ls.length || !(yield* g.yesNo(p.seat, '龙火术士：弃掉 1 枚龙鳞换一张护符？', '换', '不换', [p.objects.some((o) => kindOf(o.id) === 'talisman') ? -0.2 : 0.9, 0]))) return;
+      takeScale(g, p, ls[0]);
+      const t = g.takeTalisman();
+      discardHere(g, p, c);
+      if (t) {
+        g.s.spaces[p.space].cards.push(t);
+        removeAt(g, p.space, t);
+        yield* g.give(p, t);
+      }
+    },
+    *dragon_spirits(g, p, c) {
+      const region = regionOf(p.space);
+      const here = Object.keys(boardScales(g)).filter((x) => regionOf(x) === region);
+      if (!here.length) return;
+      const sp = yield* pickSpace(g, p, here, '龙魂：把本区域哪一格的龙鳞收进龙魂？');
+      c.held = [...(c.held ?? []), boardScales(g)[sp]];
+      delete boardScales(g)[sp];
+      if (c.held.length >= 4) {
+        for (const l of c.held) gone(g).push('scale:' + l);
+        c.held = undefined;
+        discardHere(g, p, c);
+        g.log('龙魂消散了');
+      }
+    },
+    *faerie_dragon(g, p, c) {
+      discardHere(g, p, c);
+      yield* wish(g, p, '妖精龙');
+    },
+    *celestial_dragon(g, p, c) {
+      if (yield* g.yesNo(p.seat, '天界龙：恢复生命还是补满命运？', '恢复生命', '补满命运', [(lifeValue(p) - p.lives) / 3, (fateValue(p) - p.fate) / 4])) g.heal(p);
+      else g.replenishFate(p);
+      discardHere(g, p, c);
+    },
+    *sprite_dragon(g, p, c) {
+      const list = c.on ?? [];
+      if (list.length && p.spells.length < spellLimit(g.s, p)) {
+        const v = yield* g.ask(p.seat, 'take', '精怪龙：拿 1 个法术', [{ v: 'none', label: '不拿', rate: 0 }, ...list.map((s) => ({ v: String(s.uid), label: cardName(s.id), rate: 0.4 }))]);
+        const s = list.find((x) => String(x.uid) === v);
+        if (s) {
+          c.on = list.filter((x) => x !== s);
+          p.spells.push(s);
+        }
+      }
+      if (!c.on?.length) discardHere(g, p, c);
+    },
+    *spell_caller(g, p) {
+      const dis = g.s.spellDiscard;
+      if (!dis.length || p.spells.length >= spellLimit(g.s, p)) return;
+      const id = dis[dis.length - 1];
+      if (!(yield* g.yesNo(p.seat, `唤法者：拿走弃牌堆顶的【${cardName(id)}】？`, '拿', '不拿', [0.4, 0]))) return;
+      dis.pop();
+      p.spells.push(g.inst(id));
+    },
+    *st_george(g, p, c) {
+      const spots = Object.entries(g.s.spaces).filter(([sp, st]) => outerish(sp) && st.cards.some((x) => DRAGON_CARD_LORD[x.id] && x !== c)).map(([sp]) => sp);
+      if (!spots.length) return;
+      const sp = yield* pickSpace(g, p, spots, '圣乔治：去哪一格屠龙？');
+      removeAt(g, p.space, c);
+      g.s.spaces[sp].cards.push(c);
+      const list = g.s.spaces[sp].cards.filter((x) => DRAGON_CARD_LORD[x.id] && x !== c);
+      const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'target', '圣乔治：弃掉哪张龙牌？', list.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
+      const t = list.find((x) => String(x.uid) === v)!;
+      removeAt(g, sp, t);
+      g.discard(t);
+    },
+  },
+
+  place: {
+    *great_portal(g, p) {
+      const [d] = yield* g.roll(p, 1, '巨门', { rate: (x) => x[0] / 6 });
+      const r = d + strength(g.s, p) + craft(g.s, p) + totalMine(p);
+      g.log(`巨门：${d} + 力量 + 技巧 + 龙鳞 = ${r}`, { seat: p.seat });
+      yield* portalTable(g, p, r, function* () {
+        yield* g.loseLife(p, 1, '巨门');
+        p.miss++;
+      }, function* () {
+        p.miss++;
+      });
+    },
+    *dragon_hatchery(g) {
+      stackOnAdventure(g, king(g) === 'varthrax' ? 6 : 3);
+    },
+    *temple_of_varthrax(g, p) {
+      if (!p.followers.length) return void (yield* g.loseLife(p, 1, '瓦斯拉克斯神庙'));
+      const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '神庙的供品：弃掉 1 名随从', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
+      const f = p.followers.find((x) => String(x.uid) === v)!;
+      p.followers = p.followers.filter((x) => x !== f);
+      g.discard(f);
+      yield* g.fixObjects(p);
+    },
+    *shrine_of_cadorus(g, p) {
+      if (p.gold <= 0) return void (yield* g.loseLife(p, 1, '卡多鲁斯神龛'));
+      g.loseGold(p, p.gold);
+    },
+    *varthrax_war_council(g, p) {
+      yield* conclave(g, p, 'follower');
+    },
+    *cadorus_conclave(g, p) {
+      yield* conclave(g, p, 'object');
+    },
+    *grilipus_coven(g, p) {
+      yield* conclave(g, p, 'spell');
+    },
+    *dragon_roost(g, p) {
+      const t = popToken(g);
+      if (!t) return;
+      g.log(`龙栖地：抽到${tokenName(t)}`, { seat: p.seat });
+      if (!t.startsWith('scale:')) return yield* resolveToken(g, p, t);
+      const l = t.slice(6) as LordId;
+      const free = regionSpaces(p.space).filter((x) => !boardScales(g)[x] && outerish(x));
+      if (!free.length) return void gone(g).push(t);
+      const sp = yield* pickSpace(g, p, free, `把${LORD[l].name}的龙鳞放到哪一格？`);
+      boardScales(g)[sp] = l;
+    },
+    *treasure_hoard(g, p, c) {
+      if ((c.n ?? 0) <= 0) return discardHere(g, p, c);
+      const k = Math.min(2, c.n ?? 0);
+      c.n = (c.n ?? 0) - k;
+      g.gainGold(p, k);
+      if (c.n <= 0) discardHere(g, p, c);
+    },
+    *dragonspire(g, p) {
+      const [d] = yield* g.roll(p, 1, '龙之尖塔', { rate: (x) => x[0] / 6 });
+      const region = regionOf(p.space);
+      const r = d + Object.keys(boardScales(g)).filter((x) => regionOf(x) === region).length + totalMine(p);
+      g.log(`龙之尖塔：${d} + 龙鳞 = ${r}`, { seat: p.seat });
+      yield* portalTable(g, p, r, function* () {
+        yield* dragonRage(g, p, king(g));
+      }, function* () {
+        yield* drawToken(g, p);
+      });
+    },
+    *verdant_altar(g, p) {
+      g.s.ext.verdant = p.seat;
+      const wasSlave = p.enslaved;
+      yield* pray(g, p, 'temple');
+      delete g.s.ext.verdant;
+      if (p.enslaved && !wasSlave) {
+        p.enslaved = false;
+        p.miss++;
+        g.log(`${p.name} 没有被奴役，改为失去下一回合`, { seat: p.seat });
+      }
+    },
+    *cave_of_bones(g, p) {
+      const t = popToken(g);
+      if (!t) return;
+      g.log(`白骨洞穴：抽到${tokenName(t)}`, { seat: p.seat });
+      if (t === 'scale:' + king(g) && (yield* g.yesNo(p.seat, '收取这枚龙鳞？', '收取', '照常结算', [0.8, 0]))) {
+        addScale(p, king(g));
+        return;
+      }
+      yield* resolveToken(g, p, t);
+    },
+  },
+
+  onGain: {},
+
+  // 龙之国度的内域格子（stats.ts 的 spaceAt 换上的种类）
+  space: {
+    *dr_mines(g, p) {
+      yield* realmRoll3(g, p, 'str', p.space, 'm12', 'o6');
+    },
+    *dr_crypt(g, p) {
+      yield* realmRoll3(g, p, 'craft', p.space, 'm4', 'o2');
+    },
+    *dr_vampire(g, p) {
+      const st = p.inner ?? (p.inner = { done: false });
+      const [d] = yield* g.roll(p, 1, '吸血龙', { rate: (x) => -x[0] / 6 });
+      const r = d + totalLordScales(g);
+      let n = Math.min(6, Math.ceil(r / 2));
+      g.log(`吸血龙：${d} + ${totalLordScales(g)} = ${r}，要吸走 ${n} 条生命`, { kind: 'warn', seat: p.seat });
+      while (n > 0 && p.followers.length && (yield* g.yesNo(p.seat, `杀死 1 名随从抵消 1 条生命？（还要失去 ${n} 条）`, '杀死随从', '失去生命', [n >= p.lives ? 1 : 0.2, 0]))) {
+        const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '杀死哪名随从？', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
+        const f = p.followers.find((x) => String(x.uid) === v)!;
+        p.followers = p.followers.filter((x) => x !== f);
+        g.discard(f);
+        n--;
+      }
+      yield* g.fixObjects(p);
+      st.done = true;
+      if (n) yield* g.loseLife(p, n, '吸血龙');
+    },
+    *dr_hatchery(g, p) {
+      const st = p.inner ?? (p.inner = { done: false });
+      const [d] = yield* g.roll(p, 1, '龙巢', { rate: (x) => -x[0] / 6 });
+      const val = DRAGON_HATCHLING_CRAFT + totalLordScales(g);
+      for (let i = 0; i < d; i++) {
+        g.log(`第 ${i + 1} / ${d} 只幼龙（技巧 ${val}）`, { seat: p.seat });
+        const r = yield* fightCreature(g, p, { name: '幼龙', value: val, psychic: true, inner: true, rule: { noEvade: true } }, { noEvade: true });
+        if (r !== 'win') throw new EndTurn('龙巢');
+      }
+      st.done = true;
+    },
+    *dr_hydra(g, p) {
+      const st = p.inner ?? (p.inner = { done: false });
+      if (st.hydra === undefined) {
+        const dice = yield* g.roll(p, 2, '九头蛇龙的力量', { rate: (x) => -(x[0] + x[1]) / 12 });
+        st.hydra = dice[0] + dice[1] + totalLordScales(g);
+      }
+      const r = yield* fightCreature(g, p, { name: '九头蛇龙', value: st.hydra, psychic: false, inner: true, rule: { noEvade: true } }, { noEvade: true });
+      if (r !== 'win') throw new EndTurn('九头蛇龙');
+      st.hydra = undefined;
+      st.done = true;
+    },
+    *dr_covetous(g, p) {
+      const st = p.inner ?? (p.inner = { done: false });
+      const mine = yield* g.roll(p, 2, '贪婪之龙', { rate: (x) => (x[0] + x[1]) / 12 });
+      const a = g.d6();
+      const b = g.d6();
+      g.log(`贪婪之龙掷出 ${a}、${b}`, { kind: 'roll', dice: [a, b] });
+      if (mine[0] + mine[1] > a + b) {
+        st.done = true;
+        return;
+      }
+      if (p.gold > 0) g.loseGold(p, 1);
+      else yield* g.loseLife(p, 1, '贪婪之龙');
+    },
+    *dr_crown() {},
+  },
+
+  hooks: [
+    {
+      *setup(g) {
+        if (!on(g)) return;
+        const s = g.s;
+        for (const l of LORDS) shuffle(s, (s.decks[l] ??= []));
+        fillPool(g);
+        s.ext.lordScales = { varthrax: 0, cadorus: 0, grilipus: 0 };
+        s.ext.lordLives = { varthrax: 5, cadorus: 5, grilipus: 5 };
+        s.ext.dscales = {};
+        s.ext.dsleep = [];
+        s.ext.dragonKing = LORDS[g.rand(3)];
+        const v = s.options.variants;
+        s.ext.dragonOverlay = v.includes('dragonNoOverlay') ? null : v.includes('dragonTower') ? 'tower' : 'realm';
+        // 完整使用覆盖板时不能同时用替代结局：胜利条件改为与龙王对决
+        if (s.ext.dragonOverlay) {
+          s.ending = 'dragon_overlay';
+          s.endingRevealed = true;
+          g.log(`覆盖板：${s.ext.dragonOverlay === 'tower' ? '龙之塔' : '龙之国度'}。在谕令王冠上击败龙王者获胜`, { kind: 'warn' });
+        }
+        g.log(`当前的龙王是${LORD[king(g)].name}`, { kind: 'warn' });
+      },
+      *turnStart(g, p) {
+        if (!on(g)) return;
+        // 群龙领域、屠龙者只用龙主 / 龙牌 / 龙鳞，回合开始不抽龙标记
+        if (g.s.ending !== 'end_dragon_slayers' && g.s.ending !== 'end_domain_of_dragons') {
+          const n = (g.s.ext.dragonFury as number | undefined) !== undefined && g.s.round < (g.s.ext.dragonFury as number) ? 2 : 1;
+          for (let i = 0; i < n && alive(p); i++) yield* drawToken(g, p);
+        }
+        if (!alive(p)) return;
+        // 火焰巫师 / 秘法龙：回合开始获得 1 个法术
+        if ((isChar(p, 'fire_wizard') || hasFol(p, 'mystic_dragon')) && p.spells.length < spellLimit(g.s, p)) yield* g.gainSpell(p, 1);
+        if (hasFol(p, 'luck_dragon') && p.fate < fateValue(p)) g.replenishFate(p, 1);
+        // 勇武战旗：没有随从就必须抛弃
+        const banner = p.objects.find((o) => o.id === 'banner_of_valour');
+        if (banner && !p.followers.length) g.ditch(p, banner);
+      },
+      *turnEnd(g, p) {
+        if (!on(g)) return;
+        if (alive(p)) yield* claimScale(g, p);
+        delete g.s.ext.dkill;
+        delete g.s.ext.shadowMinus;
+        // 龙之塔：回合结束时弃掉塔上所有的牌
+        if (overlay(g) === 'tower') for (const t of DRAGON_TOWER_SPACES) {
+          const id = t.id === 'dt0' ? PLAIN : t.id;
+          if (id === 'crown' || !g.s.spaces[id]) continue;
+          for (const c of [...g.s.spaces[id].cards]) if (DRAGON_CARD_LORD[c.id]) {
+            removeAt(g, id, c);
+            g.discard(c);
+          }
+        }
+      },
+      *landOverride(g, p) {
+        if (!on(g) || p.seat !== g.s.active) return false;
+        const l = boardScales(g)[p.space];
+        if (!l || !outerish(p.space)) return false;
+        const must = l === king(g);
+        if (!must) {
+          const v = yield* g.ask(p.seat, 'choice', `这里有${LORD[l].name}的龙鳞`, [
+            { v: 'scale', label: `遭遇龙鳞（抽 1 张${LORD[l].name}牌，不结算格子）`, rate: 0.2 + myScales(p, l) * 0.1 },
+            { v: 'space', label: '照常遭遇这一格', rate: 0.3 },
+          ], { spaces: [p.space] });
+          if (v === 'space') return false;
+        } else g.log(`${LORD[l].name}是龙王：${p.name} 必须遭遇这里的龙鳞`, { kind: 'warn', seat: p.seat });
+        yield* encounterScale(g, p, l);
+        return true;
+      },
+      moveFilter(g, p, d) {
+        if (!on(g)) return true;
+        const bs = boardScales(g);
+        if (d.via === 'out' && bs[BRIDGE.outer] === king(g)) return false;
+        if (d.portal && bs[PORTAL] === king(g)) return false;
+        return true;
+      },
+      fightBonus(g, p, psychic, vs) {
+        if (!on(g)) return 0;
+        const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
+        if (!foe?.cards?.length) return 0;
+        let n = 0;
+        const per = hasObj(p, 'dragon_talon') ? 2 : 1;
+        for (const c of foe.cards) {
+          const l = lordOfCard(c.id);
+          if (l) n += (hasObj(p, 'dragon_amulet') ? totalMine(p) : myScales(p, l)) * per;
+          // 沉睡：力量和技巧 -3（最低 1）
+          if (sleeping(g).includes(c.uid)) n += Math.min(SLEEP_PENALTY, Math.max(0, enemyValue(c) - 1));
+          // 邪教徒：对应龙主是龙王时攻击骰 +3
+          if (DRAGON_CULTIST_LORD[c.id] && DRAGON_CULTIST_LORD[c.id] === king(g)) n -= 3;
+          if (isDragon(c.id)) {
+            if (isChar(p, 'dragon_rider')) n += 3;
+            if (!psychic && hasFol(p, 'dragonet')) n += craft(g.s, p);
+            if (!psychic && hasObj(p, 'dragon_bane') && magicUsable(g.s)) n += strength(g.s, p);
+          }
+          if (kindOf(c.id) === 'woodland_drake' && SPACE[p.space]?.kind === 'woods') n -= 3;
+        }
+        if (g.s.ext.shadowMinus) n -= g.s.ext.shadowMinus as number;
+        if (!psychic && hasObj(p, 'banner_of_valour') && magicUsable(g.s)) n += p.followers.length;
+        if (psychic && hasObj(p, 'exorcists_blade') && magicUsable(g.s)) n += Math.max(0, strength(g.s, p) - craft(g.s, p));
+        if (!psychic && hasObj(p, 'psionic_wand') && magicUsable(g.s)) n += Math.max(0, craft(g.s, p) - strength(g.s, p));
+        // 牛头人冲撞：自己回合的战斗加上移动骰
+        if (!psychic && isChar(p, 'minotaur') && p.seat === g.s.active && g.s.ext.minoRoll) n += g.s.ext.minoRoll as number;
+        return n;
+      },
+      *fightResult(g, p, result, psychic, vs) {
+        if (!on(g)) return result;
+        const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
+        // 沉睡标记：遭遇后回到池中
+        for (const c of foe?.cards ?? []) {
+          const i = sleeping(g).indexOf(c.uid);
+          if (i >= 0) sleeping(g).splice(i, 1);
+        }
+        delete g.s.ext.shadowMinus;
+        // 龙鳞衫：落败时弃 1 枚龙鳞改为平局
+        if (result === 'lose' && hasObj(p, 'dragonscale_shirt') && totalMine(p) && (yield* g.yesNo(p.seat, '龙鳞衫：弃掉 1 枚龙鳞，这次落败改为平局？', '弃龙鳞', '不用', [0.4, 0]))) {
+          takeScale(g, p, LORDS.find((l) => myScales(p, l))!);
+          result = 'tie';
+        }
+        if (result === 'win' && foe?.cards?.some((c) => DRAGON_CARD_LORD[c.id] && CARD[c.id]?.type === 'enemy')) g.s.ext.dkill = p.seat;
+        if (result === 'win' && foe?.cards?.some((c) => isDragon(c.id))) {
+          // 猎龙追踪者：自己回合击败龙，每轮一次多一个回合
+          if (hasFol(p, 'dragon_stalkers') && p.seat === g.s.active && g.s.ext[`stalk${p.seat}`] !== g.s.round) {
+            g.s.ext[`stalk${p.seat}`] = g.s.round;
+            g.s.extraTurns++;
+            g.log(`${p.name} 乘胜追击，可以再进行一个回合`, { seat: p.seat });
+          }
+          // 驭龙者：俘获这条龙当随从（同时只能有 1 条）
+          if (isChar(p, 'dragon_rider') && foe.cards.length === 1 && !p.followers.some((f) => isDragon(f.id))
+            && (yield* g.yesNo(p.seat, `俘获${cardName(foe.cards[0].id)}当坐骑？`, '俘获', '战利品', [0.6, 0.2]))) g.s.ext.capture = foe.cards[0].uid;
+        }
+        if (result === 'lose' && foe?.cards?.some((c) => isDragon(c.id))) {
+          for (const o of p.objects.filter((x) => x.id === 'dragon_bane' || x.id === 'dragon_eggs')) g.ditch(p, o);
+        }
+        if (result === 'lose' && foe?.cards?.some((c) => CARD[c.id]?.sub === 'cultist')) for (const o of p.objects.filter((x) => x.id === 'dragon_lore')) g.ditch(p, o);
+        return result;
+      },
+      takeKill(g, p, c) {
+        if (g.s.ext.capture !== c.uid) return false;
+        delete g.s.ext.capture;
+        c.charmed = true;
+        p.followers.push(c);
+        g.log(`${p.name} 俘获了${cardName(c.id)}`, { kind: 'gain', seat: p.seat, card: c.id });
+        return true;
+      },
+      noTrophy(g, p, c) {
+        // 火焰巫师的炎爆杀死的敌人不能作为战利品
+        return g.s.ext.fireblast === p.seat && CARD[c.id]?.type === 'enemy';
+      },
+      attackDice(g, p, dice, psychic) {
+        // 被俘获的龙：掷 2 颗取高
+        if (p.followers.some((f) => isDragon(f.id) && f.charmed) && dice.length === 1) {
+          const d2 = g.d6();
+          if (d2 > dice[0]) dice[0] = d2;
+        }
+        // 猎龙人致命一击
+        if (!psychic && g.s.ext.deadly === p.seat) {
+          delete g.s.ext.deadly;
+          const a = g.d6();
+          const b = g.d6();
+          dice.splice(0, dice.length, a + b);
+          g.log(`致命一击：${a}+${b}=${a + b}`, { kind: 'roll', dice: [a, b], seat: p.seat });
+          return a === b;
+        }
+        return false;
+      },
+      fightMenu(g, p, psychic, vs, tags) {
+        const opts: Option[] = [];
+        const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
+        if (!psychic && isChar(p, 'dragon_hunter') && foe && !tags.includes('deadly')) opts.push({ v: 'dg:deadly', label: '致命一击（掷 2 颗骰相加，对子自动落败）', rate: 0.1 });
+        if (!psychic && isChar(p, 'fire_wizard') && foe && !foe.inner && !tags.includes('blast')) opts.push({ v: 'dg:blast', label: `炎爆（掷骰 + 技巧 ${craft(g.s, p)} 高于 ${foe.value} 就直接杀死，否则不能掷攻击骰）`, rate: (craft(g.s, p) + 3.5 - foe.value) / 6 });
+        return opts;
+      },
+      *fightAction(g, p, v, psychic, vs, tags) {
+        if (v === 'dg:deadly') {
+          tags.push('deadly');
+          g.s.ext.deadly = p.seat;
+          return {};
+        }
+        if (v === 'dg:blast') {
+          tags.push('blast');
+          const foe = vs as Foe;
+          const [d] = yield* g.roll(p, 1, '炎爆', { rate: (x) => (x[0] + craft(g.s, p) > foe.value ? 1 : -1) });
+          if (d + craft(g.s, p) > foe.value) {
+            g.s.ext.fireblast = p.seat;
+            g.log('炎爆烧死了对手', { kind: 'warn', seat: p.seat });
+            return { result: 'win' };
+          }
+          g.log('炎爆没能奏效', { seat: p.seat });
+          return { fixedRoll: 1 };
+        }
+        return null;
+      },
+      *beforeFight(g, p, c) {
+        if (!on(g)) return;
+        delete g.s.ext.fireblast;
+        // 宝藏窃贼：遭遇敌人得 2 金币（每回合一次）
+        if (hasFol(p, 'hoard_thief') && g.s.ext[`hoard${p.seat}`] !== g.s.turn) {
+          g.s.ext[`hoard${p.seat}`] = g.s.turn;
+          g.gainGold(p, 2);
+        }
+        // 龙之女祭司：邪教徒收为随从；龙可以献祭代替攻击
+        if (isChar(p, 'dragon_priestess') && CARD[c.id]?.sub === 'cultist' && (yield* g.yesNo(p.seat, `把${cardName(c.id)}收为随从？`, '收为随从', '攻击', [0.5, 0]))) {
+          removeAt(g, p.space, c);
+          c.charmed = true;
+          p.followers.push(c);
+          return 'skip';
+        }
+        if (isChar(p, 'dragon_priestess') && isDragon(c.id) && (p.followers.length || p.objects.length || p.spells.length)
+          && (yield* g.yesNo(p.seat, `向${cardName(c.id)}献祭（弃 1 张牌后在神殿祈祷），而不攻击它？`, '献祭', '攻击', [enemyValue(c) > craft(g.s, p) + 2 ? 0.5 : -0.2, 0]))) {
+          const list = [...p.followers, ...p.objects, ...p.spells];
+          const v = yield* g.ask(p.seat, 'drop', '献出哪一张？', list.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: -itemValue(g, p, x) })));
+          const x = list.find((y) => String(y.uid) === v)!;
+          p.followers = p.followers.filter((y) => y !== x);
+          p.objects = p.objects.filter((y) => y !== x);
+          p.spells = p.spells.filter((y) => y !== x);
+          g.discard(x);
+          const was = p.enslaved;
+          yield* pray(g, p, 'temple');
+          if (p.enslaved && !was) {
+            p.enslaved = false;
+            p.miss++;
+          }
+          return 'skip';
+        }
+        // 飞龙法杖 / 支配王冠：奴役 1 条龙
+        for (const id of ['wyvern_staff', 'crown_of_domination']) {
+          const o = p.objects.find((x) => x.id === id && !x.on?.length);
+          if (o && isDragon(c.id) && magicUsable(g.s) && (yield* g.yesNo(p.seat, `用${cardName(id)}奴役${cardName(c.id)}？`, '奴役', '战斗', [0.5, 0]))) {
+            removeAt(g, p.space, c);
+            o.on = [c];
+            return 'skip';
+          }
+        }
+        // 恐惧魔杖：掷 2 颗骰 ≥ 敌人数值就把它赶到本区域别处
+        const wand = p.objects.find((x) => x.id === 'wand_of_terror');
+        if (wand && magicUsable(g.s) && outerish(p.space) && enemyValue(c) > strength(g.s, p) && (yield* g.yesNo(p.seat, `用恐惧魔杖吓走${cardName(c.id)}？`, '吓走', '战斗', [0.4, 0]))) {
+          const dice = yield* g.roll(p, 2, '恐惧魔杖', { rate: (x) => (x[0] + x[1] >= enemyValue(c) ? 1 : -1) });
+          if (dice[0] + dice[1] >= enemyValue(c)) {
+            const ring = regionSpaces(p.space).filter((x) => x !== p.space);
+            if (ring.length) {
+              const to = yield* pickSpace(g, p, ring, `把${cardName(c.id)}赶到哪一格？`);
+              removeAt(g, p.space, c);
+              g.s.spaces[to].cards.push(c);
+              return 'skip';
+            }
+          }
+        }
+      },
+      *moveRoll(g, p, steps, first) {
+        if (!on(g)) return steps;
+        g.s.ext.minoRoll = steps;
+        // 被俘获的龙：移动骰可以加至多 3
+        if (first && p.followers.some((f) => isDragon(f.id) && f.charmed)) {
+          const add = Number(yield* g.ask(p.seat, 'choice', `驭龙飞行：移动骰 ${steps}，加多少？`, [0, 1, 2, 3].map((k) => ({ v: String(k), label: k ? `+${k}（${steps + k}）` : `保持 ${steps}`, rate: k === 0 ? 0.1 : 0 }))));
+          if (add) g.s.ext.minoRoll = steps + add;
+          return steps + add;
+        }
+        return steps;
+      },
+      turnMenu(g, p) {
+        const opts: Option[] = [];
+        if (!on(g) || !outerish(p.space)) return opts;
+        const region = regionOf(p.space);
+        if (isChar(p, 'dragon_hunter') && dragonsOnBoard(g, region).some((x) => x.sp !== p.space)) opts.push({ v: 'dg:hunt', label: '猎龙：移动到本区域最近的龙那里', rate: 0.2 });
+        if (g.s.ext[`flyer${p.seat}`] !== undefined && g.s.ext[`flyer${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:flyer', label: '龙翼飞行：传送到有龙鳞或龙牌的格子', rate: 0.2 });
+        if (hasFol(p, 'dragon_rider_follower') && totalMine(p) && regionSpaces(p.space).length) opts.push({ v: 'dg:ride', label: '驭龙骑手：弃 1 枚龙鳞，传送到本区域任意一格', rate: -0.1 });
+        if (hasFol(p, 'woodland_elf')) opts.push({ v: 'dg:elf', label: '林地精灵：传送到任意区域的树林', rate: -0.2 });
+        if (hasFol(p, 'luck_dragon') && p.fate < fateValue(p) - 1) opts.push({ v: 'dg:luck', label: '弃掉幸运龙，补满命运', rate: -0.2 });
+        if (hasObj(p, 'hand_of_midas') && p.objects.length > 1) opts.push({ v: 'dg:midas', label: '迈达斯之手：把物品 / 随从变成金币', rate: -0.6 });
+        if (hasObj(p, 'dragonskull_wand') && totalMine(p) && p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'dg:skull', label: '龙颅魔杖：弃 1 枚龙鳞补满法术', rate: 0.1 });
+        for (const o of p.objects) if ((o.id === 'wyvern_staff' || o.id === 'crown_of_domination') && o.on?.length) opts.push({ v: 'dg:slave:' + o.uid, label: `弃掉${cardName(o.id)}和被奴役的龙：本回合${o.id === 'wyvern_staff' ? '力量' : '技巧'} +${enemyValue(o.on[0])}`, rate: -0.3 });
+        return opts;
+      },
+      *turnAction(g, p, v) {
+        if (!v.startsWith('dg:')) return false;
+        const region = regionOf(p.space);
+        if (v === 'dg:hunt') {
+          const ring = regionSpaces(p.space);
+          const i = ring.indexOf(p.space);
+          const ds = new Set(dragonsOnBoard(g, region).map((x) => x.sp));
+          for (let d = 1; d < ring.length; d++) {
+            const cand = [...new Set([ring[(i + d) % ring.length], ring[(i - d + ring.length) % ring.length]])].filter((x) => ds.has(x));
+            if (cand.length) {
+              g.moveTo(p, cand.length === 1 ? cand[0] : yield* pickSpace(g, p, cand, '去哪条龙那里？'), '追踪龙迹来');
+              return 'land';
+            }
+          }
+          return true;
+        }
+        if (v === 'dg:flyer') {
+          delete g.s.ext[`flyer${p.seat}`];
+          const spots = Object.entries(g.s.spaces).filter(([sp, st]) => sp !== p.space && outerish(sp) && (boardScales(g)[sp] || st.cards.some((c) => DRAGON_CARD_LORD[c.id]))).map(([sp]) => sp);
+          if (!spots.length) return true;
+          g.moveTo(p, yield* pickSpace(g, p, spots, '飞到哪里？'), '乘龙翼飞');
+          return 'land';
+        }
+        if (v === 'dg:ride') {
+          takeScale(g, p, LORDS.find((l) => myScales(p, l))!);
+          g.moveTo(p, yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到'), '驭龙飞');
+          return 'land';
+        }
+        if (v === 'dg:elf') {
+          const woods = SPACES.filter((x) => x.kind === 'woods' && g.s.spaces[x.id] && x.id !== p.space).map((x) => x.id);
+          if (!woods.length) return true;
+          g.moveTo(p, yield* pickSpace(g, p, woods, '去哪片树林？'), '随林地精灵穿行');
+          return 'land';
+        }
+        if (v === 'dg:luck') {
+          const f = p.followers.find((x) => x.id === 'luck_dragon')!;
+          p.followers = p.followers.filter((x) => x !== f);
+          g.discard(f);
+          g.replenishFate(p);
+          return true;
+        }
+        if (v === 'dg:midas') {
+          for (;;) {
+            const list = [...p.objects.filter((o) => o.id !== 'hand_of_midas'), ...p.followers];
+            if (!list.length) break;
+            const pick = yield* g.ask(p.seat, 'drop', '迈达斯之手：把哪一张变成 1 金币？', [{ v: 'done', label: '够了', rate: 0 }, ...list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: 0.2 - itemValue(g, p, o) }))]);
+            const o = list.find((x) => String(x.uid) === pick);
+            if (!o) break;
+            p.objects = p.objects.filter((x) => x !== o);
+            p.followers = p.followers.filter((x) => x !== o);
+            g.discard(o);
+            g.gainGold(p, 1);
+          }
+          yield* g.fixObjects(p);
+          yield* g.fixSpells(p);
+          return true;
+        }
+        if (v === 'dg:skull') {
+          takeScale(g, p, LORDS.find((l) => myScales(p, l))!);
+          yield* g.fillSpells(p);
+          return true;
+        }
+        if (v.startsWith('dg:slave:')) {
+          const o = p.objects.find((x) => String(x.uid) === v.slice(9));
+          if (!o?.on?.length) return true;
+          const d = o.on[0];
+          o.on = undefined;
+          if (o.id === 'wyvern_staff') p.potion += enemyValue(d);
+          else p.boostCraft = (p.boostCraft ?? 0) + enemyValue(d);
+          p.objects = p.objects.filter((x) => x !== o);
+          g.discard(o);
+          g.discard(d);
+          return true;
+        }
+        return true;
+      },
+      *spaceVisit(g, p, kind) {
+        if (!on(g)) return;
+        // 魔法酒杯：拜访酒馆时恢复生命
+        if (kind === 'tavern' && hasObj(p, 'magic_tankard') && magicUsable(g.s)) g.heal(p);
+        // 龙蛋：在术士洞穴换护符
+        const eggs = p.objects.find((o) => o.id === 'dragon_eggs');
+        if (eggs && kind === 'warlock' && (yield* g.yesNo(p.seat, '在术士洞穴交出龙蛋换一张护符？', '交换', '不换', [0.8, 0]))) {
+          p.objects = p.objects.filter((o) => o !== eggs);
+          g.discard(eggs);
+          const t = g.takeTalisman();
+          if (t) {
+            g.s.spaces[p.space].cards.push(t);
+            removeAt(g, p.space, t);
+            yield* g.give(p, t);
+          }
+        }
+        const tears = p.objects.find((o) => o.id === 'dragon_tears');
+        if (tears && kind === 'alchemist' && (yield* g.yesNo(p.seat, '把龙泪卖给炼金术士换 5 金币？', '卖', '不卖', [0.6, 0]))) {
+          p.objects = p.objects.filter((o) => o !== tears);
+          g.discard(tears);
+          g.gainGold(p, 5);
+        }
+        // 戏法师：抽牌格还没有牌时，把同区域一张正面朝上的冒险牌变过来（每轮一次）
+        const sp = SPACE[p.space];
+        if (isChar(p, 'conjurer') && sp?.draw && !g.s.spaces[p.space].cards.length && g.s.ext[`conj${p.seat}`] !== g.s.round) {
+          const list: { sp: string; c: CardInst }[] = [];
+          for (const x of regionSpaces(p.space)) if (x !== p.space) for (const c of g.s.spaces[x]?.cards ?? []) if (!c.jailed && CARD[c.id]?.deck === 'adventure') list.push({ sp: x, c });
+          if (list.length) {
+            const v = yield* g.ask(p.seat, 'choice', '戏法：把同区域的一张冒险牌变到这里？', [{ v: 'none', label: '不用', rate: 0 }, ...list.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: ['object', 'magic', 'follower'].includes(CARD[x.c.id].type) ? 0.5 : -0.2 }))]);
+            const pick = list.find((x) => String(x.c.uid) === v);
+            if (pick) {
+              g.s.ext[`conj${p.seat}`] = g.s.round;
+              removeAt(g, pick.sp, pick.c);
+              g.s.spaces[p.space].cards.push(pick.c);
+            }
+          }
+        }
+      },
+      *prayRoll(g, p, sum) {
+        let s = sum;
+        // 翠绿祭坛（格里利普斯是龙王）：可以加至多 3
+        if (g.s.ext.verdant === p.seat && king(g) === 'grilipus') s = Math.min(12, s + 3);
+        // 龙之女祭司：随从举行仪式，每名 +1
+        if (isChar(p, 'dragon_priestess') && p.followers.length) {
+          const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${s}：让几名随从参加仪式（每名 +1）？`, Array.from({ length: p.followers.length + 1 }, (_, k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, s + k)}）` : `保持 ${s}`, rate: 0 }))));
+          s = Math.min(12, s + add);
+        }
+        return s;
+      },
+      *innerMove(g, p) {
+        if (overlay(g) !== 'tower' || (p.space !== PLAIN && !p.space.startsWith('dt'))) return null;
+        return yield* towerTurn(g, p);
+      },
+      *afterVictory() {},
+    },
+  ],
+});
+
+// ---------- 小函数 ----------
+
+/** 被龙夺走后放在龙牌上的东西：杀死龙后可以拿回 */
+function* hoardBack(g: Game, p: Player, c: CardInst): Gen {
+  for (const x of [...(c.on ?? [])]) {
+    const take = yield* g.yesNo(p.seat, `拿走龙身上的【${cardName(x.id)}】？`, '拿走', '不要', [itemValue(g, p, x), 0]);
+    c.on = c.on?.filter((y) => y !== x);
+    if (take) {
+      g.s.spaces[p.space].cards.push(x);
+      removeAt(g, p.space, x);
+      yield* g.give(p, x);
+    } else g.discard(x);
+  }
+}
+/** 小型龙：攻击了却没杀死，就飞到另一条龙那里 */
+function* flee(g: Game, p: Player, c: CardInst): Gen {
+  if (!g.s.spaces[p.space].cards.includes(c)) return;
+  const others = dragonsOnBoard(g).filter((x) => x.c !== c);
+  if (!others.length) {
+    removeAt(g, p.space, c);
+    g.discard(c);
+    g.log(`${cardName(c.id)}逃走了`);
+    return;
+  }
+  const v = others.length === 1 ? String(others[0].c.uid) : yield* g.ask(p.seat, 'target', `${cardName(c.id)}飞到哪条龙那里？`, others.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}` })));
+  const to = others.find((x) => String(x.c.uid) === v)!;
+  removeAt(g, p.space, c);
+  g.s.spaces[to.sp].cards.push(c);
+  g.log(`${cardName(c.id)}飞到了${spaceName(to.sp)}`);
+}
+/** 遭遇编号 1 的地点经事件流程已被弃掉：从弃牌堆拿回来放回格上 */
+function unDiscard(g: Game, p: Player, c: CardInst) {
+  const d = CARD[c.id].deck;
+  const dis = g.s.decks[`${d}_discard`] ?? [];
+  const i = dis.lastIndexOf(c.id);
+  if (i >= 0) dis.splice(i, 1);
+  if (!g.s.spaces[p.space].cards.includes(c)) g.s.spaces[p.space].cards.push(c);
+}
+/** 议会 / 秘会 / 集会：弃 1 张牌换任意龙主的 1 枚龙鳞，不弃就抽龙标记 */
+function* conclave(g: Game, p: Player, what: 'follower' | 'object' | 'spell'): Gen {
+  const list = what === 'follower' ? p.followers : what === 'object' ? p.objects : p.spells;
+  const ls = LORDS.filter((l) => lordScales(g)[l] > 0);
+  if (list.length && ls.length) {
+    const v = yield* g.ask(p.seat, 'drop', '弃掉 1 张牌换 1 枚龙鳞？（不弃就要抽龙标记）', [{ v: 'none', label: '不弃', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: 0.3 - itemValue(g, p, c) }))]);
+    const c = list.find((x) => String(x.uid) === v);
+    if (c) {
+      p.objects = p.objects.filter((x) => x !== c);
+      p.followers = p.followers.filter((x) => x !== c);
+      p.spells = p.spells.filter((x) => x !== c);
+      g.discard(c);
+      const l = ls.length === 1 ? ls[0] : ((yield* g.ask(p.seat, 'choice', '从哪位龙主身上收取龙鳞？', ls.map((x) => ({ v: x, label: `${LORD[x].name}（${lordScales(g)[x]}）`, rate: x === king(g) ? 0.2 : 0 })))) as LordId);
+      lordScales(g)[l]--;
+      addScale(p, l);
+      yield* g.fixObjects(p);
+      yield* g.fixSpells(p);
+      return;
+    }
+  }
+  yield* drawToken(g, p);
+}
+/** 巨门 / 龙之尖塔的掷骰表 */
+function* portalTable(g: Game, p: Player, r: number, low: () => Gen, mid: () => Gen): Gen {
+  if (r <= 7) return yield* low();
+  if (r <= 14) return yield* mid();
+  if (r <= 21) {
+    g.moveTo(p, PLAIN, '被传送');
+    p.inner = { done: true };
+    throw new Moved(true);
+  }
+  g.moveTo(p, 'crown', '被传送');
+  p.inner = { done: true };
+  throw new Moved(true);
+}
+/** 屠龙者结局：选一位龙主攻击 */
+function* slayerTurn(g: Game, p: Player): Gen {
+  const left = g.s.ext.slayerScales as Record<LordId, number>;
+  for (let guard = 0; guard < 20 && alive(p); guard++) {
+    const ls = LORDS.filter((l) => left[l] > 0);
+    if (!ls.length) break;
+    const l = (yield* g.ask(p.seat, 'choice', '屠龙者：攻击哪位龙主？', [...ls.map((x) => ({ v: x, label: `${LORD[x].name}（力 ${LORD[x].str} / 技 ${LORD[x].craft}，剩 ${left[x]} 枚龙鳞）`, rate: Math.max(strength(g.s, p) - LORD[x].str, craft(g.s, p) - LORD[x].craft) / 10 })), ...(guard ? [{ v: 'portal', label: '回到威能之门', rate: p.lives <= 2 ? 0.6 : -0.2 }] : [])])) as LordId | 'portal';
+    if (l === 'portal') {
+      g.moveTo(p, PORTAL, '离开王冠，回到');
+      p.inner = null;
+      throw new EndTurn('屠龙者');
+    }
+    const r = yield* fightLord(g, p, l);
+    if (r !== 'win') {
+      if (r === 'lose' && alive(p)) yield* dragonRage(g, p, l);
+      throw new EndTurn('屠龙者');
+    }
+    left[l]--;
+    addScale(p, l);
+    if (LORDS.every((x) => left[x] <= 0)) {
+      const best = Math.max(...g.living().map(totalMine));
+      const w = g.living().find((q) => totalMine(q) === best)!;
+      throw new GameOver(w.seat, `三位龙主都被打败，${w.name} 收集的龙鳞最多`);
+    }
+  }
+}
+/** 龙之塔：从龙王牌堆抽格子上写的张数并遭遇，再前进 1 格 + 杀敌数；在阶梯被击败则后退 1 格 */
+function* towerTurn(g: Game, p: Player): Gen<boolean> {
+  const idx = p.space === PLAIN ? 0 : Number(p.space.slice(2));
+  const ts = DRAGON_TOWER_SPACES[idx];
+  // 在危难平原可以离开内域
+  if (idx === 0 && !(yield* g.yesNo(p.seat, '龙之塔：向上攀登，还是回到威能之门？', '攀登', '离开', [kingReady(g, p) ? 0.6 : -0.5, kingReady(g, p) ? 0 : 0.6]))) {
+    g.moveTo(p, PORTAL, '离开龙之塔，回到');
+    p.inner = null;
+    return true;
+  }
+  const st = g.s.spaces[p.space];
+  for (let i = 0; i < ts.draw; i++) {
+    const c = drawDragon(g, king(g));
+    if (c) {
+      st.cards.push(c);
+      g.log(`${p.name} 抽到龙牌【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
+    }
+  }
+  let kills = 0;
+  let lost = false;
+  const before = p.trophies.length + p.followers.length;
+  try {
+    const ctx: EncCtx = { blocked: false, noEvade: true };
+    yield* resolveCards(g, p, ctx);
+  } catch (e) {
+    if (!(e instanceof EndTurn) || !alive(p)) throw e;
+    lost = true;
+  }
+  kills = Math.max(0, p.trophies.length + p.followers.length - before);
+  if (lost && ts.stairway) {
+    const back = idx <= 1 ? PLAIN : `dt${idx - 1}`;
+    g.moveTo(p, back, '从阶梯上跌落到');
+    return false;
+  }
+  const to = idx + 1 + kills;
+  const dest = to >= DRAGON_TOWER_SPACES.length - 1 ? 'crown' : `dt${to}`;
+  g.moveTo(p, dest, '向上攀登到');
+  if (dest === 'crown') {
+    p.inner = { done: true };
+    return true;
+  }
+  return false;
+}
+
+void missTurn;
+void REG;

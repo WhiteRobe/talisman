@@ -813,7 +813,8 @@ register({
     *tapestry_rewoven(g) {
       for (const q of g.living()) flipAll(q);
       g.log('所有角色的命运都被翻了面', { kind: 'warn' });
-      if (g.s.ending !== 'command') {
+      // 龙的覆盖板定下了胜利条件，不换结局
+      if (g.s.ending !== 'command' && !g.s.ext.dragonOverlay) {
         const pool = Object.values(REG_ENDINGS()).filter((e) => g.s.options.packs.includes(e.pack) && !e.revealedOnly && e.id !== g.s.ending && (e.requires ?? []).every((x) => g.s.options.packs.includes(x)));
         if (pool.length) {
           g.s.ending = pool[g.rand(pool.length)].id;

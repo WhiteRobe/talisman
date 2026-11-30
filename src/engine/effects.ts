@@ -140,7 +140,7 @@ export function* relocate(g: Game, p: Player, c: CardInst): Gen<boolean> {
 }
 
 /** 许愿：法术、金币、力量、技巧、生命、命运各 1，或传送到本区域任意一格 */
-function* wish(g: Game, p: Player, who: string): Gen {
+export function* wish(g: Game, p: Player, who: string): Gen {
   const opts: Option[] = [
     { v: 'str', label: '获得 1 点力量', rate: 0.7 },
     { v: 'craft', label: '获得 1 点技巧', rate: 0.65 },

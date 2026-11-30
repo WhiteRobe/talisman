@@ -5,7 +5,7 @@ import {
 } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
 import {
-  alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, strength, trophyPoints,
+  alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, trophyPoints,
 } from './stats';
 import type { Option, Player } from './types';
 import { encounterPhase, markVisit, questCheck } from './encounter';
@@ -505,6 +505,8 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!all.has(d.v)) all.set(d.v, d);
       dests = [...all.values()];
     } else dests = destinations(p.space, steps, portalOk, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p));
+    // 扩展：龙鳞挡住哨兵 / 威能之门
+    dests = dests.filter((d) => REG.hooks.every((h) => h.moveFilter?.(g, p, d) ?? true));
     // 误导术：施法者决定往哪个方向走，目标在这个方向上选落点
     const mis = g.s.ext.misdirect as { target: number; by: number } | undefined;
     if (mis?.target === p.seat) {
@@ -684,10 +686,15 @@ function backward(space: string): string {
   return PLAIN;
 }
 
-const INNER_TASK = new Set(['werewolf', 'pits', 'death']);
+// 龙之国度：龙巢、九头蛇龙、贪婪之龙也要完成才能前进
+const INNER_TASK = new Set(['werewolf', 'pits', 'death', 'dr_hatchery', 'dr_hydra', 'dr_covetous']);
 
 function* innerMove(g: Game, p: Player): Gen<boolean> {
-  const kind = SPACE[p.space].kind;
+  for (const h of REG.hooks) if (h.innerMove) {
+    const r = yield* h.innerMove(g, p);
+    if (r !== null) return r;
+  }
+  const kind = spaceAt(g.s, p.space).kind;
   if (p.back) {
     const to = backward(p.space);
     g.moveTo(p, to, '往回走');
@@ -704,7 +711,7 @@ function* innerMove(g: Game, p: Player): Gen<boolean> {
   const end = REG.ending[g.s.ending];
   const ready = !end?.crownReady || end.crownReady(g, p);
   if (pending) {
-    opts.push({ v: 'stay', label: `再次挑战${SPACE[p.space].name}`, rate: 0.5 });
+    opts.push({ v: 'stay', label: `再次挑战${spaceAt(g.s, p.space).name}`, rate: 0.5 });
   } else {
     for (const to of forward(p.space)) {
       if (to === VALLEY && !hasTalisman(p)) continue;

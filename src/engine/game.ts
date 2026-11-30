@@ -38,9 +38,11 @@ export interface HistoryEntry {
 export const cardName = (id: string) => CARD[id]?.name ?? id;
 /** 城市牌堆和商店牌堆（state.decks 里的） */
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
-export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger';
+export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger' | 'varthrax' | 'cadorus' | 'grilipus';
 /** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
-const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger'];
+const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger', 'varthrax', 'cadorus', 'grilipus'];
+/** 弃牌放在 `<牌堆>_discard`、用完洗回的牌堆 */
+const PILE_DECKS: Record<string, string> = { highland: '高地', woodland: '林地', harbinger: '先驱者', varthrax: '瓦斯拉克斯', cadorus: '卡多鲁斯', grilipus: '格里利普斯' };
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
@@ -280,14 +282,14 @@ export class Game {
       }
       return this.inst(s.decks.city.pop()!);
     }
-    if (deck === 'highland' || deck === 'woodland' || deck === 'harbinger') {
+    if (PILE_DECKS[deck]) {
       const d = (s.decks[deck] ??= []);
       if (!d.length) {
         const dis = s.decks[`${deck}_discard`] ?? [];
         if (!dis.length) return null;
         s.decks[deck] = shuffle(s, dis);
         s.decks[`${deck}_discard`] = [];
-        this.log(`${deck === 'highland' ? '高地' : deck === 'woodland' ? '林地' : '先驱者'}牌堆用完，弃牌洗回成为新牌堆`);
+        this.log(`${PILE_DECKS[deck]}牌堆用完，弃牌洗回成为新牌堆`);
       }
       return this.inst(s.decks[deck].pop()!);
     }
@@ -347,7 +349,7 @@ export class Game {
     else if (d.deck === 'dungeon') this.s.dungeonDiscard.push(c.id);
     else if (d.deck === 'treasure') this.log(`宝藏【${d.name}】被移出游戏`);
     else if (d.deck === 'city') this.s.cityDiscard.push(c.id);
-    else if (d.deck === 'highland' || d.deck === 'woodland' || d.deck === 'harbinger') (this.s.decks[`${d.deck}_discard`] ??= []).push(c.id);
+    else if (PILE_DECKS[d.deck]) (this.s.decks[`${d.deck}_discard`] ??= []).push(c.id);
     // 路途 / 天命回到牌堆底
     else if (d.deck === 'path' || d.deck === 'destiny' || d.deck === 'terrain') (this.s.decks[d.deck] ??= []).unshift(c.id);
     else if (d.deck === 'relic') this.log(`圣物【${d.name}】被移出游戏`);
@@ -492,7 +494,7 @@ export class Game {
     for (let i = 0; i < n && alive(p); i++) {
       // 每次失去生命只能用一件盔甲掷骰
       let armourTried = false;
-      if (opts.armour && n === 1 && !isChar(p, 'monk')) {
+      if (opts.armour && n === 1 && !isChar(p, 'monk') && !isChar(p, 'minotaur')) {
         const best = bestArmour(p);
         if (best) {
           armourTried = true;
@@ -1004,7 +1006,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
   if (!keep) yield* grabSpell(g, p, c);
   if (!p.spells.length && alive(p) && p.toad === 0) {
     const wand = p.objects.some((o) => o.id === 'wand') && spellLimit(g.s, p) > 0;
-    if (isChar(p, 'prophetess') || isChar(p, 'wizard') || wand || hasFol(p, 'glitter')) yield* g.gainSpell(p, 1);
+    if (isChar(p, 'prophetess') || isChar(p, 'wizard') || isChar(p, 'conjurer') || wand || hasFol(p, 'glitter')) yield* g.gainSpell(p, 1);
   }
   // 小仙子：始终至少有 2 个法术
   if (isChar(p, 'sprite') && p.spells.length < 2 && alive(p)) yield* g.gainSpell(p, 2 - p.spells.length);

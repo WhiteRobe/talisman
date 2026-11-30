@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CARD, CHARACTER, SPACE } from '../../data';
+import { CARD, CHARACTER, DRACONIC_LORDS, SPACE } from '../../data';
 import type { LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { alive } from '../../engine/stats';
@@ -66,7 +66,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const cityOn = !!view?.options.packs.includes('city');
   const highlandOn = !!view?.options.packs.includes('highland');
   const woodlandOn = !!view?.options.packs.includes('woodland');
-  const anyBoard = dungeonOn || cityOn || highlandOn || woodlandOn;
+  const towerOn = view?.ext.dragonOverlay === 'tower';
+  const anyBoard = dungeonOn || cityOn || highlandOn || woodlandOn || towerOn;
 
   // 新日志 → 音效 + 动画队列（首次加载不播）
   useEffect(() => {
@@ -174,6 +175,12 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           const om = (view.ext.omens as string[] | undefined) ?? [];
           return <span class={`flag ${om.length <= 3 ? 'bad' : ''}`} title={om[0] ? `${CARD[om[0]]?.name}：${CARD[om[0]]?.text}` : ''} onClick={() => om[0] && setPeek({ card: om[0] })}>预兆 {om.length}：{om[0] ? CARD[om[0]]?.name : '—'}</span>;
         })()}
+        {view.options.packs.includes('dragon') && (() => {
+          const ls = (view.ext.lordScales as Record<string, number> | undefined) ?? {};
+          const lives = (view.ext.lordLives as Record<string, number> | undefined) ?? {};
+          const k = view.ext.dragonKing as string | undefined;
+          return DRACONIC_LORDS.map((l) => <span class={`flag ${l.id === k ? 'bad' : ''}`} title={`力量 ${l.str} · 技巧 ${l.craft} · 龙怒：${l.rage}`} onClick={() => setPeek({ card: l.card })}>{l.id === k ? '👑 ' : ''}{l.name} 鳞{ls[l.id] ?? 0}/3{view.ext.dragonOverlay ? ` 命${lives[l.id] ?? 5}` : ''}</span>);
+        })()}
         {view.destroyMagic !== null && <span class="flag bad">毁灭魔法</span>}
         {view.crownReached && <span class="flag bad">王冠已被占领：阵亡即出局</span>}
         {view.ending !== 'command' && <span class="flag" title={REG.ending[view.ending]?.text}>结局：{view.ending === 'hidden' ? '暗置' : REG.ending[view.ending]?.name ?? view.ending}</span>}
@@ -198,10 +205,11 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             {dungeonOn && <button class={boardTab === 'dungeon' ? 'on' : ''} onClick={() => setBoardTab('dungeon')}>地下城（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'dungeon').length} 人）</button>}
             {highlandOn && <button class={boardTab === 'highland' ? 'on' : ''} onClick={() => setBoardTab('highland')}>高地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'highland').length} 人）</button>}
             {woodlandOn && <button class={boardTab === 'woodland' ? 'on' : ''} onClick={() => setBoardTab('woodland')}>林地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'woodland').length} 人）</button>}
+            {towerOn && <button class={boardTab === 'tower' ? 'on' : ''} onClick={() => setBoardTab('tower')}>龙之塔（{view.players.filter((p) => alive(p) && (boardOf(p.space) === 'tower' || p.space === 'i0')).length} 人）</button>}
             {cityOn && <button class={boardTab === 'city' ? 'on' : ''} onClick={() => setBoardTab('city')}>城市（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'city').length} 人）</button>}
           </div>
         )}
-        <div class="board-wrap" style={boardTab === 'dungeon' ? { maxWidth: 'calc((100vh - 200px) * 1.107)' } : boardTab === 'city' ? { maxWidth: 'calc((100vh - 200px) * 1.123)' } : boardTab === 'highland' ? { maxWidth: 'calc((100vh - 200px) * 1.137)' } : boardTab === 'woodland' ? { maxWidth: 'calc((100vh - 200px) * 1.136)' } : undefined}>
+        <div class="board-wrap" style={boardTab === 'dungeon' ? { maxWidth: 'calc((100vh - 200px) * 1.107)' } : boardTab === 'city' ? { maxWidth: 'calc((100vh - 200px) * 1.123)' } : boardTab === 'highland' ? { maxWidth: 'calc((100vh - 200px) * 1.137)' } : boardTab === 'woodland' ? { maxWidth: 'calc((100vh - 200px) * 1.136)' } : boardTab === 'tower' ? { maxWidth: 'calc((100vh - 200px) * 1.21)' } : undefined}>
           {active && view.phase === 'play' && (
             <div class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
               {myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}

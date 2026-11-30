@@ -128,6 +128,8 @@ export interface InnerState {
   done: boolean;
   werewolf?: number;
   pits?: number;
+  /** 龙之国度：九头蛇龙的力量（落败后下回合再战同一条） */
+  hydra?: number;
 }
 
 export interface Player {
