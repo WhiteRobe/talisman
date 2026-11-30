@@ -26,7 +26,9 @@ async function gen(it: Item) {
   mkdirSync(`public/art/${it.kind}`, { recursive: true });
   if (force || !existsSync(raw)) {
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({ model: MODEL, prompt: it.prompt, width: it.w, height: it.h, seed: 7 }) });
+      // 显示尺寸只有 480–512px，按较小尺寸生成能省下约 60% 的免费额度
+      const [w, h] = it.kind === 'characters' ? [576, 768] : [640, 480];
+      const res = await fetch(ENDPOINT, { method: 'POST', body: JSON.stringify({ model: MODEL, prompt: it.prompt, width: w, height: h, seed: 7 }) });
       if (res.ok) {
         await writeFile(raw, Buffer.from(await res.arrayBuffer()));
         break;
