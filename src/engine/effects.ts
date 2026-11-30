@@ -5,7 +5,7 @@ import { alive, craft, hasFol, isChar, lifeValue, regionOf, spellLimit, strength
 import type { CardInst, Option, Player } from './types';
 import { fightCreature } from './combat';
 import { shop } from './encounter';
-import { pickSpace } from './turn';
+import { pickSpace, regionSpaces } from './turn';
 import { REG } from './registry';
 
 const MARKET: [string, number][] = [['p_sword', 1], ['p_helmet', 1], ['p_water_bottle', 1], ['p_shield', 2], ['p_mule', 2], ['p_raft', 3]];
@@ -53,6 +53,10 @@ export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): G
   removeFrom(g, p, c);
   g.discard(c);
   g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
+  if (isChar(p, 'gypsy') && (yield* g.yesNo(p.seat, `吉普赛人预知了【${d.name}】，要避开它吗？（只对你无效）`, '避开', '照常结算', [0.5, 0]))) {
+    g.log(`${p.name} 预知了这个事件，没有受到影响`, { seat: p.seat });
+    return;
+  }
   if (REG.event[c.id]) return yield* REG.event[c.id](g, p, c, rest);
   switch (c.id) {
     case 'angel':
@@ -154,7 +158,7 @@ function* wish(g: Game, p: Player, who: string): Gen {
   else if (v === 'gold') g.gainGold(p, 1);
   else if (v === 'spell') yield* g.gainSpell(p, 1);
   else {
-    const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
+    const ring = regionSpaces(p.space);
     const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
     g.moveTo(p, dest, '被传送');
     throw new Moved(true);
@@ -288,7 +292,7 @@ export function* resolvePlace(g: Game, p: Player, c: CardInst): Gen {
       else if (d === 4) yield* g.gainSpell(p, 1);
       else if (d === 5) g.gainLife(p, 1);
       else if (d === 6) {
-        const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
+        const ring = regionSpaces(p.space);
         const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '神龛把你传送到');
         g.moveTo(p, dest, '被传送');
         throw new Moved(true);

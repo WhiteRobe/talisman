@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { DeckId } from '../src/data/types';
-import { CARD, CHARACTER, SPACES, SPACE, OUTER, MIDDLE, INNER, RAFT_OPPOSITE, INNER_PATHS, BRIDGE, PORTAL, PLAIN, VALLEY } from '../src/data';
+import { CARD, CHARACTER, SPACES as ALL_SPACES, SPACE, OUTER, MIDDLE, INNER, RAFT_OPPOSITE, INNER_PATHS, BRIDGE, PORTAL, PLAIN, VALLEY } from '../src/data';
+const SPACES = ALL_SPACES.filter((s) => s.pack === 'base');
 import { BASE_CARDS as CARDS, BASE_CHARACTERS as CHARACTERS } from '../src/data';
 
 function copies(deck: DeckId): number {

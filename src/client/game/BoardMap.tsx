@@ -2,37 +2,49 @@ import { CARD, CHARACTER, SPACE } from '../../data';
 import type { GameView } from '../../engine/view';
 import { alive } from '../../engine/stats';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt } from '../art';
-import { BOARD_H, BOARD_W, RECTS, center } from './layout';
+import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
+import { DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 
 const small = typeof window !== 'undefined' && window.innerWidth < 900;
 
 /** 版图：扫描图 + 可点击的格子 + 角色棋子 + 格上的牌 */
-export function BoardMap({ view, onSpace, hover, setHover, mark }: {
+export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' }: {
   view: GameView;
+  /** 显示主版图还是地下城 */
+  board?: 'main' | 'dungeon';
   onSpace: (id: string) => void;
   hover: string | null;
   setHover: (id: string | null) => void;
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
 }) {
+  const RECTS = board === 'dungeon' ? DUNGEON_RECTS : MAIN_RECTS;
+  const BOARD_W = board === 'dungeon' ? DUNGEON_W : MAIN_W;
+  const BOARD_H = board === 'dungeon' ? DUNGEON_H : MAIN_H;
+  const center = (id: string): [number, number] => {
+    const r = RECTS[id];
+    return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+  };
   const d = view.decision;
   const targets = new Set(d && (d.tag === 'move' || d.tag === 'target') ? d.spaces ?? [] : []);
   // 同一格的棋子错开
   const bySpace = new Map<string, number[]>();
-  for (const p of view.players) if (alive(p)) {
+  for (const p of view.players) if (alive(p) && RECTS[p.space]) {
     const list = bySpace.get(p.space) ?? [];
     list.push(p.seat);
     bySpace.set(p.space, list);
   }
   return (
-    <div class="map">
+    <div class="map" style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}>
       <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} preserveAspectRatio="xMidYMid meet">
         <defs>
           <clipPath id="tok"><circle r="55" /></clipPath>
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
           <clipPath id="frame"><rect x="16" y="26" width={BOARD_W - 44} height={BOARD_H - 52} rx="18" /></clipPath>
         </defs>
-        <image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={BOARD_W} height={BOARD_H} clip-path="url(#frame)" />
+        {board === 'dungeon'
+          ? <image href="/art/board/dungeon.webp" width={BOARD_W} height={BOARD_H} />
+          : <image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={BOARD_W} height={BOARD_H} clip-path="url(#frame)" />}
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
           const cur = view.players[view.active]?.space === id;
@@ -72,7 +84,19 @@ export function BoardMap({ view, onSpace, hover, setHover, mark }: {
             </g>
           );
         })}
-        {view.reaper && (() => {
+        {board === 'main' && (() => {
+          // 废墟旁标出在地下城里的人数
+          const n = view.players.filter((p) => alive(p) && p.space.startsWith('d')).length;
+          if (!n) return null;
+          const r = RECTS['o20'];
+          return (
+            <g transform={`translate(${r[0] + 60},${r[1] + 50})`} pointer-events="none">
+              <rect x="-50" y="-30" width="210" height="56" rx="14" fill="#1b130cdd" stroke="#e8b830" stroke-width="4" />
+              <text x="55" y="10" class="badge-n">地下城 {n} 人</text>
+            </g>
+          );
+        })()}
+        {view.reaper && RECTS[view.reaper] && (() => {
           const cy = center(view.reaper)[1];
           const r = RECTS[view.reaper];
           return (
@@ -112,15 +136,14 @@ export function BoardMap({ view, onSpace, hover, setHover, mark }: {
           );
         }))}
       </svg>
-      {hover && <SpaceTip id={hover} view={view} />}
+      {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} w={BOARD_W} h={BOARD_H} />}
     </div>
   );
 }
 
-function SpaceTip({ id, view }: { id: string; view: GameView }) {
+function SpaceTip({ id, view, rect: r, w: BOARD_W, h: BOARD_H }: { id: string; view: GameView; rect: [number, number, number, number]; w: number; h: number }) {
   const sp = SPACE[id];
   const st = view.spaces[id];
-  const r = RECTS[id];
   const left = ((r[0] + r[2]) / 2 / BOARD_W) * 100;
   const top = (r[3] / BOARD_H) * 100;
   return (

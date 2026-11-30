@@ -3,11 +3,16 @@ import { CARD, CHARACTER, SPACE } from '../data';
 import type { CardInst, GameState, Player } from './types';
 import type { CardMods } from '../data/types';
 
-export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || c.id === 'p_' + id);
+/** 卡牌的“种类”：购买牌 p_sword、扩展里的重印 sword_r / sword_d、宝藏 talisman_t 都与基础版同效 */
+export const kindOf = (id: string) => {
+  if (id === 'talisman_card') return 'talisman';
+  let k = id.startsWith('p_') ? id.slice(2) : id;
+  if (/_(r|d|t)$/.test(k)) k = k.slice(0, -2);
+  return k;
+};
+export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
 export const hasObj = (p: Player, id: string) => has(p.objects, id);
 export const hasFol = (p: Player, id: string) => has(p.followers, id);
-/** 卡牌的“种类”：购买牌 p_sword 与冒险牌 sword 效果相同 */
-export const kindOf = (id: string) => (id.startsWith('p_') ? id.slice(2) : id === 'talisman_card' ? 'talisman' : id);
 
 export const charDef = (p: Player) => (p.char ? CHARACTER[p.char] : null);
 export const isChar = (p: Player, id: string) => p.char === id && p.toad === 0;
@@ -74,6 +79,9 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
     n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
     if (isChar(p, 'monk')) n += c.craft;
     if (hasFol(p, 'warhorse')) n += c.craft;
+    // 隧道斗士：在地下城里额外 +2；角斗士：每名（非蟾蜍时的）随从 +1
+    if (hasFol(p, 'tunnel_fighter') && p.space.startsWith('d')) n += 2;
+    if (isChar(p, 'gladiator')) n += p.followers.filter((f) => !f.raised).length;
     n += ctx.extra ?? 0;
   }
   return n;
@@ -84,7 +92,7 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tCraft + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  let n = c.craft + p.craft + sum(mods, (m) => m.craft);
+  let n = c.craft + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0);
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
   return n + (ctx.extra ?? 0);
 }
@@ -99,6 +107,8 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const c = craft(s, p, ctx);
   let n = c <= 2 ? 0 : c === 3 ? 1 : c <= 5 ? 2 : 3;
   if (isChar(p, 'prophetess') || isChar(p, 'wizard')) n = Math.max(n, 1);
+  // 图腾杖、法术指环：多持有 1 个法术
+  if (p.objects.some((o) => o.id === 'totem_staff' || o.id === 'spell_ring') && magicUsable(s)) n += 1;
   return n;
 }
 
@@ -114,7 +124,8 @@ export function canOwn(p: Player, id: string): boolean {
 export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman');
 
 /** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
-export const hasAmulet = (s: GameState, p: Player) => hasObj(p, 'amulet') && magicUsable(s);
+/** 护身符 / 魔法护壳：不能施法，也不受法术影响（谕令术除外） */
+export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s)) || !!p.shell;
 
 export function canEvadeIn(p: Player): string | null {
   const sp = SPACE[p.space];

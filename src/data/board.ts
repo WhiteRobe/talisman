@@ -2,6 +2,9 @@
 // 来源：docs/research-rules.md 6.1–6.6。坐标 gx/gy 取自 7×7 网格（列 A..G → 0..6，行 1..7 → 0..6）。
 
 import type { RegionId, SpaceDef } from './types';
+import { DUNGEON_SPACES } from './dungeon-board';
+
+export * from './dungeon-board';
 
 const DRAW1 = '抽 1 张牌。若此格已有牌，则不抽。';
 
@@ -241,6 +244,8 @@ export const SPACES: SpaceDef[] = [
   ...build(MIDDLE_ROWS, 'middle'),
   ...build(INNER_ROWS, 'inner'),
   ...build([['crown', 'crown', 3, 3]], 'crown'),
+  // 扩展版图
+  ...DUNGEON_SPACES,
 ];
 
 export const SPACE: Record<string, SpaceDef> = Object.fromEntries(SPACES.map((s) => [s.id, s]));

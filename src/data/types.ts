@@ -1,15 +1,15 @@
 // 静态数据类型。所有内容都按内容包（pack）组织，基础游戏是 'base'。
 
 export type Alignment = 'good' | 'neutral' | 'evil';
-export type RegionId = 'outer' | 'middle' | 'inner' | 'crown';
+export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon';
 
 /** 冒险牌、法术牌、购买牌、护符牌、术士任务牌所属的牌堆 */
-export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest';
+export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' | 'dungeon' | 'treasure';
 
 export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'follower' | 'place' | 'spell';
 
 /** 敌人子类型；物品关键字（weapon / armour） */
-export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | 'weapon' | 'armour';
+export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | 'construct' | 'weapon' | 'armour';
 
 /** 物品 / 随从提供的固定加成（引擎据此统一计算属性，不用逐张写代码） */
 export interface CardMods {
@@ -54,6 +54,8 @@ export interface CardDef {
   mods?: CardMods;
   /** 可选力量或技巧作战的敌人（刻耳柏洛斯、深渊领主）：str 与 craft 都有值 */
   either?: boolean;
+  /** 需要某块扩展版图才能用（地牢图标）：没有启用该版图时抽到要弃掉重抽 */
+  needsBoard?: 'dungeon';
 }
 
 export interface CharacterDef {

@@ -52,3 +52,4 @@
 
 - **E0（部分完成）**：内容包注册表（`src/engine/registry.ts`，事件 / 陌生人 / 地点 / 敌人规则 / 法术 / 任务 / 角色钩子）、物品加成数据化（`CardDef.mods`）、通用任务系统、可选规则 `variants`、开局按包组牌。版图图结构、替代结局插件推迟到 E2（地下城）时一起做——收割者用不到。
 - **E1 收割者：已完成**。`src/data/reaper.ts`（数据）+ `src/engine/packs/reaper.ts`（效果）。死神棋子、术士任务卡为可选规则。简化处见 `rulings.md` 的 R1–R8。插画随每日额度陆续生成。
+- **E2 地下城：已完成**。`src/data/dungeon-board.ts`（29 格，按扫描读出）、`src/data/dungeon.ts`（168 张牌、5 名角色）、`src/engine/packs/dungeon.ts`。版图切换为“主版图 / 地下城”两个视图，移动图支持从废墟进出地下城。原文缺失的卡见 `rulings.md` D2。

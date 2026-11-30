@@ -8,14 +8,17 @@ import { alive, capacity } from '../src/engine/stats';
 const games = Number(process.argv[2] ?? 5);
 const seats = Number(process.argv[3] ?? 4);
 const reaper = process.argv.includes('--reaper');
+const dungeon = process.argv.includes('--dungeon');
 const MAX_STEPS = 60000;
 
 function check(g: Game) {
   const s = g.s;
   // 牌数守恒：冒险牌
-  const adv = CARDS.filter((c) => c.deck === 'adventure' && s.options.packs.includes(c.pack)).reduce((a, c) => a + c.copies, 0);
-  let n = s.adventure.length + s.advDiscard.length;
-  const isAdv = (id: string) => CARDS.find((c) => c.id === id)?.deck === 'adventure';
+  const dg = s.options.packs.includes('dungeon');
+  const counted = (c: typeof CARDS[number]) => s.options.packs.includes(c.pack) && (c.deck === 'dungeon' || (c.deck === 'adventure' && (dg || c.needsBoard !== 'dungeon')));
+  const adv = CARDS.filter(counted).reduce((a, c) => a + c.copies, 0);
+  let n = s.adventure.length + s.advDiscard.length + s.dungeonDeck.length + s.dungeonDiscard.length;
+  const isAdv = (id: string) => { const d = CARDS.find((c) => c.id === id); return !!d && (d.deck === 'adventure' || d.deck === 'dungeon'); };
   for (const st of Object.values(s.spaces)) n += st.cards.filter((c) => isAdv(c.id)).length;
   for (const p of s.players) n += [...p.objects, ...p.followers, ...p.trophies].filter((c) => isAdv(c.id)).length;
   if (n !== adv) throw new Error(`冒险牌数不守恒：${n} ≠ ${adv}`);
@@ -31,7 +34,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: reaper ? { ...DEFAULT_OPTIONS, packs: ['base', 'reaper'], variants: ['reaper', 'quests'] } : { ...DEFAULT_OPTIONS }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })) });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : [])], variants: reaper ? ['reaper', 'quests'] : [] }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })) });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {

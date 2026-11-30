@@ -19,6 +19,10 @@ export interface EnemyRule {
   hinder?: boolean;
   /** 玩家不能掷攻击骰 */
   noRoll?: boolean;
+  /** 动态判断玩家能否掷攻击骰（哥布林狙击手） */
+  noRollIf?: (g: Game, p: Player) => boolean;
+  /** 赢了也可能不算数（活雕像：不用魔法武器打不碎） */
+  winCheck?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 只能用魔法武器 */
   magicWeaponsOnly?: boolean;
   /** 不能回避 */
@@ -43,6 +47,8 @@ export interface SpellDef {
   when: ('start' | 'afterMove' | 'other' | 'battle')[];
   usable?: (g: Game, p: Player, target?: Player | Foe) => boolean;
   rate?: number;
+  /** 代替角色作战（召唤物）：黑暗领主等不允许 */
+  proxy?: boolean;
   /** 回合开始 / 移动后施放；返回 'land' 表示施法者已移动到新格，'end' 表示回合结束 */
   cast?: (g: Game, p: Player, c: CardInst) => Gen<'land' | 'end' | void>;
   /** 他人回合开始时对 target 施放；返回 true 表示 target 本回合结束 */
@@ -66,6 +72,8 @@ export interface Hooks {
   turnStart?: (g: Game, p: Player) => Gen;
   /** 回合结束后（死神移动等） */
   turnEnd?: (g: Game, p: Player) => Gen;
+  /** 取代正常移动（黑暗大厅）：返回 null 表示不取代；true 落到新格要遭遇；false 不遭遇 */
+  moveOverride?: (g: Game, p: Player) => Gen<boolean | null>;
   /** 回合开始菜单里的额外选项 */
   turnMenu?: (g: Game, p: Player) => Option[];
   /** 处理菜单选项：false 不是我的选项；true 处理完回到菜单；'land' 已移动到新格要遭遇；'end' 回合结束 */
@@ -84,6 +92,8 @@ export const REG = {
   event: {} as Record<string, EventFx>,
   stranger: {} as Record<string, CardFx>,
   place: {} as Record<string, CardFx>,
+  /** 扩展版图的格子效果（按格子种类） */
+  space: {} as Record<string, (g: Game, p: Player, kind: string) => Gen>,
   /** 物品 / 随从被拿起或获得时 */
   onGain: {} as Record<string, CardFx>,
   /** 抽到时就要放到别处的牌：返回 true 表示已离开当前格 */

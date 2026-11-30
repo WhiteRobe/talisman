@@ -1,5 +1,5 @@
 // 一个回合：回合开始 → 移动 → 遭遇 → 回合结束。
-import { BRIDGE, CARD, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, VALLEY } from '../data';
+import { BRIDGE, CARD, DUNGEON, DUNGEON_ENTRANCE, DUNGEON_GATE, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, TREASURE_CHAMBER, VALLEY } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
 import {
   alive, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
@@ -15,6 +15,8 @@ export function* turn(g: Game, p: Player): Gen {
   for (const q of s.players) q.cast = 0;
   p.castMax = p.spells.length;
   p.potion = 0;
+  p.boostCraft = 0;
+  p.shell = false;
   p.ditched = [];
   if (s.destroyMagic === p.seat) {
     s.destroyMagic = null;
@@ -145,6 +147,10 @@ export function oneStep(g: Game, p: Player) {
 /** 返回 true 表示落在某格、需要遭遇 */
 function* startAndMove(g: Game, p: Player): Gen<boolean> {
   const s = g.s;
+  for (const h of REG.hooks) if (h.moveOverride) {
+    const r = yield* h.moveOverride(g, p);
+    if (r !== null) return r;
+  }
   for (;;) {
     const region = regionOf(p.space);
     const opts: Option[] = [];
@@ -208,8 +214,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       }
       case 'tavern': {
         p.next = null;
-        const ring = regionOf(p.space) === 'middle' ? MIDDLE : OUTER;
-        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
+        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到');
         g.moveTo(p, dest, '传送');
         return true;
       }
@@ -221,14 +226,12 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       case 'teleport': {
         const c = p.spells.find((x) => x.id === 'teleport')!;
         if (!(yield* castSpell(g, p, c))) continue;
-        const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
-        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
+        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到');
         g.moveTo(p, dest, '传送');
         return true;
       }
       case 'elfwoods': {
-        const ring = regionOf(p.space) === 'outer' ? OUTER : MIDDLE;
-        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space && SPACE[x].kind === 'woods'), '穿行到');
+        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space && SPACE[x].kind === 'woods'), '穿行到');
         g.moveTo(p, dest, '穿过密林');
         return true;
       }
@@ -331,25 +334,45 @@ const step = (space: string, dir: number) => {
   return r[(r.indexOf(space) + dir + r.length) % r.length];
 };
 
+/** 同一区域的全部格子（传送类效果用） */
+export function regionSpaces(space: string): string[] {
+  if (space.startsWith('o')) return OUTER;
+  if (space.startsWith('m')) return MIDDLE;
+  if (space.startsWith('d')) return DUNGEON;
+  return [];
+}
+
 /** 列出掷出 steps 点后所有可停的格子（含过桥、尝试开威能之门） */
-export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set()): Dest[] {
+export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), dungeon = false): Dest[] {
   const found = new Map<string, Dest>();
   const add = (d: Dest) => {
     const prev = found.get(d.v);
     // 同一目的地优先不打哨兵的走法
     if (!prev || (prev.via === 'out' && d.via !== 'out')) found.set(d.v, d);
   };
-  const at = (space: string, left: number, dirs: number[], crossed: boolean, via: Dest['via']) => {
+  // dg：本次移动已经进出过地下城（不能来回穿）
+  const at = (space: string, left: number, dirs: number[], crossed: boolean, via: Dest['via'], dg = false) => {
     // 屏障：不能进入或穿过
     if (space !== start && blocked.has(space)) return;
-    if (left === 0) {
+    // 宝藏室：走到就必须停下
+    if (left === 0 || (space === TREASURE_CHAMBER && space !== start)) {
       add({ v: space, space, via });
       return;
     }
+    if (space.startsWith('d')) {
+      // 地下城：+1 顺箭头前进，-1 往回走；从入口再往回就回到废墟
+      const i = DUNGEON.indexOf(space);
+      for (const d of dirs) {
+        if (i + d < 0) at(DUNGEON_GATE, left - 1, [1, -1], crossed, via, true);
+        else if (i + d < DUNGEON.length) at(DUNGEON[i + d], left - 1, [d], crossed, via, dg);
+      }
+      return;
+    }
+    if (dungeon && !dg && space === DUNGEON_GATE) at(DUNGEON_ENTRANCE, left - 1, [1], crossed, via, true);
     if (space === PORTAL && canPortal) add({ v: 'portal', space: PORTAL, via, portal: true });
     if (!crossed && space === BRIDGE.outer) at(BRIDGE.middle, left - 1, [1, -1], true, 'out');
     if (!crossed && space === BRIDGE.middle) at(BRIDGE.outer, left - 1, [1, -1], true, 'in');
-    for (const d of dirs) at(step(space, d), left - 1, [d], crossed, via);
+    for (const d of dirs) at(step(space, d), left - 1, [d], crossed, via, dg);
   };
   at(start, steps, [1, -1], false, 'walk');
   found.delete(start);
@@ -390,7 +413,15 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   let dests: Dest[];
   let v: string;
   for (;;) {
-    dests = destinations(p.space, steps, !p.quest && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus'), barriers(g));
+    const portalOk = !p.quest && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus');
+    const dg = g.s.options.packs.includes('dungeon');
+    // 驼背人、发条猫头鹰：可以走 1 到掷出的点数之间任意格
+    const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl');
+    if (upTo) {
+      const all = new Map<string, Dest>();
+      for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), dg)) if (!all.has(d.v)) all.set(d.v, d);
+      dests = [...all.values()];
+    } else dests = destinations(p.space, steps, portalOk, barriers(g), dg);
     const opts: Option[] = dests.map((d) => ({
       v: d.v,
       label: d.portal ? '尝试打开威能之门' : spaceName(d.space),

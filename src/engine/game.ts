@@ -3,11 +3,12 @@
 import { CARD, CARDS, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, canOwn, capacity, charDef, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, spellLimit, strength,
+  alive, canOwn, capacity, charDef, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
 import { turn } from './turn';
+import { rerollDie } from './combat';
 import { REG } from './registry';
 import './packs';
 
@@ -42,11 +43,18 @@ function initialState(setup: GameSetup): GameState {
   for (const sp of SPACES) spaces[sp.id] = { cards: [], gold: 0 };
   const purchase: Record<string, number> = {};
   const adventure: string[] = [];
+  const dungeonDeck: string[] = [];
+  const treasures: string[] = [];
+  const dungeonOn = setup.options.packs.includes('dungeon');
   const spellDeck: string[] = [];
   let talismans = 0;
   for (const c of CARDS) {
     if (!setup.options.packs.includes(c.pack)) continue;
-    if (c.deck === 'adventure') for (let i = 0; i < c.copies; i++) adventure.push(c.id);
+    if (c.deck === 'adventure') {
+      if (c.needsBoard === 'dungeon' && !dungeonOn) continue;
+      for (let i = 0; i < c.copies; i++) adventure.push(c.id);
+    } else if (c.deck === 'dungeon') for (let i = 0; i < c.copies; i++) dungeonDeck.push(c.id);
+    else if (c.deck === 'treasure') treasures.push(c.id);
     else if (c.deck === 'spell') for (let i = 0; i < c.copies; i++) spellDeck.push(c.id);
     else if (c.deck === 'purchase') purchase[c.id] = c.copies;
     else if (c.deck === 'talisman') talismans += c.copies;
@@ -68,6 +76,9 @@ function initialState(setup: GameSetup): GameState {
     spaces,
     adventure,
     advDiscard: [],
+    dungeonDeck,
+    dungeonDiscard: [],
+    treasures,
     spellDeck,
     spellDiscard: [],
     purchase,
@@ -228,7 +239,7 @@ export class Game {
       if (v !== 'keep') {
         const i = Number(v);
         p.fate--;
-        dice[i] = this.d6();
+        dice[i] = yield* rerollDie(this, p);
         this.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
       }
     }
@@ -241,8 +252,18 @@ export class Game {
     return { uid: this.s.uid++, id };
   }
 
-  drawAdventure(): CardInst | null {
+  /** 抽冒险牌；deck='dungeon' 抽地下城牌 */
+  drawAdventure(deck: 'adventure' | 'dungeon' = 'adventure'): CardInst | null {
     const s = this.s;
+    if (deck === 'dungeon') {
+      if (!s.dungeonDeck.length) {
+        if (!s.dungeonDiscard.length) return null;
+        s.dungeonDeck = shuffle(s, s.dungeonDiscard);
+        s.dungeonDiscard = [];
+        this.log('地下城牌堆用完，弃牌洗回成为新牌堆');
+      }
+      return this.inst(s.dungeonDeck.pop()!);
+    }
     if (!s.adventure.length) {
       if (!s.advDiscard.length) return null;
       s.adventure = shuffle(s, s.advDiscard);
@@ -250,6 +271,12 @@ export class Game {
       this.log('冒险牌堆用完，弃牌洗回成为新牌堆');
     }
     return this.inst(s.adventure.pop()!);
+  }
+
+  /** 这名角色此刻抽“冒险牌”时实际用哪个牌堆（在地下城里、黑暗住民期间抽地下城牌） */
+  deckFor(p: Player): 'adventure' | 'dungeon' {
+    if (!this.s.options.packs.includes('dungeon')) return 'adventure';
+    return SPACE[p.space]?.region === 'dungeon' || this.s.ext.denizens ? 'dungeon' : 'adventure';
   }
 
   drawSpellCard(): CardInst | null {
@@ -269,6 +296,8 @@ export class Game {
     if (d.deck === 'purchase') this.s.purchase[c.id] = (this.s.purchase[c.id] ?? 0) + 1;
     else if (d.deck === 'talisman') this.s.talismans++;
     else if (d.deck === 'spell') this.s.spellDiscard.push(c.id);
+    else if (d.deck === 'dungeon') this.s.dungeonDiscard.push(c.id);
+    else if (d.deck === 'treasure') this.log(`宝藏【${d.name}】被移出游戏`);
     else this.s.advDiscard.push(c.id);
   }
 
@@ -372,23 +401,57 @@ export class Game {
    * 失去生命。armour：战斗失败失去的 1 点生命，可以用护甲抵消。
    * 每点生命都可以用守护法术抵消。生命归零立即阵亡。
    */
-  *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean } = {}): Gen<number> {
+  *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean; fight?: boolean } = {}): Gen<number> {
     let lost = 0;
     for (let i = 0; i < n && alive(p); i++) {
       if (opts.armour && n === 1 && !isChar(p, 'monk')) {
         const best = bestArmour(p);
         if (best) {
-          const [d] = yield* this.roll(p, 1, `${cardName(best.id)}抵挡`, { rate: (x) => (x[0] >= armourNeed(best.id) ? 1 : -1) });
-          if (d >= armourNeed(best.id)) {
+          // 角斗士、圣油长袍：护甲检定 +1
+          const plus = (isChar(p, 'gladiator') ? 1 : 0) + (p.objects.some((o) => o.id === 'anointed_robe') && magicUsable(this.s) ? 1 : 0);
+          const need = armourNeed(best.id) - plus;
+          const [d] = yield* this.roll(p, 1, `${cardName(best.id)}抵挡${plus ? `（+${plus}）` : ''}`, { rate: (x) => (x[0] >= need ? 1 : -1) });
+          if (d >= need) {
             this.log(`${cardName(best.id)}挡住了这次伤害`, { seat: p.seat });
             continue;
           }
         }
       }
+      // 信仰之盾：战斗或灵能战斗失败时掷 5–6 免伤
+      if (opts.fight && p.objects.some((o) => o.id === 'shield_of_faith') && magicUsable(this.s)) {
+        const [d] = yield* this.roll(p, 1, '信仰之盾', { rate: (x) => (x[0] >= 5 ? 1 : -1) });
+        if (d >= 5) {
+          this.log('信仰之盾挡住了这次伤害', { seat: p.seat });
+          continue;
+        }
+      }
+      // 血石：用石上的生命标记代替
+      const stone = p.objects.find((o) => o.id === 'blood_stone' && (o.n ?? 4) > 0);
+      if (stone && magicUsable(this.s) && (yield* this.yesNo(p.seat, `用血石上的生命抵消这次失去的生命？（还剩 ${stone.n ?? 4}）`, '用血石', '不用', [1, 0]))) {
+        stone.n = (stone.n ?? 4) - 1;
+        if (stone.n <= 0) {
+          p.objects = p.objects.filter((o) => o !== stone);
+          this.discard(stone);
+          this.log('血石碎了', { seat: p.seat });
+        }
+        continue;
+      }
       if (yield* preserve(this, p, why)) continue;
       p.lives--;
       lost++;
       this.log(`${p.name} 失去 1 点生命（${why}）`, { kind: 'loss', seat: p.seat });
+      // 生命药剂：失去生命时可以喝
+      const elixir = p.objects.find((o) => o.id === 'elixir_of_life');
+      if (elixir && p.lives > 0 && magicUsable(this.s) && (yield* this.yesNo(p.seat, '喝一口生命药剂？（1 药剂耗尽，2 再失去 1 条，3 无事，4–5 治疗 1，6 治疗 2）', '喝', '不喝', [p.lives <= 2 ? 0.4 : 0.1, 0]))) {
+        const [d] = yield* this.roll(p, 1, '生命药剂', { rate: (x) => [0, -0.5, -1, 0, 0.5, 0.5, 1][x[0]] });
+        if (d === 1) {
+          p.objects = p.objects.filter((o) => o !== elixir);
+          this.discard(elixir);
+        } else if (d === 2) {
+          p.lives--;
+          this.log(`${p.name} 又失去 1 条生命（药剂）`, { kind: 'loss', seat: p.seat });
+        } else if (d >= 4) this.heal(p, d === 6 ? 2 : 1);
+      }
       if (p.lives <= 0) {
         yield* this.die(p, why);
         break;
@@ -485,8 +548,8 @@ export class Game {
   *give(p: Player, c: CardInst): Gen<boolean> {
     const d = CARD[c.id];
     const k = kindOf(c.id);
-    if (k === 'bag_of_gold' || k === 'two_bags_of_gold') {
-      this.gainGold(p, k === 'bag_of_gold' ? 1 : 2);
+    if (k === 'bag_of_gold' || k === 'two_bags_of_gold' || k === 'three_bags_of_gold') {
+      this.gainGold(p, (k === 'bag_of_gold' ? 1 : k === 'two_bags_of_gold' ? 2 : 3) + (p.objects.some((o) => o.id === 'gold_seeker') ? 2 : 0));
       this.discard(c);
       return true;
     }
@@ -666,12 +729,12 @@ function bestArmour(p: Player): CardInst | null {
 
 /** 守护法术：抵消一次生命损失 */
 function* preserve(g: Game, p: Player, why: string): Gen<boolean> {
-  const sp = p.spells.find((c) => c.id === 'preservation');
+  const sp = p.spells.find((c) => c.id === 'preservation' || c.id === 'restoration');
   if (!sp || !canCastNow(g, p)) return false;
-  const ok = yield* g.yesNo(p.seat, `即将失去 1 点生命（${why}），施放【守护】抵消？`, '施放守护', '不施放', [p.lives <= 1 ? 1 : 0.3, 0]);
+  const ok = yield* g.yesNo(p.seat, `即将失去 1 点生命（${why}），施放【${cardName(sp.id)}】抵消？`, '施放', '不施放', [p.lives <= 1 ? 1 : 0.3, 0]);
   if (!ok) return false;
   if (!(yield* castSpell(g, p, sp))) return false;
-  g.log(`守护法术保住了 ${p.name} 的生命`, { seat: p.seat });
+  g.log(`${cardName(sp.id)}保住了 ${p.name} 的生命`, { seat: p.seat });
   return true;
 }
 
@@ -693,11 +756,41 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false): Gen<b
   if (!keep) g.discard(c);
   g.log(`${p.name} 施放【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   const countered = yield* counterWindow(g, p, cardName(c.id));
+  if (!keep) yield* grabSpell(g, p, c);
   if (!p.spells.length && alive(p) && p.toad === 0) {
     const wand = p.objects.some((o) => o.id === 'wand') && spellLimit(g.s, p) > 0;
     if (isChar(p, 'prophetess') || isChar(p, 'wizard') || wand) yield* g.gainSpell(p, 1);
   }
   return !countered;
+}
+
+/** 刚弃掉的法术：夺咒可以拿走；吉普赛人技巧允许时也可以拿走 */
+function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
+  const s = g.s;
+  if (s.spellDiscard[s.spellDiscard.length - 1] !== c.id) return;
+  const callers = g.others(caster).filter((q) => q.spells.some((x) => x.id === 'spell_call') && canCastNow(g, q));
+  const gypsies = g.others(caster).filter((q) => isChar(q, 'gypsy') && q.spells.length < spellLimit(s, q) && !callers.includes(q));
+  const who = [...callers, ...gypsies];
+  if (!who.length) return;
+  const ans = yield* g.askAll(who.map((q) => ({
+    seat: q.seat,
+    tag: 'spell' as const,
+    prompt: `${caster.name} 用掉了【${cardName(c.id)}】，${callers.includes(q) ? '施放【夺咒】把它拿走' : '吉普赛人可以把它拿走'}？`,
+    options: [{ v: 'yes', label: '拿走', rate: 0.5 }, { v: 'no', label: '不要', rate: 0 }],
+  })));
+  const i = ans.indexOf('yes');
+  if (i < 0) return;
+  const q = who[i];
+  if (callers.includes(q)) {
+    const sc = q.spells.find((x) => x.id === 'spell_call')!;
+    q.spells = q.spells.filter((x) => x !== sc);
+    q.cast++;
+    s.spellDiscard.push(sc.id);
+  }
+  s.spellDiscard.splice(s.spellDiscard.lastIndexOf(c.id), 1);
+  q.spells.push(g.inst(c.id));
+  g.log(`${q.name} 拿走了【${cardName(c.id)}】`, { kind: 'card', seat: q.seat, card: c.id });
+  yield* g.fixSpells(q);
 }
 
 /** 反制窗口：持有反制法术的其他角色可以抵消刚施放的法术（含谕令术） */

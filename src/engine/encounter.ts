@@ -2,7 +2,7 @@
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from './game';
 import {
-  alive, canOwn, capacity, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, spellLimit, strength,
+  alive, canOwn, capacity, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
 } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
@@ -14,6 +14,8 @@ import { pickSpace, sellObjects } from './turn';
 export interface EncCtx extends FightCtx {
   /** 有没被击杀、也没被回避的敌人（吟游诗人不打的动物等）：不能拿物品 */
   blocked: boolean;
+  /** 哲学家本次遭遇已经换过牌 */
+  philosophized?: boolean;
 }
 
 /** 遭遇阶段：被移到别的格子就在新格继续遭遇 */
@@ -78,25 +80,38 @@ export function* encounterSpace(g: Game, p: Player): Gen {
   for (const h of REG.hooks) if (h.spaceVisit) yield* h.spaceVisit(g, p, sp.kind);
   if (sp.draw) yield* drawCards(g, p, sp.draw);
   yield* resolveCards(g, p, ctx);
-  if (!sp.draw) yield* spaceEffect(g, p, sp.kind);
+  if (!sp.draw) {
+    if (REG.space[sp.kind]) yield* REG.space[sp.kind](g, p, sp.kind);
+    else yield* spaceEffect(g, p, sp.kind);
+  }
   if (ctx.glade) yield* g.fixSpells(p);
 }
 
 /** 抽牌格：补足到 n 张 */
 export function* drawCards(g: Game, p: Player, n: number): Gen {
   const st = g.s.spaces[p.space];
-  const extra = REG.hooks.reduce((a, h) => a + (h.extraDraw?.(g, p) ?? 0), 0);
+  const orb = p.objects.some((o) => o.id === 'orb_of_prophecy') && magicUsable(g.s);
+  const extra = REG.hooks.reduce((a, h) => a + (h.extraDraw?.(g, p) ?? 0), 0) + (orb ? 1 : 0);
   const k = n - st.cards.length + extra;
   if (k <= 0) return;
   const drawn: CardInst[] = [];
+  const deck = g.deckFor(p);
   for (let i = 0; i < k; i++) {
-    const c = g.drawAdventure();
+    const c = g.drawAdventure(deck);
     if (!c) break;
     drawn.push(c);
     st.cards.push(c);
     g.log(`${p.name} 抽到【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
   }
   // 女先知 / 知识宝珠：弃掉一张不想遭遇的，再抽一张
+  // 预言宝珠：多抽的那张要弃掉一张
+  if (orb && drawn.length > 1) {
+    const v = yield* g.ask(p.seat, 'drop', '预言宝珠：弃掉一张你不想遭遇的牌', drawn.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: cardThreat(g, p, c) })));
+    const c = drawn.find((x) => String(x.uid) === v)!;
+    drawn.splice(drawn.indexOf(c), 1);
+    st.cards = st.cards.filter((x) => x !== c);
+    g.discard(c);
+  }
   // 改易法术：同样的效果，要施法
   const alteration = p.spells.find((c) => c.id === 'alteration');
   const canAlter = !!alteration && canCastNow(g, p);
@@ -111,7 +126,7 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
       drawn.splice(drawn.indexOf(c), 1);
       st.cards = st.cards.filter((x) => x !== c);
       g.discard(c);
-      const r = g.drawAdventure();
+      const r = g.drawAdventure(deck);
       if (r) {
         drawn.push(r);
         st.cards.push(r);
@@ -142,6 +157,26 @@ function cardThreat(g: Game, p: Player, c: CardInst): number {
 /** 按遭遇编号结算格上的牌：事件 → 敌人（2、3）→ 陌生人 → 拿取物品 → 地点 */
 export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   const st = g.s.spaces[p.space];
+  if (isChar(p, 'philosopher') && !ctx.philosophized && regionOf(p.space) !== 'inner') {
+    ctx.philosophized = true;
+    const face = st.cards.filter((c) => CARD[c.id]?.deck === 'adventure' || CARD[c.id]?.deck === 'dungeon');
+    if (face.length) {
+      const v = yield* g.ask(p.seat, 'choice', '哲学家：可以弃掉格上一张不想遭遇的牌，再抽一张替换（必须遭遇）', [
+        { v: 'keep', label: '不换', rate: 0 },
+        ...face.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: cardThreat(g, p, c) })),
+      ]);
+      const c = face.find((x) => String(x.uid) === v);
+      if (c) {
+        st.cards = st.cards.filter((x) => x !== c);
+        g.discard(c);
+        const r = g.drawAdventure(g.deckFor(p));
+        if (r) {
+          g.log(`${p.name} 换掉【${cardName(c.id)}】，抽到【${cardName(r.id)}】`, { kind: 'card', seat: p.seat, card: r.id });
+          if (!(yield* relocate(g, p, r))) st.cards.push(r);
+        }
+      }
+    }
+  }
   const enc = (c: CardInst) => CARD[c.id]?.enc ?? 0;
   const type = (c: CardInst) => CARD[c.id]?.type;
   // 1. 事件，以及必须带走的随从（老妖婆、骚灵）
@@ -156,7 +191,13 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   for (const n of [2, 3]) {
     const group = st.cards.filter((x) => type(x) === 'enemy' && enc(x) === n);
     if (!group.length) continue;
-    yield* fightGroup(g, p, group, n === 3, ctx);
+    // 只有技巧值的敌人（黑暗精灵等）用灵能战斗，单独结算
+    const mind = group.filter((x) => CARD[x.id].craft !== undefined && CARD[x.id].str === undefined && !CARD[x.id].either);
+    const body = group.filter((x) => !mind.includes(x));
+    if (n === 2) {
+      if (body.length) yield* fightGroup(g, p, body, false, ctx);
+      if (mind.length) yield* fightGroup(g, p, mind.filter((x) => st.cards.includes(x)), true, ctx);
+    } else yield* fightGroup(g, p, group, true, ctx);
   }
   // 3. 陌生人
   for (const c of st.cards.filter((x) => type(x) === 'stranger')) {
@@ -224,6 +265,23 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
       return;
     }
   }
+  // 放逐卷轴：把一个敌人连同卷轴一起弃掉
+  const scroll = p.objects.find((o) => o.id === 'scroll_of_exile');
+  if (scroll && magicUsable(g.s) && fighters.length) {
+    const v = yield* g.ask(p.seat, 'choice', '放逐卷轴：要放逐一个敌人吗？', [
+      { v: 'no', label: '不用', rate: 0 },
+      ...fighters.map((c) => ({ v: String(c.uid), label: `放逐${cardName(c.id)}`, rate: (enemyValue(c) - (psychic ? craft(g.s, p) : strength(g.s, p, { battle: true }))) / 4 })),
+    ]);
+    const c = fighters.find((x) => String(x.uid) === v);
+    if (c) {
+      fighters = fighters.filter((x) => x !== c);
+      st.cards = st.cards.filter((x) => x !== c);
+      g.discard(c);
+      p.objects = p.objects.filter((o) => o !== scroll);
+      g.discard(scroll);
+      g.log(`${cardName(c.id)}被放逐了`, { seat: p.seat });
+    }
+  }
   // 扩展包敌人：战斗前的特殊处理（逃跑、陷阱、回避检定……）
   for (const c of [...fighters]) {
     const rule = REG.enemy[c.id];
@@ -284,7 +342,7 @@ export function* pickup(g: Game, p: Player): Gen {
   for (;;) {
     const items = st.cards.filter((c) => {
       const t = CARD[c.id]?.type;
-      return (t === 'object' || t === 'magic' || t === 'follower') && !p.ditched.includes(c.uid) && c.id !== 'cursed_by_a_hag' && c.id !== 'poltergeist';
+      return (t === 'object' || t === 'magic' || t === 'follower') && !p.ditched.includes(c.uid) && !c.jailed && c.id !== 'cursed_by_a_hag' && c.id !== 'poltergeist';
     });
     const opts: Option[] = [];
     if (st.gold > 0) opts.push({ v: 'gold', label: `拿走 ${st.gold} 金币`, rate: 1 });
@@ -408,7 +466,8 @@ function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       return;
     }
     case 'tavern': {
-      const [d] = yield* g.roll(p, 1, '酒馆', { rate: (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x[0]] });
+      let [d] = yield* g.roll(p, 1, '酒馆', { rate: (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x[0]] });
+      if (isChar(p, 'swashbuckler') && d < 6 && (yield* g.yesNo(p.seat, `酒馆掷出 ${d}，剑客可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [[0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d + 1], [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d]]))) d++;
       if (d === 1) {
         g.log(`${p.name} 喝得烂醉，失去一回合`, { seat: p.seat });
         p.miss++;
@@ -494,7 +553,7 @@ function* payRestore(g: Game, p: Player, what: 'life' | 'fate', max = 99): Gen {
 /** 祈祷：礼拜堂 / 墓地 1 骰，神殿 2 骰。武僧、牧师可以 +1。 */
 export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'temple'): Gen {
   const n = where === 'temple' ? 2 : 1;
-  const bonus = isChar(p, 'monk') || isChar(p, 'priest');
+  const bonus = isChar(p, 'monk') || isChar(p, 'priest') || (p.objects.some((o) => o.id === 'anointed_robe') && magicUsable(g.s));
   const knight = isChar(p, 'knight');
   const val = (sum: number) => {
     if (where !== 'temple') return sum >= 5 ? 0.8 : 0;

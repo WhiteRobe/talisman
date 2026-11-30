@@ -66,3 +66,23 @@ describe('对局', () => {
     expect(v.log.every((e) => e.to === undefined || e.to === 0)).toBe(true);
   });
 });
+
+describe('地下城移动', () => {
+  it('从废墟进入地下城算 1 步', () => {
+    const d = destinations('o20', 2, true, new Set(), true).map((x) => x.space);
+    expect(d).toContain('d2');
+    expect(destinations('o20', 2, true, new Set(), false).map((x) => x.space)).not.toContain('d2');
+  });
+  it('规则书示例：酒馆掷 5 → 地牢第 3 格', () => {
+    expect(destinations('o18', 5, true, new Set(), true).map((x) => x.space)).toContain('d3');
+  });
+  it('从隧道往回掷 4 可以走出地下城到外域', () => {
+    const d = destinations('d3', 4, true, new Set(), true).map((x) => x.space);
+    expect(d).toContain('o19');
+    expect(d).toContain('o21');
+  });
+  it('宝藏室必须停下', () => {
+    const d = destinations('d27', 5, true, new Set(), true).map((x) => x.space);
+    expect(d).toContain('d29');
+  });
+});

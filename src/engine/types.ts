@@ -88,6 +88,8 @@ export interface CardInst {
   enchanted?: boolean;
   /** 灯神：寄存在卡上的法术 */
   held?: string[];
+  /** 关在地牢牢房里的随从（不能直接拿走） */
+  jailed?: boolean;
 }
 
 export interface Quest {
@@ -138,7 +140,7 @@ export interface Player {
   quest: Quest | null;
   /** 下回合可选的替代移动：酒馆巫师传送 / 船夫摆渡 */
   /** 下回合的替代移动：teleport 传送到本区域任意格（酒馆巫师 / 探路者）；ferry 去神殿 */
-  next: 'teleport' | 'ferry' | null;
+  next: 'teleport' | 'ferry' | 'darkness' | null;
   enslaved: boolean;
   inner: InnerState | null;
   /** 正在回头（内域） */
@@ -153,6 +155,12 @@ export interface Player {
   ditched: number[];
   /** 已经用过的角色 */
   used: string[];
+  /** 本回合内的临时技巧加成（盛怒药剂） */
+  boostCraft?: number;
+  /** 魔法护壳：直到下回合开始不受法术和魔法物品影响，也不能施法 */
+  shell?: boolean;
+  /** 剑客：本轮已经因获胜多进行过一回合 */
+  swashRound?: number;
   /** 迟缓术：剩余回合（每回合只走 1 格） */
   slow?: number;
   /** 本回合移动骰掷出了 1（死神移动） */
@@ -199,6 +207,11 @@ export interface GameState {
   spaces: Record<string, SpaceState>;
   adventure: string[];
   advDiscard: string[];
+  /** 地下城牌堆（未启用为空） */
+  dungeonDeck: string[];
+  dungeonDiscard: string[];
+  /** 宝藏牌（击败黑暗领主后自选） */
+  treasures: string[];
   spellDeck: string[];
   spellDiscard: string[];
   /** 购买牌和护符牌：剩余张数 */

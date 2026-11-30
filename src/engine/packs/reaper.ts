@@ -116,6 +116,7 @@ function wander(g: Game, from: string, c: CardInst): string {
 
 /** 死神的移动：和角色一样走，可在哨兵桥或神殿—酒馆之间渡河，不穿过威能之门 */
 function reaperDests(start: string, steps: number): string[] {
+  if (!ring(start)) return [];
   const found = new Set<string>();
   const cross: Record<string, string> = { o4: 'm3', m3: 'o4', o18: 'm12', m12: 'o18' };
   const at = (space: string, left: number, dirs: number[], crossed: boolean) => {
@@ -166,7 +167,7 @@ function* reaperVisit(g: Game, q: Player, depth = 0): Gen {
       q.miss++;
       return;
     case 5: {
-      const others = g.others(q).filter((x) => regionOf(x.space) !== 'inner' && x.space !== 'crown');
+      const others = g.others(q).filter((x) => regionOf(x.space) === 'outer' || regionOf(x.space) === 'middle');
       if (!others.length || depth > 3) return;
       const v = yield* g.ask(q.seat, 'target', '把死神引向谁？', others.map((x) => ({ v: String(x.seat), label: x.name, rate: strength(g.s, x) / 10 })));
       const t = g.p(Number(v));
@@ -184,6 +185,7 @@ function* moveReaper(g: Game, p: Player): Gen {
   if (!s.reaper) return;
   const [d] = yield* g.roll(p, 1, '移动死神', { fate: false });
   const dests = reaperDests(s.reaper, d);
+  if (!dests.length) return;
   const pick = yield* g.ask(p.seat, 'move', `你掷出了 1，移动死神 ${d} 格`, dests.map((x) => {
     const victims = g.others(p).filter((q) => q.space === x).map((q) => q.name);
     return { v: x, label: spaceName(x), hint: victims.length ? '有 ' + victims.join('、') : undefined, rate: victims.length ? 0.6 : 0 };
@@ -708,10 +710,10 @@ register({
         return { result: 'evade' };
       },
     },
-    summon_bear: { when: ['battle'], usable: (g, p, f) => !!f && !('seat' in f && false) && !(f as { psychic?: boolean }).psychic, rate: 0.1, *battle() { return { proxy: 3 }; } },
-    summon_serpent: { when: ['battle'], usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic, rate: 0.15, *battle() { return { proxy: 4 }; } },
-    summon_phoenix: { when: ['battle'], usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic, rate: 0.25, *battle() { return { proxy: 5 }; } },
-    summon_stormcrow: { when: ['battle'], usable: (g, p, f) => !!(f as { psychic?: boolean })?.psychic, rate: 0.15, *battle() { return { proxy: 3 }; } },
+    summon_bear: { when: ['battle'], proxy: true, usable: (g, p, f) => !!f && !('seat' in f && false) && !(f as { psychic?: boolean }).psychic, rate: 0.1, *battle() { return { proxy: 3 }; } },
+    summon_serpent: { when: ['battle'], proxy: true, usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic, rate: 0.15, *battle() { return { proxy: 4 }; } },
+    summon_phoenix: { when: ['battle'], proxy: true, usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic, rate: 0.25, *battle() { return { proxy: 5 }; } },
+    summon_stormcrow: { when: ['battle'], proxy: true, usable: (g, p, f) => !!(f as { psychic?: boolean })?.psychic, rate: 0.15, *battle() { return { proxy: 3 }; } },
   },
 
   // ---------------- 角色与物品钩子 ----------------
@@ -775,8 +777,8 @@ register({
       turnMenu(g, p) {
         const opts: Option[] = [];
         for (const o of p.objects) {
-          if (o.id === 'casket') opts.push({ v: 'use:' + o.uid, label: '打开宝匣', rate: 0.2 });
-          if (o.id.startsWith('elixir_')) opts.push({ v: 'use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: 0.25 });
+          if (kindOf(o.id) === 'casket') opts.push({ v: 'use:' + o.uid, label: '打开宝匣', rate: 0.2 });
+          if (['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom'].includes(o.id)) opts.push({ v: 'use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: 0.25 });
           if (o.id === 'rod_of_ruin' && g.others(p).some((q) => q.str || q.craft)) opts.push({ v: 'use:' + o.uid, label: '使用毁灭之杖', rate: 0.1 });
           if (o.id === 'hearth_rune' && p.char && ring(p.space)) opts.push({ v: 'use:' + o.uid, label: '用归乡符文传送回起始格', rate: -0.3 });
           if (o.id === 'druid_staff' && p.alignTurn !== g.s.turn) for (const a of ['good', 'neutral', 'evil'] as const) if (a !== p.align) opts.push({ v: 'align:' + a, label: `（德鲁伊法杖）改为${a === 'good' ? '善良' : a === 'evil' ? '邪恶' : '中立'}`, rate: -0.5 });
@@ -811,7 +813,7 @@ register({
           p.followers = p.followers.filter((x) => x !== o);
           g.discard(o);
         };
-        switch (o.id) {
+        switch (kindOf(o.id)) {
           case 'casket': {
             drop();
             const [d] = yield* g.roll(p, 1, '宝匣', { rate: (x) => [0, -0.7, -0.7, -0.4, 0.4, 0.4, 1][x[0]] });

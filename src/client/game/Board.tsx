@@ -60,6 +60,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const seen = useRef(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [tab, setTab] = useState<'log' | 'players'>('log');
+  const [boardTab, setBoardTab] = useState<'main' | 'dungeon'>('main');
+  const dungeonOn = !!view?.options.packs.includes('dungeon');
 
   // 新日志 → 音效 + 动画队列（首次加载不播）
   useEffect(() => {
@@ -101,6 +103,12 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   useEffect(() => setMusicTrack(track), [track]);
 
   const myTurn = !!view?.decision;
+  // 轮到的角色在哪块版图、或要选的格子在哪块版图，就切到哪块
+  const focusSpaces = view?.decision?.spaces?.length ? view.decision.spaces : view ? [view.players[view.active]?.space] : [];
+  const want = focusSpaces.some((x) => x?.startsWith('d')) && !focusSpaces.some((x) => x && !x.startsWith('d')) ? 'dungeon' : focusSpaces.every((x) => x && !x.startsWith('d')) ? 'main' : null;
+  useEffect(() => {
+    if (dungeonOn && want) setBoardTab(want);
+  }, [want, view?.active, view?.decision?.prompt]);
   useEffect(() => {
     if (view?.decision && view.decision.tag === 'turnMenu') sfx('turn');
   }, [view?.decision?.prompt, view?.seq]);
@@ -166,13 +174,19 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
       </aside>
       <main class="g-center">
-        <div class="board-wrap">
+        {dungeonOn && (
+          <div class="board-tabs">
+            <button class={boardTab === 'main' ? 'on' : ''} onClick={() => setBoardTab('main')}>主版图</button>
+            <button class={boardTab === 'dungeon' ? 'on' : ''} onClick={() => setBoardTab('dungeon')}>地下城（{view.players.filter((p) => alive(p) && p.space.startsWith('d')).length} 人）</button>
+          </div>
+        )}
+        <div class="board-wrap" style={boardTab === 'dungeon' ? { maxWidth: 'calc((100vh - 200px) * 1.107)' } : undefined}>
           {active && view.phase === 'play' && (
             <div class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
               {myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
             </div>
           )}
-          <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} />
+          <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={dungeonOn ? boardTab : 'main'} />
           {fx && <FxLayer fx={fx} names={names} onClick={next} />}
         </div>
       </main>
