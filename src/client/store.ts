@@ -9,7 +9,9 @@ export type Route =
   | { name: 'online' }
   | { name: 'room'; id: string }
   | { name: 'rules' }
-  | { name: 'cards' };
+  | { name: 'cards' }
+  | { name: 'stats' }
+  | { name: 'replay'; id: string };
 
 function parse(h: string): Route {
   const p = h.replace(/^#\/?/, '').split('/');
@@ -18,6 +20,8 @@ function parse(h: string): Route {
   if (p[0] === 'room' && p[1]) return { name: 'room', id: p[1] };
   if (p[0] === 'rules') return { name: 'rules' };
   if (p[0] === 'cards') return { name: 'cards' };
+  if (p[0] === 'stats') return { name: 'stats' };
+  if (p[0] === 'replay' && p[1]) return { name: 'replay', id: decodeURIComponent(p[1]) };
   return { name: 'home' };
 }
 

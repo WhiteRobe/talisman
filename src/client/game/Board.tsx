@@ -69,6 +69,11 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
       seen.current = log.length;
       return;
     }
+    // 复盘往回跳时日志会变短：只重置位置，不播动画
+    if (log.length < seen.current) {
+      seen.current = log.length;
+      return;
+    }
     const fresh = log.slice(seen.current);
     seen.current = log.length;
     for (const s of soundsFor(fresh, view?.me ?? null)) sfx(s);

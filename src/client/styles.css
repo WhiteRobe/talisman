@@ -348,3 +348,6 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
   .card-md { width: 200px; }
   .card-lg { width: 88vw; max-width: 340px; }
 }
+
+.replay-ctl { display: inline-flex; align-items: center; gap: 4px; }
+.replay-ctl input[type=range] { width: 160px; }

@@ -10,6 +10,8 @@ import { Online } from './pages/Online';
 import { Room } from './pages/Room';
 import { Cards } from './pages/Cards';
 import { Rules } from './pages/Rules';
+import { Replay } from './pages/Replay';
+import { Stats } from './pages/Stats';
 
 function OfflineGame({ id }: { id: string }) {
   const [session, setSession] = useState<GameSession | null>(null);
@@ -35,6 +37,8 @@ function App() {
   else if (r.name === 'room') page = <Room id={r.id} key={r.id} />;
   else if (r.name === 'rules') page = <Rules />;
   else if (r.name === 'cards') page = <Cards />;
+  else if (r.name === 'stats') page = <Stats />;
+  else if (r.name === 'replay') page = <Replay id={r.id} key={r.id} />;
   else page = <Home />;
   return (
     <>

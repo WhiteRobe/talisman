@@ -1,8 +1,8 @@
 // 法术：回合开始 / 移动后可施放的法术菜单、定身窗口。
 // 战斗中的法术（心灵冲击、隐身、定身生物）在 combat.ts，守护和反制在 game.ts。
 import { CARD, SPACES } from '../data';
-import { type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from './game';
-import { alive, craft, hasAmulet, lifeValue, strength } from './stats';
+import { type Game, type Gen, canCastNow, castSpell, cardName, spaceName, takeReflected } from './game';
+import { alive, craft, hasAmulet, lifeValue, protectedObj, strength } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { sellObjects } from './turn';
 import { REG } from './registry';
@@ -108,16 +108,23 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
     const spaces = SPACES.filter((sp) => (sp.region === 'outer' || sp.region === 'middle') && !g.living().some((q) => q.space === sp.id)).map((sp) => sp.id);
     hexSpace = yield* g.ask(p.seat, 'target', '妖咒：放在哪一格？（落在这里的角色失去 1 条生命，持续 3 轮）', spaces.map((x) => ({ v: x, label: spaceName(x) })), { spaces });
   }
-  if (!(yield* castSpell(g, p, c, c.id === 'hex'))) {
+  if (!(yield* castSpell(g, p, c, c.id === 'hex', target ?? undefined))) {
     if (c.id === 'hex') g.discard(c);
     return;
   }
+  // 被反射：效果落到施法者自己身上（夺取 / 催眠变成目标从施法者身上拿）
+  let caster = p;
+  if (target && takeReflected(g)) {
+    if (c.id === 'acquisition' || c.id === 'mesmerism') [caster, target] = [target, p];
+    else target = p;
+  }
+  p = caster;
   switch (c.id) {
     case 'acquisition': {
       const q = target!;
       const opts: Option[] = [];
       if (q.gold > 0) opts.push({ v: 'gold', label: '1 金币', rate: 0.3 });
-      for (const o of q.objects) opts.push({ v: String(o.uid), label: cardName(o.id), rate: 0.5 });
+      for (const o of q.objects.filter((x) => !protectedObj(x))) opts.push({ v: String(o.uid), label: cardName(o.id), rate: 0.5 });
       const v = yield* g.ask(p.seat, 'reward', `从 ${q.name} 那里夺取`, opts);
       if (v === 'gold') {
         q.gold--;
@@ -175,38 +182,52 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
     case 'healing':
       g.heal(target!);
       return;
-    case 'nullify': {
-      const q = target!;
-      for (const x of q.spells) g.discard(x);
-      q.spells = [];
-      g.log(`${q.name} 的法术全部失效`, { kind: 'warn', seat: q.seat });
+    case 'nullify':
+      nullifyEffect(g, target!);
       return;
-    }
-    case 'random': {
-      const q = target!;
-      const d = g.d6();
-      g.log(`${q.name} 掷骰决定随机效果：${d}`, { kind: 'roll', seat: q.seat, dice: [d] });
-      if (d === 1) g.toadify(q);
-      else if (d === 2) {
-        if (q.toad) q.tStr = 0;
-        else q.str = 0;
-        g.log(`${q.name} 失去了所有获得的力量`, { kind: 'loss', seat: q.seat });
-      } else if (d === 3) {
-        if (q.toad) q.tCraft = 0;
-        else q.craft = 0;
-        g.log(`${q.name} 失去了所有获得的技巧`, { kind: 'loss', seat: q.seat });
-        yield* g.fixSpells(q);
-      } else if (d === 4) g.loseGold(q, q.gold);
-      else if (d === 5) g.gainStr(q, 1);
-      else g.gainLife(q, 1);
+    case 'random':
+      yield* randomEffect(g, target!);
       return;
-    }
   }
+}
+
+function nullifyEffect(g: Game, q: Player) {
+  for (const x of q.spells) g.discard(x);
+  q.spells = [];
+  g.log(`${q.name} 的法术全部失效`, { kind: 'warn', seat: q.seat });
+}
+
+function* randomEffect(g: Game, q: Player): Gen {
+  const d = g.d6();
+  g.log(`${q.name} 掷骰决定随机效果：${d}`, { kind: 'roll', seat: q.seat, dice: [d] });
+  if (d === 1) g.toadify(q);
+  else if (d === 2) {
+    if (q.toad) q.tStr = 0;
+    else q.str = 0;
+    g.log(`${q.name} 失去了所有获得的力量`, { kind: 'loss', seat: q.seat });
+  } else if (d === 3) {
+    if (q.toad) q.tCraft = 0;
+    else q.craft = 0;
+    g.log(`${q.name} 失去了所有获得的技巧`, { kind: 'loss', seat: q.seat });
+    yield* g.fixSpells(q);
+  } else if (d === 4) g.loseGold(q, q.gold);
+  else if (d === 5) g.gainStr(q, 1);
+  else g.gainLife(q, 1);
+}
+
+/** “任何时候”都能施放的基础法术，在别人回合开始时可以用：无效化、随机（对当前角色）、治疗（对自己） */
+const ANY_TIME = ['nullify', 'random', 'healing'];
+function anyTimeOk(g: Game, q: Player, target: Player, id: string) {
+  if (id === 'nullify') return target.spells.length > 0 && !hasAmulet(g.s, target);
+  if (id === 'random') return !hasAmulet(g.s, target);
+  if (id === 'healing') return q.lives < lifeValue(q);
+  return false;
 }
 
 /** 他人回合开始时可以对其施放的法术：定身（基础版），以及扩展包登记了 other 时机的法术 */
 function otherSpells(g: Game, q: Player, target: Player) {
-  return q.spells.filter((c) => c.id === 'immobility' || (REG.spell[c.id]?.when.includes('other') && (!REG.spell[c.id].usable || REG.spell[c.id].usable!(g, q, target))));
+  return q.spells.filter((c) => c.id === 'immobility' || (ANY_TIME.includes(c.id) && anyTimeOk(g, q, target, c.id))
+    || (REG.spell[c.id]?.when.includes('other') && (!REG.spell[c.id].usable || REG.spell[c.id].usable!(g, q, target))));
 }
 
 /** 角色回合开始时，其他人可以对他施放法术（定身、沉睡、粉碎……）。返回 true 表示他本回合结束。 */
@@ -221,15 +242,34 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
     for (const c of otherSpells(g, q, p)) {
       if (seen.has(c.id)) continue;
       seen.add(c.id);
-      opts.push({ v: String(c.uid), label: `对其施放【${cardName(c.id)}】`, rate: lead(p) + (REG.spell[c.id]?.rate ?? 0) });
+      const self = c.id === 'healing';
+      opts.push({ v: String(c.uid), label: self ? `对自己施放【${cardName(c.id)}】` : `对其施放【${cardName(c.id)}】`, rate: self ? (q.lives <= 2 ? 0.6 : -0.2) : lead(p) + (REG.spell[c.id]?.rate ?? (c.id === 'random' ? -0.2 : -0.4)) });
     }
-    return { seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始，要对其施放法术吗？`, options: opts };
+    return { seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始，要施放法术吗？`, options: opts };
   }));
   const i = ans.findIndex((a) => a !== 'no');
   if (i < 0) return false;
   const q = holders[i];
   const c = q.spells.find((x) => String(x.uid) === ans[i])!;
-  if (!(yield* castSpell(g, q, c))) return false;
+  if (c.id === 'healing') {
+    if (yield* castSpell(g, q, c)) g.heal(q);
+    return false;
+  }
+  if (!(yield* castSpell(g, q, c, false, p))) return false;
+  if (c.id === 'nullify' || c.id === 'random') {
+    const t = takeReflected(g) ? q : p;
+    if (c.id === 'nullify') nullifyEffect(g, t);
+    else yield* randomEffect(g, t);
+    return false;
+  }
+  if (takeReflected(g)) {
+    // 反射回施法者：施法者承受效果（让他失去下一回合代替“本回合什么都不能做”）
+    if (c.id === 'immobility' || c.id === 'sleep') {
+      q.miss++;
+      g.log(`${q.name} 将失去下一回合`, { kind: 'warn', seat: q.seat });
+    } else if (REG.spell[c.id]?.castOn) yield* REG.spell[c.id].castOn!(g, p, q, c);
+    return false;
+  }
   if (c.id === 'immobility') {
     g.log(`${p.name} 被定身了`, { kind: 'warn', seat: p.seat });
     return true;

@@ -343,7 +343,7 @@ export function regionSpaces(space: string): string[] {
 }
 
 /** 列出掷出 steps 点后所有可停的格子（含过桥、尝试开威能之门） */
-export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), dungeon = false): Dest[] {
+export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), dungeon = false, onlyDir?: 1 | -1): Dest[] {
   const found = new Map<string, Dest>();
   const add = (d: Dest) => {
     const prev = found.get(d.v);
@@ -374,7 +374,7 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
     if (!crossed && space === BRIDGE.middle) at(BRIDGE.outer, left - 1, [1, -1], true, 'in');
     for (const d of dirs) at(step(space, d), left - 1, [d], crossed, via, dg);
   };
-  at(start, steps, [1, -1], false, 'walk');
+  at(start, steps, onlyDir ? [onlyDir] : [1, -1], false, 'walk');
   found.delete(start);
   return [...found.values()];
 }
@@ -422,6 +422,22 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), dg)) if (!all.has(d.v)) all.set(d.v, d);
       dests = [...all.values()];
     } else dests = destinations(p.space, steps, portalOk, barriers(g), dg);
+    // 误导术：施法者决定往哪个方向走，目标在这个方向上选落点
+    const mis = g.s.ext.misdirect as { target: number; by: number } | undefined;
+    if (mis?.target === p.seat) {
+      delete g.s.ext.misdirect;
+      const sets = ([1, -1] as const).map((d) => ({ d, list: destinations(p.space, steps, portalOk, barriers(g), dg, d) })).filter((x) => x.list.length);
+      if (sets.length > 1) {
+        const inDg = p.space.startsWith('d');
+        const v = yield* g.ask(mis.by, 'choice', `误导：决定 ${p.name} 这次往哪个方向走（${steps} 格）`, sets.map((x) => ({
+          v: String(x.d),
+          label: inDg ? (x.d > 0 ? '向宝藏室前进' : '往回走') : x.d > 0 ? '顺时针' : '逆时针',
+          hint: x.list.map((d) => (d.portal ? '威能之门' : spaceName(d.space))).join('、'),
+        })), { spaces: sets.flatMap((x) => x.list.map((d) => d.space)) });
+        dests = sets.find((x) => String(x.d) === v)!.list;
+      }
+      rerolled = true;
+    }
     const opts: Option[] = dests.map((d) => ({
       v: d.v,
       label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
@@ -432,11 +448,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       g.log(`${p.name} 被屏障挡住，无处可走`, { seat: p.seat });
       throw new EndTurn('无路可走');
     }
-    // 误导术：由施法者决定往哪走
-    const mis = g.s.ext.misdirect as { target: number; by: number } | undefined;
-    const chooser = mis?.target === p.seat ? mis.by : p.seat;
-    v = yield* g.ask(chooser, 'move', chooser === p.seat ? `移动 ${steps} 格：选择目的地` : `误导：替 ${p.name} 选择移动 ${steps} 格后的目的地`, chooser === p.seat ? opts : opts.filter((o) => o.v !== 'reroll'), { spaces: dests.map((d) => d.space) });
-    if (chooser !== p.seat) delete g.s.ext.misdirect;
+    v = yield* g.ask(p.seat, 'move', `移动 ${steps} 格：选择目的地`, opts, { spaces: dests.map((d) => d.space) });
     if (v !== 'reroll') break;
     rerolled = true;
     p.fate--;

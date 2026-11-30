@@ -3,7 +3,7 @@ import { Game } from '../src/engine/game';
 import { aiChoose } from '../src/ai';
 import { DEFAULT_OPTIONS } from '../src/engine/types';
 import { CARDS } from '../src/data';
-import { alive, capacity } from '../src/engine/stats';
+import { alive, capacity, objectLoad } from '../src/engine/stats';
 
 const games = Number(process.argv[2] ?? 5);
 const seats = Number(process.argv[3] ?? 4);
@@ -24,7 +24,7 @@ function check(g: Game) {
   if (n !== adv) throw new Error(`冒险牌数不守恒：${n} ≠ ${adv}`);
   const next = g.waiting.find((_, j) => g.answers[j] === undefined);
   for (const p of s.players) {
-    if (p.objects.length > capacity(p) && next?.tag !== 'drop') throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
+    if (objectLoad(p) > capacity(p) && next?.tag !== 'drop') throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
     if (alive(p) && p.lives <= 0) throw new Error(`${p.name} 生命为 ${p.lives} 却还活着`);
     if (p.gold < 0 || p.fate < 0) throw new Error(`${p.name} 金币或命运为负`);
   }

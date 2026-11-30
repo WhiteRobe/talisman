@@ -71,7 +71,7 @@ export function Home() {
           <div class="saves">
             {saves.slice(0, 12).map((s) => (
               <div class="save">
-                <button type="button" class="save-main" onClick={() => go(`/offline/${s.id}`)}>
+                <button type="button" class="save-main" onClick={() => go(s.summary.over ? `/replay/local:${s.id}` : `/offline/${s.id}`)}>
                   <span>{s.seats.map((x, i) => `${x.name}${s.summary.chars[i] ? '·' + CHARACTER[s.summary.chars[i]!]?.name : ''}`).join('　')}</span>
                   <small>{s.summary.over ? `已结束 · ${s.summary.winner ?? ''}获胜` : `第 ${s.summary.round} 轮`} · {new Date(s.updatedAt).toLocaleString()}</small>
                 </button>
@@ -83,6 +83,7 @@ export function Home() {
           <div class="row left">
             <button type="button" class="btn primary" onClick={() => go('/online')}>在线对局</button>
             <button type="button" class="btn" onClick={() => go('/cards')}>卡牌图鉴</button>
+            <button type="button" class="btn" onClick={() => go('/stats')}>战绩与复盘</button>
             <button type="button" class="btn" onClick={() => go('/rules')}>规则速查</button>
           </div>
           <p class="note">非商业的爱好者复刻，仅供自娱。Talisman 的名称、规则与版图美术版权归 Games Workshop 及其授权方所有。</p>

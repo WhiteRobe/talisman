@@ -1,7 +1,7 @@
 // 扩展包：收割者（The Reaper）。卡牌效果、敌人规则、法术、角色能力、死神棋子、术士任务卡。
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACES } from '../../data';
 import { EndTurn, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
-import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, regionOf, spellLimit, strength } from '../stats';
+import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, protectedObj, regionOf, spellLimit, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
 import { characterBattle, fightCreature } from '../combat';
@@ -645,10 +645,10 @@ register({
     misdirection: { when: ['other'], usable: (g, p, t) => !!t && 'space' in t && !!ring(t.space), rate: 0, *castOn(g, p, t) { g.s.ext.misdirect = { target: t.seat, by: p.seat }; } },
     shatter: {
       when: ['other'],
-      usable: (g, p, t) => !!t && 'objects' in t && t.objects.length > 0,
+      usable: (g, p, t) => !!t && 'objects' in t && t.objects.some((o) => !protectedObj(o)),
       rate: 0,
       *castOn(g, p, t) {
-        const v = yield* g.ask(p.seat, 'target', `粉碎 ${t.name} 的哪件物品？`, t.objects.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: kindOf(o.id) === 'talisman' ? 1 : 0.3 })));
+        const v = yield* g.ask(p.seat, 'target', `粉碎 ${t.name} 的哪件物品？`, t.objects.filter((o) => !protectedObj(o)).map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: kindOf(o.id) === 'talisman' ? 1 : 0.3 })));
         const o = t.objects.find((x) => String(x.uid) === v)!;
         t.objects = t.objects.filter((x) => x !== o);
         g.discard(o);
@@ -779,6 +779,7 @@ register({
         for (const o of p.objects) {
           if (kindOf(o.id) === 'casket') opts.push({ v: 'use:' + o.uid, label: '打开宝匣', rate: 0.2 });
           if (['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom'].includes(o.id)) opts.push({ v: 'use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: 0.25 });
+          if (o.id === 'concealed_pouch') opts.push({ v: 'pouch', label: p.objects.some((x) => x.pouched) ? '更换暗袋里的物品' : '把一件物品藏进暗袋', rate: p.objects.some((x) => x.pouched) ? -1 : 0.1 });
           if (o.id === 'rod_of_ruin' && g.others(p).some((q) => q.str || q.craft)) opts.push({ v: 'use:' + o.uid, label: '使用毁灭之杖', rate: 0.1 });
           if (o.id === 'hearth_rune' && p.char && ring(p.space)) opts.push({ v: 'use:' + o.uid, label: '用归乡符文传送回起始格', rate: -0.3 });
           if (o.id === 'druid_staff' && p.alignTurn !== g.s.turn) for (const a of ['good', 'neutral', 'evil'] as const) if (a !== p.align) opts.push({ v: 'align:' + a, label: `（德鲁伊法杖）改为${a === 'good' ? '善良' : a === 'evil' ? '邪恶' : '中立'}`, rate: -0.5 });
@@ -803,6 +804,12 @@ register({
           const c = g.inst(id);
           p.spells.push(c);
           return (yield* castFromMenu(g, p, String(c.uid), 'start')) ?? true;
+        }
+        if (v === 'pouch') {
+          const list = p.objects.filter((o) => o.id !== 'concealed_pouch');
+          const pick = yield* g.ask(p.seat, 'choice', '藏哪件物品？（不占携带上限，也不会被抢走）', [{ v: 'none', label: '不藏', rate: 0 }, ...list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: kindOf(o.id) === 'talisman' ? 1 : 0.3 }))]);
+          for (const o of p.objects) o.pouched = String(o.uid) === pick;
+          return true;
         }
         if (!v.startsWith('use:')) return false;
         const uid = v.slice(4);

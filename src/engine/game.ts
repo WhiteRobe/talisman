@@ -3,7 +3,7 @@
 import { CARD, CARDS, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, canOwn, capacity, charDef, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
+  alive, canOwn, capacity, charDef, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, kindOf, lifeValue, magicUsable, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -498,9 +498,17 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const c = this.drawSpellCard();
       if (!c) return;
-      p.spells.push(c);
+      let got = c;
+      if ((isChar(p, 'philosopher') || p.followers.some((f) => f.id === 'familiar'))
+        && !(yield* this.yesNo(p.seat, `抽到法术【${cardName(c.id)}】，要留下吗？（不要就弃掉重抽一张，新抽的必须留下）`, '留下', '重抽', [0.3, 0]))) {
+        this.discard(c);
+        const r = this.drawSpellCard();
+        if (!r) return;
+        got = r;
+      }
+      p.spells.push(got);
       this.log(`${p.name} 获得 1 个法术`, { kind: 'gain', seat: p.seat });
-      this.log(`你获得了法术【${cardName(c.id)}】`, { to: p.seat, card: c.id });
+      this.log(`你获得了法术【${cardName(got.id)}】`, { to: p.seat, card: got.id });
     }
     yield* this.fixSpells(p);
   }
@@ -524,8 +532,8 @@ export class Game {
 
   /** 物品超出携带上限：选择留在格上的 */
   *fixObjects(p: Player): Gen {
-    while (p.objects.length > capacity(p)) {
-      const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选一件留在格上`, p.objects.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
+    while (objectLoad(p) > capacity(p)) {
+      const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选一件留在格上`, p.objects.filter((c) => !protectedObj(c)).map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
       const c = p.objects.find((x) => String(x.uid) === v)!;
       this.ditch(p, c);
     }
@@ -533,6 +541,8 @@ export class Game {
 
   /** 丢下物品或随从：正面朝上放在所在格，本回合不能捡回 */
   ditch(p: Player, c: CardInst) {
+    c.pouched = false;
+    if (c.id === 'concealed_pouch') for (const o of p.objects) o.pouched = false;
     p.objects = p.objects.filter((x) => x !== c);
     p.followers = p.followers.filter((x) => x !== c);
     if (c.raised || c.charmed) {
@@ -547,6 +557,7 @@ export class Game {
   /** 获得一件物品或随从（检查能否拥有、上限、特殊卡）。拿不了的放在所在格。 */
   *give(p: Player, c: CardInst): Gen<boolean> {
     const d = CARD[c.id];
+    c.pouched = false;
     const k = kindOf(c.id);
     if (k === 'bag_of_gold' || k === 'two_bags_of_gold' || k === 'three_bags_of_gold') {
       this.gainGold(p, (k === 'bag_of_gold' ? 1 : k === 'two_bags_of_gold' ? 2 : 3) + (p.objects.some((o) => o.id === 'gold_seeker') ? 2 : 0));
@@ -750,12 +761,13 @@ export function canCastNow(g: Game, p: Player): boolean {
  * 施放一个法术：移出手牌、问其他人是否反制。返回 false 表示被反制。
  * 女先知、巫师、魔杖：用掉最后一个法术后补一个。
  */
-export function* castSpell(g: Game, p: Player, c: CardInst, keep = false): Gen<boolean> {
+export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target?: Player): Gen<boolean> {
   p.spells = p.spells.filter((x) => x !== c);
   p.cast++;
   if (!keep) g.discard(c);
   g.log(`${p.name} 施放【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
-  const countered = yield* counterWindow(g, p, cardName(c.id));
+  delete g.s.ext.reflected;
+  const countered = yield* counterWindow(g, p, cardName(c.id), target);
   if (!keep) yield* grabSpell(g, p, c);
   if (!p.spells.length && alive(p) && p.toad === 0) {
     const wand = p.objects.some((o) => o.id === 'wand') && spellLimit(g.s, p) > 0;
@@ -794,29 +806,41 @@ function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
 }
 
 /** 反制窗口：持有反制法术的其他角色可以抵消刚施放的法术（含谕令术） */
-export function* counterWindow(g: Game, caster: Player, what: string): Gen<boolean> {
-  const counter = (q: Player) => q.spells.find((c) => c.id === 'counterspell' || c.id === 'reflection');
-  const holders = g.others(caster).filter((q) => counter(q) && canCastNow(g, q));
+export function* counterWindow(g: Game, caster: Player, what: string, target?: Player): Gen<boolean> {
+  // 反制法术：抵消；反射：只对有目标的法术，把效果转回施法者身上
+  const counterOf = (q: Player) => q.spells.find((c) => c.id === 'counterspell');
+  const reflectOf = (q: Player) => (target && target !== caster ? q.spells.find((c) => c.id === 'reflection') : undefined);
+  const holders = g.others(caster).filter((q) => (counterOf(q) || reflectOf(q)) && canCastNow(g, q));
   if (!holders.length) return false;
-  const answers = yield* g.askAll(holders.map((q) => ({
-    seat: q.seat,
-    tag: 'spell' as const,
-    prompt: `${caster.name} 施放了【${what}】，是否施放【${cardName(counter(q)!.id)}】抵消？`,
-    options: [
-      { v: 'yes', label: '反制', rate: what === '谕令术' ? 1 : -0.2 },
-      { v: 'no', label: '不反制', rate: 0 },
-    ],
-  })));
-  const i = answers.indexOf('yes');
+  const answers = yield* g.askAll(holders.map((q) => {
+    const opts: Option[] = [{ v: 'no', label: '不理会', rate: 0 }];
+    if (counterOf(q)) opts.push({ v: 'counter', label: '施放【反制法术】抵消它', rate: what === '谕令术' ? 1 : q === target ? 0.4 : -0.2 });
+    if (reflectOf(q)) opts.push({ v: 'reflect', label: '施放【反射】把它转回施法者', rate: q === target ? 0.6 : -0.3 });
+    return { seat: q.seat, tag: 'spell' as const, prompt: `${caster.name} 施放了【${what}】${target ? `，目标是 ${target === q ? '你' : target.name}` : ''}`, options: opts };
+  }));
+  const i = answers.findIndex((a) => a !== 'no');
   if (i < 0) return false;
   const q = holders[i];
-  const c = counter(q)!;
+  const reflect = answers[i] === 'reflect';
+  const c = reflect ? reflectOf(q)! : counterOf(q)!;
   q.spells = q.spells.filter((x) => x !== c);
   q.cast++;
   g.discard(c);
-  g.log(`${q.name} 施放【${cardName(c.id)}】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: c.id });
   if (!q.spells.length && (isChar(q, 'prophetess') || isChar(q, 'wizard'))) yield* g.gainSpell(q, 1);
+  if (reflect) {
+    g.log(`${q.name} 施放【反射】，【${what}】转向了 ${caster.name}`, { kind: 'card', seat: q.seat, card: c.id });
+    g.s.ext.reflected = true;
+    return false;
+  }
+  g.log(`${q.name} 施放【反制法术】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: c.id });
   return true;
+}
+
+/** 刚施放的法术是否被反射了（调用方据此把目标换成施法者） */
+export function takeReflected(g: Game): boolean {
+  const r = !!g.s.ext.reflected;
+  delete g.s.ext.reflected;
+  return r;
 }
 
 export { strength, craft };

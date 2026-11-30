@@ -112,6 +112,11 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   return n;
 }
 
+/** 暗袋本身和袋里的物品不占携带上限，也不能被抢走 */
+export const protectedObj = (c: CardInst) => c.id === 'concealed_pouch' || !!c.pouched;
+/** 占携带上限的物品数 */
+export const objectLoad = (p: Player) => p.objects.filter((o) => !protectedObj(o)).length;
+
 export function capacity(p: Player): number {
   return 4 + p.followers.reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0), 0);
 }

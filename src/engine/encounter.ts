@@ -2,7 +2,7 @@
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from './game';
 import {
-  alive, canOwn, capacity, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
+  alive, canOwn, capacity, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
 } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
@@ -49,6 +49,13 @@ function* encounterAt(g: Game, p: Player): Gen {
   }
   const others = g.others(p).filter((q) => q.space === p.space);
   const charsAllowed = sp.region !== 'inner' || CHAR_SPACES_INNER.has(sp.id);
+  // 圣复仇者：必须攻击邪恶角色；复仇之魂：必须攻击遇到的角色
+  const forced = charsAllowed ? others.filter((q) => (hasFol(p, 'holy_avenger') && q.align === 'evil') || hasFol(p, 'spirit_of_vengeance')) : [];
+  if (forced.length) {
+    const v = forced.length === 1 ? String(forced[0].seat) : yield* g.ask(p.seat, 'encounter', '你必须攻击这里的一名角色', forced.map((q) => ({ v: String(q.seat), label: `攻击 ${q.name}`, rate: 0 })), { spaces: [p.space] });
+    yield* encounterCharacter(g, p, g.p(Number(v)), true);
+    return;
+  }
   if (others.length && charsAllowed) {
     const opts: Option[] = others.map((q) => ({ v: 'c' + q.seat, label: `遭遇 ${q.name}`, rate: 0 }));
     if (sp.id !== 'crown') opts.unshift({ v: 'space', label: `遭遇${sp.name}`, rate: 0.3 });
@@ -314,10 +321,15 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   for (const c of fighters) {
     st.cards = st.cards.filter((x) => x !== c);
     const er = REG.enemy[c.id];
+    if (g.s.ext.wandKill) {
+      g.discard(c);
+      continue;
+    }
     if (er?.onKill) yield* er.onKill(g, p, c);
     else if (er?.noTrophy) g.discard(c);
     else yield* keepTrophy(g, p, c, psychic);
   }
+  delete g.s.ext.wandKill;
   if (p.quest) p.quest.kills = (p.quest.kills ?? 0) + fighters.length;
 }
 
@@ -383,7 +395,7 @@ export function* pickup(g: Game, p: Player): Gen {
 /** AI 用：物品价值 */
 export function itemValue(g: Game, p: Player, c: CardInst): number {
   const k = kindOf(c.id);
-  const full = p.objects.length >= capacity(p) && CARD[c.id].type !== 'follower';
+  const full = objectLoad(p) >= capacity(p) && CARD[c.id].type !== 'follower' && c.id !== 'concealed_pouch';
   const base: Record<string, number> = {
     talisman: 1, solomons_crown: 0.9, ring: 0.8, magic_belt: 0.7, holy_lance: 0.7, runesword: 0.7, holy_grail: 0.7, unicorn: 0.8, maiden: 0.7,
     armour: 0.6, shield: 0.5, helmet: 0.4, sword: 0.5, axe: 0.5, wand: 0.5, orb_of_knowledge: 0.4, cross: 0.4, amulet: 0.1, potion_of_strength: 0.4,

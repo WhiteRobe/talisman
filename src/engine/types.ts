@@ -90,6 +90,10 @@ export interface CardInst {
   held?: string[];
   /** 关在地牢牢房里的随从（不能直接拿走） */
   jailed?: boolean;
+  /** 放在暗袋里的物品 */
+  pouched?: boolean;
+  /** 复仇誓约的对象（角色座位号或敌人牌 uid） */
+  oath?: string;
 }
 
 export interface Quest {
