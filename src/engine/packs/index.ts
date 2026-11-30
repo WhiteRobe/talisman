@@ -2,3 +2,4 @@
 import './reaper';
 import './dungeon';
 import './frostmarch';
+import './city';

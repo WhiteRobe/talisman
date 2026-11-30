@@ -1,15 +1,17 @@
 // 静态数据类型。所有内容都按内容包（pack）组织，基础游戏是 'base'。
 
 export type Alignment = 'good' | 'neutral' | 'evil';
-export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon';
+export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city';
 
 /** 冒险牌、法术牌、购买牌、护符牌、术士任务牌所属的牌堆 */
-export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' | 'dungeon' | 'treasure' | 'ending';
+export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' | 'dungeon' | 'treasure' | 'ending'
+  // 城市：城市牌堆和各个商店牌堆（商店牌弃置时回到对应牌堆底）
+  | 'city' | 'armoury' | 'pet' | 'emporium' | 'potion' | 'stables' | 'wanted' | 'alignment';
 
 export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'follower' | 'place' | 'spell';
 
 /** 敌人子类型；物品关键字（weapon / armour） */
-export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | 'construct' | 'weapon' | 'armour';
+export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | 'construct' | 'elemental' | 'law' | 'weapon' | 'armour';
 
 /** 物品 / 随从提供的固定加成（引擎据此统一计算属性，不用逐张写代码） */
 export interface CardMods {
@@ -56,6 +58,8 @@ export interface CardDef {
   either?: boolean;
   /** 需要某块扩展版图才能用（地牢图标）：没有启用该版图时抽到要弃掉重抽 */
   needsBoard?: 'dungeon';
+  /** 商店牌的价格（金币） */
+  price?: number;
 }
 
 export interface CharacterDef {

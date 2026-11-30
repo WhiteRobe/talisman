@@ -661,7 +661,7 @@ register({
         if (g.s.ext[`runegate${p.seat}`]) opts.push({ v: 'dg:rune', label: '穿过符文门传送', hint: '到另一扇符文门或任意符文格', rate: 0.1 });
         for (const o of p.objects) {
           if (o.id === 'chest') opts.push({ v: 'dg:use:' + o.uid, label: '撬开箱子', rate: 0.3 });
-          if (o.id === 'elixir_of_rage' || o.id === 'elixir_of_wrath') opts.push({ v: 'dg:use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: -0.3 });
+          if (kindOf2(o.id) === 'elixir_of_rage' || kindOf2(o.id) === 'elixir_of_wrath') opts.push({ v: 'dg:use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: -0.3 });
           if (o.id === 'cloak_of_feathers') opts.push({ v: 'dg:use:' + o.uid, label: '弃掉羽衣传送到本区域任意一格', rate: -0.3 });
           if (o.id === 'book_of_diablerie' && p.followers.length && p.spells.length < spellLimitOf(g, p)) opts.push({ v: 'dg:use:' + o.uid, label: '魔道之书：弃 1 名随从换 1 个法术', rate: -0.2 });
           if (o.id === 'totem_staff' && p.trophies.length && p.lives < lifeValue(p) && g.s.ext[`totem${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '图腾杖：弃 1 张战利品治疗 2 条生命', rate: 0.3 });
@@ -696,11 +696,11 @@ register({
           const [d] = yield* g.roll(p, 1, '箱子', {});
           if (d >= 3) g.gainGold(p, d >= 5 ? 2 : 1);
           else g.log('箱子是空的');
-        } else if (o.id === 'elixir_of_rage' || o.id === 'elixir_of_wrath') {
+        } else if (kindOf2(o.id) === 'elixir_of_rage' || kindOf2(o.id) === 'elixir_of_wrath') {
           drop();
           const [d] = yield* g.roll(p, 1, cardName(o.id), { rate: (x) => (x[0] <= 2 ? -1 : 1) });
           if (d <= 2) yield* g.loseLife(p, 1, '药剂有毒');
-          else if (o.id === 'elixir_of_rage') {
+          else if (kindOf2(o.id) === 'elixir_of_rage') {
             p.potion += 3;
             g.log('本回合力量 +3', { seat: p.seat });
           } else {

@@ -94,7 +94,7 @@ describe('city expansion', () => {
     for (const ch of CITY_CHARACTERS) expect(otherChars.has(ch.id), ch.id).toBe(false);
     expect(new Set(CITY_CHARACTERS.map((c) => c.id)).size).toBe(6);
 
-    const otherSpaces = new Set(collect<SpaceDef>(isSpace).map((s) => s.id));
+    const otherSpaces = new Set(collect<SpaceDef>(isSpace).filter((s) => s.pack !== 'city').map((s) => s.id));
     for (const s of CITY) expect(otherSpaces.has(s.id), s.id).toBe(false);
   });
 

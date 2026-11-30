@@ -92,6 +92,51 @@ export interface Hooks {
   extraDraw?: (g: Game, p: Player) => number;
   /** 击杀敌人或战胜角色并让其失去生命后 */
   afterVictory?: (g: Game, p: Player, loser: Player | null) => Gen;
+  /** 开局（选角色之前）：洗扩展牌堆、摆放标记 */
+  setup?: (g: Game) => Gen;
+  /** 新角色登场后（起始物品、起点改选） */
+  charStart?: (g: Game, p: Player) => Gen;
+  /** 角色阵亡时（还没丢下东西） */
+  onDeath?: (g: Game, p: Player) => Gen;
+  /** 要失去回合时：返回 true 表示取消（沙漏） */
+  skipTurn?: (g: Game, p: Player) => Gen<boolean>;
+  /** 战斗前菜单的额外选项；tags 记录本场已经用过的（弓每场一次等） */
+  fightMenu?: (g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined, tags: string[]) => Option[];
+  /** 处理战斗前菜单选项：null 不是我的选项 */
+  fightAction?: (g: Game, p: Player, v: string, psychic: boolean, vs: Foe | Player | undefined, tags: string[]) => Gen<FightMod | null>;
+  /** 攻击点数的固定加成 */
+  fightBonus?: (g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined) => number;
+  /** 战斗结果出来后（全身板甲：落败可能改为平手；赏金猎人：平手改为获胜） */
+  fightResult?: (g: Game, p: Player, result: FightResult, psychic: boolean, vs: Foe | Player | undefined) => Gen<FightResult>;
+  /** 战胜角色、领取奖励之前：返回 true 表示不再领取通常的奖励（狱卒） */
+  beforeReward?: (g: Game, win: Player, lose: Player, psychic: boolean) => Gen<boolean>;
+  /** 遭遇角色时的额外选项 */
+  pvpMenu?: (g: Game, a: Player, b: Player) => Option[];
+  /** 处理遭遇角色的选项：true 表示已处理（随后回合结束） */
+  pvpAction?: (g: Game, a: Player, b: Player, v: string) => Gen<boolean>;
+  /** 与另一名角色的遭遇结束后 */
+  afterPvp?: (g: Game, a: Player, b: Player) => Gen;
+  /** 获得物品或随从之前：返回 false 表示没能得到（已经另行处理这张牌） */
+  beforeGain?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
+  /** 抽牌格这次要抽几张（城市街道：已有 3 张就不抽）；null 表示按通常规则补足 */
+  drawBase?: (g: Game, p: Player, n: number) => number | null;
+  /** 格上的敌人要与角色战斗之前：返回 'skip' 表示这个敌人不参战（已另行处理） */
+  beforeFight?: (g: Game, p: Player, c: CardInst) => Gen<'skip' | void>;
+  /** 抽牌格抽完牌之后（工匠换牌） */
+  afterDraw?: (g: Game, p: Player) => Gen;
+  /** 本回合只能走 1 格（节日庆典） */
+  oneStep?: (g: Game, p: Player) => boolean;
+}
+
+/** 扩展的战斗前行动的效果 */
+export interface FightMod {
+  extra?: number;
+  result?: FightResult;
+  /** 代打者的数值 */
+  proxy?: number;
+  /** 代打者（输了就死） */
+  proxyCard?: CardInst;
+  evade?: boolean;
 }
 
 /** 结局（谕令王冠上发生什么、怎样获胜）。基础版的谕令术是 'command'。 */
@@ -117,6 +162,10 @@ export interface EndingDef {
   setup?: (g: Game) => Gen;
   /** 暗置时不能用（只能明置） */
   revealedOnly?: boolean;
+  /** 此刻登上王冠能否获胜（不能时 AI 不急着去，已在王冠上的也可以退回去） */
+  crownReady?: (g: Game, p: Player) => boolean;
+  /** 王冠上有多名角色时也走 crownTurn（盗贼公会：王冠上的角色不互相遭遇） */
+  crownShared?: boolean;
 }
 
 export const REG = {

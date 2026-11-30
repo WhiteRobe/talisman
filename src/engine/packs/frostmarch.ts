@@ -121,6 +121,7 @@ register({
         }
         for (const p of g.s.players) for (let k = 0; k < 4 && g.s.quests.length; k++) yield* acceptQuest(g, p, g.s.quests.pop()!, true);
       },
+      crownReady: (g, p) => (p.questsDone ?? 0) >= 4,
       *crownArrive(g, p) {
         if ((p.questsDone ?? 0) >= 4) throw new GameOver(p.seat, '带着 4 个完成的任务登上谕令王冠');
         g.log(`${p.name} 只完成了 ${p.questsDone ?? 0} 个任务，还不能称王`, { seat: p.seat });

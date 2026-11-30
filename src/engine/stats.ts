@@ -7,7 +7,7 @@ import type { CardMods } from '../data/types';
 export const kindOf = (id: string) => {
   if (id === 'talisman_card') return 'talisman';
   let k = id.startsWith('p_') ? id.slice(2) : id;
-  if (/_(r|d|t)$/.test(k)) k = k.slice(0, -2);
+  if (/_(r|d|t|c)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
@@ -42,7 +42,8 @@ export function magicUsable(s: GameState, ctx: StatCtx = {}) {
 function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): CardMods[] {
   const out: CardMods[] = [];
   const magic = magicUsable(s, ctx);
-  if (!ctx.glade) for (const o of p.objects) {
+  // 工匠的自动随从：仍按物品计算加成
+  if (!ctx.glade) for (const o of [...p.objects, ...p.followers.filter((f) => f.auto && CARD[f.id]?.type !== 'enemy')]) {
     const d = CARD[o.id];
     if (!d?.mods || (d.sub === 'weapon') !== weapons) continue;
     if (d.type === 'magic' && !magic) continue;
@@ -51,7 +52,7 @@ function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): Ca
   }
   if (!weapons) for (const f of p.followers) {
     const d = CARD[f.id];
-    if (d?.mods && !f.raised && !f.charmed) out.push(d.mods);
+    if (d?.mods && !f.raised && !f.charmed && !f.auto) out.push(d.mods);
   }
   return out;
 }
@@ -74,7 +75,7 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  let n = c.str + p.str + sum(mods, (m) => m.str) + p.potion;
+  let n = c.str + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0);
   if (ctx.battle) {
     n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
     if (isChar(p, 'monk')) n += c.craft;
@@ -92,7 +93,7 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tCraft + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  let n = c.craft + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0);
+  let n = c.craft + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0);
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
   return n + (ctx.extra ?? 0);
 }
@@ -106,7 +107,7 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (p.toad > 0) return p.spells.length; // 蟾蜍保留原有法术，但不能获得
   const c = craft(s, p, ctx);
   let n = c <= 2 ? 0 : c === 3 ? 1 : c <= 5 ? 2 : 3;
-  if (isChar(p, 'prophetess') || isChar(p, 'wizard')) n = Math.max(n, 1);
+  if (isChar(p, 'prophetess') || isChar(p, 'wizard') || hasFol(p, 'glitter')) n = Math.max(n, 1);
   // 图腾杖、法术指环：多持有 1 个法术
   if (p.objects.some((o) => o.id === 'totem_staff' || o.id === 'spell_ring') && magicUsable(s)) n += 1;
   return n;
@@ -114,11 +115,14 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
 
 /** 暗袋本身和袋里的物品不占携带上限，也不能被抢走 */
 export const protectedObj = (c: CardInst) => c.id === 'concealed_pouch' || c.id === 'bag_of_carrying' || c.id === 'bag_of_holding' || !!c.pouched;
+/** 城市的饰品（Trinket）：不占携带上限 */
+export const isTrinket = (id: string) => !!CARD[id]?.text.includes('【饰品】');
 /** 占携带上限的物品数 */
-export const objectLoad = (p: Player) => p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' ? false : !protectedObj(o)).length;
+export const objectLoad = (p: Player) => p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' || isTrinket(o.id) ? false : !protectedObj(o)).length;
 
 export function capacity(p: Player): number {
-  return 4 + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0), 0);
+  // 发条柜作为随从时多带 4 件（工匠的自动随从没有能力）
+  return 4 + [...p.followers, ...p.objects].reduce((a, f) => a + (CARD[f.id]?.mods?.capacity ?? 0) + (f.id === 'clockwork_cabinet' && !f.auto ? 4 : 0), 0);
 }
 
 export function canOwn(p: Player, id: string): boolean {

@@ -9,7 +9,10 @@ export interface PlayerView extends Omit<Player, 'spells'> {
 }
 
 /** 某个座位（或观战者）能看到的局面：隐藏牌堆顺序和他人的法术 */
-export interface GameView extends Omit<GameState, 'adventure' | 'spellDeck' | 'rng' | 'rngCount' | 'log' | 'players'> {
+export interface GameView extends Omit<GameState, 'adventure' | 'spellDeck' | 'rng' | 'rngCount' | 'log' | 'players' | 'decks'> {
+  /** 城市牌堆和商店牌堆的剩余张数；任选购买的商店（军械库、魔法商行、马厩）公开存货 */
+  deckCounts: Record<string, number>;
+  stock: Record<string, string[]>;
   me: number | null;
   players: PlayerView[];
   advCount: number;
@@ -24,8 +27,9 @@ export interface GameView extends Omit<GameState, 'adventure' | 'spellDeck' | 'r
 
 export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
   const s = g.s;
-  const { adventure, spellDeck, rng: _r, rngCount: _c, log, players, ...rest } = s;
-  const seer = me !== null && isChar(s.players[me], 'prophetess');
+  const { adventure, spellDeck, decks, rng: _r, rngCount: _c, log, players, ...rest } = s;
+  // 女先知、间谍能看到所有人的法术
+  const seer = me !== null && (isChar(s.players[me], 'prophetess') || isChar(s.players[me], 'spy'));
   const view: GameView = {
     ...structuredClone(rest),
     me,
@@ -34,12 +38,16 @@ export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
       spells: p.seat === me || seer || s.phase === 'over' ? structuredClone(p.spells) : [],
       spellCount: p.spells.length,
     })),
+    deckCounts: Object.fromEntries(Object.entries(decks ?? {}).map(([k, v]) => [k, v.length])),
+    stock: Object.fromEntries(['armoury', 'emporium', 'stables'].filter((k) => decks?.[k]).map((k) => [k, [...decks[k]].sort()])),
     advCount: adventure.length,
     spellCount: spellDeck.length,
     log: log.slice(logFrom).filter((e) => e.to === undefined || e.to === me),
     waitingFor: g.waiting.filter((_, i) => g.answers[i] === undefined).map((d) => d.seat),
     seq: g.history.length,
   };
+  // 街头智者给的暗置城市牌：只有自己看得到
+  for (const k of Object.keys(view.ext)) if (k.startsWith('sage') && k !== `sage${me}`) view.ext[k] = '?';
   // 暗置的结局：揭晓前谁都看不到
   if (!s.endingRevealed && s.phase !== 'over') view.ending = 'hidden';
   if (me !== null && isChar(s.players[me], 'sage')) view.peek = { adventure: adventure[adventure.length - 1], spell: spellDeck[spellDeck.length - 1] };

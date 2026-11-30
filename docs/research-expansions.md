@@ -868,14 +868,14 @@ edwebb 给的法术系（Light/Darkness/Nature/Destruction）见其页面，复�
 | c7 | Flask Street | 同上（Apothecary） |
 | c8 | Elemental Avenue | 同上（Sorcerer） |
 | c9 | **Town Square**（拐角格） | MOVE 1 CARD — Move 1 card of your choice in this region to this space. If there are no other cards in this region, draw 1 card instead. Discard all cards remaining on this space at the end of your turn.（相邻商店：Magic Emporium、Soothsayer） |
-| c10 | Gold Street | DRAW 1 CARD（Armoury） |
+| c10 | Guild Street | DRAW 1 CARD（Armoury） |
 | c11 | Rat's Road | DRAW 1 CARD（Menagerie） |
 | c12 | Droppings Lane | DRAW 1 CARD（Stables） |
 | c13 | Beggar's Row | DRAW 1 CARD（Wharf） |
 | c14 | Thieves' Alley | DRAW 1 CARD（Rogues' Guild） |
 | c15 | North Side Alley | DRAW 1 CARD |
 | c16 | Cobble Lane | DRAW 1 CARD |
-| c17 | Guild Street | DRAW 1 CARD |
+| c17 | Gold Street | DRAW 1 CARD |
 | c18 | Speakers' Corner | DRAW 1 CARD（下一格就是 City Gate） |
 
 **商店（c19–c29）与监狱（c30）**
@@ -1097,7 +1097,7 @@ edwebb 给的法术系（Light/Darkness/Nature/Destruction）见其页面，复�
 | Thieves' Guild 盗贼公会 | Standard（两种变体都能用） | A character on the Crown of Command must roll one die for the thieves' guild during each of their turns: 1-2) You must take 1 gold from all other characters. 3-4) You must take 1 object from all other characters. 5-6) You must take 2 objects from all other characters. A character on the Crown of Command can hold an unlimited number of objects. When a gold or object must be taken, and a character does not have one to take, they are killed. If all other characters are killed, you win the game! Characters on the Crown of Command cannot encounter each other, they must roll 1 die for the thieves' guild instead. If all remaining characters are on the Crown of Command, the game ends. The character with the most total objects and gold wins the game. |
 
 ## E.13 ⚠ 不确定点
-1. **格子顺序和商店相邻关系**来自低清版图图片（544×490）判读，已用 [RB] 三个示例核对，但 Guild Street 的位置（下排第 3 格）是按排除法补上的；Town Square 同时邻接 Soothsayer 和 Magic Emporium 也是按图片判断。最好拿高清扫描复核。
+1. **格子顺序和商店相邻关系**来自低清版图图片（544×490）判读，已用 [RB] 三个示例核对。（2026-11-30 用 1600px 扫描复核：与军械库相邻的是 Guild Street，外排第 3 格是 Gold Street，已对调。）原先 Guild Street 的位置是按排除法补上的；Town Square 同时邻接 Soothsayer 和 Magic Emporium 也是按图片判断。最好拿高清扫描复核。
 2. **街道格文字**：5 版是 “Draw 1 card. Do not draw a card if there are already 3 cards in this space”（每次都抽，最多累积 3 张），和主版图“没有牌才抽”不同。R4 原文未见，可能是 5 版改写。
 3. **Travelling Bazaar 张数**：5 版 2 张（总数才凑满官方 82），[ed] 记 1 张（其总数 81）。文字 “place on top of the base game Adventure deck” 在 R4 里是否就是这样也未核实。
 4. **Trinket 关键字**：[RB] 只说“部分物品”带 Trinket。5 版给所有药水、所有通缉令、Stiletto、Magic Ring、Scroll、Brew Stein、Crooked Scales、Everfull Purse、Hourglass 都标了 Trinket，R4 实卡是否一致未核实。数据里一律在文字前加【饰品】。

@@ -100,6 +100,10 @@ export interface CardInst {
   pouched?: boolean;
   /** 复仇誓约的对象（角色座位号或敌人牌 uid） */
   oath?: string;
+  /** 工匠的自动随从（由物品或构装体改造） */
+  auto?: boolean;
+  /** 放在这张牌上的物品（当铺、骗子、通缉榜） */
+  on?: CardInst[];
 }
 
 export interface Quest {
@@ -160,7 +164,7 @@ export interface Player {
   questsDone?: number;
   /** 下回合可选的替代移动：酒馆巫师传送 / 船夫摆渡 */
   /** 下回合的替代移动：teleport 传送到本区域任意格（酒馆巫师 / 探路者）；ferry 去神殿 */
-  next: 'teleport' | 'ferry' | 'darkness' | null;
+  next: 'teleport' | 'ferry' | 'darkness' | 'wharf' | null;
   enslaved: boolean;
   inner: InnerState | null;
   /** 正在回头（内域） */
@@ -232,6 +236,10 @@ export interface GameState {
   dungeonDiscard: string[];
   /** 宝藏牌（击败黑暗领主后自选） */
   treasures: string[];
+  /** 城市牌堆和商店牌堆（军械库、宠物、魔法商行、药水、马厩、通缉令）：数组末尾是牌堆顶 */
+  decks: Record<string, string[]>;
+  /** 城市牌堆的弃牌 */
+  cityDiscard: string[];
   spellDeck: string[];
   spellDiscard: string[];
   /** 购买牌和护符牌：剩余张数 */

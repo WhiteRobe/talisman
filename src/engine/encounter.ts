@@ -53,13 +53,15 @@ function* encounterAt(g: Game, p: Player): Gen {
     }
     if (end?.crownArrive) yield* end.crownArrive(g, p);
   }
-  const others = g.others(p).filter((q) => q.space === p.space);
-  const charsAllowed = sp.region !== 'inner' || CHAR_SPACES_INNER.has(sp.id);
+  // 间谍尾随：本回合不能遭遇被尾随的角色
+  const others = g.others(p).filter((q) => q.space === p.space && g.s.ext[`shadow${p.seat}`] !== q.seat);
+  // 盗贼公会：王冠上的角色不互相遭遇
+  const charsAllowed = (sp.region !== 'inner' || CHAR_SPACES_INNER.has(sp.id)) && !(sp.id === 'crown' && REG.ending[g.s.ending]?.crownShared);
   // 圣复仇者：必须攻击邪恶角色；复仇之魂：必须攻击遇到的角色
   const forced = charsAllowed ? others.filter((q) => (hasFol(p, 'holy_avenger') && q.align === 'evil') || hasFol(p, 'spirit_of_vengeance') || !!g.s.ext.wendigo) : [];
   if (forced.length) {
     const v = forced.length === 1 ? String(forced[0].seat) : yield* g.ask(p.seat, 'encounter', '你必须攻击这里的一名角色', forced.map((q) => ({ v: String(q.seat), label: `攻击 ${q.name}`, rate: 0 })), { spaces: [p.space] });
-    yield* encounterCharacter(g, p, g.p(Number(v)), true);
+    yield* pvp(g, p, g.p(Number(v)), true);
     return;
   }
   if (others.length && charsAllowed) {
@@ -67,7 +69,7 @@ function* encounterAt(g: Game, p: Player): Gen {
     if (sp.id !== 'crown') opts.unshift({ v: 'space', label: `遭遇${sp.name}`, rate: 0.3 });
     const v = opts.length === 1 ? opts[0].v : yield* g.ask(p.seat, 'encounter', '这一格还有其他角色', opts, { spaces: [p.space] });
     if (v !== 'space') {
-      yield* encounterCharacter(g, p, g.p(Number(v.slice(1))));
+      yield* pvp(g, p, g.p(Number(v.slice(1))));
       return;
     }
   }
@@ -78,6 +80,16 @@ function* encounterAt(g: Game, p: Player): Gen {
   yield* encounterSpace(g, p);
 }
 
+/** 遭遇角色，结束后触发扩展钩子（疣疣） */
+function* pvp(g: Game, a: Player, b: Player, forced = false): Gen {
+  try {
+    yield* encounterCharacter(g, a, b, forced);
+  } catch (e) {
+    if (e instanceof EndTurn && alive(a)) for (const h of REG.hooks) if (h.afterPvp) yield* h.afterPvp(g, a, b);
+    throw e;
+  }
+}
+
 export function* encounterSpace(g: Game, p: Player): Gen {
   const sp = SPACE[p.space];
   const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade', runes: sp.kind === 'runes' };
@@ -86,7 +98,7 @@ export function* encounterSpace(g: Game, p: Player): Gen {
     if (yield* g.yesNo(p.seat, '德鲁伊在树林中：补满法术？', '补满', '不用', [1, 0])) yield* g.fillSpells(p);
   }
   if (sp.kind === 'desert') {
-    const safe = hasObj(p, 'water_bottle') || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx));
+    const safe = hasObj(p, 'water_bottle') || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx));
     if (safe) g.log(`${p.name} 带着水，沙漠没能伤到他`, { seat: p.seat });
     else yield* g.loseLife(p, 1, '沙漠');
   }
@@ -105,7 +117,12 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
   const st = g.s.spaces[p.space];
   const orb = p.objects.some((o) => o.id === 'orb_of_prophecy') && magicUsable(g.s);
   const extra = REG.hooks.reduce((a, h) => a + (h.extraDraw?.(g, p) ?? 0), 0) + (orb ? 1 : 0);
-  const k = n - st.cards.length + extra;
+  let base = n - st.cards.length;
+  for (const h of REG.hooks) {
+    const b = h.drawBase?.(g, p, n);
+    if (b !== undefined && b !== null) base = b;
+  }
+  const k = base + extra;
   if (k <= 0) return;
   const drawn: CardInst[] = [];
   const deck = g.deckFor(p);
@@ -149,10 +166,13 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
   }
   // 会把自己放到别处的牌（幽灵、隐士）最先处理
   for (const c of drawn) {
+    // 之前的牌（火元素）可能已经把它弃掉了
+    if (!st.cards.includes(c)) continue;
     st.cards = st.cards.filter((x) => x !== c);
     if (yield* relocate(g, p, c)) continue;
     st.cards.push(c);
   }
+  for (const h of REG.hooks) if (h.afterDraw) yield* h.afterDraw(g, p);
 }
 
 /** AI 用：这张牌有多想弃掉（越大越想弃） */
@@ -172,7 +192,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   const st = g.s.spaces[p.space];
   if (isChar(p, 'philosopher') && !ctx.philosophized && regionOf(p.space) !== 'inner') {
     ctx.philosophized = true;
-    const face = st.cards.filter((c) => CARD[c.id]?.deck === 'adventure' || CARD[c.id]?.deck === 'dungeon');
+    const face = st.cards.filter((c) => CARD[c.id]?.deck === 'adventure' || CARD[c.id]?.deck === 'dungeon' || CARD[c.id]?.deck === 'city');
     if (face.length) {
       const v = yield* g.ask(p.seat, 'choice', '哲学家：可以弃掉格上一张不想遭遇的牌，再抽一张替换（必须遭遇）', [
         { v: 'keep', label: '不换', rate: 0 },
@@ -337,6 +357,10 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
       g.log(`${cardName(c.id)}被放逐了`, { seat: p.seat });
     }
   }
+  // 扩展钩子：元素使自动杀死元素、工匠收编构装体、臭臭挪走敌人
+  for (const c of [...fighters]) for (const h of REG.hooks) {
+    if (fighters.includes(c) && h.beforeFight && (yield* h.beforeFight(g, p, c)) === 'skip') fighters = fighters.filter((x) => x !== c);
+  }
   // 扩展包敌人：战斗前的特殊处理（逃跑、陷阱、回避检定……）
   for (const c of [...fighters]) {
     const rule = REG.enemy[c.id];
@@ -474,7 +498,7 @@ export function itemValue(g: Game, p: Player, c: CardInst): number {
 // 格子效果（外域、中域的非抽牌格）
 // =====================================================================
 
-function* spaceEffect(g: Game, p: Player, kind: string): Gen {
+export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
   const s = g.s;
   switch (kind) {
     case 'village': return yield* village(g, p);
@@ -541,7 +565,10 @@ function* spaceEffect(g: Game, p: Player, kind: string): Gen {
     }
     case 'tavern': {
       markVisit(p, 'tavern');
-      let [d] = yield* g.roll(p, 1, '酒馆', { rate: (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x[0]] });
+      // 酒馆女侍：直接选择结果
+      let [d] = isChar(p, 'tavern_maid')
+        ? [Number(yield* g.ask(p.seat, 'choice', '酒馆女侍：选择酒馆的结果', [['4', '赢 1 金币', 0.4], ['5', '巫师：下回合传送', 0.3], ['6', '船夫：下回合去神殿', 0.2], ['3', '输 1 金币', -0.3], ['2', '和农夫打架', -0.3], ['1', '烂醉，失去一回合', -0.8]].map(([v, label, rate]) => ({ v: v as string, label: label as string, rate: rate as number }))))]
+        : yield* g.roll(p, 1, '酒馆', { rate: (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x[0]] });
       if (isChar(p, 'swashbuckler') && d < 6 && (yield* g.yesNo(p.seat, `酒馆掷出 ${d}，剑客可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [[0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d + 1], [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d]]))) d++;
       if (d === 1) {
         g.log(`${p.name} 喝得烂醉，失去一回合`, { seat: p.seat });

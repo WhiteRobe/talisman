@@ -10,23 +10,47 @@ const seats = Number(process.argv[3] ?? 4);
 const reaper = process.argv.includes('--reaper');
 const dungeon = process.argv.includes('--dungeon');
 const frost = process.argv.includes('--frost');
+const city = process.argv.includes('--city');
 const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
 
+const FAMILY = (deck: string) => (deck === 'adventure' || deck === 'dungeon' || deck === 'city' ? 'adv' : deck);
+const TRACKED = ['adv', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
+const DEF = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+
 function check(g: Game) {
   const s = g.s;
-  // 牌数守恒：冒险牌
+  // 牌数守恒：冒险牌（含地下城、城市牌）和各商店牌堆
   const dg = s.options.packs.includes('dungeon');
-  const counted = (c: typeof CARDS[number]) => s.options.packs.includes(c.pack) && (c.deck === 'dungeon' || (c.deck === 'adventure' && (dg || c.needsBoard !== 'dungeon')));
-  const adv = CARDS.filter(counted).reduce((a, c) => a + c.copies, 0);
-  let n = s.adventure.length + s.advDiscard.length + s.dungeonDeck.length + s.dungeonDiscard.length;
-  const isAdv = (id: string) => { const d = CARDS.find((c) => c.id === id); return !!d && (d.deck === 'adventure' || d.deck === 'dungeon'); };
-  for (const st of Object.values(s.spaces)) n += st.cards.filter((c) => isAdv(c.id)).length;
-  for (const p of s.players) n += [...p.objects, ...p.followers, ...p.trophies].filter((c) => isAdv(c.id)).length;
-  if (n !== adv) throw new Error(`冒险牌数不守恒：${n} ≠ ${adv}`);
+  const want: Record<string, number> = {};
+  for (const c of CARDS) {
+    if (!s.options.packs.includes(c.pack) || (c.needsBoard === 'dungeon' && !dg)) continue;
+    const f = FAMILY(c.deck);
+    if (TRACKED.includes(f)) want[f] = (want[f] ?? 0) + c.copies;
+  }
+  const have: Record<string, number> = {};
+  const add = (id: string) => {
+    const d = DEF[id];
+    if (!d) return;
+    const f = FAMILY(d.deck);
+    have[f] = (have[f] ?? 0) + 1;
+  };
+  const addInst = (c: { id: string; on?: { id: string }[]; held?: string[] }) => {
+    add(c.id);
+    for (const o of c.on ?? []) add(o.id);
+    if (c.id === 'wanted_list') for (const h of c.held ?? []) add(h);
+  };
+  for (const id of [...s.adventure, ...s.advDiscard, ...s.dungeonDeck, ...s.dungeonDiscard, ...s.cityDiscard, ...Object.values(s.decks).flat(), ...((s.ext.posters as string[]) ?? [])]) add(id);
+  for (const [k, v] of Object.entries(s.ext)) if (k.startsWith('sage') && typeof v === 'string') add(v);
+  for (const st of Object.values(s.spaces)) st.cards.forEach(addInst);
+  for (const p of s.players) [...p.objects, ...p.followers, ...p.trophies].forEach(addInst);
+  for (const f of TRACKED) {
+    if (f === 'wanted' && s.ending === 'end_assassins_guild') continue;
+    if ((have[f] ?? 0) !== (want[f] ?? 0)) throw new Error(`${f} 牌数不守恒：${have[f] ?? 0} ≠ ${want[f] ?? 0}`);
+  }
   const next = g.waiting.find((_, j) => g.answers[j] === undefined);
   for (const p of s.players) {
-    if (objectLoad(p) > capacity(p) && next?.tag === 'turnMenu') throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
+    if (objectLoad(p) > capacity(p) && next?.tag === 'turnMenu' && !(p.space === 'crown' && s.ending === 'end_thieves_guild')) throw new Error(`${p.name} 物品超出上限：${p.objects.length}`);
     if (alive(p) && p.lives <= 0) throw new Error(`${p.name} 生命为 ${p.lives} 却还活着`);
     if (p.gold < 0 || p.fate < 0) throw new Error(`${p.name} 金币或命运为负`);
   }
@@ -36,7 +60,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : [])], variants: reaper || frost ? ['reaper', 'quests'] : [], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })) });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : [])], variants: reaper || frost ? ['reaper', 'quests'] : [], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })) });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {

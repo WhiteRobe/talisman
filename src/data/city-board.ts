@@ -15,10 +15,10 @@
 //   - 顺时针 = 沿箭头去下一格街道；逆时针 = 逆着箭头去上一格街道。
 //
 // gx / gy 是城市版图自身的 7 × 6 网格坐标（列、行，0 起；左上角是监狱），不是主版图坐标。
+// 2026-11-30 按 1600px 扫描复核：与军械库相邻的是公会街（c10），外排第 3 格是黄金街（c17），与低清图判读相反，已对调。
 import type { RegionId, SpaceDef } from './types';
 
-/** RegionId 里还没有 'city'，先强转 */
-const CITY_REGION = 'city' as RegionId;
+const CITY_REGION: RegionId = 'city';
 
 const STREET = '抽 1 张牌。若此格已有 3 张牌，则不抽。';
 
@@ -80,14 +80,14 @@ const STREET_NAMES: Record<string, [string, string]> = {
   c6: ['贵族街', 'Noble Street'],
   c7: ['酒瓶街', 'Flask Street'],
   c8: ['元素大道', 'Elemental Avenue'],
-  c10: ['黄金街', 'Gold Street'],
+  c10: ['公会街', 'Guild Street'],
   c11: ['老鼠路', "Rat's Road"],
   c12: ['粪便巷', 'Droppings Lane'],
   c13: ['乞丐街', "Beggar's Row"],
   c14: ['盗贼巷', "Thieves' Alley"],
   c15: ['北侧小巷', 'North Side Alley'],
   c16: ['鹅卵石巷', 'Cobble Lane'],
-  c17: ['公会街', 'Guild Street'],
+  c17: ['黄金街', 'Gold Street'],
   c18: ['演说者之角', "Speakers' Corner"],
 };
 
@@ -181,3 +181,10 @@ export const CITY_SHOP_DECK: Record<string, string> = {
   c25: 'emporium',
   c27: 'potion',
 };
+
+export const CITY_SPACES = CITY;
+/** 商店格 id */
+export const CITY_SHOPS: string[] = Object.keys(CITY_SHOP_STREET);
+/** 街道格 → 相邻的商店 */
+export const CITY_STREET_SHOPS: Record<string, string[]> = {};
+for (const [shop, st] of Object.entries(CITY_SHOP_STREET)) (CITY_STREET_SHOPS[st] ??= []).push(shop);

@@ -4,23 +4,28 @@ import { alive } from '../../engine/stats';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt } from '../art';
 import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
 import { DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
+import { CITY_H, CITY_RECTS, CITY_W } from './city-layout';
+
+export type BoardId = 'main' | 'dungeon' | 'city';
+/** 格子在哪块版图上 */
+export const boardOf = (space: string | undefined): BoardId | null => (!space ? null : /^d\d/.test(space) ? 'dungeon' : /^c\d/.test(space) ? 'city' : 'main');
 
 const small = typeof window !== 'undefined' && window.innerWidth < 900;
 
 /** 版图：扫描图 + 可点击的格子 + 角色棋子 + 格上的牌 */
 export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' }: {
   view: GameView;
-  /** 显示主版图还是地下城 */
-  board?: 'main' | 'dungeon';
+  /** 显示主版图、地下城还是城市 */
+  board?: BoardId;
   onSpace: (id: string) => void;
   hover: string | null;
   setHover: (id: string | null) => void;
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
 }) {
-  const RECTS = board === 'dungeon' ? DUNGEON_RECTS : MAIN_RECTS;
-  const BOARD_W = board === 'dungeon' ? DUNGEON_W : MAIN_W;
-  const BOARD_H = board === 'dungeon' ? DUNGEON_H : MAIN_H;
+  const RECTS = board === 'dungeon' ? DUNGEON_RECTS : board === 'city' ? CITY_RECTS : MAIN_RECTS;
+  const BOARD_W = board === 'dungeon' ? DUNGEON_W : board === 'city' ? CITY_W : MAIN_W;
+  const BOARD_H = board === 'dungeon' ? DUNGEON_H : board === 'city' ? CITY_H : MAIN_H;
   const center = (id: string): [number, number] => {
     const r = RECTS[id];
     return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
@@ -42,8 +47,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
           <clipPath id="frame"><rect x="16" y="26" width={BOARD_W - 44} height={BOARD_H - 52} rx="18" /></clipPath>
         </defs>
-        {board === 'dungeon'
-          ? <image href="/art/board/dungeon.webp" width={BOARD_W} height={BOARD_H} />
+        {board === 'dungeon' || board === 'city'
+          ? <image href={`/art/board/${board}.webp`} width={BOARD_W} height={BOARD_H} />
           : <image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={BOARD_W} height={BOARD_H} clip-path="url(#frame)" />}
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
@@ -84,15 +89,28 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             </g>
           );
         })}
-        {board === 'main' && (() => {
-          // 废墟旁标出在地下城里的人数
-          const n = view.players.filter((p) => alive(p) && p.space.startsWith('d')).length;
+        {board === 'main' && ([['dungeon', 'o20', '地下城'], ['city', 'o12', '城市']] as const).map(([b, at, name]) => {
+          // 入口格旁标出在角落版图里的人数
+          const n = view.players.filter((p) => alive(p) && boardOf(p.space) === b).length;
           if (!n) return null;
-          const r = RECTS['o20'];
+          const r = RECTS[at];
           return (
-            <g transform={`translate(${r[0] + 60},${r[1] + 50})`} pointer-events="none">
+            <g key={b} transform={`translate(${r[0] + 60},${r[1] + 50})`} pointer-events="none">
               <rect x="-50" y="-30" width="210" height="56" rx="14" fill="#1b130cdd" stroke="#e8b830" stroke-width="4" />
-              <text x="55" y="10" class="badge-n">地下城 {n} 人</text>
+              <text x="55" y="10" class="badge-n">{name} {n} 人</text>
+            </g>
+          );
+        })}
+        {board === 'city' && (() => {
+          // 城门上公开的通缉令
+          const list = (view.ext.posters as string[] | undefined) ?? [];
+          if (!list.length) return null;
+          // 放在城门左上方的空白处
+          return (
+            <g transform="translate(690,520)" pointer-events="none">
+              <rect x="0" y="0" width="250" height={70 + list.length * 44} rx="12" fill="#1b130ce6" stroke="#e8b830" stroke-width="3" />
+              <text x="125" y="40" class="badge-n gold">城门通缉榜</text>
+              {list.map((id, i) => <text key={i} x="125" y={88 + i * 44} class="badge-n">{CARD[id]?.name.replace('通缉：', '') ?? id}</text>)}
             </g>
           );
         })()}

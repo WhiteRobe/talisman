@@ -778,7 +778,7 @@ register({
         const opts: Option[] = [];
         for (const o of p.objects) {
           if (kindOf(o.id) === 'casket') opts.push({ v: 'use:' + o.uid, label: '打开宝匣', rate: 0.2 });
-          if (['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom'].includes(o.id)) opts.push({ v: 'use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: 0.25 });
+          if (['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom'].includes(kindOf(o.id))) opts.push({ v: 'use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: 0.25 });
           if (o.id === 'concealed_pouch') opts.push({ v: 'pouch', label: p.objects.some((x) => x.pouched) ? '更换暗袋里的物品' : '把一件物品藏进暗袋', rate: p.objects.some((x) => x.pouched) ? -1 : 0.1 });
           if (o.id === 'rod_of_ruin' && g.others(p).some((q) => q.str || q.craft)) opts.push({ v: 'use:' + o.uid, label: '使用毁灭之杖', rate: 0.1 });
           if (o.id === 'hearth_rune' && p.char && ring(p.space)) opts.push({ v: 'use:' + o.uid, label: '用归乡符文传送回起始格', rate: -0.3 });
@@ -844,8 +844,8 @@ register({
             if (d === 1) yield* g.loseLife(p, 1, '药剂有毒');
             else {
               const n = d === 6 ? 2 : 1;
-              if (o.id === 'elixir_of_destiny') g.gainFate(p, n);
-              else if (o.id === 'elixir_of_might') g.gainStr(p, n);
+              if (kindOf(o.id) === 'elixir_of_destiny') g.gainFate(p, n);
+              else if (kindOf(o.id) === 'elixir_of_might') g.gainStr(p, n);
               else yield* g.gainCraft(p, n);
             }
             return true;

@@ -4,12 +4,15 @@ import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
 
 const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'follower', 'place', 'spell'] as const;
+/** 图鉴里不单独列出的牌堆（购买牌、护符、任务、结局、阵营标记） */
+const HIDDEN_DECKS = ['purchase', 'talisman', 'quest', 'ending', 'alignment'];
+const DECK_ZH: Record<string, string> = { dungeon: '地下城牌', treasure: '宝藏', city: '城市牌', armoury: '军械库', pet: '宠物', emporium: '魔法商行', potion: '药水', stables: '马厩', wanted: '通缉令' };
 
 export function Cards() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('character');
   const [open, setOpen] = useState<string | null>(null);
   const [pack, setPack] = useState('base');
-  const list = CARDS.filter((c) => c.pack === pack && (c.deck === 'adventure' || c.deck === 'spell') && c.type === tab && !/_(r|d|f|t)$/.test(c.id));
+  const list = CARDS.filter((c) => c.pack === pack && !HIDDEN_DECKS.includes(c.deck) && c.type === tab && !/_(r|d|f|t|c)$/.test(c.id));
   return (
     <div class="page">
       <header class="page-top">
@@ -27,7 +30,7 @@ export function Cards() {
           ? CHARACTERS.filter((c) => c.pack === pack).map((c) => <CharacterCard key={c.id} id={c.id} />)
           : list.map((c) => (
             <div key={c.id} onClick={() => setOpen(c.id)} class="g-item">
-              <CardView id={c.id} size="md" extra={c.copies > 1 ? `共 ${c.copies} 张` : undefined} />
+              <CardView id={c.id} size="md" extra={[DECK_ZH[c.deck], c.copies > 1 ? `共 ${c.copies} 张` : ''].filter(Boolean).join(' · ') || undefined} />
             </div>
           ))}
       </div>

@@ -55,3 +55,6 @@
 - **E2 地下城：已完成**。`src/data/dungeon-board.ts`（29 格，按扫描读出）、`src/data/dungeon.ts`（168 张牌、5 名角色）、`src/engine/packs/dungeon.ts`。版图切换为“主版图 / 地下城”两个视图，移动图支持从废墟进出地下城。原文缺失的卡见 `rulings.md` D2。
 - **替代结局框架：已完成**。`REG.ending`（crownTurn / crownArrive / turnStart / noHealing / setup / check），开房可选标准、随机明置、随机暗置或指定结局。地下城的“赢家通吃”作为第一个结局。
 - **E3 冰霜之地：已完成**。`src/data/frostmarch.ts`、`src/engine/packs/frostmarch.ts`；三张结局（王冠与权杖、冰雪女王、术士任务）、24 张任务卡、4 名角色。
+- **E5 城市：已完成**。`src/data/city.ts`、`src/data/city-board.ts`（30 格）、`src/engine/packs/city.ts`。单向街道和商店支路的移动图在 `turn.ts`；城市牌堆和 6 个商店牌堆存在 `state.decks`，商店牌弃置后回到牌堆底；监狱、通缉令、三张结局、6 名角色和全部卡牌效果。版图新增“城市”标签页。裁定见 `rulings.md` C1–C14。
+- 引擎新增的通用钩子（`registry.ts`）：开局 / 角色登场 / 阵亡、失去回合、战斗前菜单、攻击加成、战斗结果改写、领奖前、遭遇角色的额外选项、获得物品前、抽牌张数、抽牌之后、战斗前单个敌人、每回合只走 1 格；结局可设 `crownReady`（条件未满足可走下王冠）和 `crownShared`。
+- 待做：E4 高地、E6 林地（扫描里有版图，但缺卡牌数据）；小盒扩展（圣池、血月、火焰之地、先驱者）；龙；整版替换类扩展。

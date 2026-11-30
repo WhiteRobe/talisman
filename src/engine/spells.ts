@@ -214,13 +214,13 @@ function* hydraWindow(g: Game, id: string, first: Player, apply: (t: Player) => 
   }
 }
 
-function nullifyEffect(g: Game, q: Player) {
+export function nullifyEffect(g: Game, q: Player) {
   for (const x of q.spells) g.discard(x);
   q.spells = [];
   g.log(`${q.name} 的法术全部失效`, { kind: 'warn', seat: q.seat });
 }
 
-function* randomEffect(g: Game, q: Player): Gen {
+export function* randomEffect(g: Game, q: Player): Gen {
   const d = g.d6();
   g.log(`${q.name} 掷骰决定随机效果：${d}`, { kind: 'roll', seat: q.seat, dice: [d] });
   if (d === 1) g.toadify(q);

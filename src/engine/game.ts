@@ -35,6 +35,9 @@ export interface HistoryEntry {
 }
 
 export const cardName = (id: string) => CARD[id]?.name ?? id;
+/** 城市牌堆和商店牌堆（state.decks 里的） */
+export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
+export type AdvDeck = 'adventure' | 'dungeon' | 'city';
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
@@ -48,6 +51,7 @@ function initialState(setup: GameSetup): GameState {
   const treasures: string[] = [];
   const dungeonOn = setup.options.packs.includes('dungeon');
   const spellDeck: string[] = [];
+  const decks: Record<string, string[]> = {};
   let talismans = 0;
   for (const c of CARDS) {
     if (!setup.options.packs.includes(c.pack)) continue;
@@ -59,6 +63,7 @@ function initialState(setup: GameSetup): GameState {
     else if (c.deck === 'spell') for (let i = 0; i < c.copies; i++) spellDeck.push(c.id);
     else if (c.deck === 'purchase') purchase[c.id] = c.copies;
     else if (c.deck === 'talisman') talismans += c.copies;
+    else if (SHOP_DECKS.includes(c.deck)) for (let i = 0; i < c.copies; i++) (decks[c.deck] ??= []).push(c.id);
   }
   return {
     options: setup.options,
@@ -80,6 +85,8 @@ function initialState(setup: GameSetup): GameState {
     dungeonDeck,
     dungeonDiscard: [],
     treasures,
+    decks,
+    cityDiscard: [],
     spellDeck,
     spellDiscard: [],
     purchase,
@@ -255,9 +262,19 @@ export class Game {
     return { uid: this.s.uid++, id };
   }
 
-  /** 抽冒险牌；deck='dungeon' 抽地下城牌 */
-  drawAdventure(deck: 'adventure' | 'dungeon' = 'adventure'): CardInst | null {
+  /** 抽冒险牌；deck='dungeon' 抽地下城牌，'city' 抽城市牌 */
+  drawAdventure(deck: AdvDeck = 'adventure'): CardInst | null {
     const s = this.s;
+    if (deck === 'city') {
+      const d = (s.decks.city ??= []);
+      if (!d.length) {
+        if (!s.cityDiscard.length) return null;
+        s.decks.city = shuffle(s, s.cityDiscard);
+        s.cityDiscard = [];
+        this.log('城市牌堆用完，弃牌洗回成为新牌堆');
+      }
+      return this.inst(s.decks.city.pop()!);
+    }
     if (deck === 'dungeon') {
       if (!s.dungeonDeck.length) {
         if (!s.dungeonDiscard.length) return null;
@@ -277,7 +294,8 @@ export class Game {
   }
 
   /** 这名角色此刻抽“冒险牌”时实际用哪个牌堆（在地下城里、黑暗住民期间抽地下城牌） */
-  deckFor(p: Player): 'adventure' | 'dungeon' {
+  deckFor(p: Player): AdvDeck {
+    if (SPACE[p.space]?.region === 'city') return 'city';
     if (!this.s.options.packs.includes('dungeon')) return 'adventure';
     return SPACE[p.space]?.region === 'dungeon' || this.s.ext.denizens ? 'dungeon' : 'adventure';
   }
@@ -296,12 +314,30 @@ export class Game {
   discard(c: CardInst) {
     const d = CARD[c.id];
     if (!d) return;
+    // 牌上放着的东西（当铺、骗子的物品，通缉名单上的通缉令）一并归还
+    for (const o of c.on ?? []) this.discard(o);
+    c.on = undefined;
+    if (c.id === 'wanted_list' && c.held) for (const id of c.held) (this.s.decks.wanted ??= []).unshift(id);
+    if (c.id === 'wanted_list' || c.id === 'pantheon') c.held = undefined;
     if (d.deck === 'purchase') this.s.purchase[c.id] = (this.s.purchase[c.id] ?? 0) + 1;
     else if (d.deck === 'talisman') this.s.talismans++;
     else if (d.deck === 'spell') this.s.spellDiscard.push(c.id);
     else if (d.deck === 'dungeon') this.s.dungeonDiscard.push(c.id);
     else if (d.deck === 'treasure') this.log(`宝藏【${d.name}】被移出游戏`);
+    else if (d.deck === 'city') this.s.cityDiscard.push(c.id);
+    // 商店牌放回对应牌堆底部，可以再次买到
+    else if (SHOP_DECKS.includes(d.deck)) (this.s.decks[d.deck] ??= []).unshift(c.id);
+    else if (d.deck === 'alignment' || d.deck === 'ending') return;
     else this.s.advDiscard.push(c.id);
+  }
+
+  /** 从商店牌堆拿牌：id 指定任选，不指定拿牌堆顶 */
+  takeShop(deck: string, id?: string): CardInst | null {
+    const d = this.s.decks[deck];
+    if (!d?.length) return null;
+    const i = id ? d.lastIndexOf(id) : d.length - 1;
+    if (i < 0) return null;
+    return this.inst(d.splice(i, 1)[0]);
   }
 
   takePurchase(id: string): CardInst | null {
@@ -427,9 +463,9 @@ export class Game {
       }
       // 护法头盔（6）/ 镜盾（5–6）：灵能战斗失败时的“盔甲”
       if (opts.psychic && n === 1) {
-        const ps = p.objects.find((o) => o.id === 'mirror_shield') ?? p.objects.find((o) => o.id === 'helm_of_warding');
+        const ps = p.objects.find((o) => kindOf(o.id) === 'mirror_shield') ?? p.objects.find((o) => o.id === 'helm_of_warding');
         if (ps) {
-          const need = ps.id === 'mirror_shield' ? 5 : 6;
+          const need = kindOf(ps.id) === 'mirror_shield' ? 5 : 6;
           const [d] = yield* this.roll(p, 1, `${cardName(ps.id)}抵挡`, { rate: (x) => (x[0] >= need ? 1 : -1) });
           if (d >= need) {
             this.log(`${cardName(ps.id)}挡住了这次伤害`, { seat: p.seat });
@@ -465,6 +501,15 @@ export class Game {
         continue;
       }
       if (yield* preserve(this, p, why)) continue;
+      // 凤凰药水：失去最后一条生命时恢复全部生命
+      const phoenix = p.lives === 1 ? p.objects.find((o) => o.id === 'phoenix_potion') : undefined;
+      if (phoenix && magicUsable(this.s) && (yield* this.yesNo(p.seat, '就要失去最后一条生命了：喝下凤凰药水恢复全部生命？', '喝', '不喝', [1, 0]))) {
+        p.objects = p.objects.filter((o) => o !== phoenix);
+        this.discard(phoenix);
+        p.lives = Math.max(p.lives, lifeValue(p));
+        this.log(`${p.name} 浴火重生，恢复了全部生命`, { kind: 'gain', seat: p.seat });
+        continue;
+      }
       p.lives--;
       lost++;
       this.log(`${p.name} 失去 1 点生命（${why}）`, { kind: 'loss', seat: p.seat });
@@ -490,6 +535,7 @@ export class Game {
 
   /** 阵亡：物品、随从、金币留在格上，其余回到牌堆 */
   *die(p: Player, why: string): Gen {
+    for (const h of REG.hooks) if (h.onDeath) yield* h.onDeath(this, p);
     const sp = this.s.spaces[p.space];
     this.log(`${p.name} 的${charName(p)}阵亡了（${why}）`, { kind: 'warn', seat: p.seat });
     for (const o of p.objects) sp.cards.push(o);
@@ -560,6 +606,8 @@ export class Game {
 
   /** 物品超出携带上限：选择留在格上的 */
   *fixObjects(p: Player): Gen {
+    // 盗贼公会：谕令王冠上的角色可以携带任意件物品
+    if (p.space === 'crown' && this.s.ending === 'end_thieves_guild') return;
     while (objectLoad(p) > capacity(p)) {
       const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选一件留在格上`, p.objects.filter((c) => !protectedObj(c)).map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
       const c = p.objects.find((x) => String(x.uid) === v)!;
@@ -586,6 +634,7 @@ export class Game {
   *give(p: Player, c: CardInst): Gen<boolean> {
     const d = CARD[c.id];
     c.pouched = false;
+    c.auto = undefined;
     const k = kindOf(c.id);
     if (k === 'bag_of_gold' || k === 'two_bags_of_gold' || k === 'three_bags_of_gold') {
       this.gainGold(p, (k === 'bag_of_gold' ? 1 : k === 'two_bags_of_gold' ? 2 : 3) + (p.objects.some((o) => o.id === 'gold_seeker') ? 2 : 0));
@@ -597,6 +646,7 @@ export class Game {
       this.s.spaces[p.space].cards.push(c);
       return false;
     }
+    for (const h of REG.hooks) if (h.beforeGain && !(yield* h.beforeGain(this, p, c))) return false;
     if (d.type === 'follower') {
       if (hasFol(p, 'cursed_by_a_hag') && c.id !== 'cursed_by_a_hag') {
         this.log('被老妖婆缠着，不能有其他随从', { seat: p.seat });
@@ -669,6 +719,7 @@ export class Game {
       s.endingRevealed = !s.options.endingHidden;
     } else if (REG.ending[s.options.ending] && s.options.packs.includes(REG.ending[s.options.ending].pack)) s.ending = s.options.ending;
     if (s.ending !== 'command') this.log(s.endingRevealed ? `本局结局：【${REG.ending[s.ending].name}】` : '本局结局暗置，有人抵达谕令王冠时揭晓', { kind: 'warn' });
+    for (const h of REG.hooks) if (h.setup) yield* h.setup(this);
     yield* this.pickCharacters();
     // 冰霜之地：任务卡改为抽牌堆顶，先洗匀
     if (s.options.packs.includes('frostmarch')) shuffle(s, s.quests);
@@ -750,6 +801,7 @@ export class Game {
       const it = this.takePurchase(id);
       if (it) yield* this.give(p, it);
     }
+    for (const h of REG.hooks) if (h.charStart) yield* h.charStart(this, p);
   }
 
   /** 阵亡后换新角色：从未用过的角色里抽 */
@@ -814,14 +866,28 @@ export function canCastNow(g: Game, p: Player): boolean {
 export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target?: Player): Gen<boolean> {
   p.spells = p.spells.filter((x) => x !== c);
   p.cast++;
+  // 抄写员：有 2 个以上法术时，施放后可以留下这个法术，改为弃掉另一个
+  const scribe = !keep && p.spells.length ? p.followers.find((f) => f.id === 'scribe') : undefined;
+  let kept = false;
+  if (scribe && (yield* g.yesNo(p.seat, `抄写员：留下【${cardName(c.id)}】，改为弃掉另一个法术？（抄写员随后离开）`, '留下', '不用', [0.3, 0]))) {
+    const v = yield* g.ask(p.seat, 'drop', '弃掉哪个法术？', p.spells.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
+    const o = p.spells.find((x) => String(x.uid) === v)!;
+    p.spells = p.spells.filter((x) => x !== o);
+    g.discard(o);
+    p.followers = p.followers.filter((f) => f !== scribe);
+    g.discard(scribe);
+    kept = true;
+    keep = true;
+  }
   if (!keep) g.discard(c);
   g.log(`${p.name} 施放【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   delete g.s.ext.reflected;
   const countered = yield* counterWindow(g, p, cardName(c.id), target);
+  if (kept) p.spells.push(c);
   if (!keep) yield* grabSpell(g, p, c);
   if (!p.spells.length && alive(p) && p.toad === 0) {
     const wand = p.objects.some((o) => o.id === 'wand') && spellLimit(g.s, p) > 0;
-    if (isChar(p, 'prophetess') || isChar(p, 'wizard') || wand) yield* g.gainSpell(p, 1);
+    if (isChar(p, 'prophetess') || isChar(p, 'wizard') || wand || hasFol(p, 'glitter')) yield* g.gainSpell(p, 1);
   }
   return !countered;
 }

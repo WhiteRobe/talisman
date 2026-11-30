@@ -1,4 +1,5 @@
 // 启发式 AI：大多数选择看引擎给出的 rate；移动和遭遇角色另有评估。
+import { REG } from '../engine/registry';
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
 import { craft, hasTalisman, lifeValue, mayNotRoll, strength } from '../engine/stats';
@@ -132,6 +133,12 @@ function spaceValue(g: Game, p: Player, id: string): number {
 }
 
 function moveValue(g: Game, p: Player, o: Option): number {
+  // 结局条件还没满足：先别去王冠
+  const end = REG.ending[g.s.ending];
+  if (end?.crownReady && !end.crownReady(g, p)) {
+    if (o.v === 'portal' || o.v === 'crown' || o.v === 'i4') return -1;
+    if (o.v === 'back' || (o.v === 'm0' && p.space === 'i0')) return 1;
+  }
   if (o.v === 'portal') {
     const pw = power(g, p);
     return hasTalisman(p) && pw >= 7 ? 2 : -1;

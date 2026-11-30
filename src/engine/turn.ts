@@ -1,5 +1,8 @@
 // 一个回合：回合开始 → 移动 → 遭遇 → 回合结束。
-import { BRIDGE, CARD, DUNGEON, DUNGEON_ENTRANCE, DUNGEON_GATE, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, TREASURE_CHAMBER, VALLEY } from '../data';
+import {
+  BRIDGE, CARD, CITY_ENTRANCE, CITY_GATE, CITY_JAIL, CITY_NEXT, CITY_SHOP_STREET, CITY_SHOPS, CITY_STREET_SHOPS, CITY_STREETS, DUNGEON, DUNGEON_ENTRANCE, DUNGEON_GATE,
+  INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, TREASURE_CHAMBER, VALLEY,
+} from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
 import {
   alive, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, regionOf, strength,
@@ -56,7 +59,13 @@ export function* turn(g: Game, p: Player): Gen {
   }
   g.log(`—— ${p.name}（${charName(p)}）的回合 ——`, { kind: 'turn', seat: p.seat });
   try {
-    if (p.miss > 0) {
+    let skip = p.miss > 0;
+    // 沙漏：可以取消失去回合
+    for (const h of REG.hooks) if (skip && h.skipTurn && (yield* h.skipTurn(g, p))) {
+      p.miss = 0;
+      skip = false;
+    }
+    if (skip) {
       p.miss--;
       g.log(`${p.name} 失去这一回合`, { seat: p.seat });
     } else if (yield* immobilityWindow(g, p)) {
@@ -153,7 +162,7 @@ function minimalSubset<T extends { v: number }>(items: T[], need: number): T[] {
 
 /** 每回合只能走 1 格：蟾蜍、骚灵、暴风雪 */
 export function oneStep(g: Game, p: Player) {
-  return p.toad > 0 || hasFol(p, 'poltergeist') || g.s.blizzard !== null || !!p.slow;
+  return p.toad > 0 || hasFol(p, 'poltergeist') || g.s.blizzard !== null || !!p.slow || REG.hooks.some((h) => h.oneStep?.(g, p));
 }
 
 /** 返回 true 表示落在某格、需要遭遇 */
@@ -169,7 +178,9 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
     const alone = region === 'crown' && !g.others(p).some((q) => q.space === 'crown');
     if (region === 'crown') {
       const end = REG.ending[s.ending];
-      if (alone && end?.crownTurn) opts.push({ v: 'command', label: `完成结局：${end.name}`, hint: end.text, rate: 1 });
+      // 条件未满足的结局：可以退回危难平原（本复刻的规则补充，避免卡死）
+      if (end?.crownReady && !end.crownReady(g, p)) opts.push({ v: 'leavecrown', label: '走下王冠，退回危难平原', hint: `还不满足【${end.name}】的获胜条件`, rate: 0.7 });
+      if ((alone || end?.crownShared) && end?.crownTurn) opts.push({ v: 'command', label: `完成结局：${end.name}`, hint: end.text, rate: 1 });
       else if (alone) opts.push({ v: 'command', label: '施放谕令术', hint: hasObj(p, 'amulet') ? '要先丢下护身符才能施法' : '掷 4–6：其他所有角色各失去 1 条生命', rate: 1 });
       else opts.push({ v: 'crownfight', label: '遭遇王冠上的其他角色', rate: 1 });
     } else if (p.enslaved) {
@@ -218,6 +229,10 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       }
       case 'crownfight':
         return true;
+      case 'leavecrown':
+        g.moveTo(p, VALLEY, '走下王冠，来');
+        p.back = true;
+        return false;
       case 'inner':
         return yield* innerMove(g, p);
       case 'roll':
@@ -351,8 +366,9 @@ const step = (space: string, dir: number) => {
   return r[(r.indexOf(space) + dir + r.length) % r.length];
 };
 
-/** 同一区域的全部格子（传送类效果用） */
+/** 同一区域的全部格子（传送类效果用；城市不含监狱） */
 export function regionSpaces(space: string): string[] {
+  if (SPACE[space]?.region === 'city') return space === CITY_JAIL ? [] : [...CITY_STREETS, ...CITY_SHOPS];
   if (space.startsWith('o')) return OUTER;
   if (space.startsWith('m')) return MIDDLE;
   if (space.startsWith('d')) return DUNGEON;
@@ -360,15 +376,15 @@ export function regionSpaces(space: string): string[] {
 }
 
 /** 列出掷出 steps 点后所有可停的格子（含过桥、尝试开威能之门） */
-export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), dungeon = false, onlyDir?: 1 | -1): Dest[] {
+export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), dungeon = false, onlyDir?: 1 | -1, city = false): Dest[] {
   const found = new Map<string, Dest>();
   const add = (d: Dest) => {
     const prev = found.get(d.v);
     // 同一目的地优先不打哨兵的走法
     if (!prev || (prev.via === 'out' && d.via !== 'out')) found.set(d.v, d);
   };
-  // dg：本次移动已经进出过地下城（不能来回穿）
-  const at = (space: string, left: number, dirs: number[], crossed: boolean, via: Dest['via'], dg = false) => {
+  // dg：本次移动已经进出过地下城（不能来回穿）；cg：已经进出过城市；noShop：刚离开的商店（本回合不能再进）
+  const at = (space: string, left: number, dirs: number[], crossed: boolean, via: Dest['via'], dg = false, cg = false, noShop = '') => {
     // 屏障：不能进入或穿过
     if (space !== start && blocked.has(space)) return;
     // 宝藏室：走到就必须停下
@@ -376,20 +392,35 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
       add({ v: space, space, via });
       return;
     }
+    if (SPACE[space].region === 'city') {
+      if (space === CITY_JAIL) return;
+      // 在商店里开始：先花 1 步回到相邻街道
+      if (CITY_SHOP_STREET[space]) {
+        at(CITY_SHOP_STREET[space], left - 1, [1], crossed, via, dg, cg, space);
+        return;
+      }
+      // 街道：可以花 1 步进入相邻商店（剩余步数作废），或顺箭头前进
+      for (const shop of CITY_STREET_SHOPS[space] ?? []) if (shop !== noShop && !blocked.has(shop)) add({ v: shop, space: shop, via });
+      at(CITY_NEXT[space], left - 1, [1], crossed, via, dg, cg, noShop);
+      // 城门：出城到城市格，再自选方向
+      if (space === CITY_ENTRANCE && !cg) at(CITY_GATE, left - 1, [1, -1], crossed, via, dg, true);
+      return;
+    }
     if (space.startsWith('d')) {
       // 地下城：+1 顺箭头前进，-1 往回走；从入口再往回就回到废墟
       const i = DUNGEON.indexOf(space);
       for (const d of dirs) {
-        if (i + d < 0) at(DUNGEON_GATE, left - 1, [1, -1], crossed, via, true);
-        else if (i + d < DUNGEON.length) at(DUNGEON[i + d], left - 1, [d], crossed, via, dg);
+        if (i + d < 0) at(DUNGEON_GATE, left - 1, [1, -1], crossed, via, true, cg);
+        else if (i + d < DUNGEON.length) at(DUNGEON[i + d], left - 1, [d], crossed, via, dg, cg);
       }
       return;
     }
-    if (dungeon && !dg && space === DUNGEON_GATE) at(DUNGEON_ENTRANCE, left - 1, [1], crossed, via, true);
+    if (dungeon && !dg && space === DUNGEON_GATE) at(DUNGEON_ENTRANCE, left - 1, [1], crossed, via, true, cg);
+    if (city && !cg && space === CITY_GATE) at(CITY_ENTRANCE, left - 1, [1], crossed, via, dg, true);
     if (space === PORTAL && canPortal) add({ v: 'portal', space: PORTAL, via, portal: true });
-    if (!crossed && space === BRIDGE.outer) at(BRIDGE.middle, left - 1, [1, -1], true, 'out');
-    if (!crossed && space === BRIDGE.middle) at(BRIDGE.outer, left - 1, [1, -1], true, 'in');
-    for (const d of dirs) at(step(space, d), left - 1, [d], crossed, via, dg);
+    if (!crossed && space === BRIDGE.outer) at(BRIDGE.middle, left - 1, [1, -1], true, 'out', dg, cg);
+    if (!crossed && space === BRIDGE.middle) at(BRIDGE.outer, left - 1, [1, -1], true, 'in', dg, cg);
+    for (const d of dirs) at(step(space, d), left - 1, [d], crossed, via, dg, cg);
   };
   at(start, steps, onlyDir ? [onlyDir] : [1, -1], false, 'walk');
   found.delete(start);
@@ -397,6 +428,7 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
 }
 
 function* rollMove(g: Game, p: Player): Gen<boolean> {
+  g.s.ext.hopFrom = p.space;
   let steps = 1;
   if (!oneStep(g, p) || p.enslaved) {
     const [d] = yield* g.roll(p, 1, p.enslaved ? '挣脱奴役' : '移动', p.enslaved ? { rate: (x) => (x[0] >= 4 ? 1 : -1) } : { fate: false });
@@ -432,18 +464,19 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   for (;;) {
     const portalOk = !p.quest && !p.moreQuests?.length && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus');
     const dg = g.s.options.packs.includes('dungeon');
+    const cityOn = g.s.options.packs.includes('city');
     // 驼背人、发条猫头鹰：可以走 1 到掷出的点数之间任意格
     const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl');
     if (upTo) {
       const all = new Map<string, Dest>();
-      for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), dg)) if (!all.has(d.v)) all.set(d.v, d);
+      for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), dg, undefined, cityOn)) if (!all.has(d.v)) all.set(d.v, d);
       dests = [...all.values()];
-    } else dests = destinations(p.space, steps, portalOk, barriers(g), dg);
+    } else dests = destinations(p.space, steps, portalOk, barriers(g), dg, undefined, cityOn);
     // 误导术：施法者决定往哪个方向走，目标在这个方向上选落点
     const mis = g.s.ext.misdirect as { target: number; by: number } | undefined;
     if (mis?.target === p.seat) {
       delete g.s.ext.misdirect;
-      const sets = ([1, -1] as const).map((d) => ({ d, list: destinations(p.space, steps, portalOk, barriers(g), dg, d) })).filter((x) => x.list.length);
+      const sets = ([1, -1] as const).map((d) => ({ d, list: destinations(p.space, steps, portalOk, barriers(g), dg, d, cityOn) })).filter((x) => x.list.length);
       if (sets.length > 1) {
         const inDg = p.space.startsWith('d');
         const v = yield* g.ask(mis.by, 'choice', `误导：决定 ${p.name} 这次往哪个方向走（${steps} 格）`, sets.map((x) => ({
@@ -499,7 +532,26 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     return yield* openPortal(g, p);
   }
   g.moveTo(p, dest.space, '移动');
+  yield* hop(g, p);
   return true;
+}
+
+/** 跳跳：停在有牌或有角色的格子时，可以沿同一方向再走 1 格 */
+function* hop(g: Game, p: Player): Gen {
+  if (!hasFol(p, 'hopper')) return;
+  const st = g.s.spaces[p.space];
+  if (!st.cards.length && !g.others(p).some((q) => q.space === p.space)) return;
+  const region = SPACE[p.space].region;
+  let next: string | undefined;
+  if (region === 'city') next = CITY_NEXT[p.space];
+  else if (region === 'outer' || region === 'middle') {
+    const from = g.s.ext.hopFrom as string | undefined;
+    const r = ringOf(p.space);
+    const i = r.indexOf(p.space);
+    next = from && r.includes(from) && (r.indexOf(from) - i + r.length) % r.length <= r.length / 2 ? r[(i - 1 + r.length) % r.length] : r[(i + 1) % r.length];
+  }
+  if (!next || !(yield* g.yesNo(p.seat, `跳跳：跳到下一格（${spaceName(next)}）？`, '跳过去', '留下', [-0.1, 0]))) return;
+  g.moveTo(p, next, '跳跳带着你跳');
 }
 
 /** 有屏障的格子 */
@@ -595,16 +647,19 @@ function* innerMove(g: Game, p: Player): Gen<boolean> {
   }
   const opts: Option[] = [];
   const pending = p.inner && !p.inner.done && INNER_TASK.has(kind);
+  // 结局条件还没满足：AI 不往王冠去，而是先出去攒够条件
+  const end = REG.ending[g.s.ending];
+  const ready = !end?.crownReady || end.crownReady(g, p);
   if (pending) {
     opts.push({ v: 'stay', label: `再次挑战${SPACE[p.space].name}`, rate: 0.5 });
   } else {
     for (const to of forward(p.space)) {
       if (to === VALLEY && !hasTalisman(p)) continue;
-      opts.push({ v: to, label: `前往${spaceName(to)}`, rate: 0.6 });
+      opts.push({ v: to, label: `前往${spaceName(to)}`, rate: ready ? 0.6 : -0.5 });
     }
-    if (p.space === PLAIN) opts.push({ v: PORTAL, label: '离开内域，回到威能之门', rate: 0 });
+    if (p.space === PLAIN) opts.push({ v: PORTAL, label: '离开内域，回到威能之门', rate: ready ? 0 : 0.8 });
   }
-  if (p.space !== PLAIN) opts.push({ v: 'back', label: '回头（一路走回危难平原，忽略沿途格子）', rate: -0.3 });
+  if (p.space !== PLAIN) opts.push({ v: 'back', label: '回头（一路走回危难平原，忽略沿途格子）', rate: ready ? -0.3 : 0.5 });
   if (!opts.length) opts.push({ v: 'back', label: '回头', rate: 0 });
   const v = yield* g.ask(p.seat, 'move', '内域：每回合走 1 格', opts, { spaces: opts.map((o) => o.v).filter((x) => SPACE[x]) });
   if (v === 'stay') return true;

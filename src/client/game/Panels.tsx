@@ -63,6 +63,11 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {p.next === 'ferry' && <span class="flag">船夫摆渡</span>}
             {p.ferry && <span class="flag">可渡河</span>}
             {!!p.slow && <span class="flag bad">迟缓 {p.slow}</span>}
+            {p.space === 'c30' && <span class="flag bad">在监狱里</span>}
+            {p.next === 'wharf' && <span class="flag">码头坐船</span>}
+            {!!view.ext[`bounty${p.seat}`] && <span class="flag">已领赏通缉令 {String(view.ext[`bounty${p.seat}`])}</span>}
+            {p.char === 'elementalist' && !!view.ext[`elem${p.seat}`] && <span class="flag">元素之力：{view.ext[`elem${p.seat}`] === 'str' ? '力量' : '技巧'} +4</span>}
+            {!!view.ext[`sage${p.seat}`] && <span class="flag" title={view.ext[`sage${p.seat}`] !== '?' ? CARD[view.ext[`sage${p.seat}`] as string]?.name : undefined}>暗置城市牌</span>}
             {(trophyStr > 0 || trophyCraft > 0) && <span class="flag">战利品 力{trophyStr} 技{trophyCraft}</span>}
           </div>
           <div class="pc-items">

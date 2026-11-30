@@ -3,8 +3,10 @@
 
 import type { RegionId, SpaceDef } from './types';
 import { DUNGEON_SPACES } from './dungeon-board';
+import { CITY_SPACES } from './city-board';
 
 export * from './dungeon-board';
+export * from './city-board';
 
 const DRAW1 = '抽 1 张牌。若此格已有牌，则不抽。';
 
@@ -246,6 +248,7 @@ export const SPACES: SpaceDef[] = [
   ...build([['crown', 'crown', 3, 3]], 'crown'),
   // 扩展版图
   ...DUNGEON_SPACES,
+  ...CITY_SPACES,
 ];
 
 export const SPACE: Record<string, SpaceDef> = Object.fromEntries(SPACES.map((s) => [s.id, s]));
