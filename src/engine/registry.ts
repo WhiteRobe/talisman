@@ -127,7 +127,7 @@ export interface Hooks {
   /** 格上的敌人要与角色战斗之前：返回 'skip' 表示这个敌人不参战（已另行处理） */
   beforeFight?: (g: Game, p: Player, c: CardInst) => Gen<'skip' | void>;
   /** 抽牌格抽完牌之后（工匠换牌） */
-  afterDraw?: (g: Game, p: Player) => Gen;
+  afterDraw?: (g: Game, p: Player, drawn: CardInst[]) => Gen;
   /** 完成术士任务、领奖之前：返回 true 表示已经发了别的奖励（圣池任务奖励） */
   questReward?: (g: Game, p: Player) => Gen<boolean>;
   /** 施法成功之后（地脉行者放传送门） */
@@ -145,6 +145,8 @@ export interface FightMod {
   /** 代打者（输了就死） */
   proxyCard?: CardInst;
   evade?: boolean;
+  /** 攻击骰直接取这个点数（木桩） */
+  fixedRoll?: number;
 }
 
 /** 结局（谕令王冠上发生什么、怎样获胜）。基础版的谕令术是 'command'。 */
@@ -172,6 +174,10 @@ export interface EndingDef {
   revealedOnly?: boolean;
   /** 此刻登上王冠能否获胜（不能时 AI 不急着去，已在王冠上的也可以退回去） */
   crownReady?: (g: Game, p: Player) => boolean;
+  /** 能用哪些角色（持光者：只能用善良角色） */
+  charFilter?: (id: string) => boolean;
+  /** 角色之间不能互相攻击（持光者） */
+  noPvp?: boolean;
   /** 只能暗置 */
   hiddenOnly?: boolean;
   /** 需要同时启用的扩展 */

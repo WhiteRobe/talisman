@@ -127,6 +127,19 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             </g>
           );
         })()}
+        {typeof view.ext.werewolf === 'string' && RECTS[view.ext.werewolf as string] && (() => {
+          const ww = view.ext.werewolf as string;
+          const r = RECTS[ww];
+          const cy = center(ww)[1];
+          return (
+            <g class="token reaper-tok" style={{ transform: `translate(${r[2] - 70}px, ${cy + 40}px)` }}>
+              <circle r="52" fill="#1a1208" stroke="#b5651d" stroke-width="8" />
+              <text y="24" class="reaper-ic">🐺</text>
+              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#b5651d" />
+              <text y="62" class="tok-name">狼人</text>
+            </g>
+          );
+        })()}
         {[...bySpace.entries()].map(([id, seats]) => seats.map((seat, k) => {
           const p = view.players[seat];
           const [cx, cy] = center(id);

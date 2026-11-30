@@ -58,7 +58,9 @@ function* encounterAt(g: Game, p: Player): Gen {
   // 盗贼公会：王冠上的角色不互相遭遇
   const charsAllowed = (sp.region !== 'inner' || CHAR_SPACES_INNER.has(sp.id)) && !(sp.id === 'crown' && REG.ending[g.s.ending]?.crownShared);
   // 圣复仇者：必须攻击邪恶角色；复仇之魂：必须攻击遇到的角色
-  const forced = charsAllowed ? others.filter((q) => (hasFol(p, 'holy_avenger') && q.align === 'evil') || hasFol(p, 'spirit_of_vengeance') || !!g.s.ext.wendigo) : [];
+  const forced = charsAllowed ? others.filter((q) => (hasFol(p, 'holy_avenger') && q.align === 'evil') || hasFol(p, 'spirit_of_vengeance') || !!g.s.ext.wendigo
+    // 血月：狼化者在夜里必须攻击同格的角色
+    || (!!g.s.ext[`lycan${p.seat}`] && !!g.s.ext.night && sp.region !== 'inner')) : [];
   if (forced.length) {
     const v = forced.length === 1 ? String(forced[0].seat) : yield* g.ask(p.seat, 'encounter', '你必须攻击这里的一名角色', forced.map((q) => ({ v: String(q.seat), label: `攻击 ${q.name}`, rate: 0 })), { spaces: [p.space] });
     yield* pvp(g, p, g.p(Number(v)), true);
@@ -180,7 +182,7 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
     if (yield* relocate(g, p, c)) continue;
     st.cards.push(c);
   }
-  for (const h of REG.hooks) if (h.afterDraw) yield* h.afterDraw(g, p);
+  for (const h of REG.hooks) if (h.afterDraw) yield* h.afterDraw(g, p, drawn);
 }
 
 /** AI 用：这张牌有多想弃掉（越大越想弃） */

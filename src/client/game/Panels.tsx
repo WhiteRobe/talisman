@@ -66,6 +66,8 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {p.ferry && <span class="flag">可渡河</span>}
             {!!p.slow && <span class="flag bad">迟缓 {p.slow}</span>}
             {p.space === 'c30' && <span class="flag bad">在监狱里</span>}
+            {!!view.ext[`lycan${p.seat}`] && <span class="flag bad" title={CARD.lycanthrope?.text}>狼化者</span>}
+            {(p.rewards ?? []).map((r) => <span class="flag" title={CARD[r]?.text} onClick={() => onCard(r)}>奖励：{CARD[r]?.name}</span>)}
             {p.path && <span class="flag" title={CARD[p.path]?.text} onClick={() => onCard(p.path!)}>路途：{CARD[p.path]?.name}</span>}
             {(p.destinies ?? []).map((d) => <span class="flag" title={CARD[d]?.text} onClick={() => onCard(d)}>天命：{CARD[d]?.name}</span>)}
             {p.tokens && Object.entries(p.tokens).filter(([, n]) => n > 0).map(([k, n]) => <span class="flag">{TOKEN_ZH[k] ?? k} {n}</span>)}

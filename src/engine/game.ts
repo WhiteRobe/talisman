@@ -842,7 +842,8 @@ export class Game {
 
   private *pickCharacters(): Gen {
     const s = this.s;
-    const pool = shuffle(s, CHARACTERS.filter((c) => s.options.packs.includes(c.pack)).map((c) => c.id));
+    const cf = REG.ending[s.ending]?.charFilter;
+    const pool = shuffle(s, CHARACTERS.filter((c) => s.options.packs.includes(c.pack) && (!cf || cf(c.id))).map((c) => c.id));
     const n = s.options.charPick === 'choose3' ? Math.max(1, Math.min(3, Math.floor(pool.length / s.players.length))) : 1;
     const offers = s.players.map(() => pool.splice(0, n));
     const decs: Decision[] = s.players.map((p, i) => ({
@@ -892,7 +893,8 @@ export class Game {
   /** 阵亡后换新角色：从未用过的角色里抽 */
   *respawn(p: Player): Gen {
     const used = new Set(this.s.players.flatMap((q) => [...q.used, ...(q.char ? [q.char] : [])]));
-    const pool = shuffle(this.s, CHARACTERS.filter((c) => this.s.options.packs.includes(c.pack) && !used.has(c.id)).map((c) => c.id));
+    const cf = REG.ending[this.s.ending]?.charFilter;
+    const pool = shuffle(this.s, CHARACTERS.filter((c) => this.s.options.packs.includes(c.pack) && !used.has(c.id) && (!cf || cf(c.id))).map((c) => c.id));
     if (!pool.length) {
       p.out = true;
       this.log(`没有可用的角色了，${p.name} 出局`, { kind: 'warn', seat: p.seat });

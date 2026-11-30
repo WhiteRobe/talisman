@@ -137,6 +137,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (mod) {
       if (mod.evade) return 'evade';
       prep.extra += mod.extra ?? 0;
+      if (mod.fixedRoll) prep.fixedRoll = mod.fixedRoll;
       if (mod.proxy !== undefined) {
         prep.proxy = mod.proxy;
         prep.proxyCard = mod.proxyCard;
@@ -465,8 +466,10 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       g.log(`${foe.name}怒火中烧，再掷 ${extra}`, { kind: 'roll', dice: [extra] });
       foeRoll = [foeRoll[0] + extra];
     }
-    foeBase = value() + (ctx.runes && foeRoll.length ? 2 : 0);
-    foeTotal = foeBase + (foeRoll[0] ?? 0);
+    // 血月：白天每个生物攻击 -1（最低 1），夜晚 +1
+    const tmod = g.s.options.packs.includes('blood_moon') ? (g.s.ext.night ? 1 : -1) * Math.max(1, foe.cards?.length ?? 1) : 0;
+    foeBase = value() + (ctx.runes && foeRoll.length ? 2 : 0) + tmod;
+    foeTotal = Math.max(1, foeBase + (foeRoll[0] ?? 0));
     const myRoll = () => (dice[0] === 0 ? 0 : Math.max(1, best(dice) - pen));
     total = base + myRoll();
     g.log(`${p.name} ${base}+${myRoll()}=${total}　对　${foe.name} ${foeBase}${foeRoll.length ? '+' + foeRoll[0] : '（被暗杀，不掷骰）'}=${foeTotal}`, { seat: p.seat, dice: dice[0] ? [...dice] : undefined });
@@ -642,8 +645,10 @@ export function* encounterCharacter(g: Game, a: Player, b: Player, forced = fals
     if (!opts.some((o) => o.v === 'battle')) opts.unshift({ v: 'battle', label: `攻击 ${b.name}`, rate: 0.3 });
     for (let i = opts.length - 1; i >= 0; i--) if (opts[i].v !== 'battle' && opts[i].v !== 'psychic') opts.splice(i, 1);
   }
+  // 持光者结局：角色之间不能互相攻击
+  if (REG.ending[g.s.ending]?.noPvp) for (let i = opts.length - 1; i >= 0; i--) if (opts[i].v === 'battle' || opts[i].v === 'psychic') opts.splice(i, 1);
   if (!opts.length) {
-    g.log(`${a.name} 不能攻击善良的 ${b.name}`, { seat: a.seat });
+    g.log(`${a.name} 不能攻击 ${b.name}`, { seat: a.seat });
     throw new EndTurn();
   }
   const v = yield* g.ask(a.seat, 'pvp', `遭遇 ${b.name}`, opts);

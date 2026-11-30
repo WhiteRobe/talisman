@@ -5,7 +5,7 @@ import { go } from '../store';
 
 const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'follower', 'place', 'spell'] as const;
 /** 图鉴里不单独列出的牌堆（购买牌、护符、任务、结局、阵营标记） */
-const HIDDEN_DECKS = ['purchase', 'talisman', 'quest', 'ending', 'alignment'];
+const HIDDEN_DECKS = ['purchase', 'talisman', 'quest', 'ending', 'alignment', 'time', 'lycanthrope'];
 const DECK_ZH: Record<string, string> = { dungeon: '地下城牌', treasure: '宝藏', city: '城市牌', highland: '高地牌', relic: '圣物', woodland: '林地牌', path: '路途', destiny: '天命', reward: '任务奖励', armoury: '军械库', pet: '宠物', emporium: '魔法商行', potion: '药水', stables: '马厩', wanted: '通缉令' };
 
 export function Cards() {

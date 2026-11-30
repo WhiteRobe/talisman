@@ -168,6 +168,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         <button class="btn ghost" onClick={() => go('/')}>← 返回</button>
         <span class="g-round">第 {view.round} 轮 · 冒险牌 {view.advCount} · 法术 {view.spellCount} · 护符 {view.talismans}{cityOn ? ` · 城市牌 ${view.deckCounts.city ?? 0}` : ''}</span>
         {view.blizzard && <span class="flag bad">暴风雪</span>}
+        {view.options.packs.includes('blood_moon') && <span class={`flag ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚' : '☀ 白天'}</span>}
+        {((view.ext.lunar as string[] | undefined) ?? []).map((id) => <span class="flag" title={CARD[id]?.text} onClick={() => setPeek({ card: id })}>{CARD[id]?.name}</span>)}
         {view.destroyMagic !== null && <span class="flag bad">毁灭魔法</span>}
         {view.crownReached && <span class="flag bad">王冠已被占领：阵亡即出局</span>}
         {view.ending !== 'command' && <span class="flag" title={REG.ending[view.ending]?.text}>结局：{view.ending === 'hidden' ? '暗置' : REG.ending[view.ending]?.name ?? view.ending}</span>}
