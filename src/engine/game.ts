@@ -40,7 +40,7 @@ export const cardName = (id: string) => CARD[id]?.name ?? id;
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
 export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland';
 /** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
-const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny'];
+const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward'];
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
@@ -345,7 +345,7 @@ export class Game {
     else if (d.deck === 'city') this.s.cityDiscard.push(c.id);
     else if (d.deck === 'highland' || d.deck === 'woodland') (this.s.decks[`${d.deck}_discard`] ??= []).push(c.id);
     // 路途 / 天命回到牌堆底
-    else if (d.deck === 'path' || d.deck === 'destiny') (this.s.decks[d.deck] ??= []).unshift(c.id);
+    else if (d.deck === 'path' || d.deck === 'destiny' || d.deck === 'terrain') (this.s.decks[d.deck] ??= []).unshift(c.id);
     else if (d.deck === 'relic') this.log(`圣物【${d.name}】被移出游戏`);
     // 商店牌放回对应牌堆底部，可以再次买到
     else if (SHOP_DECKS.includes(d.deck)) (this.s.decks[d.deck] ??= []).unshift(c.id);

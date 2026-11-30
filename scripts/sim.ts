@@ -15,6 +15,7 @@ const highland = process.argv.includes('--highland');
 const woodland = process.argv.includes('--woodland');
 const sacred = process.argv.includes('--sacred');
 const blood = process.argv.includes('--blood');
+const fireOn = process.argv.includes('--fire');
 const variantsArg = process.argv.find((a) => a.startsWith('--variants='))?.slice(11).split(',') ?? [];
 const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
@@ -45,7 +46,7 @@ function check(g: Game) {
     for (const o of c.on ?? []) add(o.id);
     if (c.id === 'wanted_list') for (const h of c.held ?? []) add(h);
   };
-  for (const id of [...s.adventure, ...s.advDiscard, ...s.dungeonDeck, ...s.dungeonDiscard, ...s.cityDiscard, ...Object.values(s.decks).flat(), ...((s.ext.posters as string[]) ?? []), ...((s.ext.lunar as string[]) ?? [])]) add(id);
+  for (const id of [...s.adventure, ...s.advDiscard, ...s.dungeonDeck, ...s.dungeonDiscard, ...s.cityDiscard, ...Object.values(s.decks).flat(), ...((s.ext.posters as string[]) ?? []), ...((s.ext.lunar as string[]) ?? []), ...((s.ext.burnt as string[]) ?? [])]) add(id);
   for (const [k, v] of Object.entries(s.ext)) if (k.startsWith('sage') || k.startsWith('astro')) for (const id of [v].flat()) if (typeof id === 'string') add(id);
   for (const st of Object.values(s.spaces)) st.cards.forEach(addInst);
   for (const p of s.players) [...p.objects, ...p.followers, ...p.trophies].forEach(addInst);
@@ -65,7 +66,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : []), ...(woodland ? ['woodland'] : []), ...(sacred ? ['sacred_pool'] : []), ...(blood ? ['blood_moon'] : []), ...(fireOn ? ['firelands'] : [])], variants: [...(reaper || frost ? ['reaper', 'quests'] : []), ...variantsArg], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {

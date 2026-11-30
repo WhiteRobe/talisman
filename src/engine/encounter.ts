@@ -2,7 +2,7 @@
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, charName as charNameOf, spaceName } from './game';
 import {
-  alive, canOwn, capacity, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
+  spaceAt, alive, canOwn, capacity, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
 } from './stats';
 import type { CardInst, Option, Player, Quest } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
@@ -38,7 +38,7 @@ export function* encounterPhase(g: Game, p: Player): Gen {
 const CHAR_SPACES_INNER = new Set(['i0', 'i4', 'crown']);
 
 function* encounterAt(g: Game, p: Player): Gen {
-  const sp = SPACE[p.space];
+  const sp = spaceAt(g.s, p.space);
   const st = g.s.spaces[p.space];
   // 妖咒：落在这一格就失去 1 条生命
   const hex = st.cards.find((c) => c.id === 'hex');
@@ -101,14 +101,14 @@ function* rogueRoll(g: Game, p: Player, why: string, rate: (d: number) => number
 }
 
 export function* encounterSpace(g: Game, p: Player): Gen {
-  const sp = SPACE[p.space];
+  const sp = spaceAt(g.s, p.space);
   const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade', runes: sp.kind === 'runes' };
   if (ctx.glade) yield* g.fixSpells(p, true);
   if (sp.kind === 'woods' && isChar(p, 'druid') && p.spells.length < spellLimit(g.s, p)) {
     if (yield* g.yesNo(p.seat, '德鲁伊在树林中：补满法术？', '补满', '不用', [1, 0])) yield* g.fillSpells(p);
   }
   if (sp.kind === 'desert') {
-    const safe = hasObj(p, 'water_bottle') || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx));
+    const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx));
     if (safe) g.log(`${p.name} 带着水，沙漠没能伤到他`, { seat: p.seat });
     else yield* g.loseLife(p, 1, '沙漠');
   }

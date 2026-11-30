@@ -64,3 +64,4 @@
 - **E6 林地：已完成**（2026-12-01）。`src/data/woodland.ts`、`src/data/woodland-board.ts`（29 格单线路径，接森林 o22）、`src/engine/packs/woodland.ts`。光明 / 黑暗命运与命运之缚、路途（3 张明牌）、天命牌、5 名角色的标记物、3 张结局（漫游癖、四季之战、命运审判）。裁定见 `rulings.md` W1–W9。
 - **圣池：已完成**（2026-12-01）。`src/data/sacred_pool.ts`、`src/engine/packs/sacred_pool.ts`。任务奖励为可选规则 `rewards`；3 张结局（恶魔领主、审判日、圣池）。裁定见 `rulings.md` S1–S6。
 - **血月：已完成**（2026-12-01）。`src/data/blood_moon.ts`、`src/engine/packs/blood_moon.ts`。白天 / 夜晚与 16 张月相事件、狼人人偶与狼化者、3 张结局（血月狼人、恐怖黑洞、持光者）。裁定见 `rulings.md` B1–B7。
+- **火焰之地：已完成**（2026-12-01）。`src/data/firelands.ts`、`src/engine/packs/firelands.ts`。焚毁 / 防火、火域标记、地形牌、伊夫利特、3 张结局。裁定见 `rulings.md` L1–L5。

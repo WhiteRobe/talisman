@@ -1,7 +1,7 @@
 // 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
-import { CARD, CHARACTER, SPACE } from '../data';
+import { CARD, CHARACTER, FIRELANDS_TERRAIN_KIND as TERRAIN_KIND, SPACE, SPACES } from '../data';
 import type { CardInst, GameState, Player } from './types';
-import type { CardMods } from '../data/types';
+import type { CardMods, SpaceDef } from '../data/types';
 
 /** 卡牌的“种类”：购买牌 p_sword、扩展里的重印 sword_r / sword_d、宝藏 talisman_t 都与基础版同效 */
 export const kindOf = (id: string) => {
@@ -9,7 +9,7 @@ export const kindOf = (id: string) => {
   let k = id.startsWith('p_') ? id.slice(2) : id;
   // 高地冒险牌堆里的复本（earth_elemental_adv、rune_gate_h_adv）
   if (k.endsWith('_adv')) k = k.slice(0, -4);
-  if (/_(r|d|t|c|h|w|s|b)$/.test(k)) k = k.slice(0, -2);
+  if (/_(r|d|t|c|h|w|s|b|x|v)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
@@ -73,7 +73,7 @@ export function weaponBonus(s: GameState, p: Player, ctx: StatCtx): number {
     ? (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0)
     : (m.battle ?? 0) + (ctx.vsDragon ? m.vsDragon ?? 0 : 0))).filter((v) => v > 0);
   vals.sort((a, b) => b - a);
-  const n = isChar(p, 'warrior') ? 2 : 1;
+  const n = isChar(p, 'warrior') || isChar(p, 'dervish') ? 2 : 1;
   return vals.slice(0, n).reduce((a, b) => a + b, 0);
 }
 
@@ -163,7 +163,20 @@ export const protectedObj = (c: CardInst) => c.id === 'concealed_pouch' || c.id 
 /** 城市的饰品（Trinket）：不占携带上限 */
 export const isTrinket = (id: string) => !!CARD[id]?.text.includes('【饰品】');
 /** 占携带上限的物品数 */
-export const objectLoad = (p: Player) => p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' || isTrinket(o.id) ? false : !protectedObj(o)).length;
+export const objectLoad = (p: Player) => {
+  const n = p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' || isTrinket(o.id) ? false : !protectedObj(o)).length;
+  // 苦行僧：1 件武器不占携带上限
+  return isChar(p, 'dervish') && p.objects.some((o) => CARD[o.id]?.sub === 'weapon') ? n - 1 : n;
+};
+/** 火焰之地：格子上盖了地形牌时，按地形牌对应的格子类型结算（名字、文字、抽牌数都换掉） */
+export function spaceAt(s: GameState, id: string): SpaceDef {
+  const sp = SPACE[id];
+  const t = (s.ext.terrain as Record<string, string> | undefined)?.[id];
+  if (!t) return sp;
+  const kind = TERRAIN_KIND[t];
+  const base = SPACES.find((x) => x.pack === 'base' && x.kind === kind);
+  return base ? { ...sp, kind, name: base.name, text: base.text, draw: base.draw } : sp;
+}
 
 export function capacity(p: Player): number {
   // 发条柜作为随从时多带 4 件（工匠的自动随从没有能力）；林地路途（重负之途 -2、贪婪之途 +2）

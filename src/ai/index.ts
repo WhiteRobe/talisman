@@ -84,7 +84,8 @@ function spaceValue(g: Game, p: Player, id: string): number {
   const sp = SPACE[id];
   const st = g.s.spaces[id];
   const pw = power(g, p);
-  let v = 0;
+  // 火焰之地：别在着火的格子停下
+  let v = (g.s.ext.fire as Record<string, number> | undefined)?.[id] ? -0.8 : 0;
   if (sp.draw) {
     v = 0.25 + (sp.draw - 1) * 0.1;
     for (const c of st.cards) {

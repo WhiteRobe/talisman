@@ -549,7 +549,10 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     }
   }
   const dest = dests.find((d) => d.v === v)!;
-  if (dest.via === 'out') {
+  // 火焰之地：哨兵格盖了地形牌时可以自由过河
+  if (dest.via === 'out' && (g.s.ext.terrain as Record<string, string> | undefined)?.[BRIDGE.outer]) {
+    crossRiver(g, p);
+  } else if (dest.via === 'out') {
     g.moveTo(p, BRIDGE.outer, '走');
     const r = yield* fightCreature(g, p, { name: '哨兵', value: 9, psychic: false }, {});
     if (r === 'lose' || r === 'tie') {
@@ -622,6 +625,12 @@ function spaceHint(g: Game, p: Player, id: string): string {
 }
 
 function* openPortal(g: Game, p: Player): Gen<boolean> {
+  // 火焰之地：威能之门盖了地形牌时可以自由进入
+  if ((g.s.ext.terrain as Record<string, string> | undefined)?.[PORTAL]) {
+    g.moveTo(p, PLAIN, '穿过（已被地形覆盖的）威能之门');
+    p.inner = { done: true };
+    return true;
+  }
   const st = strength(g.s, p);
   const cr = craft(g.s, p);
   const oneDie = isChar(p, 'dwarf') || hasFol(p, 'gnome');

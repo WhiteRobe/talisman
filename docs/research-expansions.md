@@ -2233,3 +2233,491 @@ Stat 列：S = 力量、C = 技巧。Enc = 遭遇编号。月相事件的 Sub �
 - **其他卡牌机制**：Black Cat（弃光命运、不能恢复 / 获得命运，掷出 1 可弃）；Living Doll（抛弃其他物品且不能持有物品，直到在城市炼金术士处卖掉）；Self-Portrait（4 条替身生命）；Tricks and Treats（停在他人格时换走 1 件物品并把此牌交给他，算作本回合遭遇）；Mischievous Devil（给出 / 随机抛弃 / 夺取物品）；Deranged Alchemist（第 6 项力量 / 技巧任意互换）；Cairn Caretaker / Ghostwood Ent / The Bride（花战利品）；Lost Soul（拜访礼拜堂 / 墓地后弃掉得 1 项）；Prayer Book / Holy Day（祈祷 +0~3）；Sacred Ground / Burial Rites（按时间用礼拜堂或墓地的祈祷表）；Haunted Hamlet（白天当作村庄）；Fallen Adventurer（夜晚力量 4 攻击，白天免费拿购买牌堆物品）；Treasure Trove（2 骰金币，每次拿至多 2）；Ghostwood Wand（灵体进弃牌堆时得法术）；Exorcise（弃掉任意区域 1 个灵体，白天可作战利品）；Disciple of Darkness（夜晚至少 1 法术）；Divine Retribution（额外回合，每轮每人一次）。
 - **结局**：Blood Moon Werewolf（暗置；S12 / C12 / 4 命，自选力量或技巧，连续攻击，平局或落败则回合结束并查狼人表；狼化者在王冠上每回合开始远程攻击任意区域的 1 名角色，击败即杀死，被击败则对方领奖，其余全灭则胜）；Horrible Black Void（暗置；遭遇者直接输，移出该结局并另抽 1 张暗置放回王冠）；Lightbearers（明置；全员善良且阵营锁定，改变阵营改为失 1 命；开局每人放 2 命运到牌上，每次入夜弃 1，为 0 全员输，任一角色进入王冠全员胜；角色不能互相攻击，相遇时可自由交换金币 / 物品 / 随从；同格角色战斗时可把力量值或技巧值相加——合作模式）。`BLOOD_MOON_REVEALED_ONLY` / `BLOOD_MOON_HIDDEN_ONLY` / `BLOOD_MOON_ENDING_REQUIRES`。
 - **美术**：`scripts/artgen/prompts-blood_moon.json` 收录 106 张新卡（冒险牌 94 种 + 法术 9 + 时间牌、狼化者、狼人）+ 3 名角色的提示词；重印牌（`_b`）和结局卡不出图。
+
+# Part J — The Firelands（火域，2013，小盒，无版图）
+
+> 调研日期：2026-11-30。实现文件：`src/data/firelands.ts`（pack `'firelands'`）、`test/firelands.test.ts`、美术提示词 `scripts/artgen/prompts-firelands.json`。没有新版图；`src/data/index.ts` 尚未接入。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则单 The Firelands（1j1ju.com PDF，4 页，文本提取） | 组件数量、力量/技巧敌人、焚毁 / 防火、火域标记、地形牌（含与移动、其他扩展的交互）、贵族伊夫利特、饰品、替代结局；角色卡与结局卡的样图文字（提取时卡名排在正文之后） |
+| [EN] | talismanwiki.com（经 Wayback Machine 存档）火域类目 96 页（64 种冒险牌 + 15 种法术 + 10 种地形 + 3 结局 + 4 角色，齐全） | 全部文字、数值、遭遇编号、Fireproof / Trinket / Weapon / Noble Ifrit 分类。文本提取丢了骰子表的序号（按顺序编号恢复） |
+| [PL] | wiki.magiaimiecz.eu（波兰语，Galakta 译本《Kraina Ognia》）96 页；论坛 forum.magiaimiecz.eu t=3482 逐张清单（81 / 19 / 19 / 3 / 4 / 34） | 张数、遭遇编号、骰表顺序交叉核对；Trinket（Drobiazg）、Weapon（Broń）标记 |
+| [RU] | Talisman Digital Edition 俄语 wiki 96 页 | 张数、遭遇编号、Fireproof（Огнеупорная карта）、Noble Ifrit（Знатный ифрит）分类交叉核对，与 [EN] 完全一致 |
+
+**张数核对**：[RB] 组件表 = [PL] 清单 = [EN] / [RU] 张数（只计火域部分）——冒险牌 81、法术 19、地形牌 19、替代结局 3、角色 4、火域标记 34。冒险牌按类型（[PL] 清单顺序）：事件 21、敌人 15、陌生人 7、魔法物品 13、物品 10、随从 8、地点 7，共 64 种 / 81 张。敌人：伊夫利特（元素，力量/技巧，遭遇编号 1）14 张 / 9 种，其中贵族伊夫利特 6 种；烈焰邪教徒（邪教徒，力量 2，遭遇编号 2）1 张。法术 15 种 / 19 张（Crack the Earth、Extinguish、Restore the World、Terramorph 各 2 张）。地形牌 10 种 / 19 张。带防火符号的冒险牌 28 种 / 41 张；法术、地形、结局都没有防火标记。
+**[EN] 张数会重复计算**：Leper 2 = 收割者 1 + 火域 1；Flying Carpet 2 = 收割者 1 + 火域 1；Ruins（地形）4 = 火域 3 + 先驱者（Harbinger）1。数据只记火域张数。
+
+**重印牌**（id 加 `_x`，文字取自已有数据）：Leper、Flying Carpet（均为收割者，[EN] 文字一致）。`kindOf`（`src/engine/stats.ts`）目前只去掉 `_(r|d|t|c|h|w|s|b)$`，需要加上 `x`（`_f` 已被冰霜之地的 `pack_of_wolves_f` 等占用，所以没用）。
+**地形牌 id**：前缀 `terrain_`（`terrain_ruins` 等 10 种），名称 / 文字直接取自基础版图同名格（`SPACES` 中 `pack === 'base'` 的第一格），`FIRELANDS_TERRAIN_KIND` 给出“地形牌 → 格子种类”。先驱者扩展里的 1 张 Ruins 地形牌是同一张牌，接入时可复用 `terrain_ruins`（另给 id 时注意不要撞名）。
+
+## J.1 组件 [RB]
+1 张规则单；81 张冒险牌；19 张法术；19 张地形牌（Terrain）；3 张替代结局；4 张角色卡和人偶；34 个火域标记（Fireland token）。卡牌带伊夫利特火焰符号。
+
+**必用 / 可选**：使用火域扩展时必须同时使用新冒险牌、法术、火域标记和地形牌；新角色和替代结局可以随扩展使用，也可以单独使用。
+
+## J.2 规则要点 [RB]
+- **力量/技巧敌人（Strength/Craft）**：卡面只印一个“力量/技巧”数值。遭遇时角色可以选择用战斗或灵能战斗对付**所有**这类敌人（同时遭遇多个时一并选择）。这类战利品可以兑换成力量或技巧。数据：`str` = `craft` = 该值，`either: true`。
+- **焚毁（Burn）**：把牌移出游戏放回盒中，成为“被焚毁的牌”；之后游戏效果不再与它互动，除非另有说明（Rise of the Phoenix 可把所有被焚毁的牌洗回各自牌堆；Ifrit Shapeshifter 在“敌人牌被焚毁”时加命运标记）。数据里统一译作“焚毁”。
+- **防火（Fireproof）**：带防火符号的牌不受焚毁效果影响。要求焚毁某张牌时，不能选防火牌；全都是防火牌则无事发生。要求焚毁牌堆顶若干张时：翻开这么多张，把防火牌放到一边，焚毁其余的，再把放到一边的防火牌洗混放回牌堆顶。数据：文字前加【防火】（常量 `FIREPROOF`），列表 `FIRELANDS_FIREPROOF`（28 种）。让牌“获得防火”的效果：Simurgh Feather（你的所有牌）、Extinguish（直到你下回合开始，所有牌）、Winter Oil（本回合所有物品）。
+- **火域标记（Fireland token）**：角色在有火域标记的格子**结束回合**时失去 1 条生命（`FIRELANDS_TOKEN_DAMAGE`）。每格最多 1 个（已有则不能再放，`FIRELANDS_TOKENS_PER_SPACE`）；不能放在内域（`FIRELANDS_NO_TOKEN_REGIONS`，含王冠）。总数 34（`FIRELANDS_TOKENS`）；Spreading Flames 结局在场时不限数量且可叠放。免疫：Ifrit Cloak、Extinguish。移除 / 移动：Restoring Rains、Taweez Amulet、Dousing Rod、Marid Sultana、Ifrit Sultan 被击败、Restore the World、Atlas of Al-Balkhi。
+- **地形牌（Terrain）**：效果要求把地形牌放到某格时，该格原有的名字和文字被忽略，改用地形牌的名字和文字。若效果引用了因被地形牌覆盖而“不在版图上”的格子，该效果被忽略（例：神殿上放了废墟，酒馆掷 6 的“摆渡到神殿”无效；Ifrit Invasion 骰到不在版图上的格子则重掷）。地形牌只能被明确移除地形牌的效果移除（Restore the World、Royal Masons 只移废墟）。
+  - 不能放在内域；不能放时忽略该效果。和城市扩展同用时，不能放在城市版图的“监狱”“城镇广场”（`FIRELANDS_NO_TERRAIN_KINDS`）。
+  - 地形牌堆里没有所需种类时，从版图上选一张该种类的地形牌移过来。在已有地形牌的格子放新地形牌，原来那张回到地形牌堆。
+  - 在版图上放置新角色时（如角色死亡后重新开始）忽略地形牌（按起始格原本的位置）。
+  - **移动**：哨兵格被地形牌覆盖时，角色可以自由从外域渡到中域，不必击败哨兵；威能之门被覆盖时，可以自由从中域进入内域，不必撬锁 / 破门，术士也不会因未完成任务而拦住角色。
+  - **扩展版图**：覆盖了版图之间连接格的地形牌不影响按扩展规则进出扩展版图；放在扩展版图最后一格（如地下城的宝藏室）时，角色进入该格必须停下，然后遭遇地形牌而不是该格。
+  - 骰表：Ifrit Invasion 1–6 = 城堡 / 村庄 / 酒馆 / 礼拜堂 / 墓地 / 哨兵（`FIRELANDS_INVASION_TABLE`）；Terramorph 1–6 = 沙漠 / 峭壁 / 森林 / 丘陵 / 田野 / 树林（`FIRELANDS_TERRAMORPH_TABLE`）。会放地形牌的牌见 `FIRELANDS_PLACES_TERRAIN`。
+- **贵族伊夫利特（Noble Ifrit）**：6 种用特殊颜色区分的敌人（Sultan、Sultana、Sheikh、Emir、Shapeshifter、Sorceress），翻开后有**持续效果**，直到被击败。数据：`FIRELANDS_NOBLE_IFRIT`（不加文字前缀）。“名字中带 Ifrit 的敌人”列表 `FIRELANDS_IFRIT_ENEMIES`（9 种，Emir、Sheikh、Ifrit Cloak 判断用）。
+- **饰品（Trinket）**：卡面印 Trinket 关键字的物品，不计入携带上限；可以照常被抛弃、弃掉、偷走或卖掉。本扩展 4 张：Suleiman's Seal、Seeds of Paradise、Winter Oil、Dousing Rod——都是“用一次后放到某格（`FIRELANDS_TRINKET_HOME`：神殿 / 森林 / 城市 / 村庄），满足条件可在那里取回”。数据：文字前加【饰品】。
+- **替代结局**：明置 / 暗置变体照旧（与其他扩展的结局混用）；★ 条目影响所有角色；王冠上的角色必须遭遇结局卡，不能施放谕令术、不能遭遇王冠上的其他角色（除非卡上另说）；内域生物与结局卡不受法术影响、不能被回避；有人到达王冠后被杀死的角色直接输掉。
+
+## J.3 冒险牌（81 张，64 种）
+Stat 列：S = 力量、C = 技巧、S/C = 力量/技巧（同值，可选战斗或灵能战斗）。Enc = 遭遇编号。Sub 列含 Fireproof / Noble Ifrit / Trinket / Weapon 标记。
+
+
+### J.3.1 事件 Event（21 张，12 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Rise of the Phoenix | 凤凰重生 | Event | Fireproof |  | 1 | 1 | The Phoenix rises, bringing rebirth to the land. Choose one: All characters heal all their lives; all characters replenish all their fate; shuffle all burnt cards back into their respective decks. |
+| Sandstorm | 沙暴 | Event |  |  | 1 | 1 | A violent storm has buried this space in sand. / Place a Desert Terrain Card on this space. The Sandstorm then dissipates to the discard pile. |
+| Emerging Volcano | 火山涌现 | Event | Fireproof |  | 1 | 1 | An entire mountain, wreathed in flame, has erupted from the earth. / Place a Crags Terrain Card and a fireland token on this space. Then discard this card. |
+| Flame Rift | 烈焰裂隙 | Event | Fireproof |  | 1 | 5 | The ground splits open, releasing flame and Ifrit into the world. Burn all Adventure cards in this space and the top 3 cards of the Adventure deck. Place a fireland token on this space. The ground then closes and Flame Rift is placed on the discard pile. |
+| Ifrit Invasion | 伊夫利特入侵 | Event | Fireproof |  | 1 | 3 | Roll 1 die to see where the Invasion takes place: / Castle / Village / Tavern / Chapel / Graveyard / Sentinel / Place a fireland token and a Ruins Terrain Card on that space. If that space is not on the board, roll again. The Invasion then marches on to the discard pile. |
+| Magma Storm | 岩浆风暴 | Event | Fireproof |  | 1 | 1 | Magma rains from the sky, turning the world into ash. Burn all faceup cards in this Region and the top 6 cards of the Adventure deck. The Storm then abates to the discard pile. |
+| Eruption | 火山喷发 | Event | Fireproof |  | 1 | 1 | The earth bursts open, spewing lava and noxious fumes. Each character in a space with a fireland token must lose 1 life and burn 1 of his cards. If there are no fireland tokens in play, place a fireland token on each character's space. The Eruption then dies down and is placed on the discard pile. |
+| Ifrit Hoard | 伊夫利特宝库 | Event | Fireproof |  | 1 | 2 | Reveal the top 5 cards of the Adventure deck. You may take any of the Objects revealed. Burn all remaining cards. If you reveal no Objects, place a fireland token on your space. |
+| Mirage | 海市蜃楼 | Event |  |  | 1 | 2 | The character to your left rolls 1 die and moves you that many spaces in any direction. You encounter the space you land on. The Mirage then fades and is placed on the discard pile. |
+| Restoring Rains | 复苏之雨 | Event |  |  | 1 | 2 | A gentle rain brings refreshment to the land. Discard 1 fireland token from a space in your Region. Then all characters in your Region heal 1 life and the Rains then flow off to the discard pile. |
+| Temple in Flames | 神殿陷入火海 | Event | Fireproof |  | 1 | 1 | The Ifrit have brought their wrath upon the great Temple. / Place a fireland token and a Ruins Terrain Card on the Temple space. Then discard this card. |
+| City in Flames | 城市陷入火海 | Event | Fireproof |  | 1 | 1 | The Ifrit have laid siege to the City, reducing the gates to smouldering rubble. / Place a fireland token and a Ruins Terrain Card on the City space. Then discard this card. |
+
+### J.3.2 敌人 Enemy（15 张，10 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Ifrit Sultan | 伊夫利特苏丹 | Enemy | Elemental, Noble Ifrit, Fireproof | S/C8 | 1 | 1 | A character in the same Region as the Ifrit Sultan at the start of his turn must either place 1 fireland token on his space or burn 1 of his cards. When the Ifrit Sultan is defeated remove all fireland tokens from this Region. He will remain here until killed. |
+| Ifrit Sultana | 伊夫利特女苏丹 | Enemy | Elemental, Noble Ifrit, Fireproof | S/C8 | 1 | 1 | The beautiful and terrifying Ifrit Sultana has claimed this world as her plaything. At the start of his turn each character must draw the top card of the Adventure deck. If the card is Fireproof, place it back on top of the deck, otherwise, burn it. She will remain here until killed. |
+| Ifrit Sheikh | 伊夫利特酋长 | Enemy | Elemental, Noble Ifrit, Fireproof | S/C6 | 1 | 1 | Whenever a character draws an Enemy card with "Ifrit" in its title, he must place 1 fireland token on the space closest to the Sheikh which does not have a fireland token. If 2 spaces are equally close, that character chooses. The Sheikh will remain here until killed. |
+| Ifrit Emir | 伊夫利特埃米尔 | Enemy | Elemental, Noble Ifrit, Fireproof | S/C7 | 1 | 1 | The Ifrit Emir leads the armies of the Firelands with skill and cunning. All other faceup Enemy cards with “Ifrit” in their title add 1 to their attack roll. He will remain here until killed. |
+| Ifrit Shapeshifter | 伊夫利特变形者 | Enemy | Elemental, Noble Ifrit, Fireproof | S/C5 | 1 | 1 | Whenever an Enemy card is burnt place a fate token on this card. Add 1 to the Shapeshifter’s attack roll for each fate token on it. You cannot encounter the Ifrit Shapeshifter if there are no fate tokens on it. It remains here until killed. |
+| Ifrit Sorceress | 伊夫利特女术士 | Enemy | Elemental, Noble Ifrit, Fireproof | S/C4 | 1 | 1 | The Ifrit Sorceress will not stop until all the mystic knowledge of the surface world has been turned to ash. Before a character in this Region can cast a Spell, he must burn 1 of his other Spells and the top card of the Spell deck. She will remain here until killed. |
+| Ifrit Envoy | 伊夫利特使者 | Enemy | Elemental, Fireproof | S/C4 | 1 | 1 | When you encounter the Ifrit Envoy you may pay 1 gold to move him to another character in your Region, who must then discard 1 of his Followers. |
+| Ifrit Invader | 伊夫利特侵略者 | Enemy | Elemental, Fireproof | S/C3 | 1 | 4 | When you encounter Ifrit Invader, place 1 fireland token on your space and burn the top 3 cards of the Adventure deck. He will remain here until killed. |
+| Ifrit Raider | 伊夫利特劫掠者 | Enemy | Elemental, Fireproof | S/C1 | 1 | 3 | Ifrit Raider is burning and pillaging this space. Add 1 to the Raider’s attack roll for each fireland token in this Region. He will stay here until killed. |
+| Cultist of Flame | 烈焰邪教徒 | Enemy | Cultist | S2 | 2 | 1 | When the Cultist of Flame is defeated, burn 1 card from the top of the Adventure deck for each fireland token on the board. He will remain here until killed. |
+
+### J.3.3 陌生人 Stranger（7 张，7 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Nefarious Vizier | 奸邪维齐尔 | Stranger |  |  | 4 | 1 | The Vizier attempts to sway you with evil counsel. If you are good, you must lose 1 Craft. If you are neutral, you must either become evil or lose 1 Craft. If you are evil, gain 1 Craft, and the Vizier moves on to the discard pile. |
+| Leper | 麻风病人（重印，`leper_x`） | Stranger |  |  | 4 | 1 | Characters that land on the Leper or are on a space to which the Leper is moved must roll 1 die. On a roll of 1 or 2 they must lose either a Follower or 1 life. The Leper then shambles on. Roll 1 die and move him that many spaces clockwise. |
+| Djinn Sultan | 镇尼苏丹 | Stranger |  |  | 4 | 1 | This powerful Djinn will grant you a single wish before vanishing to the discard pile. Pick one: Gain 4 gold; kill 1 faceup Enemy and take it as a trophy; gain your full complement of Spells; heal all your lives; replenish all your fate; or take 1 Object, Follower or random Spell from another character. |
+| Marid Sultana | 马里德女苏丹 | Stranger | Fireproof |  | 4 | 1 | The Sultana of the Marid has come to aid the world against the Ifrit. If you beseech her help, you may move 1 fireland token from any space to this card, where it will do no harm. When this card has 4 fireland tokens on it, she returns to the waters to rest; discard her along with all fireland tokens on this card. |
+| Questing Prince | 寻宝王子 | Stranger |  |  | 4 | 1 | A foreign Prince is looking for a wondrous artefact to bring back to his kingdom. He rewards the first character to discard a Magic Object here with 4 gold and then journeys away to the discard pile. |
+| Harbinger of Flame | 烈焰先驱 | Stranger |  |  | 4 | 1 | The Harbinger brings promises of flame and despair. Take all Fireproof cards in the Adventure deck discard pile, shuffle them together, and place them on the top of the Adventure deck. Then the Harbinger mysteriously vanishes off to the discard pile. |
+| Brass Horseman | 黄铜骑士 | Stranger |  |  | 4 | 1 | The Brass Horseman will direct you to the Place you most desire. On your next turn, instead of moving normally, you may teleport to any space with a faceup Place card. |
+
+### J.3.4 魔法物品 Magic Object（13 张，13 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Inferno Spear | 炼狱之矛 | Magic Object | Weapon, Fireproof |  | 5 | 1 | Add 2 to your Strength during battle. / When you defeat a character in battle and choose to take a life, that character must also burn one of his Objects. |
+| Firelands Scourge | 火域之鞭 | Magic Object | Fireproof |  | 5 | 1 | A favourite of Ifrit slavers. When you defeat a character in battle or psychic combat, and choose to take a life, that character must also burn one of his Followers. |
+| Enchanted Map | 魔法地图 | Magic Object |  |  | 5 | 1 | Instead of rolling for movement on your turn, you may teleport to another space with the same name as your current space. |
+| Orb of Flames | 烈焰宝珠 | Magic Object |  |  | 5 | 1 | Whenever you draw Adventure cards, you may draw 1 more card than required. If you do so, you must then burn 1 of these cards, if able. |
+| Shamshir of Khamsin | 喀新风弯刀 | Magic Object | Weapon |  | 5 | 1 | Add 2 to your Strength during battle. / Once during your turn, when you win a battle while not in the Inner Region, you may immediately move 1 space and encounter the space you land on. |
+| Magic Shovel | 魔法铲 | Magic Object |  |  | 5 | 1 | This simple looking shovel is able to do the work of a hundred years in a single day. / During your turn you may lose 1 life to place a Hills, Fields or Plains Terrain Card on your space. |
+| Brass Bottle | 黄铜瓶 | Magic Object |  |  | 5 | 1 | When you draw a Spirit or Elemental you may bind it instead of fighting it. If you do, place that Enemy on this card. You may discard this Enemy to cast the top Spell on the Spell discard pile. Burn the Spell afterward. You may only have 1 Enemy on this card at a time. |
+| Suleiman's Seal | 苏莱曼封印 | Magic Object | Trinket |  | 5 | 1 | You may automatically defeat a Spirit or Elemental in your space. If you do, place this card on the Temple space. If you cannot, discard it instead. / You cannot take this card from the Temple unless you pay 1 fate. |
+| Magic Lamp | 神灯 | Magic Object |  |  | 5 | 1 | The genie of the lamp is slave to no man for long; use your wishes wisely. Place 3 fate on the Magic Lamp when you draw it. After you roll, you may spend 1 fate from this card to change the result of 1 die to a result of your choice. When there is no more fate on this card immediately place 3 fate on the Magic Lamp and pass it to the character to your left. |
+| Atlas of Al-Balkhi | 巴尔希地图集 | Magic Object |  |  | 5 | 1 | Al-Balkhi was the greatest cartographer the world has ever known; this atlas is his greatest work. During your turn you may spend 1 fate to move 1 Terrain Card and/or 1 fireland token from one space in your Region to any other space in your Region. |
+| Flying Carpet | 飞毯（重印，`flying_carpet_x`） | Magic Object |  |  | 5 | 1 | If you roll a 6 for your move, you may teleport to any other space in this Region instead of moving normally. |
+| Wand of Cinders | 余烬魔杖 | Magic Object |  |  | 5 | 1 | At the start of your turn you may burn 1 of your Spells to draw a Spell, if your Craft allows. |
+| Eternal Talisman | 永恒护符 | Magic Object | Fireproof |  | 5 | 1 | You may only enter the Valley of Fire if you have one of the fabled Talismans. |
+
+### J.3.5 物品 Object（10 张，8 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Seeds of Paradise | 乐园之种 | Object | Trinket |  | 5 | 1 | After moving, you may place a Woods Terrain Card on your space. Then place this card on the Forest. If you cannot, discard it instead. / You cannot take this card from the Forest unless you pay 1 fate. |
+| Simurgh Feather | 西摩格之羽 | Object | Fireproof |  | 5 | 1 | Only gifted to those who aid the Simurgh in some vital task, the feather makes the one who holds it immune to all but the hottest of flames. / All of your cards gain Fireproof. |
+| Taweez Amulet | 塔维兹护身符 | Object |  |  | 5 | 1 | Elementals will not attack you, though you may choose to attack them. / You may discard this card during your turn to remove all fireland tokens from your space. |
+| Winter Oil | 寒冬之油 | Object | Trinket |  | 5 | 1 | At any time you may give all of your Objects Fireproof for the rest of the turn. Then place this card on the City. If you cannot, discard it instead. / You cannot take this card from the City unless you are visiting the Alchemist and you pay 1 gold. |
+| Scimitar | 弯刀 | Object | Weapon |  | 5 | 2 | Add 1 to your Strength during battle. / If you roll a 6 on your attack roll you may add 2 to the result. |
+| Ifrit Cloak | 伊夫利特斗篷 | Object |  |  | 5 | 1 | You do not lose life from fireland tokens. / If you lose a battle or psychic combat against an Enemy with "Ifrit" in its title you must discard this Object. |
+| Ifrit Gold | 伊夫利特金币 | Object | Fireproof |  | 5 | 2 | These coins will never melt in a smelter’s furnace, making them impossible to counterfeit. / Exchange immediately for 3 gold and then place this card on the discard pile. |
+| Dousing Rod | 探水杖 | Object | Trinket |  | 5 | 1 | During your turn you may remove 1 fireland token from your space. Then place this card on the Village. If you cannot, discard it instead. / You cannot take this card from the Village unless you are visiting the Mystic and you pay 1 gold. |
+
+### J.3.6 随从 Follower（8 张，7 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Camel | 骆驼 | Follower |  |  | 5 | 2 | The Camel can carry an extra four Objects for you. If you lose the Camel, leave any surplus Objects of your choice in the space you are in. / You do not lose a life in the Desert. |
+| Old Man of the Sea | 海老人 | Follower |  |  | 1 | 1 | You must take him as a Follower. At the start of your turn lose 1 Craft or 1 Strength and place it on this card. If you cannot, you must lose 1 life instead. You may discard him by visiting the Tavern. When you lose the Old Man of the Sea you gain all Craft and Strength on this card. |
+| Devout Blacksmith | 虔诚铁匠 | Follower | Fireproof |  | 5 | 1 | This blacksmith can touch fire without being harmed. He happily offers his aid against the Ifrit. At the start of your turn you may either burn 1 of your Objects to take 1 Object from the discard pile; or burn 1 of your Magic Objects to take 1 Magic Object from the discard pile. |
+| Bound Ifrit | 受缚伊夫利特 | Follower | Fireproof |  | 5 | 1 | You secure the services of a captured Ifrit. You may have the Bound Ifrit burn 1 Adventure card in your space before you encounter it. After you do so, it escapes 6 spaces counter-clockwise. |
+| Loyal Vizier | 忠诚维齐尔 | Follower |  |  | 5 | 1 | No evil character may have the Loyal Vizier. / Add 1 to your Craft. / If you are about to lose your last life, you may lose 1 Craft instead. |
+| Royal Masons | 皇家石匠 | Follower |  |  | 5 | 1 | When your turn ends you may either remove a Ruins Terrain Card from your space, or pay 1 gold to place a Graveyard or Chapel Terrain Card on your space. |
+| Taleweaver | 说书人 | Follower |  |  | 5 | 1 | When you gain Taleweaver draw 3 cards from the bottom of any Adventure deck, look at them, and place them facedown on Taleweaver. At the start of any character's turn you may place 1 card on Taleweaver on top of the Adventure deck. When the last card on Taleweaver is removed pass this Follower to the character to your right. |
+
+### J.3.7 地点 Place（7 张，7 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Sacrificial Altar | 献祭祭坛 | Place |  |  | 6 | 1 | You may burn one of your trophies to pray. If you do, roll 1 die and add up to 1 for each point of Strength or Craft the trophy has: / 1-3) Nothing happens / 4-5) Gain 1 fate or 1 life / 6-7) Gain 1 fate and 1 life / 8-9) Gain 2 fate and 2 lives / 10-11) Gain 3 fate and 3 lives / 12+) Gain 1 Strength and 1 Craft |
+| City of the Ifrit | 伊夫利特之城 | Place | Fireproof |  | 6 | 1 | One of the Ifrit’s greatest cities has risen from the depths of the world and will stay here for the rest of the game. / Lose 1 life and then roll 1 die: / Burn 1 of your Objects / Burn 1 of your Followers / Burn 1 of your Spells / Gain 1 fate / Gain 1 Strength / Gain 1 Craft |
+| The Grand Bazaar | 大集市 | Place |  |  | 6 | 1 | You may reveal the top 5 cards of the Adventure deck. Then, you may pay up to 5 gold. Encounter 1 revealed card for each gold you paid, in any order you wish. Discard any remaining cards. |
+| Caves of Wonder | 奇迹洞窟 | Place |  |  | 1 | 1 | A magical place filled with wealth beyond imagining and danger beyond comprehension. / When encountered, draw 3 Adventure cards and add them to this space. |
+| Wasteland | 荒原 | Place |  |  | 1 | 1 | War has devastated this space and its denizens have long since fled. / When encountered, discard all other faceup Adventure cards on this space and on each adjacent space. |
+| Lava Pools | 熔岩池 | Place | Fireproof |  | 6 | 1 | Burning pockets of magma fill this space. Roll 1 die. If you roll above your Craft, burn 1 Object. If you roll above your Strength, burn 1 Follower. |
+| House of Wisdom | 智慧宫 | Place |  |  | 6 | 1 | This library contains the knowledge of countless generations. / You may miss your next turn to either draw 1 Spell, if your Craft allows, or discard 1 Spell to gain 1 Craft. |
+
+## J.4 法术（19 张，15 种）
+| Spell | 中文名 | # | 施放时机 | Text [EN] |
+|---|---|---|---|---|
+| Burning Curiosity | 灼热好奇 | 1 | 在任意角色的回合开始时施放 | Cast at the beginning of any character's turn. Look at the top 5 cards of the Adventure deck. Burn 3 of those cards. Place all remaining cards back on top of the Adventure deck in any order. |
+| Conflagration | 燎原大火 | 1 | 在你掷完移动骰之后、移动之前施放 | Cast after you have rolled for movement but before you move. Either burn 1 faceup Adventure Card in your Region, or burn 1 Follower or Object possessed by another character in your Region. |
+| Crack the Earth | 裂地术 | 2 | 在你的回合开始时，对你所在区域内的任意一格施放 | Cast at the start of your turn on a space in your Region. Place a fireland token on that space. / All characters on that space must lose 1 life. |
+| Curse of Flame | 烈焰诅咒 | 1 | 在另一名角色的回合开始时对其施放 | Cast on another character at the start of his turn. Until the end of his turn, burn all cards he draws and all Followers and Objects he gains. When he ends his movement place a fireland token on his space. |
+| Desolation | 荒芜术 | 1 | 在你的回合开始时，对你所在区域内的任意一格施放 | Cast at the start of your turn on any space in your Region. You bring destruction upon that space, reducing it to dirt and rubble. / Place a Desert or Ruins Terrain Card on that space. |
+| Disguise | 伪装术 | 1 | 随时施放 | Cast at any time. Until the end of this turn you may evade any creature or character and you may change your alignment at will. When the turn ends you return to your previous alignment. |
+| Evil Eye | 邪眼 | 1 | 随时对你所在格的一名角色施放 | Cast at any time on a character in your space. He loses all his fate and misses 1 turn. |
+| Extinguish | 灭火术 | 2 | 随时施放 | Cast at any time. Until the start of your next turn, all your cards gain Fireproof and you do not lose lives from fireland tokens. |
+| Fiery Retribution | 烈火报复 | 1 | 在你于战斗或灵能战斗中落败时施放，即使你被杀死也可以 | Cast when you are defeated in battle or psychic combat, even if you are killed. Burn all your Spells, Objects and Followers. Burn the Enemy that defeated you. If you were defeated by a character, he must lose 2 lives and burn 1 Object and 1 Follower of your choice, and 1 Spell at random. |
+| Restore the World | 复原世界 | 2 | 在你的回合开始时，对你所在区域内的任意一格施放 | Cast at the start of your turn on any space in your Region. Remove 1 Terrain Card and all fireland tokens from that space. |
+| Spell Scorch | 焚咒术 | 1 | 按需施放 | Cast as required. Burn a Spell as it is being cast but before it takes effect, or force a character to burn 1 of his Spells at random. |
+| Suleiman's Command | 苏莱曼之令 | 1 | 在你的回合开始时，对你所在区域内 1 个正面朝上的灵体或元素施放 | Cast at the start of your turn on a faceup Spirit or Elemental in your Region. Either discard that Enemy or move it to any other space (not in the Inner Region). |
+| Terramorph | 地形变换 | 2 | 在你的回合开始时，对你所在区域内的任意一格施放 | Cast at the start of your turn on any space in your Region. Roll 1 die to see what that space transforms into: / Desert / Crags / Forest / Hills / Fields / Woods / Place the appropriate Terrain Card on that space. |
+| Upheaval | 地壳隆起 | 1 | 在你的回合开始时，对你所在区域内的任意一格施放 | Cast at the start of your turn on any space in your Region. The earth shifts and heaves upward. / Place a Crags or Hills Terrain Card on that space. |
+| Verdant Growth | 草木疯长 | 1 | 在你的回合开始时，对你所在区域内的任意一格施放 | Cast at the start of your turn on any space in your Region. The area bursts with trees, vines and underbrush. / Place a Forest or Woods Terrain Card on that space. |
+
+## J.5 地形牌（19 张，10 种）
+地形牌的数据文字与基础版图同名格一致（[EN] 地形牌页与基础版图格子文字逐条相同；礼拜堂 / 墓地的祈祷表序号在 [EN] 中丢失，按基础版图 1–4 / 5 / 6 恢复，[PL] 一致）。
+| Terrain | 中文名 | id | 格子种类 | # | Text [EN] |
+|---|---|---|---|---|---|
+| Ruins | 废墟 | `terrain_ruins` | `ruins` | 3 | "Draw 2 Cards" / If there are any cards already in this space, draw only enough to take the total to two cards. |
+| Desert | 沙漠 | `terrain_desert` | `desert` | 3 | "Lose 1 Life Then Draw 1 Card" / Do not draw a Card if there is already one in this space. |
+| Woods | 树林 | `terrain_woods` | `woods` | 2 | "Draw 1 Card" / Do not draw a card if there is already one in this space. |
+| Crags | 峭壁 | `terrain_crags` | `crags` | 2 | "Roll 1 Die" / Attacked by a Spirit with Craft 4 / Lost; lose your next turn / Lost; lose your next turn / Safe; no effect / Safe; no effect / A barbarian leads you out; gain 1 Strength |
+| Forest | 森林 | `terrain_forest` | `forest` | 2 | "Roll 1 Die" / Attacked by a brigand with Strength 4 / Lost; lose your next turn / Lost; lose your next turn / Safe / Safe / A ranger guides you out; gain 1 Craft |
+| Hills | 丘陵 | `terrain_hills` | `hills` | 2 | "Draw 1 Card" / Do not draw a card if there is already one in this space. |
+| Fields | 田野 | `terrain_fields` | `fields` | 2 | "Draw 1 Card" / Do not draw a Card if there is already one in this space. |
+| Plains | 平原 | `terrain_plains` | `plains` | 1 | "Draw 1 Card" / Do not draw a card if there is already one in this space. |
+| Chapel | 礼拜堂 | `terrain_chapel` | `chapel` | 1 | "Based on Alignment" / Evil / Lose one life / Neutral / Heal up to your life value at the cost of one gold each / Good / Either heal up to your life value for free, or pray by rolling one die: / Ignored / Ignored / Ignored / Ignored / Gain 1 life / Gain 1 Spell |
+| Graveyard | 墓地 | `terrain_graveyard` | `graveyard` | 1 | Based on Alignment / Good / Lose one life / Neutral / Replenish fate up to your fate value at the cost of one gold each / Evil / Either replenish fate up to your fate value for free, or pray by rolling one die: / Ignored / Ignored / Ignored / Ignored / Gain 1 fate / Gain 1 Spell |
+
+## J.6 替代结局（3）与角色（4）
+| Ending | Variant | Text [EN] |
+|---|---|---|
+| Spreading Flames（烈焰蔓延） | Hidden | While this Alternative Ending, the amount of fireland tokens in the game are not limited. If all the fireland tokens are taken, use other tokens or counters to represent additional fireland tokens. / When revealed, each character, starting with the character to your left and proceeding clockwise, must teleport to any space in the Outer or Middle Region that does not contain a character. Then, each character must place 1 fireland token on each space adjacent to him. / Characters cannot leave the Outer and Middle Regions for the rest of the game. / At the start of each character's turn, he must place 1 fireland token on his space. / Spaces can contain multiple fireland tokens. If a character ends his turn in a space with a fireland token, he must lose 1 life for each fireland token on his space, instead of losing just 1 life. / The last character alive wins the game! |
+| A Hero Rises（英雄崛起） | Revealed | While this Alternative Ending is in play, the amount of fate in the game is not limited. If all the fate tokens provided by the game are taken, use other tokens or counters to represent additional fate. / Whenever a character defeats an Enemy or character in battle or psychic combat, he gains 1 fate, in addition to any other rewards. / Whenever a character loses a battle or psychic combat, he loses 1 fate, in addition to any other penalties. / If a character would replenish fate, and is already at or above his maximum fate, he gains 1 fate instead. / The first character to reach the Crown of Command with 13 or more fate wins the game! |
+| Crown of Flame（烈焰王冠） | Hidden | When revealed, place a fireland token on your character sheet. This is the Crown of Flame. Then, each character in the Inner Region, starting with the character to your left and proceeding clockwise, must teleport to any space in the Outer or Middle Region that does not contain a character. Characters cannot enter the Inner Region for the rest of the game. / When the character with the Crown of Flame enters a space with another character he may end his movement and give the Crown of Flame to another character in his space. / At the start of his turn the character with the Crown of Flame must lose 1 life and burn 1 Follower, 1 Object, and 1 Spell, if able. / When a character with the Crown of Flame is killed, he must pass it to the character to his left. / The last character alive wins the game! |
+
+三张结局都可以单独使用（[RB]），`FIRELANDS_ENDING_REQUIRES` 为空；但 Spreading Flames / Crown of Flame 要用到火域标记和焚毁规则（`FIRELANDS_ENDING_USES_TOKENS`），A Hero Rises 只用命运。`FIRELANDS_REVEALED_ONLY = ['end_a_hero_rises']`，`FIRELANDS_HIDDEN_ONLY = ['end_spreading_flames', 'end_crown_of_flame']`。
+
+| Character | Start | Align | S | C | Life | Fate | Abilities [EN]（[RB] 样图一致） |
+|---|---|---|---|---|---|---|---|
+| Warlord 军阀（[PL] Pani Wojny，女性） | Ruins（o20） | Evil | 4 | 3 | 4 | 2 | ① When you encounter a Follower you may immediately conscript it. Take that Follower as a conscripted Follower, even if you normally could not take it. Ignore all the card text on your conscripted Followers and instead treat them as if they said "Add 1 to your Strength during battle". ② When you defeat another character in battle you may take one of his Followers as a conscripted Follower, in addition to the normal reward. ③ When you would lose a life you may discard one of your conscripted Followers to prevent the loss of that life. |
+| Dervish 苦行僧 | Oasis（m10） | Good | 3 | 2 | 4 | 4 | ① You begin the game with a Sword and a Water Bottle from the Purchase deck. ② One Weapon you are carrying does not count towards your carrying capacity. ③ You may use two Weapons at the same time in battle. ④ When you defeat an Enemy in battle and take it as a trophy, you may immediately move a number of spaces equal to the defeated Enemy's Strength. You then encounter the space you land on. |
+| Jin Blooded 镇尼血裔（[PL] Szlachetny Dżin） | City（o12） | Neutral | 2 | 4 | 4 | 4 | ① You begin the game with 2 Spells. ② At the start of your turn, you may discard 1 of your Spells to gain 1 fate. ③ When your turn ends, you may spend 1 fate to draw 1 Spell, if your Craft allows. ④ Whenever another character casts a Spell on you, your space or one of your cards, you may either gain 1 fate or spend 2 fate to bind that Spell. If you bind the Spell it has no effect and you may immediately cast it on a new target, ignoring Region and timing restrictions. If you do not use the Spell, it is discarded. |
+| Nomad 游牧民（[PL] Nomadka，女性） | Any space in the Outer Region | Neutral | 3 | 3 | 4 | 3 | ① When you encounter a space not in the Inner Region, you may ignore all the printed text on that space and instead treat it as if it said "Draw 1 Card. Do not draw a card if there is already one in this space." ② When you encounter a Place card, you may choose to ignore it. ③ Instead of moving normally you may spend 1 fate to stay in your current space and encounter it. You cannot use this ability if you used it during your last turn. |
+
+四人都是 1 金币。Dervish 开局拿购买牌 `p_sword`、`p_water_bottle`；Jin Blooded 开局 2 个法术。Nomad 的起始格不固定：数据 `start: 'o0'` 只是缺省值，`FIRELANDS_START_ANY = { nomad: 'outer' }` 表示可选外域任意一格。
+
+## J.7 ⚠ 不确定点
+1. **结局的 ★**：[EN] 页面没有星标；[RB] 结局样图的文本提取里，除开头“数量不受限制”的说明外，每条规则前都有图标占位（缩进），据此推断这些条目都带 ★（影响所有角色）。Crown of Flame 第一条“翻开时在你的角色卡上放火域标记”本身只涉及遭遇者，也随之标了 ★。需要实卡复核。
+2. **Bound Ifrit**：“After you do so, it escapes 6 spaces counter-clockwise.”——随从逃走后是变成版图上的牌（留在逆时针 6 格处，可再被遭遇）还是离开游戏，卡面没说；[PL] 同样含糊。数据照译“逃脱，向逆时针方向移动 6 格”。
+3. **Old Man of the Sea / Caves of Wonder / Wasteland 遭遇编号 1**：随从 / 地点却是遭遇编号 1（[EN] [PL] [RU] 一致），照录。
+4. **Taleweaver**：“from the bottom of any Adventure deck”——多个冒险类牌堆（如林地 / 高地牌堆）时可任选；放回时“on top of the Adventure deck”只说冒险牌堆。数据照译。
+5. **Nomad 起始格**：卡面“Any space in the Outer Region”，`CharacterDef.start` 只能写一个格子，暂记 `'o0'`（村庄）作缺省；真正的选择要引擎支持（`FIRELANDS_START_ANY`）。
+6. **地形牌的 `type`**：没有专门的卡牌类型，记 `'place'`，靠 `deck: 'terrain'` 区分，没有遭遇编号。地形牌不是地点牌，不受“地点”相关效果影响（Brass Horseman、Nomad ② 只针对冒险牌中的地点）。
+7. **Eternal Talisman**：文字与基础版护符相同（加防火）。它应算作“护符”（进入烈焰谷、术士任务等），引擎的 `hasTalisman` 需要认它；是否计入护符牌堆数量限制等细节未说明。
+8. **Ifrit Gold**：防火，但它是“立即兑换后弃掉”的物品，防火只在它被翻出、未结算前被焚毁时有意义（如 Flame Rift 焚毁牌堆顶）。
+9. **“Objects”的范围**：Ifrit Hoard “take any of the Objects revealed”、Devout Blacksmith 区分 Object / Magic Object。按 Talisman 惯例“Objects”含魔法物品，Blacksmith 例外地分开写；数据照译“物品”，引擎判定时 Ifrit Hoard 宜包含魔法物品（⚠）。
+10. **中文名**：Ifrit = 伊夫利特；Djinn / Jin = 镇尼；Marid = 马里德；Fireland token = 火域标记；Burn = 焚毁；Fireproof = 防火；Terrain Card = 地形牌；Noble Ifrit = 贵族伊夫利特；Suleiman = 苏莱曼；Simurgh = 西摩格；Khamsin = 喀新风；Warlord 按 [EN] 译“军阀”（[PL] 卡为女性 Pani Wojny）。
+
+## J.8 实现要点（需要引擎改动）
+- **数据接入**：`src/data/index.ts` 加 `FIRELANDS_CARDS` / `FIRELANDS_CHARACTERS` 和 PACKS 条目；`'terrain'` 牌堆不洗进任何抽牌堆（供给堆，按种类取）。`kindOf` 的后缀正则加 `x`；客户端卡牌页过滤 `_x` 复本。
+- **力量/技巧敌人**：`either: true` 的敌人允许遭遇者选战斗或灵能战斗（同时遭遇多个时一并选择）；战利品兑换时可算作力量或技巧（兑换 7 点规则两边都可用）。已有 `either` 支持（地狱犬 / 深渊领主）需确认覆盖“多个敌人一起选”和战利品两用。
+- **焚毁 / 防火**：新增“被焚毁区”（移出游戏，Rise of the Phoenix 可洗回各自牌堆）；`burn(card)` 对防火牌无效；`burnTop(deck, n)`：翻 n 张，防火牌洗混放回顶，其余焚毁；“获得防火”的临时 / 持续状态（Simurgh Feather 持有、Extinguish 到下回合开始、Winter Oil 本回合物品）。焚毁敌人触发 Ifrit Shapeshifter 加命运标记。焚毁来源：Flame Rift、Magma Storm、Eruption、Ifrit Hoard、Ifrit Invader、Ifrit Sultan / Sultana / Sorceress、Cultist of Flame、City of the Ifrit、Lava Pools、Sacrificial Altar（焚毁战利品）、Inferno Spear / Firelands Scourge、Orb of Flames、Wand of Cinders、Devout Blacksmith、Bound Ifrit、Brass Bottle、Burning Curiosity、Conflagration、Curse of Flame、Fiery Retribution、Spell Scorch、Crown of Flame 结局。
+- **火域标记**：`state.firelands: Record<spaceId, number>`；放置规则（每格 ≤1，内域 / 王冠不可放；总量 34，用完不能再放；Spreading Flames 下无上限可叠放）；**回合结束**结算：所在格有标记失 1 命（Spreading Flames：每个 1 命），Ifrit Cloak / Extinguish 免疫；“版图上 / 本区域的标记数”查询（Cultist of Flame、Ifrit Raider）；Ifrit Sheikh 的“离酋长最近的无标记格”（按版图步数距离，平局由角色选）；Eruption 的“场上没有标记时每名角色格各放 1 个”；移除 / 移动（Restoring Rains、Taweez Amulet、Dousing Rod、Marid Sultana 收集 4 个后离场、Ifrit Sultan 击败清区域、Restore the World、Atlas 移动）。
+- **地形牌**：`state.terrain: Record<spaceId, terrainCardId>`；格子有地形牌时，名字 / 文字 / 抽牌数 / 遭遇效果全部改用 `FIRELANDS_TERRAIN_KIND` 对应的基础格种类（复用已有格子结算），原格引用（酒馆 6 到神殿、Tavern、Temple 相关牌、Ifrit Invasion 重掷、饰品“放到神殿 / 森林 / 城市 / 村庄”格、Nomad 起始等）若目标格被覆盖则忽略；地形牌堆供给与“没有时从版图移来”“覆盖时原卡回堆”；禁止格（内域、城市监狱 / 城镇广场）。移动：哨兵 / 威能之门被覆盖时自由通过（不打哨兵、不撬锁、不受术士拦截）；扩展版图连接格被覆盖不影响进出；扩展版图末格被覆盖时必须停下并遭遇地形牌。新角色放到版图时无视地形牌。Enchanted Map 的“同名格”按当前（含地形）名字判断。
+- **贵族伊夫利特持续效果**（正面朝上在版图上时生效）：Sultan（同区域角色回合开始放标记或焚 1 张牌；击败清本区域标记）、Sultana（每名角色回合开始抽牌堆顶 1 张，非防火则焚毁）、Sheikh（任何人抽到 Ifrit 敌人时放标记）、Emir（其他正面朝上 Ifrit 敌人攻击骰 +1）、Shapeshifter（敌人被焚毁时加命运，按命运加攻击，没有命运时不能遭遇）、Sorceress（同区域施法前焚 1 个其他法术 + 法术牌堆顶 1 张）。Ifrit Raider（按区域标记数加攻击）也是持续计算。
+- **移动 / 传送类**：Mirage（左边玩家掷骰并选方向移动你，遭遇落点）、Brass Horseman（下回合可传送到任意有正面朝上地点牌的格）、Enchanted Map（代替移动，传送到同名格）、Shamshir of Khamsin（每回合一次，内域外赢得战斗后移动 1 格并遭遇）、Dervish ④（击败敌人取战利品后移动等于其力量的格数并遭遇）、Nomad ③（花 1 命运原地遭遇，不能连续两回合）、Ifrit Envoy（付 1 金把他移到本区域另一名角色处，对方弃 1 随从）、Suleiman's Command（弃掉或移动灵体 / 元素）、Spreading Flames / Crown of Flame 的强制传送与区域限制（不能离开外 / 中域、不能进入内域）。
+- **牌堆 / 牌区操作**：Ifrit Hoard（翻 5 拿物品，焚其余）、Grand Bazaar（翻 5，付至多 5 金逐张遭遇）、Caves of Wonder（抽 3 加入此格）、Wasteland（弃本格与相邻格其他正面朝上冒险牌）、Harbinger of Flame（把冒险弃牌堆里的防火牌洗混放回顶）、Taleweaver（从任意冒险牌堆底抽 3 张存在随从上，任意角色回合开始可放 1 张到牌堆顶，用完传给右边玩家）、Orb of Flames（多抽 1 张再焚 1 张）、Burning Curiosity、Brass Bottle（封印灵体 / 元素，弃之施放法术弃牌堆顶的法术后焚毁）、Devout Blacksmith（焚物品换弃牌堆同类）、Magic Lamp（3 命运改骰，用完传给左边玩家并补 3）、Questing Prince（第一个弃魔法物品者得 4 金）、Djinn Sultan（6 选 1 愿望）。
+- **随从 / 物品规则**：Camel（携带 +4、沙漠不失命）、Loyal Vizier（技巧 +1、邪恶不能拥有、最后 1 命改失 1 技巧）、Old Man of the Sea（强制收为随从；回合开始失 1 技巧或力量存到牌上，不能则失 1 命；在酒馆弃掉；失去时返还牌上全部属性）、Royal Masons（回合结束移除废墟地形或付 1 金放墓地 / 礼拜堂地形）、Taweez Amulet（元素不主动攻击你——可回避元素）、Ifrit Cloak（输给 Ifrit 敌人时弃掉）、Scimitar（攻击骰 6 再 +2）、Inferno Spear / Firelands Scourge（夺命时额外焚物品 / 随从）、Magic Shovel（失 1 命放丘陵 / 田野 / 平原地形）、Seeds of Paradise / Winter Oil / Dousing Rod / Suleiman's Seal（饰品：不占携带上限，用后放到指定格，按条件取回——需要“格子上的物品可被拿走但有代价”的状态）。Eternal Talisman 视为护符（`hasTalisman`）。
+- **地点 / 事件**：City of the Ifrit（失 1 命后掷骰，1–3 焚物品 / 随从 / 法术）、Lava Pools（掷骰比技巧 / 力量）、Sacrificial Altar（焚战利品祈祷，骰 + 战利品点数，2–12+ 表）、House of Wisdom（失去下一回合换法术或技巧）、Temple / City in Flames（指定格放废墟与标记）、Ifrit Invasion（骰表 + 不在版图上重掷）、Rise of the Phoenix（3 选 1，含洗回被焚毁的牌）、Restoring Rains（区域内全员回 1 命）。
+- **法术**：多张“在你的回合开始时对本区域任意一格施放”（选格目标）：Crack the Earth（放标记 + 该格角色失 1 命）、Desolation / Upheaval / Verdant Growth / Terramorph（放地形）、Restore the World（移除 1 张地形 + 全部标记）；Disguise（本回合可回避一切，可随意换阵营，回合结束复原）、Evil Eye（同格角色失去全部命运并失去 1 回合）、Curse of Flame（目标本回合抽到 / 获得的牌全焚、移动结束放标记）、Fiery Retribution（落败时施放，即使被杀；焚自己全部法术 / 物品 / 随从与击败你的敌人，或令击败你的角色失 2 命并焚 3 张）、Spell Scorch（在法术生效前焚毁，类似反制术；或随机焚 1 个法术）、Conflagration（移动骰后、移动前施放）。
+- **角色**：Warlord（“被征召随从”标记：无视卡面、只算战斗力量 +1、可无视限制收下；击败角色时额外夺 1 随从为征召；失命时可弃 1 征召随从抵消）；Dervish（1 件武器不占携带、双持武器、战后移动）；Jin Blooded（回合开始弃法术换命运、回合结束花命运抽法术、被他人施法时获得命运或花 2 命运“约束”并改投新目标、无视区域与时机）；Nomad（区域外遭遇格子可改为“抽 1 张牌”；可忽略地点牌；原地遭遇；起始格自选外域）。
+- **结局**：Spreading Flames（暗置；翻开时全员传送到外 / 中域无人格并在相邻格放标记；不能离开外 / 中域；每名角色回合开始在自己格放标记；标记可叠放、按数量失命；最后存活者胜——淘汰模式）；A Hero Rises（明置；命运无上限；战斗 / 灵能战斗胜 +1 命运、负 −1 命运；恢复命运时已满则 +1；带 13+ 命运进入王冠者胜）；Crown of Flame（暗置；遭遇者获得“烈焰王冠”；内域角色传送出去且不能再进内域；持冠者进入有角色的格可结束移动把冠交出；持冠者回合开始失 1 命并焚 1 随从 / 1 物品 / 1 法术；被杀时传给左边玩家；最后存活者胜）。后两张“最后存活者胜”需要引擎支持无王冠的胜利判定（玩家淘汰）。
+- **美术**：`scripts/artgen/prompts-firelands.json` 收录 94 条提示词：新冒险牌 62 种 + 法术 15 + 地形牌 10 + 结局 3 + 角色 4；重印牌（`_x`）不出图。
+
+---
+
+# Part K — The Harbinger（先驱者，2015，小盒，无版图）
+
+> 调研日期：2026-11-30。实现文件：`src/data/harbinger.ts`（pack `'harbinger'`）、`test/harbinger.test.ts`、美术提示词 `scripts/artgen/prompts-harbinger.json`。没有新版图；`src/data/index.ts` 尚未接入。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则单 The Harbinger（1j1ju.com PDF，4 页，文本提取） | 组件数量、先驱者人偶与先驱者卡、先驱者牌堆、力量 / 技巧敌人、预兆牌、诅咒关键字、地形牌、替代结局通用规则；规则单上的示例卡图给出了 Gates of Hell、Revelations、The Third Sign、Augury、Terra Shift、Sacred Offering、Chasm、Bog、Forbidden Tome、Horseman of War、End of Days、Harbinger、Possessed、Celestial 的官方英文 |
+| [EN] | talismanwiki.com（经 Wayback Machine 存档）先驱者类目 100 页 | 47 种先驱者牌、5 种法术、32 张预兆、10 张地形、3 名角色、2 张结局、Harbinger 卡的文字和数值 |
+| [PL] | wiki.magiaimiecz.eu（波兰语，Galakta 译本《Zwiastun》）117 页；论坛 forum.magiaimiecz.eu t=3482 逐张清单（75 / 32 / 10 / 10 / 3 / 1 / 2） | 张数、遭遇编号核对；补上 [EN] 缺页的 17 种先驱者牌；Armageddon Crown 的“与其他角色同在王冠”一条 |
+| [RU] | Talisman Digital Edition 俄语 wiki 86 页 | 先驱者牌、角色、结局、地形与 [EN]/[PL] 核对；卡图文件名给出缺页牌的英文名（RiseoftheDead.png、ScavengingBeasts.png 等） |
+
+**张数核对**：[RB] 组件表 = [PL] 清单——先驱者牌 75、预兆牌 32、法术 10、地形牌 10、角色 3、先驱者卡（Harbinger sheet）1、替代结局 2、角色人偶 3 + 先驱者人偶 1。**没有冒险牌。**
+- 先驱者牌按类型：事件 21（17 种）、敌人 33（26 种）、陌生人 3、物品 1、魔法物品 8、随从 4、地点 5，共 64 种 / 75 张。
+- 敌人：力量 / 技巧（遭遇编号 1）5、力量（2）14、技巧（3）14。子类型（张数）：恶魔 14、亡灵 6、灵体 3、动物 4、邪教徒 4、怪物 1、元素 1。
+- 多张的牌：Skeleton 3、Doomsday Prophet 3、Revelations / Gates of Hell / Chaos Rift / The Stars Align / Swarm of Flies / Scavenging Beasts / Vengeful Ghosts 各 2；法术 5 种各 2 张。
+- **[EN] 张数会重复计算**：talismanwiki 的 “Copies of this Card” 是全部扩展的合计，例如 Ruins 4 = 火焰之地 3 + 先驱者 1；[PL] 的 Runes 3 = 先驱者 1 + Ancient Beasts 2、Scavenging Beasts（Padlinożerne bestie）3 = 先驱者 2 + Cataclysm 1。数据只记先驱者的张数。逐种加总与 [PL] 清单 75 张一致。
+- [EN] 100 页 = 47 种先驱者牌 + 5 法术 + 32 预兆 + 10 地形 + 3 角色 + 2 结局 + Harbinger 卡；缺的 17 种先驱者牌：The First–Seventh Sign、Revelations、Gates of Hell、Chaos Rift、Rain of Toads、Plague of Locusts、Falling Stars、Rising Waters、Hell on Earth、**Rise of the Dead**（事件，不是同名预兆套）、**Scavenging Beasts**（敌人）。其中 Revelations、Gates of Hell、The Third Sign 用 [RB] 卡图的官方英文，其余 14 种按 [PL] 翻译、[RU] 核对。
+
+**重印牌**（id 加 `_v`）：只有地形牌 Ruins → `terrain_ruins_v`（= 火焰之地 `terrain_ruins`，中文名、文字都与主版图“废墟”格相同；`kindOf` 需要认 `_v`）。
+**英文同名但不是重印**：Necropolis（圣池地点“亡者之城” vs 先驱者地形）、Destruction（基础版法术 vs 末日审判第六预兆）、Restless Dead（血月事件 vs 亡者崛起第一预兆）、The Stars Align（先驱者事件 vs 同名预兆套的预言）、Rise of the Dead（事件 vs 预兆套）、Armageddon（预言 vs 第七预兆）。预兆 id 一律加 `omen_` 前缀，地形加 `terrain_` 前缀。
+**与版图格同名同文字的地形**：Ruins、Chasm、Runes（主版图）、Bog（林地版图）——`HARBINGER_TERRAIN_KIND`。
+
+## K.1 组件 [RB]
+1 张规则单；75 张先驱者牌；32 张预兆牌（4 套）；10 张法术；10 张地形牌；3 张角色卡和人偶；1 张先驱者卡（Harbinger sheet）和 1 个先驱者人偶；2 张替代结局。卡牌带渡鸦（Harbinger Raven）符号。
+
+## K.2 规则要点 [RB]
+- **力量 / 技巧敌人**（Strength/Craft）：遭遇时可选择对**这些敌人全部**进行战斗或灵能战斗；作为战利品兑换时可算力量或技巧。数据 `either: true`、`str` = `craft`（`HARBINGER_STR_CRAFT`：四骑士 9、末日之兽 18，遭遇编号都是 1）。
+- **先驱者人偶**：
+  - 开局放在先驱者卡上（`HARBINGER_SHEET_ID`，数据里和预兆放在 `'omen'`）。
+  - **移动**：不在内域的角色**抽到事件后**，把先驱者移到该角色所在格。每当**顶部预兆被弃掉**，在预兆牌堆下一张预兆结算完之后，把先驱者移回先驱者卡（离开版图）。
+  - **改抽先驱者牌**：与先驱者在同一区域的角色被**版图格子**指示抽牌时，改抽先驱者牌。
+  - **遭遇先驱者**：停在先驱者所在格的角色，不遭遇该格、也不遭遇该格的其他角色，而是：把先驱者移到内域以外的任意另一格，然后在**先驱者表**（`HARBINGER_CHART`）上掷 1 颗骰：1）末日将至，弃掉顶部预兆；2）抽 3 张先驱者牌加到你所在格，然后遭遇你所在格；3）在每个冒险牌堆顶各放 1 张先驱者牌；4）每名角色 +1 命运；5）本回合后可再进行一个回合；6）从预兆弃牌堆选 1 张放回预兆牌堆顶。
+- **先驱者牌**：抽取过程中**不算冒险牌**，不受 Orb of Knowledge、女先知（Prophetess）能力等效果影响；一旦正面朝上放到格子上，就视为冒险牌。先驱者牌里的敌人被击败时**必须**作为战利品拿走。
+- **预兆牌堆**：开局选 1 套预兆（`HARBINGER_OMEN_SETS`，4 套），正面朝上叠成牌堆：第七预兆在最下，依次往上，预言在最上；放在先驱者卡旁。
+  - “弃掉顶部预兆”：把顶部预兆正面朝上放到预兆弃牌堆顶，然后结算**新翻出的**预兆的立即效果。预兆牌堆没有牌时，游戏结束，**所有角色都输**（The Apocrypha 持有者例外；Armageddon Crown 结局下王冠上的角色获胜）。
+  - 把弃牌堆的预兆放回预兆牌堆顶时，结算被放回那张的立即效果。
+  - 顶部预兆的**持续效果**一直生效，直到它被弃掉或不再是顶部。
+- **诅咒关键字**（Cursed，数据【受诅咒】，`HARBINGER_CURSED` 13 张——先驱者牌里的全部物品 / 魔法物品 / 随从）：遭遇时必须拿取（即使已到携带上限），不能抛弃（ditch）。超过携带上限需要选择留下哪些物品时，必须尽量留下受诅咒的物品；只有受诅咒物品本身就超过上限时才可以不留其中一些。受诅咒的物品 / 随从可以照常被弃掉、偷走、卖掉。
+- **地形牌**（`'terrain'`，与火焰之地共用 DeckId）：
+  - 地形牌放在格子上时，该格的名字和文字被忽略，改用地形牌的名字和文字。效果提到的格子若已被地形牌覆盖，该效果被忽略（例：神殿上有 Chasm 时，酒馆掷出 6 “摆渡到神殿”无效）。只有明确移除地形牌的效果才能移除它。
+  - 不能放在内域；不能放时忽略该效果。和城市扩展一起用时不能放在 Jail、Town Square。
+  - 要放指定种类的地形而地形牌堆里没有时，选版图上一张该种地形移过去。放到已有地形的格子时，原地形牌放回地形牌堆。
+  - **随机地形**：洗混地形牌堆，抽顶牌放置；牌堆空了时，改为把离自己最近的一张地形牌移到自己所在格（等距时自选）。
+  - 放置新角色时无视地形牌。哨兵格有地形时，外域 ↔ 中域可以自由穿过（不用击败哨兵）；威能之门有地形时，中域 ↔ 内域可以自由穿过（不用撬锁 / 破门，有未完成术士任务也不会被术士拦下）。扩展版图的连接格有地形时照常进出扩展版图；地形放在扩展版图最后一格（如地牢宝藏室）时，进入该格必须停下并遭遇地形牌。
+- **替代结局**：明置 / 暗置变体照旧（与其他扩展的结局混用）；王冠上的角色必须遭遇结局卡，不能施放谕令术、不能遭遇王冠上的其他角色（除非卡上另说）；内域生物与结局卡不受法术影响、不能被回避；有人到达王冠后被杀死的角色直接输掉；★ 条目影响所有角色。
+
+## K.3 角色（3）
+| Character | 中文名 | Start | Align | S | C | L | F | Abilities [EN] |
+|---|---|---|---|---|---|---|---|---|
+| Ascendant Divine | 飞升神祇 | Temple（`m12`） | Neutral | 3 | 3 | 4 | 3 | You begin the game with 4 Spells facedown on your character card. These Spells are your divine gifts. Your divine gifts do not count as Spells for the purpose of other effects and do not count against your Spell limit. / Whenever you gain Strength or Craft and have 4 or fewer divine gifts on your character card, take the top card of the Spell deck and add it to the divine gifts on your character card. / Once per round, you may cast one of your divine gifts as if it were a Spell, though it does not count as Spells for the purpose of other effects and does not count against the maximum number of Spells you may cast during a turn. / At the start of your turn, you may discard 1 of your divine gifts to draw 1 Spell. |
+| Celestial | 天界使者 | Chapel（`o6`） | Good | 4 | *（= 当前命运，数据记 4） | 4 | 4 | You are always good. If any effect would change your alignment to neutral, ignore it. If any effect would change your alignment to evil, ignore it and lose 1 life. / Your Craft value is equal to your current fate. / After you roll the die to pray, you may ignore the result and replenish 1 fate instead. / Whenever you gain 1 or more lives, you may gain 1 fate. Whenever you heal 1 or more lives, you may replenish 1 fate. / When you attack an evil or neutral character, you may choose to make the attack psychic combat. You may not do this when you are attacked by another character. If you win, you must take 1 fate from the loser, instead of the normal reward. |
+| Possessed | 附身者 | Graveyard（`o2`） | Evil | *（= 当前生命，数据记 5） | 2 | 5 | 2 | You are always evil. If any effect would change your alignment to neutral, ignore it. If any effect would change your alignment to good, ignore it and lose 1 life. / Your Strength value is equal to your current life. / Whenever you defeat an Enemy in battle, you may heal 1 life. / At the start of your turn, you may ravage 1 Stranger or Place in your space. If you do, discard that card and heal 1 life. [RB 卡图] |
+
+`HARBINGER_STAT_FROM` 记“*”属性来源；`ASCENDANT_DIVINE_GIFTS = 4`。三人起始法术 `spells: 0`（神赐不算法术）。
+
+## K.4 先驱者牌（75 张，64 种）
+### K.4.1 事件 Event（21 张，17 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Revelations | 启示 | Event |  |  | 1 | 2 | [RB] The heavens open before you, revealing what is yet to come. Look at the top 4 cards of the Harbinger deck and place them on top of any Adventure deck in any order. Then discard this card. |
+| Gates of Hell | 地狱之门 | Event |  |  | 1 | 2 | [RB] The gates of Hell have been flung open, releasing many horrors into the world. Draw 3 Harbinger cards and add them to this space. Then discard this card. |
+| Chaos Rift | 混沌裂隙 | Event |  |  | 1 | 2 | [PL] The world is changing. All characters roll 1 die. Each character with the lowest result must place 1 random Terrain card on his space. Then discard this card. |
+| The First Sign | 第一征兆 | Event |  |  | 1 | 1 | [PL] Fire and salt shall fall upon the earth, slaying the sinful. Each character must kill 1 of his Followers. Then discard the top Omen along with this card. |
+| The Second Sign | 第二征兆 | Event |  |  | 1 | 1 | [PL] Flames from the heavens shall consume the riches of the greedy. Each character must discard 1 of his Objects. Then discard the top Omen along with this card. |
+| The Third Sign | 第三征兆 | Event |  |  | 1 | 1 | [RB] Rivers and springs shall grow foul and bitter, making sick all who drink from them. Each character loses 1 life. Then discard the top Omen along with this card. |
+| The Fourth Sign | 第四征兆 | Event |  |  | 1 | 1 | [PL] The moon and sun shall be darkened, destroying all magic. Each character discards all of his Spells. Then discard the top Omen along with this card. |
+| The Fifth Sign | 第五征兆 | Event |  |  | 1 | 1 | [PL] The gates of the abyss shall open, releasing all misfortune upon the world. Each character loses all of his fate. Then discard the top Omen along with this card. |
+| The Sixth Sign | 第六征兆 | Event |  |  | 1 | 1 | [PL] Demons shall be unleashed, and with them every sickness and plague. Each character loses 1 Strength or 1 Craft. Then discard the top Omen along with this card. |
+| The Seventh Sign | 第七征兆 | Event |  |  | 1 | 1 | [PL] Thunder and lightning shall crumble the mountains and turn cities to rubble. Each character places 1 random Terrain card on his space. Then discard the top Omen along with this card. |
+| Rain of Toads | 蛙雨 | Event |  |  | 1 | 1 | [PL] Toads fall from the sky, bringing a terrible curse. All characters roll 1 die. Each character with the lowest result is turned into a slimy Toad for 3 turns. Then place the "Bog" Terrain card on the space of one of the characters with the lowest result. Then the toads hop to the discard pile. |
+| Plague of Locusts | 蝗灾 | Event |  |  | 1 | 1 | [PL] Locusts swarm across the kingdom, devouring everything. All characters roll 1 die. Each character with the lowest result must discard 1 Object or 1 Follower. Then place the "Barrens" Terrain card on the space of one of the characters with the lowest result. Then the locusts fly to the discard pile. |
+| Falling Stars | 星落 | Event |  |  | 1 | 1 | [PL] Stars fall from the sky. All characters roll 1 die. Each character with the lowest result loses 1 life. Then place the "Crater" Terrain card on the space of one of the characters with the lowest result. Then the stars fade in the discard pile. |
+| Rising Waters | 洪水滔天 | Event |  |  | 1 | 1 | [PL] A great flood engulfs the kingdom. All characters roll 1 die. Each character with the lowest result misses his next turn. Then place the "Floodland" Terrain card on the space of one of the characters with the lowest result. Then the waters flow to the discard pile. |
+| Hell on Earth | 人间地狱 | Event |  |  | 1 | 1 | [PL] The corruption of Hell spreads across the world. All characters roll 1 die. Each character with the lowest result becomes evil. Then place the "Hellpits" Terrain card on the space of one of the characters with the lowest result. Then the infernal powers descend to the discard pile. |
+| Rise of the Dead | 亡者崛起 | Event |  |  | 1 | 1 | [PL] The cursed lands have released the dead. Place the "Necropolis" Terrain card on the Graveyard. Then each character must place 1 of his trophies on the Necropolis, then discard this card. |
+| The Stars Align | 星辰连珠 | Event |  |  | 1 | 2 | Signs are seen in the heavens and wise men and women scour the stars, searching for answers. Roll 1 die on the Harbinger chart and then discard this card. |
+
+### K.4.2 敌人 Enemy（33 张，26 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Horseman of War | 战争骑士 | Enemy | Demon | S/C 9 | 1 | 1 | If you do not defeat the Horseman of War, each character without a Talisman must place 1 of his trophies on this space. He will remain here until killed. |
+| Horseman of Disease | 疫病骑士 | Enemy | Demon | S/C 9 | 1 | 1 | If you do not defeat the Horseman of Disease, each character without a Talisman must lose 1 Strength or 1 Craft. He will remain here until killed. |
+| Horseman of Famine | 饥荒骑士 | Enemy | Demon | S/C 9 | 1 | 1 | If you do not defeat the Horseman of Famine, each character without a Talisman must kill 1 of his Followers. She will remain here until killed. |
+| Horseman of Death | 死亡骑士 | Enemy | Demon | S/C 9 | 1 | 1 | If you do not defeat the Horseman of Death, each character without a Talisman must lose 1 life. It will remain here until killed. |
+| The Beast | 末日之兽 | Enemy | Demon | S/C 18 | 1 | 1 | The Beast of the Apocalypse has arisen. A character cannot enter the Crown of Command unless he pays 2 life. It will remain here until killed. |
+| Skeleton | 骷髅 | Enemy | Undead | S 1 | 2 | 3 | While you have this card as a trophy, Spirits and Undead in battle or psychic combat with you add 1 to their attack roll. |
+| Swarm of Flies | 蝇群 | Enemy | Animal | S 2 | 2 | 2 | A thick swarm of flies is bringing ruin to the land. While you have this card as a trophy, your carrying limit is reduced by 1. |
+| Skeleton King | 骷髅王 | Enemy | Undead | S 3 | 2 | 1 | The Skeleton King rules over a kingdom of bones and decay. He adds 1 to his attack roll for each trophy point you have. He will remain here until killed. |
+| Scavenging Beasts | 食腐兽群 | Enemy | Animal | S 3 | 2 | 2 | [PL] These hungry creatures smell the stench of death upon you. They will remain here until killed. When you defeat them, you must discard 1 of your other trophies. |
+| Possessed Cultist | 附身邪教徒 | Enemy | Cultist | S 3 | 2 | 1 | The cultist is possessed by a great evil. He adds 1 to his attack roll for each Omen card in the discard pile. He will remain here until killed. |
+| Putrid Zombie | 腐烂僵尸 | Enemy | Undead | S 3 | 2 | 1 | Not even the most stoic hero can stand the stench of this hideous creature. While you have this card as a trophy, you cannot have Followers. |
+| Herald of War | 战争使者 | Enemy | Demon | S 4 | 2 | 1 | The Herald of War adds 2 to his attack roll if you roll a 4, 5, or 6 on any die while in battle with him. He will remain here until killed. |
+| Nephilim | 拿非利人 | Enemy | Monster | S 5 | 2 | 1 | When you defeat the Nephilim, choose another character to gain 1 Strength and 1 Craft. The Nephilim will remain here until killed. |
+| Bone Giant | 骸骨巨人 | Enemy | Undead | S 5 | 2 | 1 | If you defeat the Bone Giant, roll 1 die. If you roll a 4, 5, or 6, the attack counts as a stand-off instead. It will remain here until killed. |
+| Demon of Pride | 傲慢恶魔 | Enemy | Demon | S 6 | 2 | 1 | When you defeat the Demon of Pride, change all of your Craft points into Strength points. It will remain here until killed. |
+| Herald of Death | 死亡使者 | Enemy | Demon | C 2 | 3 | 1 | If you roll a 1, 2, or 3 on any die while in psychic combat with the Herald of Death, lose 1 life. It will remain here until killed. |
+| Demon of Sloth | 懒惰恶魔 | Enemy | Demon | C 2 | 3 | 1 | While you have this card as a trophy, and roll a 1 for movement, your turn immediately ends. |
+| Doomsday Prophet | 末日先知 | Enemy | Cultist | C 3 | 3 | 3 | Beware the liars and the false prophets. When you defeat this Enemy, roll 1 die. On a 1 or 2, discard the top Omen. She will remain here until killed. |
+| Vengeful Ghosts | 复仇幽魂 | Enemy | Spirit | C 3 | 3 | 2 | Their death wails will never cease. While you have this card as a trophy, reduce the value of each of your trophies by 1. |
+| Herald of Disease | 疫病使者 | Enemy | Demon | C 3 | 3 | 1 | If you roll a 1, 2, or 3 on any die while in psychic combat with the Herald of Disease, lose 1 Strength or 1 Craft. It will remain here until killed. |
+| Herald of Famine | 饥荒使者 | Enemy | Demon | C 4 | 3 | 1 | If you roll a 4, 5, or 6 on any die while in psychic combat with the Herald of Famine, you must kill 1 of your Followers. She will remain here until killed. |
+| Infernal Corruptor | 地狱腐化者 | Enemy | Demon | C 4 | 3 | 1 | If you defeat the Infernal Corruptor, choose another character. Then give that character 1 of your Followers at random. He will remain here until killed. |
+| Crypt Horror | 墓穴恐魔 | Enemy | Spirit | C 4 | 3 | 1 | It carries a thousand years of doom and despair. When you defeat the Crypt Horror, lose all of your fate and discard all of your Spells. It will remain here until killed. |
+| Essence Eater | 噬魂者 | Enemy | Demon | C 5 | 3 | 1 | It has collected the life essence of a thousand souls. When you defeat the Essence Eater, all other characters heal all of their lives. It will remain here until killed. |
+| Insane Elemental | 疯狂元素 | Enemy | Elemental | C 5 | 3 | 1 | When you encounter the Insane Elemental, place 1 random Terrain card on your space. It will remain here until killed. |
+| Demon of Gluttony | 暴食恶魔 | Enemy | Demon | C 6 | 3 | 1 | When you defeat the Demon of Gluttony, kill all of your Followers and gain 1 life for each Follower killed. It will remain here until killed. |
+
+### K.4.3 陌生人 Stranger（3 张，3 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Crossroads Devil | 十字路口恶魔 | Stranger |  |  | 4 | 1 | This devil is looking to make a deal. To the first character that visits him and chooses to discard the top Omen he will grant two of the following wishes, before vanishing to the discard pile: Gain 1 Spell, gold, Strength, Craft, life, or fate; or teleport to any other space in this Region. |
+| Heretic Angel | 异端天使 | Stranger |  |  | 4 | 1 | A renegade from Heaven seeks to meddle with fate. Roll 1 die: Discard the top Omen Lose 1 life or 1 fate Become evil Become good Gain 1 life and 1 fate Place the top Omen of the discard pile on top of the the top Omen stack and discard this card |
+| Angelic Messenger | 天使信使 | Stranger |  |  | 4 | 1 | A servant of Heaven has come to aid you. You may either heal 2 lives or place 1 Omen of your choice in the discard pile on top of the Omen stack. If you choose to place an Omen on top of the Omen stack, the Angel then ascends to the discard pile. |
+
+### K.4.4 物品 / 魔法物品 Object / Magic Object（9 张，9 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| The Apocrypha | 伪经 | Object | Cursed |  | 5 | 1 | When the top Omen is discarded, lose 1 life and either 1 Strength or 1 Craft. You win the game if the last Omen is discarded (instead of losing it). |
+| Forbidden Tome | 禁忌典籍 | Magic Object | Cursed |  | 5 | 1 | Your life and fate values are reduced by 1 for each Spell you have. At the start of your turn, gain your full complement of Spells. |
+| Flail of Blood | 鲜血连枷 | Magic Object | Cursed / Weapon |  | 5 | 1 | You must roll 2 dice in battle and add them together to determine your attack roll. If you roll doubles, you are automatically defeated. |
+| Worldeater Box | 噬界之匣 | Magic Object | Cursed |  | 5 | 1 | When you roll a 1 for your move, place 1 random Terrain card on your space. You must then stay on your space and encounter it instead of moving normally. |
+| Key to Hades | 冥府之钥 | Magic Object | Cursed |  | 5 | 1 | Your life value is increased by 2 for each character in the game. Whenever another character loses life, you lose 1 life. Whenever another character gains or heals life, you may heal 1 life. |
+| Black Astrolabe | 黑色星盘 | Magic Object | Cursed |  | 5 | 1 | You may ignore the effects of any Omen card. The first time you draw an Event during your turn, roll on the Harbinger chart, subtracting 1 from your roll, to a minimum of 1. |
+| Armour of Humility | 谦卑之甲 | Magic Object | Cursed / Armour |  | 5 | 1 | If you are defeated in battle and just lost a life, you may roll 1 die. If you roll a 3, 4, 5, or 6, the Armour protected you and you did not lose that life, though you still lost the battle. Whenever you win a battle, lose 1 life unless you pay 1 fate. |
+| Cursed Talisman | 受诅咒的护符 | Magic Object | Cursed |  | 5 | 1 | You may only enter the Valley of Fire if you have one of the fabled Talismans. Add 3 to your result when rolling at the Mines and the Crypt. |
+| Ancient Calendar | 古历 | Magic Object | Cursed |  | 5 | 1 | Whenever you draw an Event, you may move the Harbinger to any space with a character instead of moving the Harbinger normally. Whenever the top Omen is discarded, you must miss 1 turn. |
+
+### K.4.5 随从 Follower（4 张，4 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| White Maiden | 白衣少女 | Follower | Cursed |  | 5 | 1 | Add 2 to your Craft. Whenever you take a Follower (not including the White Maiden), lose 1 life. |
+| Black Squire | 黑衣侍从 | Follower | Cursed |  | 5 | 1 | Add 2 to your Strength. To take an Object you must pay 1 fate. |
+| Witch Cat | 女巫之猫 | Follower | Cursed |  | 5 | 1 | At the start of your turn, you may replenish 1 fate. If you pay a fate to reroll a die and the roll is a 1, your are turned into a slimy little Toad for 3 turns. |
+| Anathema Priest | 被逐教士 | Follower | Cursed |  | 5 | 1 | After rolling the die when praying, you may add up to 2 to the score. Whenever you visit the Chapel lose 1 fate. Whenever you visit the Graveyard lose 1 life. |
+
+### K.4.6 地点 Place（5 张，5 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Stones of Time | 时光之石 | Place |  |  | 6 | 1 | The stones carry upon them the weight of both future and past. You may discard this card to place the top Omen of the discard pile on top of the Omen stack. If you do, shuffle the Harbinger discard pile back into the Harbinger deck. |
+| Altar of Greed | 贪婪祭坛 | Place |  |  | 6 | 1 | When you visit the Altar you may lose 1 life to take 1 Object or all gold from another character. If you do, discard the top Omen along with the Altar of Greed. |
+| Altar of Desire | 欲望祭坛 | Place |  |  | 6 | 1 | When you visit the Altar you may lose 1 life to take 1 Follower from another character. If you do, discard the top Omen along with the Altar of Desire. |
+| Altar of Wrath | 愤怒祭坛 | Place |  |  | 6 | 1 | When you visit the Altar you may lose 1 life to force another character to lose 2 lives. If you do, discard the top Omen along with the Altar of Wrath. |
+| Altar of Envy | 嫉妒祭坛 | Place |  |  | 6 | 1 | When you visit the Altar you may lose 1 life to force another character to lose 1 Strength or 1 Craft. If you do, gain 1 Strength or 1 Craft and discard the top Omen along with the Altar. |
+
+## K.5 法术（10 张，5 种）
+| Card | 中文名 | # | when | Text [EN] |
+|---|---|---|---|---|
+| Augury | 预卜术 | 2 | 在你的回合中随时对自己施放 | Cast on yourself at any time during your turn to look at the top 4 cards of any deck and then put them back on top of that deck in any order. |
+| Dark Binding | 黑暗束缚 | 2 | 在另一名角色掷出移动骰之后、移动之前对其施放 | Cast on another character after he rolls for movement but before he moves. You choose in which direction that character moves and may end his movement at any time along that move. |
+| Dispellation | 驱散术 | 2 | 在另一名角色施放法术时对其施放 | Cast on another character when he casts a Spell. Negate the effects of that Spell unless that character discards 1 of his Magic Objects. |
+| Sacred Offering | 神圣献祭 | 2 | 在你的回合开始时对自己施放 | Cast on yourself at the start of your turn. Discard 1 of your Magic Objects or Followers to either heal all of your lives or replenish all of your fate. |
+| Terra Shift | 地貌转移 | 2 | 对刚完成移动的角色施放 | Cast on a character who has just completed his move. Choose a space in that character's Region and move all Terrain and Adventure cards from the chosen space to that character's space. |
+
+## K.6 预兆牌（32 张，4 套）
+每套 8 张：预言（Prophecy，只有引言）+ 第一至第七预兆。`HARBINGER_OMEN_SETS` 的数组顺序就是叠好的牌堆从上到下。Text 列含卡面引言（数据里也照译在文字开头）。哪些句子是持续效果、哪些是翻开时的立即效果，卡面版式未核实，按措辞的判断见 K.10（⚠）。
+
+### 亡者崛起（rise_of_the_dead）
+| # | Card | 中文名 | id | Text [EN]（含引言） |
+|---|---|---|---|---|
+| 预言 | The Rise of the Dead | 预言：亡者崛起 | `omen_prophecy_rise_of_the_dead` | I see darkness. Death is all around me. I see the light of life extinguished, one flickering flame at a time. I see the gates of oblivion open and release the tormented souls of the damned. The living will surrender unto death and only the dead will rule. |
+| 第一 | Restless Dead | 躁动的亡者 | `omen_restless_dead` | Dark spirits grow in strength and the walking dead cackle in the face of those who once vanquished them with ease. Spirits and Undead add 1 to their attack rolls. Increase the value of each Spirit and Undead trophy by 1. |
+| 第二 | Burial Mounds | 坟冢 | `omen_burial_mounds` | Graves spring up across the land as undead creatures plague the countryside. Spirits and Undead add 1 to their attack rolls. Whenever a character defeats a Spirit or Undead, he may draw the top 5 cards of the Adventure deck and takes 1 Object of his choice. Discard the remaining cards. |
+| 第三 | Open Graves | 洞开的坟墓 | `omen_open_graves` | A dark force gathers at the edge of the world, calling the restless dead to rise from their graves. Spirits and Undead add 1 to their attack rolls. Discard the top 10 cards of each Adventure deck. Then, starting with the character taking the current turn and moving clockwise, each character may take 1 Follower or Object of his choice from any discard pile. |
+| 第四 | Spiteful Ghosts | 怨毒的鬼魂 | `omen_spiteful_ghosts` | The spirits of the dead grow angry and cruel. Spirits and Undead add 1 to their attack rolls. Whenever a character defeats a Spirit or Undead in battle or psychic combat, he must discard it instead of taking it as a trophy. |
+| 第五 | The Dead Rise | 死者复起 | `omen_the_dead_rise` | The ground cracks open and enemies long since dead rise again to take their revenge on those who slew them. Spirits and Undead add 1 to their attack rolls. Whenever a character is instructed to draw Adventure cards, he must draw 1 additional card at random from the discard pile. |
+| 第六 | Spreading Death | 蔓延的死亡 | `omen_spreading_death` | Whatever curse caused the dead to rise now seeks out the living. It is only a matter of days before the dead rule this world. Spirits and Undead add 2 to their attack rolls. Each character must ditch all of his Followers. All text on Strangers and Followers is ignored and they are instead treated as "Enemy-Undead" with an encounter number of 2 and a Strength of 3. |
+| 第七 | Undead Hordes | 亡灵大军 | `omen_undead_hordes` | The living are few and scattered and the rampaging dead seek to devour every remaining spark of life. Treat all Enemies as "Enemy-Undead" and add 2 to their attack rolls. Discard all faceup Strangers and Followers in all Regions. Then take all Enemies in all discard piles, shuffle them, and place them on top of their respective decks. |
+
+### 星辰连珠（stars_align）
+| # | Card | 中文名 | id | Text [EN]（含引言） |
+|---|---|---|---|---|
+| 预言 | The Stars Align | 预言：星辰连珠 | `omen_prophecy_stars_align` | I. In the fourth age the Cerberus Star shall align with the constellation of the Crown and Sceptre. Magic will surge like a flood and even the simplest creature will be able to wield its power. II. The Cerberus Star will devour the constellation of the Crown and Sceptre. As the stars extinguish, so too shall magic fade from the world. III. Without magic, the world will wither and die. Every animal, every plant, every man and woman. So shall end the fourth age. |
+| 第一 | The Conjunction | 合相 | `omen_the_conjunction` | A great conjunction of the stars causes magic to surge throughout the land. The Spell limit of each character is increased by 1. Each character gains 1 Spell, if his Craft allows. |
+| 第二 | Mysterious Knowledge | 神秘知识 | `omen_mysterious_knowledge` | Arcane formulae appear fully formed in the minds of even the simplest folk. All the citizens of the land delight in the magic at their fingertips. The Spell limit of each character is increased by 1. Each character gains his full complement of Spells. |
+| 第三 | Power Overwhelming | 力量满溢 | `omen_power_overwhelming` | The conjunction reaches its peak as magic permeates the land. Great marvels and even greater atrocities abound as the virtuous and the villainous make use of their newfound powers. The Spell limit of each character is increased by 2. After a character casts a Spell, he immediately gains 1 Spell, if his Craft allows. |
+| 第四 | Arcane Feedback | 奥术反噬 | `omen_arcane_feedback` | The tides of magic begin to ebb and flow, making even the simplest incantation erratic and dangerous. The Spell limit of each character is increased by 2. Whenever a character casts a Spell, he must lose either 1 life or 1 fate. |
+| 第五 | Burnt Away | 焚尽 | `omen_burnt_away` | The conjunction ends and the latent magical energies it brought ignite in an eldritch conflagration, bringing death and woe to all who practiced the arcane arts. The Spell limit of each character is increased by 1. Each character must lose 1 life for each of his Spells and then discard all of his Spells. |
+| 第六 | Fleeting Magic | 消逝的魔法 | `omen_fleeting_magic` | Just as the prophets foretold, magic fades from the land. Few can command the arcane words and the relics of old lose much of their power. The Spell limit of each character is reduced by 1. Each character may only have 1 Magic Object. |
+| 第七 | A World Without Magic | 没有魔法的世界 | `omen_world_without_magic` | Magic has faded completely from the world and now it is only a matter of time before every living thing withers and dies. Characters cannot gain Spells or have Magic Objects. Treat all spaces in the Inner Region, except for the Plain of Peril and the Crown of Command, as blank. Each character discards all of his Spells and Magic Objects. |
+
+### 破碎世界（shattered_world）
+| # | Card | 中文名 | id | Text [EN]（含引言） |
+|---|---|---|---|---|
+| 预言 | The Shattered World | 预言：破碎世界 | `omen_prophecy_shattered_world` | There is a legend among the tribes of the Highland, in which the world is a glacier, moving slowly down the mountain of time towards the ocean of rebirth. At first the world was cold and rigid, but as it descended it became fluid and quick, and life was exciting and wonderful. But like all glaciers, there will be a time where it will grow too warm. The surface ice will crack and great fissures will split the world into many pieces. It is said that some fragments will survive, floating in an endless sea for all eternity. |
+| 第一 | Tear in the World | 世界的裂口 | `omen_tear_in_the_world` | The sky above you tears apart and you watch in horror as your homeland vanishes, replaced with strange and alien terrain. Each character must place a random Terrain card on his space. |
+| 第二 | Cracks Appear | 裂痕显现 | `omen_cracks_appear` | The rifts in the sky spread outward and without warning landscapes shift and reality wavers. When a character rolls a 1 for his move, he places 1 random Terrain card on his space. He must then stay on his space and encounter it instead of moving normally. |
+| 第三 | The Earth Quakes | 大地震动 | `omen_the_earth_quakes` | The strain of an ever-changing landscape causes a cataclysmic earthquake that spreads death and destruction through every region. Discard all faceup Adventure cards in all Regions. If a character is on a space with a faceup Adventure card, he loses 1 life for each card in his space discarded in this way. |
+| 第四 | Broken Worlds | 破碎的世界 | `omen_broken_worlds` | The cracks in reality expand, leaving the world a strange and broken place. Whenever a character lands on a space with a Terrain card, he places 1 random Terrain card in the closest space which does not have a Terrain card. If 2 spaces are equally close, that character chooses. |
+| 第五 | Civilization Falls | 文明陷落 | `omen_civilization_falls` | The bastions of civilization cannot survive the escalating destruction. Place 1 random Terrain card on the Tavern, the Village, the Graveyard, the Chapel, the City, the Temple and the Castle. |
+| 第六 | Growing Chaos | 混沌加剧 | `omen_growing_chaos` | The strange new lands begin to tremble and crack. Few places are safe in this world. If a character ends his turn on a space with a Terrain card, he loses 1 life. |
+| 第七 | Shards of the Old World | 旧世界的碎片 | `omen_shards_of_the_old_world` | Reality is lost to the chaos of an ever-shifting world. The occasional site of refuge is all that offers hope to the few scattered survivors. Replace the text of each space not in the Inner Region or containing a Terrain card with: "Lose 1 Life Then Draw 1 Card" Do not draw a card if there is already one in this space. |
+
+### 末日审判（armageddon）
+| # | Card | 中文名 | id | Text [EN]（含引言） |
+|---|---|---|---|---|
+| 预言 | Armageddon | 预言：末日审判 | `omen_prophecy_armageddon` | And I saw the gates of heaven open up before me and a being of righteous light descending. To him were granted the seven seals of divine judgment and then scales of cosmic balance. He raised the scales and I saw that evil weighed heavily upon them and knew that the time of judgment was at hand. |
+| 第一 | Doom | 厄运 | `omen_doom` | The first seal was broken and the deafening sound of thunder drove hope away. Each character in the same Region as the Harbinger must lose 1 fate. Whenever a character defeats another character, he may replenish 1 fate. |
+| 第二 | Plague | 瘟疫 | `omen_plague` | The second seal was broken and a creature came forth riding on a white horse, and given to him were all of the pestilences of the world. Each character in the same Region as the Harbinger must lose 1 life. Whenever a character defeats another character, he may heal 1 life. |
+| 第三 | War | 战争 | `omen_war` | The third seal was broken and from the depths came a creature on a red horse, who brought with him war and slaughter. Discard all faceup Adventure cards in the same Region as the Harbinger and draw a Harbinger card to replace each discarded card. Whenever a character is defeated by another character, he must lose 1 life. |
+| 第四 | Famine | 饥荒 | `omen_famine` | And behold, the fourth seal was broken and upon a black horse came a rider. She held a pair of balances in one hand and brought hunger to the world. Each character in the same Region as the Harbinger must lose either 1 Strength or 1 Craft. Whenever a character defeats another character, he may gain 1 Strength or 1 Craft. |
+| 第五 | Death | 死亡 | `omen_death` | When the fifth seal was broken, a shrouded figure appeared on a pale horse and it brought death and suffering to the world. Each character in the same Region as the Harbinger must kill 1 Follower at random. Whenever a character is defeated by another character, he must kill 1 of his Followers. |
+| 第六 | Destruction | 毁灭 | `omen_destruction` | When the sixth seal was broken, the riches of the world melted away and all that men held dear became like dust. Each character in the same Region as the Harbinger must discard 1 Object at random. Whenever a character is defeated by another character, he must discard 1 of his Objects. |
+| 第七 | Armageddon | 末日审判 | `omen_armageddon` | When the seventh seal was broken, the sky rolled up like a scroll and stars fell from the heavens. The end was now upon the world and none would escape. Whenever a character is instructed to draw Adventure cards, he must draw Harbinger cards instead. |
+
+## K.7 地形牌（10 张，10 种）
+| Card | 中文名 | id | Text [EN] |
+|---|---|---|---|
+| Barrens | 不毛之地 | `terrain_barrens` | "Lose 1 Life" |
+| Bog | 泥沼 | `terrain_bog` | "Draw 1 Card" Draw 1 card even if there are already any cards in this space. Subtract 1 from each of your die rolls while on this space, to a minimum of 1. |
+| Chasm | 深渊 | `terrain_chasm` | Roll one die for yourself, and one for each of your Followers. If a 1 or 2 is rolled for yourself, lose 1 life. If a 1 or 2 is rolled for a Follower, it is killed. |
+| Crater | 陨坑 | `terrain_crater` | "Roll 1 Die" Fruiless Search; lose 1 turn Still Hot; lose 1 life Still Hot; lose 1 life Valuable Ore; gain 1 gold Valuable Ore; gain 1 gold Strange Energies; gain 1 Strength or 1 Craft |
+| Floodland | 泽国 | `terrain_floodland` | "Draw 1 Card and Ditch 1 Card" Draw one card even if there are already any cards in this space. Then ditch 1 of your Objects or Followers. |
+| Hellpits | 地狱深坑 | `terrain_hellpits` | "Draw 2 Harbinger Cards" Draw two cards even if there are already any cards in this space. |
+| Necropolis | 亡者之城 | `terrain_necropolis` | "Draw 3 Cards from the Discard Pile" Shuffle the discard pile and draw three cards from it. If there are any cards already in this space, draw only enough to take the total to three cards. |
+| Rift | 裂隙 | `terrain_rift` | "Transform a Space" Choose another space in this Region. Place 1 random Terrain card on that space. |
+| Ruins | 废墟 | `terrain_ruins_v` | "Draw 2 Cards" If there are any cards already in this space, draw only enough to take the total to two cards. |
+| Runes | 符文 | `terrain_runes` | "Draw 1 Card" Do not draw a card if there is already one in this space. Any creatures that you fight here add 2 to their attack rolls. |
+## K.8 替代结局（2）
+| Ending | 中文名 | id | Variant | Text [EN] |
+|---|---|---|---|---|
+| Armageddon Crown | 末日王冠 | `end_armageddon_crown` | Standard（无明置 / 暗置图标，两种变体都可用） | In order to use this Alternative Ending, you must be playing with the rest of the Harbinger expansion. If a character is on the Crown of Command and no other characters are present, he must roll 1 die for the Armageddon Crown at the start of each of his turns: 1) Place 1 Omen of your choice in the discard pile on top of the Omen stack. 2-3) All characters lose 1 life. 4-6) Discard the top Omen. **[PL only] If at the start of his turn a character is on the Crown of Command together with another character, he must attack that character instead of rolling for the Armageddon Crown.** While a character is on the Crown of Command, when any character is instructed by a board space to draw Adventure cards, he must draw Harbinger cards instead. If the last Omen is discarded, all characters on the Crown of Command win the game! The last character alive wins the game! |
+| End of Days | 末日 | `end_of_days` | Revealed | In order to use this Alternative Ending, you must be playing with the rest of the Harbinger expansion. At the start of the game, set aside the following Harbinger cards: The Beast, the Horseman of War, the Horseman of Disease, the Horseman of Famine, the Horseman of Death, the Herald of Disease, the Herald of War, the Herald of Famine and the Herald of Death. Place The Beast on the Crown of Command. Then shuffle the remaining cards together and place a random card faceup on each of the following spaces: the City, the Village, the Graveyard, the Chapel, the Warlock's Cave, the Temple, the Castle and the Portal of Power. The Beast cannot be killed, moved, or discarded except during battle or psychic combat. A character on the Crown of Command must fight The Beast in either battle or psychic combat. If a character is defeated by The Beast, he must discard the top Omen instead of losing a life. If a character kills The Beast, he wins the game! |
+
+`HARBINGER_REVEALED_ONLY = ['end_of_days']`、`HARBINGER_HIDDEN_ONLY = []`、`HARBINGER_ENDING_REQUIRES` 两张都要 `['harbinger']`。辅助常量：`ARMAGEDDON_CROWN_CHART`（1–6 展开）、`END_OF_DAYS_BEAST`、`END_OF_DAYS_SET_ASIDE`（9 张）、`END_OF_DAYS_SPACES`（8 格：o12、o0、o2、o6、m8、m12、m15、m0）、`BEAST_CROWN_COST = 2`。
+
+## K.9 ⚠ 不确定点
+1. **14 种缺页先驱者牌按 [PL] 翻译**（七征兆除第三外、Chaos Rift、Rain of Toads、Plague of Locusts、Falling Stars、Rising Waters、Hell on Earth、Rise of the Dead、Scavenging Beasts）：效果与 [RU] 一致，措辞不是官方英文。Rise of the Dead、Scavenging Beasts 的英文名只来自 [RU] 卡图文件名。
+2. **掷骰最低者事件**（Rain of Toads 等 5 张）：“放到其中一名点数最低的角色所在的格子”——由谁选择没有写，建议由抽到事件的玩家选（⚠ 推断，数据文字未加）。平手时“每名点数最低的角色”都承受效果。
+3. **Armageddon Crown**：“与其他角色同在王冠时必须攻击该角色、不掷骰”一条只见于 [PL]（[EN]、[RU] 都没有，可能是 [EN] 页漏抄）；数据收录了这一条。“有角色在王冠上时改抽先驱者牌”是否带 ★ 图标未知（效果本身就作用于所有角色）。[EN] 的 Variant 写 “Standard”，按两种变体都可用处理。
+4. **End of Days**：“末日之兽除战斗外不能被杀死、移动、弃掉”只在 [EN]/[PL]/[RU] 页面上，[RB] 示例卡图上没有这一句（可能是卡图截短）。数据收录。
+5. **Possessed 第 4 条**：[RB] 卡图是 “ravage 1 Stranger or Place … discard that card and heal 1 life”（必定回 1 命），[EN]/[PL]/[RU] 是 “may discard … If you do, you may heal 1 life”。数据按 [RB]。Celestial 第 5 条 [RB] “When”、[EN] “Whenever”，效果相同。
+6. **Forbidden Tome**：[RB] 卡图有 “to a minimum of 1”，[EN] 页漏了，[PL]/[RU] 有。数据按 [RB]。
+7. **Doomsday Prophet**：[RU] 写力量 3；[EN]/[PL] 技巧 3、遭遇编号 3。数据按技巧。
+8. **Skeleton / Swarm of Flies / Scavenging Beasts / Putrid Zombie** 等：[PL] 多了“会留在这里直到被杀死”，[EN] 没有（Skeleton、Swarm of Flies、Putrid Zombie、Vengeful Ghosts、Demon of Sloth）。数据按 [EN]；Scavenging Beasts 按 [PL]。
+9. **Shards of the Old World**：[EN] “each space not in the Inner Region or containing a Terrain card” 有歧义；按 [PL] 理解为“内域以外、且没有地形牌的格子”。
+10. **预兆的持续 / 立即效果划分**：卡面版式（两段文字是否有分隔）未核实；数据只照译文字，划分见 K.10。
+11. **恶魔 / 亡灵子类型**：`CardSub` 还没有 `'demon'`、`'undead'`，数据暂不写 `sub`，记在 `HARBINGER_SUBTYPE`（18 种）；types.ts 加上后应迁移到 `sub` 并删除该表。“灵体和亡灵”（Spirits and Undead）是预兆里频繁出现的判断。
+12. **Cursed Talisman**：“只有拥有一张传说中的护符才能进入烈焰谷”——它自身不是护符（[PL] 同）。矿坑 / 地穴掷骰 +3（[PL] “必须加 3”）是负面效果，照录。
+13. **Key to Hades** “life value is increased by 2 for each character in the game”：是否计入持有者自己、死亡角色是否算，不明；按“当前游戏中的角色数”。
+14. **地形牌与火焰之地混用**：两个扩展共用 `'terrain'` 牌堆；规则单没有说两套地形是否合并成一个牌堆（“随机地形牌”从哪里抽）。建议启用两者时合并洗混（⚠ 推断）。
+15. **中文名**：Harbinger = 先驱者（与 DeckId 注释一致），Omen = 预兆，Prophecy = 预言，Sign = 征兆，Terrain = 地形牌，Cursed = 受诅咒，Herald = 使者，Horseman = 骑士，The Beast = 末日之兽，Undead = 亡灵，Demon = 恶魔，Doomsday Prophet = 末日先知（区别于血月角色“末日预言者” Doomsayer）。
+
+## K.10 实现要点（需要引擎改动）
+- **数据接入**：`src/data/index.ts` 加 `HARBINGER_CARDS` / `HARBINGER_CHARACTERS` 和 PACKS 条目；`'harbinger'` 是独立牌堆（洗混，有弃牌堆，Stones of Time 会把弃牌堆洗回）；`'omen'` 不洗——按选定的套组成固定顺序的牌堆 + 预兆弃牌堆，先驱者卡不进牌堆；`'terrain'` 是供给堆（随机抽 / 指定种类取）。`kindOf` 需要认 `_v`（`terrain_ruins_v` → `terrain_ruins`）。`types.ts` 的 `CardSub` 加 `'demon' | 'undead'`。
+- **先驱者人偶状态** `state.harbinger: spaceId | null`（null = 在先驱者卡上）：
+  - 内域以外的角色抽到事件后移到该角色格（Ancient Calendar 持有者抽到事件时可改移到任意有角色的格）。
+  - 顶部预兆被弃掉 → 下一张预兆结算完后回到卡上。
+  - 同区域角色被**版图格子**要求抽牌时改抽先驱者牌（只限版图格，Gates of Hell 等卡牌指令照常）。
+  - 停在先驱者格：代替遭遇格子 / 角色，先把人偶移到内域以外任意格，再掷先驱者表（6 项：弃顶部预兆；抽 3 张先驱者牌到本格后遭遇本格；每个冒险牌堆顶放 1 张先驱者牌；全员 +1 命运；额外回合；从预兆弃牌堆选 1 张放回）。Black Astrolabe（回合内首次抽到事件掷表，−1）与 The Stars Align 也掷此表。
+- **先驱者牌的特殊性**：抽取时不算冒险牌（不受 Orb of Knowledge、女先知等影响），落到格子后算冒险牌；先驱者敌人被击败必须拿作战利品；“在冒险牌堆顶放先驱者牌”（表 3、Revelations）要求冒险牌堆能混入异牌堆的牌（弃掉时回先驱者弃牌堆）。“每个冒险牌堆”= 冒险牌堆 + 启用的扩展区域牌堆（地下城 / 高地 / 林地 / 城市？⚠ 规则单没定义，建议包括所有区域冒险类牌堆）。
+- **预兆牌堆**：`state.omens: { stack: string[]; discard: string[] }`。操作：弃顶部预兆（→ 结算新顶部的立即效果；先驱者回卡；The Apocrypha、Ancient Calendar 的触发；牌堆空 → 全员输，除非 The Apocrypha 持有者胜 / Armageddon Crown 王冠上的角色胜）；从预兆弃牌堆取指定或顶部那张放回（→ 结算其立即效果）。会动预兆的牌：七征兆、Altar ×4、Crossroads Devil、Doomsday Prophet（击败后 1–2）、Heretic Angel（1 / 6）、Angelic Messenger、Stones of Time、先驱者表 1 / 6、End of Days（被末日之兽击败）、Armageddon Crown 表。Possessed Cultist 按预兆弃牌堆张数加攻击；Black Astrolabe 持有者可无视预兆效果。
+- **预兆效果**（按措辞判断：持续 = 顶部时一直生效；立即 = 成为顶部时结算一次）：
+  - 亡者崛起：全套持续“灵体和亡灵攻击 +1”（第六、七 +2）；第一 灵体 / 亡灵战利品点数 +1（持续）；第二 击败灵体 / 亡灵时可看冒险牌堆顶 5 张拿 1 件物品（持续）；第三 每个冒险牌堆弃顶 10 张、从当前玩家起每人从任意弃牌堆拿 1 件物品或 1 名随从（立即）；第四 击败的灵体 / 亡灵必须弃掉不能作战利品（持续）；第五 抽冒险牌时额外从弃牌堆随机抽 1 张（持续）；第六 全员抛弃全部随从（立即）+ 陌生人 / 随从都视为遭遇编号 2、力量 3 的亡灵敌人（持续）；第七 所有敌人视为亡灵且 +2（持续）+ 弃掉所有正面朝上的陌生人和随从、把所有弃牌堆的敌人洗混放回各自牌堆顶（立即）。
+  - 星辰连珠：法术上限 +1 / +1 / +2 / +2 / +1 / −1（持续）；第一 每人得 1 法术（立即）；第二 每人补满法术（立即）；第三 施法后立即补 1 个（持续）；第四 施法须失 1 命或 1 命运（持续）；第五 每有 1 法术失 1 命然后弃光法术（立即）；第六 每人至多 1 件魔法物品（持续，超出的要弃）；第七 不能获得法术、不能拥有魔法物品，内域除危难平原 / 谕令王冠外视为空白格（持续）+ 弃光法术和魔法物品（立即）。
+  - 破碎世界：第一 每名角色在自己格放随机地形（立即）；第二 移动骰掷 1 → 在本格放随机地形并停留遭遇（持续）；第三 弃掉所有区域正面朝上的冒险牌，所在格每弃 1 张失 1 命（立即）；第四 停在有地形的格 → 在最近的无地形格放随机地形（持续）；第五 酒馆 / 村庄 / 墓地 / 礼拜堂 / 城市 / 神殿 / 城堡各放随机地形（立即，`CIVILIZATION_FALLS_SPACES`）；第六 回合结束在地形格失 1 命（持续）；第七 内域以外的无地形格文字替换为“失去 1 条生命，然后抽 1 张牌（已有则不抽）”（持续）。
+  - 末日审判：第一至第六 立即效果作用于“与先驱者在同一区域”的角色（先驱者在卡上时无人受影响）：失 1 命运 / 失 1 命 / 弃掉该区域所有正面朝上的冒险牌并逐张换成先驱者牌 / 失 1 力量或技巧 / 随机杀 1 随从 / 随机弃 1 物品；持续效果都改写角色对角色战斗：胜者可回 1 命运 / 回 1 命 / 得 1 力量或技巧，败者额外失 1 命 / 杀 1 随从 / 弃 1 物品；第七 所有“抽冒险牌”改抽先驱者牌（持续）。
+- **地形系统**：`state.terrain: Record<spaceId, cardId>`；格子名字 / 文字 / 抽牌数被地形覆盖（引擎查格子种类的地方都要先看地形：酒馆 6 摆渡到神殿等“去某格”的效果在该格有地形时作废）；不能放内域、城市 Jail / Town Square；指定种类缺货时从版图挪；随机地形缺货时挪最近一张到自己格；替换时旧地形回堆。哨兵 / 威能之门有地形 → 自由通过；扩展版图末格有地形 → 进入必须停下。地形效果：Barrens 失 1 命；Bog 必抽 1 张 + 在此格所有掷骰 −1（最低 1）；Chasm 为自己和随从各掷骰；Crater 掷骰表；Floodland 必抽 1 张 + 抛弃 1 物品或随从；Hellpits 必抽 2 张先驱者牌；Necropolis 从弃牌堆洗混补到 3 张；Rift 在本区域另一格放随机地形；Ruins 补到 2 张；Runes 抽 1（已有不抽）+ 生物攻击 +2。放地形的牌：Chaos Rift、七征兆第七、Rain of Toads / Plague of Locusts / Falling Stars / Rising Waters / Hell on Earth / Rise of the Dead（指定种类，`HARBINGER_EVENT_TERRAIN`；Rise of the Dead 放墓地 `RISE_OF_THE_DEAD_SPACE` 并让每人放 1 张战利品上去）、Insane Elemental、Worldeater Box / Cracks Appear（移动骰 1 → 放地形并原地遭遇）、Tear in the World、Broken Worlds、Civilization Falls、Rift。Terra Shift 把一格的地形牌和冒险牌整体移到目标角色格。
+- **诅咒关键字**：受诅咒的物品 / 随从强制拿取（无视携带上限）、不能抛弃；超出携带上限时优先保留；可被弃掉 / 偷走 / 卖掉。物品效果：The Apocrypha（预兆被弃时失 1 命 + 1 力量或技巧；最后一张预兆被弃时持有者获胜）、Forbidden Tome（每有 1 法术生命值 / 命运值 −1，最低 1；回合开始补满法术）、Flail of Blood（战斗掷 2 骰相加，对子自动落败）、Worldeater Box、Key to Hades（生命值 +2×角色数；他人失命自己失 1；他人得 / 回命自己可回 1）、Black Astrolabe、Armour of Humility（战斗落败失命后 3–6 免伤；赢得战斗须付 1 命运否则失 1 命）、Cursed Talisman（只有持有真护符才能进烈焰谷；矿坑 / 地穴掷骰 +3）、Ancient Calendar（预兆被弃时失去 1 回合）、White Maiden（技巧 +2；收下其他随从时失 1 命）、Black Squire（力量 +2；拿物品要付 1 命运）、Witch Cat（回合开始可回 1 命运；花命运重掷掷出 1 变蟾蜍 3 回合）、Anathema Priest（祈祷 +0~2；拜访礼拜堂失 1 命运、墓地失 1 命）。
+- **力量 / 技巧敌人**：遭遇时选战斗或灵能战斗（同时遭遇多个时“全部”同一种）；作为战利品兑换时可算力量或技巧。四骑士未被击败时对所有无护符角色生效（放 1 张战利品到此格 / 失 1 力量或技巧 / 杀 1 随从 / 失 1 命）；末日之兽进王冠要付 2 命。
+- **敌人特殊效果**：Skeleton（作为战利品时灵体 / 亡灵对你攻击 +1）、Swarm of Flies（作为战利品时携带上限 −1）、Skeleton King（每点战利品 +1 攻击）、Scavenging Beasts（击败时弃 1 张其他战利品）、Possessed Cultist、Putrid Zombie（作为战利品时不能有随从）、Herald of War / Death / Disease / Famine（按你掷出的骰点触发：+2 攻击 / 失命 / 失属性 / 杀随从——“任意一颗骰”包括命运重掷）、Nephilim（击败后另一名角色 +1 力量 +1 技巧）、Bone Giant（击败后 4–6 改平局）、Demon of Pride（技巧全部转为力量）、Demon of Sloth（作为战利品时移动骰 1 → 回合结束）、Doomsday Prophet、Vengeful Ghosts（作为战利品时每张战利品点数 −1）、Infernal Corruptor（击败后把随机随从交给他人）、Crypt Horror（击败后失去全部命运和法术）、Essence Eater（击败后他人生命全满）、Insane Elemental（遭遇时放地形）、Demon of Gluttony（击败后杀光随从按数回命）。需要“战利品持有时的被动效果”和“战利品点数修正”（Restless Dead 预兆、Vengeful Ghosts）。
+- **陌生人 / 地点**：Crossroads Devil（首个拜访者弃顶部预兆换 2 个愿望：法术 / 金币 / 力量 / 技巧 / 生命 / 命运 / 本区域传送，可重复？⚠ 按“two of the following”理解为两项不同）、Heretic Angel（6 项表）、Angelic Messenger、Stones of Time、四座祭坛（失 1 命对他人施加效果并弃顶部预兆和祭坛）。
+- **事件**：七征兆（全员效果 + 弃顶部预兆）、Revelations（看先驱者牌堆顶 4 张放到任意冒险牌堆顶）、Gates of Hell（抽 3 张先驱者牌到本格）、掷骰最低者事件 ×5（全员掷骰比较，最低者受影响并放指定地形）、Chaos Rift（最低者各放随机地形）、Rise of the Dead、The Stars Align（掷先驱者表）。注意：抽到这些事件本身也会触发“先驱者移到该角色格”。
+- **法术**：Augury（看任意牌堆顶 4 张重排）、Dark Binding（替他人选移动方向并可提前结束）、Dispellation（抵消他人法术，对方可弃 1 魔法物品保住）、Sacred Offering（弃魔法物品或随从，生命或命运全满）、Terra Shift。
+- **角色**：
+  - Ascendant Divine：4 张面朝下的“神赐”法术区（不算法术、不占上限），获得力量 / 技巧时若神赐 ≤4 再补 1 张；每轮一次把神赐当法术施放（不计每回合施法上限）；回合开始可弃 1 神赐抽 1 法术。
+  - Celestial：阵营锁定善良（改中立忽略，改邪恶忽略并失 1 命）；技巧 = 当前命运（动态）；祈祷可改为回 1 命运；得命时可得 1 命运、回命时可回 1 命运；攻击邪恶 / 中立角色可选灵能战斗，胜则夺 1 命运代替奖励。
+  - Possessed：阵营锁定邪恶；力量 = 当前生命（动态）；战斗击败敌人可回 1 命；回合开始可蹂躏本格 1 张陌生人或地点（弃掉并回 1 命）。
+- **结局**：Armageddon Crown（独自在王冠时每回合开始掷表；同在王冠则攻击对方 [PL]；有人在王冠时全场改抽先驱者牌；最后一张预兆被弃 → 王冠上的角色获胜；最后存活者获胜）。End of Days（开局取出 9 张先驱者牌：末日之兽放王冠、其余 8 张随机放到 8 个格子；末日之兽 S/C 18、只能在战斗中被杀死 / 移动 / 弃掉；进入王冠须付 2 命；被它击败改为弃顶部预兆；杀死它获胜）。
+- **美术**：`scripts/artgen/prompts-harbinger.json` 收录 111 张新卡（先驱者牌 64 种 + 法术 5 + 预兆 32 + 先驱者卡 + 地形 9）+ 3 名角色的提示词；重印牌（`terrain_ruins_v`）和结局卡不出图。

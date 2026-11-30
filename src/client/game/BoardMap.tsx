@@ -127,6 +127,27 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             </g>
           );
         })()}
+        {/* 火焰之地：地形牌和火域标记 */}
+        {Object.entries((view.ext.terrain as Record<string, string> | undefined) ?? {}).map(([id, t]) => {
+          const r = RECTS[id];
+          if (!r) return null;
+          return (
+            <g key={'t' + id} transform={`translate(${(r[0] + r[2]) / 2},${r[3] - 30})`} pointer-events="none">
+              <rect x="-80" y="-24" width="160" height="40" rx="10" fill="#5a3a1acc" stroke="#e8b830" stroke-width="2" />
+              <text y="8" class="badge-n small">{CARD[t]?.name}</text>
+            </g>
+          );
+        })}
+        {Object.entries((view.ext.fire as Record<string, number> | undefined) ?? {}).map(([id, n]) => {
+          const r = RECTS[id];
+          if (!r || !n) return null;
+          return (
+            <g key={'f' + id} transform={`translate(${r[0] + 40},${r[3] - 44})`} pointer-events="none">
+              <text y="0" class="reaper-ic">🔥</text>
+              {n > 1 && <text x="30" y="0" class="badge-n">{n}</text>}
+            </g>
+          );
+        })}
         {typeof view.ext.werewolf === 'string' && RECTS[view.ext.werewolf as string] && (() => {
           const ww = view.ext.werewolf as string;
           const r = RECTS[ww];
