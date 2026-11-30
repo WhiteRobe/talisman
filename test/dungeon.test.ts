@@ -55,6 +55,21 @@ describe('dungeon expansion', () => {
     expect(new Set(chars).size).toBe(chars.length);
   });
 
+  it('cards reconstructed earlier now follow the Polish R4 text', () => {
+    for (const c of DUNGEON_CARDS) expect(c.text, c.id).not.toContain('复刻推断');
+    expect(CARD.colossal_ogre.str).toBe(8);
+    expect(CARD.soulbinder.craft).toBe(2);
+    expect(CARD.blight_haunt.craft).toBe(5);
+    expect(CARD.rune_dancer.craft).toBe(6);
+    expect(CARD.vampire_bats.craft).toBe(2);
+    expect(CARD.spirit_of_vengeance.craft).toBe(3);
+    expect(CARD.black_elf.enc).toBe(3);
+    expect(CARD.oaths_of_vengeance.en).toBe('Oaths of Vengeance');
+    expect(CARD.shield_of_faith.sub).toBe('armour');
+    expect(CARD.crystal_of_power.mods).toEqual({ psychic: 2 });
+    expect(CARD.book_of_diablerie.mods).toEqual({ forbid: 'good', craft: 2 });
+  });
+
   it('character starts and items exist', () => {
     for (const ch of DUNGEON_CHARACTERS) {
       expect(SPACE[ch.start]).toBeDefined();

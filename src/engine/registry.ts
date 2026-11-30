@@ -33,6 +33,8 @@ export interface EnemyRule {
   magicWeaponsOnly?: boolean;
   /** 不能回避 */
   noEvade?: boolean;
+  /** 与它战斗时不能花费命运重掷（缚魂者） */
+  noFate?: boolean;
   /** 击败后掷 1 骰，≤n 则再生，算作平手 */
   regen?: number;
   /** 击杀后 */

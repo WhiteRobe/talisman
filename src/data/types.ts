@@ -1,12 +1,14 @@
 // 静态数据类型。所有内容都按内容包（pack）组织，基础游戏是 'base'。
 
 export type Alignment = 'good' | 'neutral' | 'evil';
-export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city';
+export type RegionId = 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city' | 'highland';
 
 /** 冒险牌、法术牌、购买牌、护符牌、术士任务牌所属的牌堆 */
 export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' | 'dungeon' | 'treasure' | 'ending'
   // 城市：城市牌堆和各个商店牌堆（商店牌弃置时回到对应牌堆底）
-  | 'city' | 'armoury' | 'pet' | 'emporium' | 'potion' | 'stables' | 'wanted' | 'alignment';
+  | 'city' | 'armoury' | 'pet' | 'emporium' | 'potion' | 'stables' | 'wanted' | 'alignment'
+  // 高地：高地牌堆、鹰王的圣物牌堆
+  | 'highland' | 'relic';
 
 export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'follower' | 'place' | 'spell';
 
@@ -56,8 +58,8 @@ export interface CardDef {
   mods?: CardMods;
   /** 可选力量或技巧作战的敌人（刻耳柏洛斯、深渊领主）：str 与 craft 都有值 */
   either?: boolean;
-  /** 需要某块扩展版图才能用（地牢图标）：没有启用该版图时抽到要弃掉重抽 */
-  needsBoard?: 'dungeon';
+  /** 需要某块扩展版图才能用（地牢图标 / 高地限定图标）：没有启用该版图时抽到要弃掉重抽 */
+  needsBoard?: 'dungeon' | 'highland';
   /** 商店牌的价格（金币） */
   price?: number;
 }

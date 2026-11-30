@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game } from '../src/engine/game';
+import { Game, ENGINE_VERSION } from '../src/engine/game';
 import { aiChoose } from '../src/ai';
 import { DEFAULT_OPTIONS } from '../src/engine/types';
 import { destinations } from '../src/engine/turn';
@@ -8,7 +8,7 @@ import { viewFor } from '../src/engine/view';
 const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
 
 function play(seed: number, n: number, maxSteps = 100000, reaper = false, extra: Partial<typeof DEFAULT_OPTIONS> = {}) {
-  const g = new Game({ seed, options: { ...(reaper ? { ...DEFAULT_OPTIONS, packs: ['base', 'reaper'], variants: ['reaper', 'quests'] } : { ...DEFAULT_OPTIONS }), ...extra }, seats: seats(n) });
+  const g = new Game({ seed, options: { ...(reaper ? { ...DEFAULT_OPTIONS, packs: ['base', 'reaper'], variants: ['reaper', 'quests'] } : { ...DEFAULT_OPTIONS }), ...extra }, seats: seats(n), v: ENGINE_VERSION });
   // AI 的随机性也固定下来，测试可重复
   let r = seed >>> 0 || 1;
   g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);

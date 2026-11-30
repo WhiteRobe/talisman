@@ -98,8 +98,8 @@ export interface CardInst {
   bound?: 'str' | 'craft';
   /** 放在暗袋里的物品 */
   pouched?: boolean;
-  /** 复仇誓约的对象（角色座位号或敌人牌 uid） */
-  oath?: string;
+  /** 法术指环里封存的法术：所属指环的 uid */
+  ring?: number;
   /** 工匠的自动随从（由物品或构装体改造） */
   auto?: boolean;
   /** 放在这张牌上的物品（当铺、骗子、通缉榜） */

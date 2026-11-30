@@ -107,7 +107,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     // 远古神器：战前掷骰赌一把
     if (vs && !prep.artefact && hasObj(p, 'ancient_artefact') && magicUsable(s, ctx)) opts.push({ v: 'artefact', label: '启动远古神器（1 爆炸失血 / 2 爆炸 / 5 +1 / 6 +3）', rate: 0 });
     // 幸运符：攻击骰直接取 6
-    if (!prep.fixedRoll && p.objects.some((o) => o.id === 'lucky_charm')) opts.push({ v: 'charm', label: '弃掉幸运符，攻击骰直接取 6', rate: 0.1 });
+    if (!prep.fixedRoll && p.objects.some((o) => kindOf(o.id) === 'lucky_charm')) opts.push({ v: 'charm', label: '弃掉幸运符，攻击骰直接取 6', rate: 0.1 });
     if (vs && hasObj(p, 'wand_of_dragonfire') && magicUsable(s, ctx) && !prep.wand) opts.push({ v: 'wand', label: `使用龙焰魔杖（1 骰 + 技巧 ${craft(s, p)}）`, rate: 0.4 });
     // 灯神寄存的战斗法术
     if (vs && prep.proxy === undefined && !ctx.glade && s.destroyMagic === null) for (const f of p.followers.filter((x) => x.id === 'genie' && x.held?.length)) {
@@ -196,7 +196,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       continue;
     }
     if (v === 'charm') {
-      const lc = p.objects.find((o) => o.id === 'lucky_charm')!;
+      const lc = p.objects.find((o) => kindOf(o.id) === 'lucky_charm')!;
       p.objects = p.objects.filter((o) => o !== lc);
       g.discard(lc);
       prep.fixedRoll = 6;
@@ -432,8 +432,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   }
   // 召唤物代打：用它的数值，输了不掉血
   const wctx = { ...ctx, magicWeaponsOnly: rule?.magicWeaponsOnly };
-  const oath = foe.cards?.length ? oathBonus(g, p, 'c' + foe.cards[0].uid) : 0;
-  const base = prep.proxy ?? attackBase(g, p, foe.psychic, wctx, foe) + prep.extra + oath + hookBonus(g, p, foe.psychic, foe);
+  const base = prep.proxy ?? attackBase(g, p, foe.psychic, wctx, foe) + prep.extra + hookBonus(g, p, foe.psychic, foe);
   const pen = prep.proxy !== undefined ? 0 : rollPenalty(p);
   const noRoll = rule?.noRoll || rule?.noRollIf?.(g, p);
   let dice: number[] = [];
@@ -473,7 +472,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       total = base + myRoll();
       g.log(`獠牙：重掷为 ${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
     }
-    if (total <= foeTotal && p.fate > 0 && dice[0] !== 0) {
+    if (total <= foeTotal && p.fate > 0 && dice[0] !== 0 && !rule?.noFate) {
       const lowI = dice.indexOf(Math.min(...dice));
       const need = foeTotal - base + 1;
       const pWin = Math.max(0, 7 - need) / 6;
@@ -556,7 +555,6 @@ function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResul
     if (card && rule?.replaceLoss && (yield* rule.replaceLoss(g, p, card))) return result;
     const lost = yield* g.loseLife(p, 1, foe.name, { armour: !foe.psychic, fight: true, psychic: foe.psychic });
     if (lost && card && rule?.onDefeat && alive(p)) yield* rule.onDefeat(g, p, card);
-    if (lost && card) yield* swearOath(g, p, 'c' + card.uid, foe.name);
     // 屠魔者在战败时离开；战马在战斗中失去生命时离开
     for (const f of p.followers.filter((x) => x.id === 'fiend_slayer' || (lost && kindOf(x.id) === 'warhorse') || (x.id === 'singe' && foe.dragon))) {
       p.followers = p.followers.filter((x) => x !== f);
@@ -599,24 +597,6 @@ function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResul
   return result;
 }
 
-/** 复仇誓约：失去生命后对胜者立誓，下次攻击它 +2 */
-function* swearOath(g: Game, p: Player, target: string, name: string): Gen {
-  const o = p.objects.find((x) => x.id === 'oath_of_vengeance' && !x.oath);
-  if (!o || !(yield* g.yesNo(p.seat, `对 ${name} 立下复仇誓约？（下次攻击它时 +2）`, '立誓', '不立', [0.5, 0]))) return;
-  o.oath = target;
-  g.log(`${p.name} 对 ${name} 立下了复仇誓约`, { seat: p.seat });
-}
-
-/** 攻击誓约对象时 +2，然后弃掉誓约 */
-function oathBonus(g: Game, p: Player, target: string): number {
-  const o = p.objects.find((x) => x.id === 'oath_of_vengeance' && x.oath === target);
-  if (!o) return 0;
-  p.objects = p.objects.filter((x) => x !== o);
-  g.discard(o);
-  g.log(`${p.name} 践行复仇誓约（+2）`, { seat: p.seat });
-  return 2;
-}
-
 /** 剑客：自己回合内赢得战斗，可以多进行一个回合（每轮一次） */
 function* swashbuckle(g: Game, p: Player): Gen {
   if (!isChar(p, 'swashbuckler') || g.s.active !== p.seat || p.swashRound === g.s.round) return;
@@ -633,7 +613,7 @@ function runeswordUsable(g: Game, p: Player, ctx: FightCtx) {
 // 角色对角色
 // =====================================================================
 
-export const PSYCHIC_ATTACKERS = ['wizard', 'sorceress', 'ghoul', 'dark_cultist', 'necromancer'];
+export const PSYCHIC_ATTACKERS = ['wizard', 'sorceress', 'ghoul', 'dark_cultist', 'necromancer', 'vampiress'];
 
 /** 遭遇另一名角色：攻击或使用能力。之后回合结束。 */
 export function* encounterCharacter(g: Game, a: Player, b: Player, forced = false): Gen {
@@ -772,10 +752,8 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   const pb = yield* prepare(g, b, psychic, ctx, a.name, false, [], { base: attackBase(g, a, psychic, ctx), twoDice: !psychic && isChar(a, 'warrior') }, a);
   if (pb === 'evade' || pb === 'auto' || pb.result) return;
   const avenger = hasFol(a, 'holy_avenger') && b.align === 'evil';
-  const oathA = oathBonus(g, a, 'p' + b.seat);
-  const oathB = oathBonus(g, b, 'p' + a.seat);
-  const baseA = pa.proxy ?? attackBase(g, a, psychic, ctx) + pa.extra + (avenger ? 3 : 0) + oathA + hookBonus(g, a, psychic, b);
-  const baseB = pb.proxy ?? attackBase(g, b, psychic, ctx) + pb.extra + oathB + hookBonus(g, b, psychic, a);
+  const baseA = pa.proxy ?? attackBase(g, a, psychic, ctx) + pa.extra + (avenger ? 3 : 0) + hookBonus(g, a, psychic, b);
+  const baseB = pb.proxy ?? attackBase(g, b, psychic, ctx) + pb.extra + hookBonus(g, b, psychic, a);
   const da = pb.freeze ? [0] : yield* attackRoll(g, a, psychic);
   const dbFlail = pa.proxy === undefined && !pb.freeze && flail(g, a, pa, da);
   const db = pa.assassinate || pa.freeze || dbFlail ? [] : yield* attackRoll(g, b, psychic);
@@ -895,8 +873,7 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
   if (v === 'life') {
     const before = g.s.spaces[lose.space].cards.length;
     // 战斧：被战斧击败的角色不能用盔甲抵挡
-    const lost = yield* g.loseLife(lose, 1, `败给 ${win.name}`, { armour: !psychic && !hasObj(win, 'battle_axe'), fight: true, psychic });
-    if (lost && alive(lose)) yield* swearOath(g, lose, 'p' + win.seat, win.name);
+    const lost = yield* g.loseLife(lose, 1, `败给 ${win.name}`, { armour: !psychic && !hasObj(win, 'battle_axe') && !hasObj(win, 'rage_talon'), fight: true, psychic });
     if (lost > 0) {
       if ((!psychic && hasObj(win, 'frostbite')) || (psychic && hasObj(win, 'ice_fang'))) {
         lose.miss++;

@@ -16,12 +16,13 @@
 | [ST] | Steam 上 Talisman Digital Edition 的攻略和讨论帖 | 数字版文字，接近 R4 |
 | [ed] | [edwebb Talisman Expansion Database](http://talisman.edwebb.net/expansions/expansion-346.html) | 只有卡名、类型、张数，没有卡面文字 |
 | [PL] | [Galakta 论坛的波兰版逐张清单](http://www.forum.galakta.pl/viewtopic.php?t=1830) | 波兰文。Reaper 90 张和 Dungeon 128 张逐张编号，用来核对**张数** |
+| [PLW] | 波兰版 Talisman Wiki（[magiaimiecz.eu](https://magiaimiecz.eu)）整站导出 | Galakta 官方波兰语译本的 R4 卡面逐页转录（含张数、遭遇编号、数值）。2026-11-30 用它补齐了 Dungeon 牌堆原先缺原文的 28 张卡；表中标 [PLW] 的原文是从波兰文回译的英文，措辞不是官方英文，效果可信 |
 | [FFG] | [FFG 论坛存档](https://ffg-forum-archive.entropicdreams.com/topic/2908-reaper-card-list/page/2/)（Reaper Card List 等帖） | 卡名、力量/技巧值 |
 
 **可信度约定**：文字列末尾不标注的就是 [TW] 原文。标 [5e] 的是 5 版措辞，效果可以照用，逐字复刻前要再核对。**⚠ = 没有找到原文或数值，是转述或推断，实现前必须复核。**
 
 **主要缺口（⚠ 汇总）**
-1. Dungeon 牌堆约 20 张冷门卡**缺原文**：Battle Hulk、Black Elf、Blight Haunt、Bloodroot、Bronze Dragon、Colossal Ogre、Crawling Slime、Gate Keeper、Giant Beetle、Giant Worm、Gnoll、Goblin Tunneler、Phantom Hound、Rune Dancer、Servant of Darkness、Soulbinder、Tinker Imp、Vampire Bats、Vampire Prince、Nightmare（Dungeon 版），以及 Blood Stone、Book of Diablerie、Chest、Crystal of Power、Gauntlet of Might、Oath of Vengeance、Shield of Faith、Spell Ring、Torch。
+1. ~~Dungeon 牌堆约 20 张冷门卡缺原文~~ **已解决（2026-11-30）**：Battle Hulk、Black Elf、Blight Haunt、Bloodroot、Bronze Dragon、Colossal Ogre、Crawling Slime、Gate Keeper、Giant Beetle、Giant Worm、Gnoll、Goblin Tunneler、Phantom Hound、Rune Dancer、Servant of Darkness、Soulbinder、Tinker Imp、Vampire Bats、Vampire Prince、Nightmare（Dungeon 版），以及 Blood Stone、Book of Diablerie、Chest、Crystal of Power、Gauntlet of Might、Oaths of Vengeance（原写作 Oath of Vengeance）、Shield of Faith、Spell Ring、Torch，全部按 [PLW] 补齐，见 C.3。
 2. **Dungeon 版图格子顺序**只能部分还原（见 C.2）。Guard Room、Cell、Kitchen、Torture Chamber、Corridor、Cavern、Tunnel、Dungeon Entrance 的格子原文只有转述。
 3. Reaper 的 12 张 Warlock Quest 卡：只拿到 5 版的风味文字。任务要求就是卡名本身，奖励由规则决定（见 B.3），不影响实现。
 4. 本会话的 WebSearch 额度（200 次）已经用完。等额度恢复后，用 `talismanwiki "卡名"` 逐张补搜。最好的办法是拿到卡牌扫描图或 Digital Edition 游戏内文字。
@@ -380,7 +381,7 @@ edwebb 给的法术系（Light/Darkness/Nature/Destruction）见其页面，复�
 
 ## C.3 Dungeon 牌堆（128 张）
 
-数量核对：edwebb 与波兰版逐张清单完全一致——Event 7 + Enemy 80 + Stranger 5 + Follower 6 + Object/Magic Object 25 + Place 5 = **128**。
+数量核对：edwebb 与波兰版逐张清单完全一致——Event 7 + Enemy 80 + Stranger 5 + Follower 6 + Object/Magic Object 25 + Place 5 = **128**。2026-11-30 又用 [PLW] 逐张核对了全部 91 种牌的类型、子类型、数值、遭遇编号和张数：除下表已更正的几处（Colossal Ogre S 8、Soulbinder C 2、Blight Haunt C 5、Rune Dancer C 6、Vampire Bats C 2、Spirit of Vengeance C 3、Black Elf 遭遇编号 3、Shield of Faith 是 Armour）外全部一致，没有多出或缺少的牌。波兰版译名对照：Umbra Spider = Umbrowy pająk，Grinder = Golem górniczy，Gate Smasher = Magiczny taran，Kobold Brute = Koboldzki bydlak，Dark Acolyte = Mroczny akolita，Shadow Stalker = Widmowa pantera，Death Knight = Rycerz śmierci，Vassal of Darkness = Wasal ciemności，Nightmare = Ognisty rumak，Crawling Slime = Zielony śluz，Weighted Dice = Zwichrowane kości，Dungeon Keeper = Łowca niewolników，Wise Man = Eremita。
 
 ### C.3.1 事件 Event（7）
 | 英文名 | 中文名 | enc | 张数 | 原文 |
@@ -398,56 +399,56 @@ edwebb 给的法术系（Light/Darkness/Nature/Destruction）见其页面，复�
 
 | 英文名 | 中文名 | enc | 子类型 | 张数 | 力量/技巧 | 原文 |
 |---|---|---|---|---|---|---|
-| Giant Beetle | 巨甲虫 | 2 | Animal | 2 | ⚠ S 6? | ⚠ 原文缺。论坛转述：杀死你 1 个 Follower，没有 Follower 则失去 1 生命。 |
+| Giant Beetle | 巨甲虫 | 2 | Animal | 2 | S 6 | A giant beetle dwells in this area. It will remain here until it is killed. If you are defeated, in addition to losing 1 life you must discard 1 Follower chosen at random. If you have no Followers, you lose 1 additional life instead. [PLW] |
 | Giant Rat | 巨鼠 | 2 | Animal | 3 | S 3 | A Giant Rat lurks in this area. It will remain here until it is killed. |
-| Giant Worm | 巨虫 | 2 | Animal | 2 | ⚠ S 5? | ⚠ 原文缺 |
+| Giant Worm | 巨虫 | 2 | Animal | 2 | S 5 | A Giant Worm lurks in this area. It will remain here until it is killed. [PLW] |
 | Umbra Spider | 暗影蛛 | 2 | Animal | 2 | S 4 | An Umbra Spider is infesting this area. It will remain here until it is killed. |
-| Bronze Dragon | 青铜龙 | 2 | Dragon | 1 | ⚠ S 8? | ⚠ 原文缺 |
+| Bronze Dragon | 青铜龙 | 2 | Dragon | 1 | S 8 | A mighty Bronze Dragon has made its lair in this area. It will remain here until it is killed.（talismanwiki 存档原文，与 [PLW] 一致） |
 | Miser Dragon | 守财龙 | 2 | Dragon | 1 | S 8 | 同 Reaper 版（B.5.2） |
-| Battle Hulk | 战争巨像 | 2 | Construct | 2 | S 10 | ⚠ 原文缺。论坛说它可以随时被 Evade。 |
+| Battle Hulk | 战争巨像 | 2 | Construct | 2 | S 10 | The Hulk will remain here until it is killed. You may evade the Hulk instead of fighting it. [PLW] |
 | Gate Smasher | 破门者 | 2 | Construct | 1 | S 6 | If you do not kill the Gate Smasher, roll 1 die for each faceup Adventure Card in this Region. On a roll of 1 or 2 the Adventure Card is crushed to the discard pile. It will remain here until it is killed. |
 | Grinder | 碾磨者 | 2 | Construct | 2 | S 4 | A mindless Grinder is running amok in this area. It will remain here until it is killed. |
 | Living Statue | 活雕像 | 2 | Construct | 2 | S 5 | A Living Statue thunders into this area. If you defeat the Living Statue, the attack counts as a stand-off unless you defeat it with a Weapon that is a Magic Object. It will remain here until it is killed. |
-| Black Elf | 黑暗精灵 | 2? | Monster | 2 | ⚠ C 3? | ⚠ 原文缺。论坛说它是第一个用技巧战斗的 Monster。 |
-| Bloodroot | 血根 | 2 | Monster | 1 | ⚠ ? | ⚠ 原文缺 |
+| Black Elf | 黑暗精灵 | 3 | Monster | 2 | C 3 | A cruel Black Elf roams this area. He will remain here until he is killed. [PLW]（用技巧作战的 Monster，遭遇编号 3） |
+| Bloodroot | 血根 | 2 | Monster | 1 | S 4 | The Bloodroot will remain here until it is killed. If you kill it, you may replenish up to 2 lives. [PLW] |
 | Cave Goblin | 洞穴哥布林 | 2 | Monster | 3 | S 2 | A foul Cave Goblin is rummaging through this area. It will remain here until it is killed. |
 | Cave Troll | 洞穴巨魔 | 2 | Monster | 2 | S 6 | 同 Reaper 版 |
-| Colossal Ogre | 巨型食人魔 | 2 | Monster | 1 | ⚠ ? | ⚠ 原文缺（ed 拼作 “Collosal”） |
-| Crawling Slime | 爬行软泥 | 2 | Monster | 2 | ⚠ S 6? | ⚠ 原文缺。2 版同名卡：战斗时有武器就必须使用。 |
+| Colossal Ogre | 巨型食人魔 | 2 | Monster | 1 | S 8 | A crazed Ogre torments everyone in this area. He will remain here until he is killed. [PLW] |
+| Crawling Slime | 爬行软泥 | 2 | Monster | 2 | S 6 | This area is covered by a Crawling Slime. It will remain here until it is killed. Any Weapon used against it melts in the acidic ooze and must be discarded after the battle. [PLW]（波兰版名为“绿色软泥”） |
 | Gargoyle | 石像鬼 | 2 | Monster | 1 | S 5 | 同 Reaper 版 |
-| Gnoll | 豺狼人 | 2 | Monster | 3 | ⚠ S 3? | ⚠ 原文缺。评测说它和 Hobgoblin 功能相同。 |
+| Gnoll | 豺狼人 | 2 | Monster | 3 | S 3 | A snarling Gnoll is rampaging through this area. It will remain here until it is killed. [PLW] |
 | Goblin Ambusher | 哥布林伏兵 | 2 | Monster | 1 | S 2 | A sinister Goblin Ambusher is preparing traps throughout this area. If you are defeated, in addition to losing 1 life, you fall into a pit trap and land on the Dungeon Entrance. It will remain here until it is killed. |
 | Goblin King | 哥布林王 | 2 | Monster | 1 | S 5 | An unruly Goblin King has established his throne in this area. Add 1 to the Goblin King's Strength during battle for all other faceup Enemy cards that have the word "Goblin" or "Hobgoblin" in their title, in all Regions. It will remain here until it is killed. |
 | Goblin Marauders | 哥布林掠夺队 | 2 | Monster | 3（S 5、S 7、S 9 各 1） | S 5/7/9 | Goblin Marauders are overwhelming this area. They will remain here until they are killed. |
 | Goblin Sniper | 哥布林狙击手 | 2 | Monster | 2 | S 2 | A Goblin Sniper is lurking in the darkness. Roll 1 die. If the result is higher than your Craft, you cannot roll a die for your attack roll. It will remain here until it is killed. |
 | Goblin Trapsmith | 哥布林陷阱匠 | 2 | Monster | 1 | S 1 | 同 Reaper 版 |
-| Goblin Tunneler | 哥布林掘洞者 | 2 | Monster | 2 | ⚠ ? | ⚠ 原文缺 |
+| Goblin Tunneler | 哥布林掘洞者 | 2 | Monster | 2 | S 4 | A Goblin Tunneler is doing what it does best in this area: digging tunnels. It will remain here until it is killed. If you kill it, on your next turn, instead of your normal move, you may move to any Tunnel in the Dungeon. [PLW] |
 | Hobgoblin | 大地精 | 2 | Monster | 1 | S 3 | 同基础版（推断地牢版是重印） |
 | Kobold Brute | 狗头人蛮兵 | 2 | Monster | 2 | S 4 | A hostile Kobold Brute is patrolling this area. It will remain here until it is killed. |
 | Mimic | 拟形怪 | 2 | Monster | 1 | **S ?** | The Mimic always has the same total Strength as its opponent, including any bonuses. If you kill it, gain 1 Strength, but you must discard it instead of taking it as a trophy. It will remain here until it is killed. |
 | Dark Acolyte | 黑暗侍僧 | 3 | Cultist | 2 | C 2 | A Dark Acolyte is performing an evil ritual in this area. He will remain here until he is killed. |
-| Servant of Darkness | 黑暗仆从 | 3 | Cultist | 2 | ⚠ ? | ⚠ 原文缺 |
-| Soulbinder | 缚魂者 | 3 | Cultist | 2 | ⚠ ? | ⚠ 原文缺 |
+| Servant of Darkness | 黑暗仆从 | 3 | Cultist | 2 | C 3 | A Servant of the Lord of Darkness has seized this area in his master's name. He will remain here until he is killed. [PLW] |
+| Soulbinder | 缚魂者 | 3 | Cultist | 2 | C 2 | The Soulbinder will remain here until it is killed. While fighting the Soulbinder you may not spend fate to reroll dice. [PLW] |
 | Vassal of Darkness | 黑暗附庸 | 3 | Cultist | 2 | **C 3/6/9** | The Vassal of Darkness has a Craft of 3 if you are evil, a Craft of 6 if you are neutral, or a Craft of 9 if you are good. If you kill it, gain 1 Craft, but you must discard it instead of taking it as a trophy. It will remain here until it is killed. |
-| Blight Haunt | 疫病怨灵 | 3 | Spirit | 2 | ⚠ ? | ⚠ 原文缺。检索提示抽到后要掷骰决定放在哪一格（类似 Ghost）。 |
+| Blight Haunt | 疫病怨灵 | 3 | Spirit | 2 | C 5 | The Blight Haunt appears in a space (roll 1 die): 1) This space. 2) Ruins. 3) Dungeon Entrance. 4) Cell. 5) Monster Pit. 6) Cursed Glade. It will remain there until it is killed. [PLW] |
 | Crypt Keeper | 守墓人 | 3 | Spirit | 1 | C 5 | If you kill the Crypt Keeper you may search his tomb for treasure. Draw the top 5 **Dungeon** Cards and take 1 Object of your choice. Discard the remaining cards. It will remain here until it is killed. |
 | Death Knight | 死亡骑士 | 3 | Spirit | 2 | C 8 | A baneful Death Knight is challenging everyone in this area. It will remain here until it is killed. |
-| Gate Keeper | 守门者 | 3 | Spirit | 1 | ⚠ C 10? | ⚠ 原文缺。有一局记录写击败它后传送到了 Temple。 |
+| Gate Keeper | 守门者 | 3 | Spirit | 1 | C 10 | The Gate Keeper will remain here until she is killed. If you kill her, you may immediately move to one of the following spaces: Oasis, Temple, Village, Warlock's Cave, City, Ruins. [PLW] |
 | Lesser Demon | 次级恶魔 | 3 | Spirit | 1 | C 7 | 同 Reaper 版 |
-| Nightmare（Dungeon 版） | 梦魇 | 3 | Spirit | 2 | ⚠ C 6? | ⚠ 和 Reaper 的 “C ?” 版**不是同一张**（波兰版的译名也不同，是 “Ognisty rumak”）。评测说是 2 版地城 Nightmare 的重印。 |
-| Phantom Hound | 幽灵猎犬 | 3 | Spirit | 2 | ⚠ C 4? | ⚠ 原文缺 |
-| Rune Dancer | 符文舞者 | 3 | Spirit | 2 | ⚠ ? | ⚠ 原文缺。效果和 fate 有关。 |
+| Nightmare（Dungeon 版） | 梦魇 | 3 | Spirit | 2 | C 6 | A fiery steed haunts this area. It will remain here until it is killed. [PLW]（和 Reaper 的 “C ?” 版不是同一张，波兰版译名 “Ognisty rumak”） |
+| Phantom Hound | 幽灵猎犬 | 3 | Spirit | 2 | C 4 | A Phantom Hound is hunting in this area. It will remain here until it is killed. [PLW] |
+| Rune Dancer | 符文舞者 | 3 | Spirit | 2 | C 6 | A Rune Dancer is weaving her charms in this area. She will remain here until she is killed. If you kill her, you may gain as many Spells as your Craft allows. [PLW] |
 | Shadow | 暗影 | 3 | Spirit | 1 | C 2 | 同基础版（重印） |
 | Shadow Stalker | 暗影潜猎者 | 3 | Spirit | 2 | C 5 | A Shadow Stalker is silently hunting for prey in this area. It will remain here until it is killed. |
-| Spirit of Vengeance | 复仇之魂 | 3 | Spirit | 1 | ⚠ ? | If you are defeated, in addition to losing 1 life, you must take the Spirit of Vengeance as a Follower. While it is your Follower, whenever you land on a character, you must attack him. If you win, you may force him to take the Spirit of Vengeance instead of your normal reward. [ST]（⚠ 开头可能缺一句风味文字） |
-| Tinker Imp | 捣蛋小鬼 | 3 | Spirit | 2 | ⚠ C 4? | ⚠ 原文缺。FAQ：心灵战斗前让你弃掉 1 件随机 Object。 |
-| Tomb Warden | 墓穴守卫 | 3 | Spirit | 2 | C 7 | A dire Tomb Warden is guarding the resting place of his lord. If you kill it, gain a Talisman or 3 gold, but you must discard it instead of taking it as a trophy. It will remain here until it is killed. |
-| Vampire Bats | 吸血蝠群 | 3 | Spirit | 3 | ⚠ ? | ⚠ 原文缺。和 Blood Moon 版不同。 |
-| Vampire Prince | 吸血鬼亲王 | 3 | Spirit | 1 | C 9 | ⚠ 原文缺。参考 Blood Moon 版：“If you are defeated, in addition to your losing 1 life, he will kill 1 of your Followers at random. If you have none, you lose 1 additional life instead.” |
+| Spirit of Vengeance | 复仇之魂 | 3 | Spirit | 1 | C 3 | If you are defeated, in addition to losing 1 life, you must take the Spirit of Vengeance as a Follower. While it is your Follower, whenever you land on a character, you must attack him. If you win, you may force him to take the Spirit of Vengeance instead of your normal reward. [ST]（数值按 [PLW]） |
+| Tinker Imp | 捣蛋小鬼 | 3 | Spirit | 2 | C 4 | The Tinker Imp will remain here until it is killed. Before you engage it in psychic combat, the Imp teleports one of your Objects (chosen at random) to the space one die roll away in a clockwise direction. [PLW] |
+| Tomb Warden | 墓穴守卫 | 3 | Spirit | 2 | C 7 | A dire Tomb Warden is guarding the resting place of his lord. If you kill it, gain a Talisman **and** 3 gold, but you must discard it instead of taking it as a trophy. It will remain here until it is killed.（[PLW] 写的是 “Talizman i 3 sztuki złota”，即护符**和** 3 金币；早先摘要里的 “or” 有误） |
+| Vampire Bats | 吸血蝠群 | 3 | Spirit | 3 | C 2 | A swarm of Vampire Bats descends upon you. They will remain here until they are killed. If you defeat them, the attack counts as a stand-off unless your attack score is at least 2 higher than the Bats' attack score. [PLW]（和 Blood Moon 版不同） |
+| Vampire Prince | 吸血鬼亲王 | 3 | Spirit | 1 | C 9 | A despotic Vampire Prince dominates this area. He will remain here until he is killed. If you are defeated, in addition to losing 1 life you must discard 1 Follower chosen at random. If you have no Followers, you lose 1 additional life instead. [PLW] |
 
 张数核对：Animal 9 + Dragon 2 + Construct 7 + Monster 29 + Cultist 8 + Spirit 25 = 80。
 
-⚠ 带问号的遭遇编号是按类型规律推断的：Monster/Animal/Dragon/Construct 记 2，Spirit/Cultist 记 3。
+遭遇编号已按 [PLW] 核实：用力量作战的敌人记 2，用技巧作战的（Spirit、Cultist 和 Black Elf）记 3。
 
 ### C.3.3 陌生人 Stranger（5）
 | 英文名 | 中文名 | enc | 张数 | 原文 |
@@ -461,37 +462,37 @@ edwebb 给的法术系（Light/Darkness/Nature/Destruction）见其页面，复�
 ### C.3.4 追随者 Follower（6）
 | 英文名 | 中文名 | enc | 张数 | 原文 |
 |---|---|---|---|---|
-| Faithful Hound | 忠犬 | 5 | 1 | The Hound may fight in your place with a Strength of 3. If the Hound wins, the creature is killed or the opposing character must lose 1 life. If the Hound loses, it is killed and your turn immediately ends. Enemies killed may be taken as trophies. |
-| Holy Avenger | 圣复仇者 | 5? | 1 | No evil character may have the Holy Avenger. Whenever you land on an evil character you must attack him and add 3 to your attack roll. If you win, gain 1 Strength and 1 Craft in addition to your normal reward. The Holy Avenger then ascends to the discard pile. [ST] |
-| Hunchback | 驼背人 | 5? | 1 | During movement, you may move any number of spaces up to your die roll, instead of moving the full distance as indicated by the die roll. You must discard the Hunchback when you exit the Dungeon. [ST] |
+| Faithful Hound | 忠犬 | 5 | 1 | The Hound may fight in your place with a Strength of 3. If the Hound wins, the creature is killed or the opposing character must lose 1 life. If the Hound ties, your turn immediately ends; if it loses, it is also killed. Enemies killed may be taken as trophies.（按 [PLW] 更正平局 / 落败的写法） |
+| Holy Avenger | 圣复仇者 | 5 | 1 | No evil character may have the Holy Avenger. Whenever you land on an evil character you must attack him and add 3 to your attack roll. If you win, gain 1 Strength and 1 Craft in addition to your normal reward. The Holy Avenger then ascends to the discard pile. [ST] |
+| Hunchback | 驼背人 | 5 | 1 | During movement, you may move any number of spaces up to your die roll, instead of moving the full distance as indicated by the die roll. You must discard the Hunchback when you exit the Dungeon. [ST] |
 | Miner | 矿工 | 5 | 1 | The Miner can carry an extra four Objects for you if you pay him 1 gold. If you do not pay him, he wanders off to the discard pile. If you lose the Miner, leave any surplus Objects of your choice in the space you are in.（⚠ 只在拿到他时付一次，还是之后要反复付，卡面没说清） |
 | Tunnel Fighter | 隧道斗士 | 5 | 1 | Add 1 to your Strength during battle. Add 3 to your Strength instead of 1 during battles in the Dungeon. |
-| Wise Man | 智者 | 5? | 1 | Add 1 to your Craft. The Wise Man will join another character if he encounters you, unless you evade the character. [ST] |
+| Wise Man | 智者 | 5 | 1 | Add 1 to your Craft. The Wise Man will join another character if he encounters you, unless you evade the character. [ST] |
 
 ### C.3.5 物品 / 魔法物品（25 张）
 | 英文名 | 中文名 | enc | 类型 | 张数 | 原文 |
 |---|---|---|---|---|---|
 | Casket | 宝匣 | 5 | Object | 1 | 同 Reaper 版 |
-| Chest | 箱子 | 5 | Object | 1 | ⚠ 原文缺 |
-| Oath of Vengeance | 复仇誓约 | 5 | Object | 1 | ⚠ 原文缺 |
+| Chest | 箱子 | 5 | Object | 1 | If you wish to open the Chest, roll 1 die. If the result is equal to or less than your Craft, gain 3 gold. If it is higher than your Craft, you are pricked by a poisoned needle and lose 1 life. The Chest then falls apart to the discard pile. [PLW] |
+| Oaths of Vengeance | 复仇誓约 | 5 | Object | 1 | The Oaths of Vengeance add 2 to your Strength during battle in the Dungeon. The Oaths of Vengeance add 2 to your Craft during psychic combat in the Dungeon. [PLW]（英文名是复数 Oaths，talismanwiki 页面名 Oaths_of_Vengeance） |
 | Three Bags of Gold | 三袋金币 | 5 | Object | 1 | Exchange immediately for 3 gold and then place this card on the discard pile. |
-| Torch | 火把 | 5 | Object | 2 | ⚠ 转述：在地牢内移动时掷 2 骰选 1。FAQ：Hall of Darkness 的掷骰不能用。 |
+| Torch | 火把 | 5 | Object | 2 | In the Dungeon you may roll 2 dice for your move and choose which result to use. [PLW]（FAQ：Hall of Darkness 的掷骰不能用） |
 | Two Bags of Gold | 两袋金币 | 5 | Object | 3 | 同基础版 |
 | Weighted Dice | 灌铅骰 | 5 | Object | 1 | You may use the Weighted Dice before you roll the die for your move or attack roll. You choose which result on the die to use instead of rolling it. The Weighted Dice then roll off to the discard pile. |
 | Amulet of Speed | 迅捷护符 | 5 | Magic Object | 1 | Whenever you roll a 1 for your move, you may reroll the die. If you roll a 6 for your move, you may discard the Amulet of Speed and teleport to any other space in the same Region. |
 | Anointed Robe | 圣油长袍 | 5 | Magic Object | 1 | No evil character may have the Anointed Robe. Whenever you use Armour and roll a die to prevent the loss of life, you may add 1 to the score. After rolling the die when praying, you may add 1 to the score. |
-| Blood Stone | 血石 | 5 | Magic Object | 1 | ⚠ 原文缺，可能与 fate 有关 |
-| Book of Diablerie | 魔道之书 | 5 | Magic Object | 1 | ⚠ 转述：弃 1 个 Follower 换 1 张 Spell。可能还有 +2 Craft 或阵营限制，未证实。 |
-| Crystal of Power | 力量水晶 | 5 | Magic Object | 1 | ⚠ 原文缺，推测是技巧加成 |
+| Blood Stone | 血石 | 5 | Magic Object | 1 | If you have 2 or more lives, during your turn you may lose 1 life to roll 1 die: 1) The Blood Stone crumbles to the discard pile. 2) Lose 1 life. 3) Replenish 1 life. 4) Gain 1 fate. 5-6) Gain 1 Spell. You may only use the Stone once per turn. [PLW] |
+| Book of Diablerie | 魔道之书 | 5 | Magic Object | 1 | No good character may have the Book of Diablerie. The Book adds 2 to your Craft. During your turn you may discard 1 Follower to gain 1 Spell (if your Craft allows). You may only do this once per turn. [PLW] |
+| Crystal of Power | 力量水晶 | 5 | Magic Object | 1 | During psychic combat the Crystal of Power adds 2 to your Craft. [PLW] |
 | Elixir of Rage | 狂怒药剂 | 5 | Magic Object | 1 | You may drink the Elixir of Rage at any time. When you do, roll 1 die: 1-2) Poison, lose 1 life. 3-6) Add 3 to your Strength until the end of the turn. The empty vessel is then placed on the discard pile. [5e] |
 | Elixir of Wrath | 盛怒药剂 | 5 | Magic Object | 1 | 同上，3-6) Add 3 to your Craft until the end of the turn. [5e] |
-| Gauntlet of Might | 力量护手 | 5 | Magic Object | 1 | ⚠ 转述：战斗中 +2 力量，不算 Weapon。 |
+| Gauntlet of Might | 力量护手 | 5 | Magic Object | 1 | During battle the Gauntlet of Might adds 2 to your Strength. [PLW]（波兰版名为“魔法手套”） |
 | Goblin Slayer | 屠哥布林者 | 5 | Magic Object (Weapon) | 1 | Add 1 to your Strength during battle. Add 3 to your Strength instead of 1 in battle against Enemy cards that have the word "Goblin" or "Hobgoblin" in their title. |
 | Gold Seeker | 寻金器 | 5 | Magic Object | 1 | Whenever you exchange any Bag of Gold card, you gain 2 additional gold. You may discard the Gold Seeker at the Ruins to gain 3 gold. |
 | Scroll of Exile | 放逐卷轴 | 5 | Magic Object | 1 | The Scroll may be used against any Enemy you are about to encounter. Instead of encountering the Enemy, it is exiled to the discard pile, along with this card. [ST] |
-| Shield of Faith | 信仰之盾 | 5 | Magic Object | 1 | ⚠ 转述：肉搏和心灵战失败时，掷 5–6 可免失生命；没有 Armour 关键字。 |
+| Shield of Faith | 信仰之盾 | 5 | Magic Object (Armour) | 1 | No evil character may have the Shield of Faith. If you are to lose lives as a result of losing a battle or psychic combat, you may roll 1 die. On a 5 or 6 the Shield of Faith protects you; although you lost the attack, you do not lose any lives. [PLW] |
 | Soul Drinker | 饮魂剑 | 5 | Magic Object (Weapon) | 1 | No good character may have the Soul Drinker. You may roll 2 dice in battle and choose which result to use for your attack roll. If you roll doubles, the Soul Drinker will kill one of your Followers at random and melt to the discard pile. |
-| Spell Ring | 法术指环 | 5 | Magic Object | 1 | ⚠ 原文缺。FAQ 说法术由指环施放，推测法术挂在指环上，而不在角色身上。 |
+| Spell Ring | 法术指环 | 5 | Magic Object | 1 | The Ring holds 1 Spell (draw it from the Spell deck, look at it and place it on this card). The Ring may cast its Spell whenever you wish (treat it as if you cast it yourself). Once the Ring has used its Spell, it vanishes to the discard pile. [PLW] |
 | Talisman | 护符 | 5 | Magic Object | 1 | 同基础版 |
 
 数量：Object 1+1+1+1+2+3+1 = 10；Magic Object 15。合计 25。
@@ -1119,3 +1120,317 @@ edwebb 给的法术系（Light/Darkness/Nature/Destruction）见其页面，复�
 - **饰品**：不占 4 件携带上限。
 - **其他特殊效果**：Clockwork Cabinet 击败后可作随从（+4 携带）；Clockwork Dragon 击杀可换护符；Elementalist 自动杀元素；Tinkerer 的自动随从；Pied Piper 带走沿途敌人；Street Sage 暗置一张城市牌；Pawnshop / Grifter / Wanted List 牌上放物品且不计格上牌数；Wizards' Chess 召唤角色；Temporal Mage 连续 3 回合；Grumpy Wizard 强制施法；结局 Merchants' Guild（20 金）、Thieves' Guild（王冠上掠夺）。
 - 接入时：`src/data/index.ts` 需要导出 `CITY_CARDS` / `CITY_CHARACTERS` / `CITY`（本次未改，另有改动在进行）；客户端卡牌页要同时过滤 `_c` 重印牌；`scripts/artgen/prompts-city.json`（6 角色 + 115 张牌，重印牌、结局、阵营卡沿用旧图或不出图）需要合并进 `prompts.json` 或让 `gen.ts` 读取它。
+
+
+---
+
+# Part F — The Highland（高地，2010，区域版图）
+
+> 调研日期：2026-11-30。实现文件：`src/data/highland-board.ts`（版图，h1–h29）、`src/data/highland.ts`（pack `'highland'`）、`src/client/game/highland-layout.ts`（格子矩形）、`test/highland.test.ts`、美术提示词 `scripts/artgen/prompts-highland.json`。版图图片 `public/art/board/highland.webp`（1540×1355，已裁切、遮罩并旋转 180°，文字朝上）。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则书 The Highland（1j1ju.com PDF，12 页，文本提取） | 组件数量、进出高地、移动、高地牌替代冒险牌、鹰王之巢 / 鹰王 / 圣物、替代结局、饰品、失落之城奖励、鹰巢先锋说明、三个移动示例 |
+| [EN] | talismanwiki.com（英文粉丝 wiki，经 Wayback Machine 存档）高地相关的 151 个页面：卡牌页（标题、类型、子类型、力量/技巧、文字、遭遇编号、“Copies of this Card: N（N in The Highland Expansion …）”）和 14 个格子页 | 全部卡面文字、数值、张数；格子文字 |
+| [PL] | wiki.magiaimiecz.eu（波兰语，Galakta 译本）“Góry” 类目；论坛 forum.magiaimiecz.eu t=3482 的逐张内容清单（142 / 12 / 10 / 4 / 3 / 6） | 交叉核对张数、补上英文缺页的 Treasure Map |
+| [IMG] | `art-src/board/highland.png`（= highland.webp） | 格子顺序、箭头方向、格子文字核对、矩形测量 |
+
+**张数核对**：[EN] 各页 “n in The Highland Expansion” 加总，高地牌 + 冒险牌共 153 张；[PL] 清单比 [EN] 多一张 Treasure Map（Mapa skarbów，英文页缺失），合计 154 = 142 + 12。冒险牌 12 张按 [PL] 清单拆分：Eyrie Vanguard ×2、Earth Elemental ×1、Roc ×2、Magic Gateway ×1、Landslide ×2、Mountain Trail ×2、Rune Gate ×2；这些牌在 [EN] 里与高地牌堆版本合并计数（Eyrie Vanguard 3 = 高地 1 + 冒险 2，Roc 3 = 1 + 2，Earth Elemental 2 = 1 + 1，Rune Gate 4 = 2 + 2）。高地牌堆按类型：事件 12、敌人 50、陌生人 12、追随者 12、物品 21、魔法物品 23、地点 12，共 117 种 / 142 张。法术 5 种各 2 张；圣物 4；结局 3；角色 6，全部与 [RB] 组件表一致。
+
+**重印牌**（id 加 `_h`，文字取自已有数据）：Blizzard（基础版）；Ymir's Glow、Frost Drake、Frost Giant、Snow Goblin、Chill Wraith、Shiver Nymph、Cryomancer、Ice Elemental、Lucky Charm（Frostmarch）；Hippogriff、Storm Caller（Reaper）；Miner、Rune Gate（Dungeon）；Dragon's Blood、Flight Potion、Healing Potion、Invisibility Potion、Renewal Potion、Spellbound Potion、Unstable Potion（City 药水）。冒险牌里的 Rune Gate 用 `rune_gate_h_adv`。
+**同名不同卡**：Hermit、Cave、Treasure Chest、Treasure Map 与已有牌同名但效果不同，id 加 `_highland`；Leprechaun 陌生人与 Frostmarch 的矮妖角色同名，id `leprechaun_stranger`；Alchemist 角色与基础版冒险牌 Alchemist 同名，角色 id `alchemist_char`（中文名也区分：炼金师 / 炼金术士）。Cauldron Crone（Blood Moon）、Luck Fairy / Pool of Fortitude / Well of Life（Woodland）、Amphiptere / Cloud Dragon / Mountain Dragon / Wyvern（Dragon）也出现在本项目尚未收录的扩展里，暂用本名 id。
+
+## F.1 组件 [RB]
+1 块高地版图；142 张高地牌；10 张法术；12 张冒险牌；4 张圣物（Relic）；3 张替代结局；6 张角色卡和人偶。
+
+**开局**：新角色、冒险牌、法术洗入各自牌堆；高地版图放在主版图峭壁（Crags）旁边，高地牌堆洗混放在旁边；圣物留在盒里，需要时再拿；可选随机抽 1 张替代结局放到谕令王冠。只用角色、法术、结局卡而不放版图也可以；这时带高地限定图标的冒险牌抽到要弃掉重抽（或开局前移除）。
+
+## F.2 规则要点 [RB]
+- **高地图标**：所有高地牌带扩展符号。部分冒险牌在标题旁另有**高地限定图标**，只有用高地版图时才用；不用时抽到即弃掉重抽（数据：`needsBoard: 'highland'`，12 张冒险牌里 10 张有，Rune Gate 2 张没有）。
+- **进入**：高地只连主版图的峭壁（o8）。从峭壁**直接移到高地入口**算 1 步，移动点数要够；自愿，可以照常绕外域走。另外 Landslide（移到入口或任意正面朝上的 Mountain Trail）、Mountain Trail（下回合可改为移到入口）、Magic Gateway（技巧检定失败传送到失落之城）、Earth Elemental / Roc 的冒险牌版也会把角色送进高地。
+- **移动**：照常掷 1 骰。每格印有箭头，指向鹰王之巢。可以**顺箭头或逆箭头**走，但只能沿路径，不能横穿文字框（“不能从 Mountain Pass 直接走到 The Ridgeway”）。卡牌说“顺时针”= 顺箭头，“逆时针”= 逆箭头。
+- **离开**：只有三种——某些高地牌直接送出；抵达鹰王之巢；从高地入口逆箭头走出到峭壁。走出时若还有移动点数，自选顺时针或逆时针继续在外域移动。
+- **示例**（[RB] 第 6–8 页）：① Rogue 在礼拜堂（o6）掷 5，顺时针 → 田野 → 峭壁 → 高地入口 → 丘陵 → 停在**悬崖**（h3）。② 在悬崖顺箭头掷 4，停在**废弃矿井**（h7）。③ 在悬崖逆箭头掷 4 → 丘陵 → 入口 → 峭壁 → 田野（逆时针）或平原（顺时针）。④ 在**冰桥**掷 6，冰桥与鹰王之巢相隔 2 格，必须停在鹰王之巢。
+- **高地牌**：在高地区域要抽牌时一律抽高地牌，即使牌或能力写的是“冒险牌”；在高地遭遇的牌提到冒险牌时也改为作用于高地牌（例：Astrologer 在高地抽 3 张高地牌；Prophetess 在高地弃一换一时用高地牌）。
+- **鹰王之巢（Eyrie）**：路径最后一格。到达必须停下（即使还有点数）。停下必须与**鹰王**战斗：力量 8、技巧 8，自选战斗或灵能战斗；不能回避；只能由角色本人迎战，随从、法术、物品都不能代打。落败照常失去 1 条生命（可以用物品、法术、能力防止）。
+  - **杀死鹰王**：从圣物牌堆**随机**抽 1 张（牌堆空了就什么也得不到）；然后必须选外域或中域任意一格立即移过去，并照常遭遇该格或格上角色。
+  - **平局或落败**：没有奖励，立即移到峭壁并结束回合。
+  - **永恒守护者**：鹰王被杀后会以满力量 / 技巧复活，之后来的角色照常与他战斗；离开后再回来再次杀死鹰王可以再得 1 张圣物。
+- **圣物**：到手后视同冒险牌（可以被抛弃、弃掉、偷走、卖掉），但**被弃掉时移出游戏**，不回弃牌堆，也不回圣物牌堆。
+- **落败后移动**（[RB] 第 10 页）：角色落败并被要求“落到”某格时（Harpy → 峭壁、Roc → 山口、Tuskgore 逆时针后退、Earth Elemental → 入口），移过去后立即结束回合，不能遭遇该格或格上角色。
+- **失落之城奖励**：获得武器 / 盔甲时可以翻看购买牌堆，任选一张带 Weapon / Armour 关键字的物品；获得圣物时随机抽。
+- **Eyrie Vanguard**（高地牌堆和冒险牌堆都有）：无论在哪抽到，都是把**高地牌堆**顶 3 张放到**基础冒险牌堆**顶——让外域 / 中域的角色也遇到高地的挑战。
+- **饰品（Trinket）**：卡面印有 Trinket 关键字的物品不计入携带上限（4 件普通物品 + 任意件饰品），可以照常被抛弃、弃掉、偷走、卖掉。
+- **替代结局**（[RB] 第 9 页）：与 City / Frostmarch 相同的明置 / 暗置规则。用结局卡时王冠上的角色必须遭遇结局卡，不能施放谕令术，也不能遭遇其他角色，除非卡上另有说明；内区规则照旧；★ 条目影响所有角色。高地的 3 张结局都是 “Standard”，没有 ★ 条目，两种变体都能用。
+
+## F.3 高地版图格子（[EN] 格子页，顺序按 [IMG] 箭头）
+L 形：左侧三列竖臂（每格文字框在左），下方三排横带（文字框在下），右上角空白。高地入口在第 3 列顶端，紧挨主版图峭壁（图上有 “To the Crags” 路牌）。路径：第 3 列向下 → 横带上排向右 → 中排向左（到山口拐角）→ 第 2 列向上 → 第 1 列向下（到失落之城拐角）→ 底排向右到鹰王之巢。
+
+| id | Space | 位置（箭头方向） | 文字 [EN]/[IMG] |
+|---|---|---|---|
+| h1 | Highland Entrance 高地入口 | 第 3 列 ↓ | DRAW 1 CARD — Do not draw a card if there is already one in this space.（版图上另有 “To the Crags” 路牌） |
+| h2 | Hills 丘陵 | 第 3 列 ↓ | DRAW 1 CARD — Do not draw a card if there is already one in this space. |
+| h3 | Cliff 悬崖 | 第 3 列 ↓ | DRAW 1 CARD — Do not draw a card if there is already one in this space. |
+| h4 | The Ridgeway 山脊道 | 第 3 列 ↓ | CROSS THE RIDGEWAY — Roll 1 die to see what dangers lurk on the Ridgeway: 1) Marauders demand all your gold. Pay up or fight them with Strength 6. 2-3) Rock slide; lose 1 life. 4-5) Safe. 6) A prospector leads you across; gain 1 gold. |
+| h5 | Ravine 沟壑 | 横带上排 → | DRAW 2 CARDS — If there are already any cards in this space, draw only enough to take the total to two. |
+| h6 | Hills 丘陵 | 横带上排 → | 同上 |
+| h7 | Ruined Mine 废弃矿井 | 横带上排 → | ROLL 1 DIE — 1) Attacked by a Cave Troll with Strength 6. 2) Attacked by a Wraith with Craft 5. 3) Lost for 1 turn. 4) Gain 1 gold. 5) Gain 2 gold. 6) Gain 3 gold. |
+| h8 | Cliff 悬崖 | 横带上排 → | 同上 |
+| h9 | Ravine 沟壑 | 横带中排 ← | 同上 |
+| h10 | Hills 丘陵 | 横带中排 ← | 同上 |
+| h11 | Glacier 冰川 | 横带中排 ← | ROLL 2 DICE — If the score is less than your combined Strength and Craft, move to any Hills in any Region. If the score is equal to or higher, lose your next turn. |
+| h12 | Cliff 悬崖 | 横带中排 ← | 同上 |
+| h13 | Canyon 峡谷 | 横带中排 ← | DRAW 3 CARDS — If there are already any cards in this space, draw only enough to take the total to three. |
+| h14 | Mountain Pass 山口 | 横带中排 ← | DRAW 1 CARD — Draw 1 card even if there are already any cards in this space. On your next turn, instead of your normal move, roll 1 die: 1-3) No way across; encounter this space again. 4-5) Move away normally. 6) Move to the Lost City. |
+| h15 | Cliff 悬崖 | 第 2 列 ↑ | 同上 |
+| h16 | Hills 丘陵 | 第 2 列 ↑ | 同上 |
+| h17 | Precipice 绝壁 | 第 2 列 ↑ | DRAW 1 CARD — Draw 1 card even if there are already any cards in this space. Discard all cards remaining on this space at the end of your turn. |
+| h18 | Ravine 沟壑 | 第 2 列 ↑ | 同上 |
+| h19 | Hills 丘陵 | 第 1 列 ↓ | 同上 |
+| h20 | Cliff 悬崖 | 第 1 列 ↓ | 同上 |
+| h21 | Waterfall 瀑布 | 第 1 列 ↓ | CHOOSE ONE — Either heal 1 life, replenish 1 fate, or gain 1 Spell, if your Craft allows. |
+| h22 | Canyon 峡谷 | 第 1 列 ↓ | 同上 |
+| h23 | Cliff 悬崖 | 第 1 列 ↓ | 同上 |
+| h24 | Lost City 失落之城 | 第 1 列 ↓ | ROLL 2 DICE — 2) Lose 1 Craft. 3) Lose 1 Strength. 4) Lose 1 life. 5) Either lose 1 Follower or 1 life. 6) Lost; stay here until you roll a 4, 5 or 6 for your move. 7) Gain 1 gold. 8) Gain 3 gold. 9) Gain a Talisman. 10) Gain 1 Armour from the Purchase deck. 11) Gain 1 Weapon from the Purchase deck. 12) Gain 1 Relic from the Relic deck. |
+| h25 | Precipice 绝壁 | 底排 → | 同上 |
+| h26 | Ravine 沟壑 | 底排 → | 同上 |
+| h27 | Ice Bridge 冰桥 | 底排 → | CROSS THE BRIDGE — Roll 1 die and subtract the number of Followers you have. If the score is zero or less, the bridge gives way and you are killed! You may ditch any number of Followers before you roll the die. |
+| h28 | Canyon 峡谷 | 底排 → | 同上 |
+| h29 | Eyrie 鹰王之巢 | 底排 → | FIGHT THE EAGLE KING — The Eagle King has Strength 8 and Craft 8. If you win, you may gain 1 Relic and move to any space in the Outer or Middle Region. If you have a stand-off or are defeated, move to the Crags. |
+
+**核对**：格子种类数量与 [EN] 一致——丘陵 5、悬崖 6、沟壑 4、峡谷 3、绝壁 2，其余各 1，共 29 格。[RB] 的四个示例全部吻合（入口 = 第 1 格，悬崖 = 第 3 格；悬崖 + 4 = 废弃矿井；冰桥到鹰王之巢相隔 2 格；山口 h14 与山脊道 h4 在图上相邻但路径上相隔 10 格）。逐格箭头在 [IMG] 放大后确认（第 3 列 ↓、上排 →、上排末格 ↓ 转入中排、中排 ←、第 2 列 ↑、第 1 列 ↓、底排 →）。
+
+**抽牌格**：入口 / 丘陵 / 悬崖“没有牌才抽 1 张”（`draw: 1`）；沟壑补到 2（`draw: 2`）；峡谷补到 3（`draw: 3`）；绝壁和山口是“即使已有牌也抽 1 张”，不是“补足”，数据里没写 `draw`，改用 `HIGHLAND_ALWAYS_DRAW`；绝壁回合结束清空（`HIGHLAND_DISCARD_AT_END`）。
+
+## F.4 高地牌堆（142 张，117 种）
+Stat 列：S = 力量、C = 技巧。卡面印有 Trinket 关键字的写作 *(Trinket)*。Enc = 遭遇编号。
+
+### F.4.1 事件 Event（12 张，11 种）
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Ambush | Event |  |  | 1 | 1 | Move the closest Enemy in this Region to this space. If two or more Enemies are an equal distance away, you choose which Enemy is moved here. If there are no Enemies in this Region, draw 1 card instead. Then discard this card. |
+| Avalanche | Event |  |  | 1 | 1 | Roll 1 die: 1) Buried; lose your turn then discard this card 2-6) Move the Avalanche 3 spaces counter-clockwise. For each space the Avalanche moves onto, any characters there lose their next turn and any cards there are discarded. |
+| Blizzard *(reprint: base)* | Event |  |  | 1 | 1 | Winter has come with a vengeance and a Blizzard envelops the land. For two rounds, all characters, no matter what Region they are in, may only move one space per turn. The Blizzard then abates to the discard pile. |
+| Electrical Storm | Event |  |  | 1 | 1 | All characters in this Region that have any Armour or Weapons are struck by lightning and lose 1 life. The Storm then thunders off to the discard pile. |
+| Eyrie Vanguard | Event |  |  | 1 | 1 | Take the top 3 cards from the Highland deck without looking at them or changing their order, and place them on top of the Adventure deck. Then discard this card. |
+| Hidden Chasm | Event |  |  | 1 | 1 | If you have a Horse and Cart, Mule, Riding Horse, or Warhorse, they fall down the snow-covered chasm and are killed. Then discard this card. |
+| Highland Raiders | Event |  |  | 1 | 1 | Highland Raiders attack you and abduct all your Followers. They immediately imprison the Followers at the Ridgeway (place the cards there). The Raiders then sneak away to their hideout in the discard pile. |
+| Rumour of Riches | Event |  |  | 1 | 1 | A great wealth is rumoured to exist somewhere in the land. Roll 1 die and place 3 gold on the indicated space: 1) Ruined Mine 2) Mountain Pass 3) Lost City 4) Oasis 5) Crags 6) Waterfall The Rumour then passes to the discard pile. |
+| Tumbling Boulder | Event |  |  | 1 | 2 | Roll 1 die: 1) Crushed; lose 1 life then discard this card 2-6) Move the Boulder 6 spaces counter-clockwise. For each space the Boulder moves onto, any characters there lose 1 life and any cards there are discarded. |
+| Volcanic Eruption | Event |  |  | 1 | 1 | Molten lava courses down the mountains. Roll 1 die for each faceup Adventure Card in this Region. On a roll of 1, 2, or 3, the Adventure Card is swept away to the discard pile. The Eruption then flows to the discard pile. |
+| Ymir's Glow *(reprint: Frostmarch)* | Event |  |  | 1 | 1 | Starting with yourself, each character may gain his full complement of Spells, according to his current Craft. Ymir’s Glow then darkens to the discard pile. |
+
+### F.4.2 敌人 Enemy（50 张，42 种）
+子类型：动物 10、龙 5、怪物 14、灵体 15、邪教徒 2、元素 4（张数）。
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Amphiptere | Enemy | Dragon | S4 | 2 | 1 | Before you engage the Amphiptere in battle, it makes a breath attack; if you have any Armour you lose 1 life. It will remain here until it is killed. |
+| Carrion Crows | Enemy | Animal | S1 | 2 | 1 | If you are defeated, in addition to losing 1 life, you must discard all of your trophies. It will remain here until it is killed. |
+| Chill Wraith *(reprint: Frostmarch)* | Enemy | Spirit | C2 | 3 | 1 | If you are defeated, in addition to losing 1 life, you must miss your next turn. It will remain here until it is killed. |
+| Cloud Dragon | Enemy | Dragon | S8 | 2 | 1 | A monstrous Cloud Dragon is terrorising this area. It will remain here until it is killed. |
+| Crag Crawler | Enemy | Animal | S5 | 2 | 1 | An enormous Crag Crawler infests the caverns of this area. It will remain here until it is killed. |
+| Crag Growler | Enemy | Animal | S2 | 2 | 1 | A ravenous Crag Growler now dwells in this area. It will remain here until it is killed. |
+| Cryomancer *(reprint: Frostmarch)* | Enemy | Cultist | C3 | 3 | 1 | If you are defeated, in addition to losing 1 life, you must miss your next turn. He will remain here until he is killed. |
+| Earth Elemental | Enemy | Elemental | C5 | 3 | 1 | It will remain here until it is killed. If you are defeated, in addition to losing 1 life, you are dragged down to the Highland Entrance. |
+| Eyrie Outrider | Enemy | Monster | S3 | 2 | 2 | A keen-eyed Eyrie Outrider soars among the clouds above this area. It will remain here until it is killed. |
+| Falconer | Enemy | Spirit | C3 | 3 | 2 | You cannot evade the Falconer. She will remain here until she is killed. |
+| Felclaw | Enemy | Spirit | S6/C6 | 1 | 1 | If your Craft is lower than your Strength, you must fight in psychic combat. Otherwise you must fight in battle. It will remain here until it is killed. |
+| Frost Drake *(reprint: Frostmarch)* | Enemy | Dragon | S7 | 2 | 1 | A formidable Frost Drake is raiding this area. It will remain here until it is killed. |
+| Frost Giant *(reprint: Frostmarch)* | Enemy | Monster | S6 | 2 | 1 | A titanic Frost Giant is lumbering around this area. He will remain here until he is killed. |
+| Harpy | Enemy | Monster | C4 | 3 | 2 | It will remain here until it is killed. If you are defeated, in addition to losing 1 life, the Harpy drops you in the Crags. |
+| Hatchling | Enemy | Animal | S1 | 2 | 1 | A hungry Hatchling gazes across the land from its highest perches. It will remain here until it is killed. |
+| Hippogriff *(reprint: Reaper)* | Enemy | Monster | S2 | 2 | 1 | A hungry Hippogriff is hunting in this area. It will remain here until it is killed. |
+| Ice Elemental *(reprint: Frostmarch)* | Enemy | Elemental | C7 | 3 | 1 | A giant Ice Elemental is drifting through this area. It will remain here until it is killed. |
+| Kobold | Enemy | Monster | S1 | 2 | 2 | A miscreant Kobold is roaming this area. It will remain here until it is killed. |
+| Lightning Elemental | Enemy | Elemental | C8 | 3 | 1 | This formidable entity dominates the horizon with its savage energies. It will remain here until it is killed. |
+| Manticore | Enemy | Monster | S4 | 2 | 1 | This ferocious Manticore preys on any intruders it finds within this area. It will remain here until it is killed. |
+| Mountain Dragon | Enemy | Dragon | S8 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Craft you lose 1 life. It will remain here until it is killed. |
+| Mountain Goat | Enemy | Animal | S2 | 2 | 2 | An imposing Mountain Goat stubbornly refuses to leave this area. It will remain here until it is killed. |
+| Mountain Lion | Enemy | Animal | S3 | 2 | 1 | A Mountain Lion is stalking everything in this area. It will remain here until it is killed. |
+| Night Gaunt | Enemy | Spirit | C6 | 3 | 1 | The Night Gaunt fills beings who enter this area with a bone-chilling dread. It will remain here until it is killed. |
+| Phantasm | Enemy | Spirit | C1 | 3 | 1 | A terrifying Phantasm haunts this place. It will remain here until it is killed. |
+| Revenant | Enemy | Spirit | C1 | 3 | 1 | A sinister Revenant has been doomed to linger within this cursed area. It will remain here until it is killed. |
+| Roc | Enemy | Animal | S5 | 2 | 1 | It will remain here until it is killed. If you are defeated, in addition to losing 1 life, the Roc drops you in the Mountain Pass. |
+| Rock Mauler | Enemy | Monster | S6 | 2 | 1 | A Rock Mauler is carving a path of destruction through the area. It will remain here until it is killed. |
+| Shiver Nymph *(reprint: Frostmarch)* | Enemy | Spirit | C2 | 3 | 1 | A mischievous Shiver Nymph is frolicking in this area. If your Craft is higher than 2, the Shiver Nymph will flee 1 space clockwise instead of fighting you. Otherwise it will remain here until it is killed. |
+| Sky Seeker | Enemy | Spirit | C2 | 3 | 2 | A vigilant Sky Seeker patrols this area from its winged mount. It will remain here until it is killed. |
+| Skyfall Sentry | Enemy | Monster | S3 | 2 | 1 | Before you engage the Skyfall Sentry in battle, you must roll 1 die. If the result is less than your Craft, you dodge the boulder it drops. If the result is equal to or higher, lose 1 life. It will remain here until it is killed. |
+| Snow Goblin *(reprint: Frostmarch)* | Enemy | Monster | S1 | 2 | 1 | A ravening Snow Goblin is laying waste to this area. It will remain here until it is killed. |
+| Storm Caller *(reprint: Reaper)* | Enemy | Cultist | C2 | 3 | 1 | If you have any Armour you lose 1 life before fighting the Storm Caller. He will remain here until he is killed. |
+| Stormcrow | Enemy | Elemental | C3 | 3 | 1 | This ominous creature has summoned a storm in this area. It will remain here until it is killed. |
+| Stormwing | Enemy | Spirit | C4 | 3 | 1 | A fearsome Stormwing soars above this area, ready to strike at any moment. It will remain here until it is killed. |
+| Talon Mage | Enemy | Spirit | C3 | 3 | 2 | A powerful Talon Mage commands this area. It will remain here until it is killed. |
+| Thundercrest | Enemy | Animal | S4 | 2 | 1 | This noble creature will defend the nest it has built in this area. It will remain here until it is killed. |
+| Tuskgore | Enemy | Animal | S3 | 2 | 1 | If you are defeated, in addition to losing 1 life, roll 1 die and move that many spaces counter-clockwise. It will remain here until it is killed. |
+| Wind Rider | Enemy | Monster | S2 | 2 | 2 | A merciless Wind Rider keeps a watchful eye on this area from above. It will remain here until it is killed. |
+| Windlasher | Enemy | Spirit | C4 | 3 | 1 | Spells cannot be cast on the Windlasher. It will remain here until it is killed. |
+| Winged Stalker | Enemy | Spirit | C5 | 3 | 1 | A Winged Stalker is silently hunting for prey in this area. It will remain here until it is killed. |
+| Wyvern | Enemy | Dragon | S5 | 2 | 1 | This foul creature has made its lair here. It will remain here until it is killed. |
+
+### F.4.3 陌生人 Stranger（12 张，11 种）
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Astrologer | Stranger |  |  | 4 | 1 | The Astrologer will remain here for the rest of the game. Draw 3 Adventure Cards, place one facedown in front of you, and discard the other cards. You may place your facedown Adventure Card on top of its deck at the start of any character's turn. |
+| Cauldron Crone | Stranger |  |  | 4 | 1 | The Cauldron Crone will remain here for the rest of the game. Roll 1 die: 1) Become a Toad for 3 turns 2) Lose 2 lives 3) Lose 1 life 4) Heal 1 life 5) Heal 2 lives 6) Heal up to your life value |
+| Cyclops | Stranger |  |  | 4 | 1 | Roll 1 die to determine how the Cyclops reacts to you: 1) It kills one of your Followers at random 2) It kills one of your Followers at random 3) It discards one of your Objects at random 4) It discards one of your Objects at random 5) It ignores you and plods off to the discard pile 6) It ignores you and plods off to the discard pile |
+| Guru | Stranger |  |  | 4 | 1 | The Guru grants you a Spell, if your Craft allows. Look through the Spell discard pile and take one of your choice. Then mix together the Spell deck and Spell discard pile and shuffle them. Once the Guru has granted a Spell he vanishes to the discard pile. |
+| Hermit | Stranger |  |  | 4 | 1 | Roll 1 die and place the Hermit on the indicated space: 1) Cursed Glade 2) Ruined Mine 3) Mountain Pass 4) Glacier 5) Crags 6) Waterfall He will give the first character to visit him there a Talisman, if available, and then vanish to the discard pile. |
+| Leprechaun | Stranger |  |  | 4 | 1 | The Leprechaun will remain here for the rest of the game. Roll 1 die: 1) Become a Toad for 3 turns 2) Lose all of your gold 3) Lose 1 gold 4) Gain 1 gold 5) Gain 2 gold 6) Roll 1 die and gain that much gold |
+| Luck Fairy | Stranger |  |  | 4 | 1 | The Luck Fairy will remain here for the rest of the game. Roll 1 die: 1) Become a Toad for 3 turns 2) Lose all of your fate 3) Lose 1 fate 4) Replenish 1 fate 5) Replenish 2 fate 6) Replenish fate up to your fate value |
+| Prospector | Stranger |  |  | 4 | 2 | You may sell any of your gems to the Prospector; discard the Lodestone, Opal, Emerald, Ruby, or Diamond as if you were at the City and gain the indicated amount of gold. The Prospector will depart to the discard pile once a character sells him gems. |
+| Sage Owl | Stranger |  |  | 4 | 1 | The Sage Owl will remain here for the rest of the game. On your next turn, during movement, you may move any number of spaces up to your die roll, instead of moving the full distance as indicated by the die roll. |
+| Spellweaver | Stranger |  |  | 4 | 1 | The Spellweaver will remain here for the rest of the game. Draw 3 Spells, keep one if your Craft allows, and discard the other Spells. |
+| Tracker | Stranger |  |  | 4 | 1 | The Tracker will remain here for the rest of the game. On your next turn, instead of your normal move, you may move to any faceup Enemy in this Region. |
+
+### F.4.4 追随者 Follower（12 张，11 种）
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Beastmaster | Follower |  |  | 5 | 1 | You may tame one Animal you encounter instead of attacking it. The Animal adds its Strength to yours during your next battle, and then journeys off to the discard pile along with this card. |
+| Clansman | Follower |  |  | 5 | 1 | Add 2 to your Strength during battle. You must reduce your attack score by 2 during psychic combat. |
+| Friendly Giant | Follower |  |  | 5 | 1 | The Giant may fight in your place with a Strength of 6 or a Craftof 3. If the Giant wins, the creature is killed or the opposing character must lose 1 life, then you must ditch the Giant on your space. If the Giant loses or has a stand-off, it is killed and your turn immediately ends. Enemies killed may be taken as trophies. |
+| Horned Owl | Follower |  |  | 5 | 1 | Add 1 to your Craft. If you are instructed to lose one or more turns, you may discard the Horned Owl to negate the loss. |
+| Magpie | Follower |  |  | 5 | 1 | Whenever you encounter a space, Objects in that space are considered to have an encounter number of 1 instead of 5. |
+| Miner *(reprint: Dungeon)* | Follower |  |  | 5 | 1 | The Miner can carry an extra four Objects for you if you pay him 1 gold. If you do not pay him, he wanders off to the discard pile. If you lose the Miner, leave any surplus Objects of your choice in the space you are in. |
+| Trailblazer | Follower |  |  | 5 | 2 | You may roll two dice for your movement in the Highland and choose one of the results to use for your move. |
+| Treasure Hunter | Follower |  |  | 5 | 1 | If you move into a space that contains one or more Objects, you may end your move there, instead of moving the full distance as indicated by the die roll. The Treasure Hunter departs to the discard pile if you lose a battle or psychic combat. |
+| Vagabond | Follower |  |  | 5 | 1 | You must take the Vagabond as a Follower. Whenever you roll a 1 for your move, your turn immediately ends. You may discard the Vagabond if you pay him 2 gold. |
+| Wayfarer | Follower |  |  | 5 | 1 | You need not roll the die in the Crags unless you wish to. If you choose to roll, you may add up to 2 to the score. |
+| Wildlander | Follower |  |  | 5 | 1 | Instead of rolling the die for movement, you may encounter the space you are in, as if you just landed there (either encounter the space or a character in the space). The Wildlander then wanders off to the discard pile. |
+
+### F.4.5 物品 Object（21 张，9 种）
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Diamond | Object *(Trinket)* |  |  | 5 | 2 | If you visit the Alchemist in the City, you may discard the Diamond to gain 4 gold. |
+| Emerald | Object *(Trinket)* |  |  | 5 | 4 | If you visit the Alchemist in the City, you may discard the Emerald to gain 2 gold. |
+| Lodestone | Object |  |  | 5 | 2 | You must take the Lodestone. It counts as 2 Objects for your carrying limit. If you visit the Alchemist in the City, you may discard the Lodestone to gain 1 gold. |
+| Lucky Charm *(reprint: Frostmarch)* | Object |  |  | 5 | 2 | You may discard the Charm when you are about to make a die roll. You choose which result on the die to use instead of rolling it. |
+| Opal | Object *(Trinket)* |  |  | 5 | 5 | If you visit the Alchemist in the City, you may discard the Opal to gain 1 gold. |
+| Ruby | Object *(Trinket)* |  |  | 5 | 3 | If you visit the Alchemist in the City, you may discard the Ruby to gain 3 gold. |
+| Treasure Chest | Object |  |  | – | 1 | You may discard the Chest during your turn to roll 1 die and gain that much gold. If you have the Treasure Map, you may roll 1 additional die and gain that much gold. |
+| Walking Stick | Object |  |  | 5 | 1 | After you roll the die for your move, you may add 1 to the score. |
+| Treasure Map ⚠ | Object | | | 5 | 1 | ⚠ 英文页缺失，按波兰语 wiki 回译：Whenever you cash in any Bag of Gold card, gain 1 additional gold. You may discard the Treasure Map at the Crags to gain 2 gold. |
+
+### F.4.6 魔法物品 Magic Object（23 张，22 种）
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Crystal Shard | Magic Object *(Trinket)* |  |  | 5 | 1 | Add 1 to your Craft. |
+| Dawnstone | Magic Object *(Trinket)* |  |  | 5 | 1 | Place 2 lives on this card. Whenever you lose a life, you may discard 1 life from the Dawnstone instead. The Dawnstone crumbles to the discard pile once both lives have been discarded. |
+| Dragon's Blood *(reprint: City)* | Magic Object *(Trinket)* |  |  | 5 | 1 | You may discard this potion at any time. When you drink it you must lose 1 life, but your Strength value is doubled until the end of the turn. |
+| Dragon's Eye | Magic Object *(Trinket)* |  |  | 5 | 1 | You may enslave one Enemy Dragon you encounter instead of attacking it. The Dragon adds its Strength to yours during your next battle, and then soars off to the discard pile along with this card. |
+| Dragon's Teeth | Magic Object *(Trinket)* |  |  | 5 | 1 | You may discard the Teeth when you are about to engage in battle. Roll 1 die and add the result to your attack score. |
+| Eagle Talon | Magic Object *(Trinket)* |  |  | 5 | 1 | Add 1 to your Strength. |
+| Flight Potion *(reprint: City)* | Magic Object *(Trinket)* |  |  | 5 | 1 | You may discard this potion instead of rolling the die for your movement to move to any other space in the same Region. |
+| Healing Potion *(reprint: City)* | Magic Object *(Trinket)* |  |  | 5 | 2 | You may discard this potion at any time to heal 1 life or prevent a Follower from being killed. |
+| Horns of Power | Magic Object |  |  | 5 | 1 | Add 1 to your Strength and 1 to your Craft. |
+| Ice Sceptre | Magic Object *(Trinket)* |  |  | 5 | 1 | If you defeat a character in battle or psychic combat and choose to take a life, the character must also miss his next turn. |
+| Invisibility Potion *(reprint: City)* | Magic Object *(Trinket)* |  |  | 5 | 1 | You may discard this potion at any time to evade any creature or character until the end of the turn. |
+| Lightning Hammer | Magic Object | Weapon |  | 5 | 1 | Add 1 to your Strength during battle. Whenever you fight more than one Enemy at the same time, you may add 3 to your Strength instead of 1. |
+| Luckstone | Magic Object *(Trinket)* |  |  | 5 | 1 | Place 2 fate on this card. Whenever you pay a fate, you may discard 1 fate from the Luckstone instead. The Luckstone crumbles to the discard pile once both fate have been discarded. |
+| Magic Helmet | Magic Object | Armour |  | 5 | 1 | If you are defeated in battle and just lost a life, roll 1 die. If you roll a 5 or 6, the Helmet protected you and you did not lose that life, though you still lost the battle. |
+| Magic Mace | Magic Object | Weapon |  | 5 | 1 | Add 2 to your Strength during battle. |
+| Magic Shield | Magic Object | Armour |  | 5 | 1 | If you are defeated in battle and just lost a life, roll 1 die. If you roll a 4, 5, or 6, the Shield protected you and you did not lose that life, though you still lost the battle. |
+| Renewal Potion *(reprint: City)* | Magic Object *(Trinket)* |  |  | 5 | 1 | You may discard this potion at any time to discard any of your Spells and then draw an equal number of Spells. |
+| Ring of Protection | Magic Object *(Trinket)* |  |  | 5 | 1 | If you are defeated in battle or psychic combat, you may discard the Ring instead of losing a life. |
+| Spellbound Potion *(reprint: City)* | Magic Object *(Trinket)* |  |  | 5 | 1 | You may discard this potion at any time to gain 1 Spell, if your Craft allows. |
+| Spellstone | Magic Object *(Trinket)* |  |  | 5 | 1 | The Spellstone has 2 Spells (take them from the Spell deck, look at them, and place them on this card). It will cast the Spells whenever you wish (treat the Spells as though you had cast them). The Spellstone crumbles to the discard pile when the last Spell is cast. |
+| Spellsword | Magic Object | Weapon |  | 5 | 1 | Add 1 to your Craft during psychic combat. When you use the Spellsword in psychic combat to defeat an Enemy or another character and then cause him to lose a life, you gain 1 Spell, if your Craft allows. |
+| Unstable Potion *(reprint: City)* | Magic Object *(Trinket)* |  |  | 5 | 1 | You may discard this potion at any time to roll 1 die: 1) Become a Toad for 3 turns 2) Lose 1 Strength 3) Lose 1 Craft 4) Gain 1 life 5) Gain 1 Craft 6) Gain 1 Strength |
+
+### F.4.7 地点 Place（12 张，11 种）
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Cave | Place |  |  | 6 | 1 | See what you discover inside by rolling 1 die: 1) Cave-in; lose 1 life and discard this card 2) Attacked by a Cave Troll with Strength 6 3) Lose your next turn 4) Gain 1 gold 5) Gain 2 gold 6) Gain 3 gold |
+| Eagle's Nest | Place |  |  | 6 | 1 | Place this card on the Mountain Pass. The first character to visit may climb to the nest and collect the Talisman that the Eagle left behind. Discard the Eagle’s Nest once the Talisman has been collected. |
+| Gong of War | Place |  |  | 6 | 1 | You may summon 1 character from any Region to fight. Place the character on this space and attack him as if you had encountered him (by battle, or by psychic combat if you are permitted). Once the Gong has been used, it crumbles to the discard pile. |
+| Icy Path | Place |  |  | 6 | 1 | The Icy Path will remain here for the rest of the game. Roll 1 die: 1) Lose your next turn 2) Move 3 spaces counter-clockwise 3) Move 3 spaces counter-clockwise 4) Move 3 spaces clockwise 5) Move 3 spaces clockwise 6) Immediately take another turn |
+| Narrow Path | Place |  |  | 6 | 1 | The Narrow Path will remain here for the rest of the game. Roll one die for yourself, and one for each of your Followers. If a 1 or 2 is rolled for yourself, lose 1 life. If a 1 or 2 is rolled for a Follower, it is killed. |
+| Pool of Fortitude | Place |  |  | 6 | 1 | Place a total of 2 Strength and 2 life here when revealed. You may drink at the Pool once per visit and either gain 1 Strength or gain 1 life by taking the appropriate counter. When all 4 counters have been taken, the Pool vanishes to the discard pile. |
+| Rock Face | Place |  |  | 6 | 1 | The Rock Face will remain here for the rest of the game. Roll 2 dice. If the score is less than the combined total of your Strength and Craft, you climb the Rock Face successfully. If the score is equal to or higher, you must either lose 1 life or discard 1 Follower. |
+| Rune Gate *(reprint: Dungeon/City)* | Place |  |  | 6 | 2 | On your next turn, instead of your normal move, you may teleport to any other faceup Rune Gate or any Runes space. Once the Rune Gate has been used, it vanishes to the discard pile. |
+| Sky Haven | Place |  |  | 6 | 1 | The Sky Haven will remain here for the rest of the game. You may heal up to your life value and replenish fate up to your fate value at the cost of one gold each. |
+| Stream of Knowledge | Place |  |  | 6 | 1 | Place a total of 2 Craft and 2 life here when revealed. You may drink at the Stream once per visit and either gain 1 Craft or gain 1 life by taking the appropriate counter. When all 4 counters have been taken, the Stream vanishes to the discard pile. |
+| Well of Life | Place |  |  | 6 | 1 | Place a total of 2 fate and 2 life here when revealed. You may drink at the Well once per visit and either gain 1 fate or gain 1 life by taking the appropriate counter. When all 4 counters have been taken, the Well vanishes to the discard pile. |
+
+## F.5 冒险牌（12 张，7 种）
+🏔 = 高地限定图标（[EN] 页注 “can only be used if the Highland board is in use”）。
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Earth Elemental 🏔 | Enemy | Elemental | C5 | 3 | 1 | It will remain here until it is killed. If you are defeated, in addition to losing 1 life, you are dragged down to the Highland Entrance. |
+| Eyrie Vanguard 🏔 | Event |  |  | 1 | 2 | Take the top 3 cards from the Highland deck without looking at them or changing their order, and place them on top of the Adventure deck. Then discard this card. |
+| Landslide 🏔 | Event |  |  | 1 | 2 | Move your character to the Highland Entrance or to any faceup Mountain Trail. The Landslide then rolls off to the discard pile. |
+| Magic Gateway 🏔 | Event |  |  | 1 | 1 | You stumble across a magical portal. Roll 2 dice. If the score is equal to or less than your Craft, you may avoid the portal. If it is higher, you are teleported to the Lost City. The Magic Gateway then vanishes to the discard pile. |
+| Mountain Trail 🏔 | Place |  |  | 6 | 2 | The Mountain Trail will remain here for the rest of the game. On your next turn, instead of your normal move, you may move to the Highland Entrance. |
+| Roc 🏔 | Enemy | Animal | S5 | 2 | 2 | It will remain here until it is killed. If you are defeated, in addition to losing 1 life, the Roc drops you in the Mountain Pass. |
+| Rune Gate *(reprint: Dungeon/City)* | Place |  |  | 6 | 2 | On your next turn, instead of your normal move, you may teleport to any other faceup Rune Gate or any Runes space. Once the Rune Gate has been used, it vanishes to the discard pile. |
+
+## F.6 法术（10 张，5 种）
+| Spell | # | Text |
+|---|---|---|
+| Eyes of the Hawk | 2 | Cast on yourself after you have rolled a die for your move. You may move any number of spaces up to your die roll, instead of moving the full distance as indicated by the die roll. |
+| Lightning Bolt | 2 | Cast at any time on any character. That character is stunned (may do nothing apart from negating this Spell with Counterspell) for the duration of that turn. |
+| Mind Steal | 2 | Cast on another character at any time. Look at that character's Spells and take one of your choice. |
+| Simulacrum | 2 | Cast on yourself when you are about to engage in battle or psychic combat. Resolve the attack as normal, except that if your attack score is less than your opponent’s, you are not defeated and the attack is considered a stand-off instead. |
+| Soul Shatter | 2 | Cast on any character or creature who you are about to engage in psychic combat. If cast on a character, he loses 2 lives. If cast on a creature, it is killed. Enemies killed may be taken as trophies. |
+
+数据里的施放时机：Eyes of the Hawk “在你掷完移动骰后对自己施放”；Lightning Bolt “随时对任意角色施放”；Mind Steal “随时对另一名角色施放”；Simulacrum “在你即将进行战斗或灵能战斗时对自己施放”；Soul Shatter “在你即将与某名角色或某个生物进行灵能战斗时，对其施放”。
+
+## F.7 圣物 Relic（4 张）
+[RB] 第 12 页 Relic Lore 对应：Dreadwing（巨型猛禽坐骑）、Rage Talon（鹰王的武器）、Windlord Amulet（护符首饰）、Arnkell（图腾头饰）。
+| Card | Type | Sub | Stat | Enc | # | Text |
+|---|---|---|---|---|---|---|
+| Arnkell | Magic Object |  |  | 5 | 1 | Instead of moving normally, you may discard Arnkell to teleport to any space in the same Region. You must ditch any Followers before you move. |
+| Dreadwing | Follower |  |  | 5 | 1 | You may roll 2 dice and add them together to determine how far you move. If you roll the same result on both dice for your move, you may teleport to any space in the same Region instead. |
+| Rage Talon | Magic Object | Weapon |  | 5 | 1 | Add 2 to your Strength during battle. If you defeat another character and force him to lose a life, the character cannot use Armour to prevent the loss of life. |
+| Windlord Amulet | Magic Object | Weapon |  | 5 | 1 | Add 2 to your Craft during psychic combat. If you defeat another character and force him to lose a life, the character cannot use Armour to prevent the loss of life. |
+
+## F.8 角色（6）与替代结局（3）
+| Character | Start | Align | S | C | Life | Fate | Abilities |
+|---|---|---|---|---|---|---|---|
+| Alchemist | City | Neutral | 2 | 4 | 4 | 3 | ① You begin the game with 5 gold. ② During your turn, you may alchemise any Objects you have into gold. Discard the chosen Objects and gain 1 gold for each Object and 3 gold for each Magic Object. ③ During your turn, you may alchemise any gold you have into potions. For each gold you discard you may replenish 1 fate, heal 1 life, or gain 1 Spell, if your Craft allows. You may alchemise Objects into gold and alchemise gold into potions during the same turn. |
+| Highlander | Crags | Neutral | 4 | 2 | 4 | 2 | ① You need not roll the die in the Crags or the Chasm unless you wish to. If you choose to roll, you must accept the result. ② Whenever you land on the Hills, you may draw two Adventure Cards, instead of one, but you must encounter both cards. If there is a card already on the Hills when you land there, you may draw a second card, but you must encounter both cards. ③ Whenever you are about to engage in battle, you may charge and add 2 to your attack score. If you charge, you must miss your next turn recovering your wits. |
+| Rogue | Tavern | Neutral | 3 | 3 | 4 | 4 | ① Whenever you fight more than 1 Enemy at the same time, you may roll 1 die and add the result to your attack score. ② Whenever you defeat a character in battle or psychic combat and choose to take a gold, you may take all of his gold instead. ③ Whenever you visit the Tavern, Mystic, or Enchantress, you may roll 2 dice and choose one of the results to use. |
+| Sprite | Forest | Good | 1 | 5 | 4 | 1 | ① You begin the game with 2 Spells. ② During the game, you always have at least 2 Spells. (Whenever casting a Spell reduces your total to less than 2, draw another Spell immediately to replace it). ③ You may evade creatures and characters in the Woods and Forest. |
+| Valkyrie | Ruins | Good | 3 | 4 | 4 | 3 | ① You may add 1 to your attack score during battle. ② You may visit the Graveyard as if you were of evil alignment. ③ Whenever a Follower is killed, you may resurrect it and keep it as your Follower instead of allowing it to be placed on the discard pile. You may only resurrect each Follower once per turn. |
+| Vampiress | Graveyard | Evil | 3 | 3 | 5 | 3 | ① When you attack another character, you may choose to make the attack psychic combat. You may not do this when you are attacked by another character . ② Whenever you visit the Graveyard, you may heal up to your life value. ③ You may take any 1 Follower from a character that you land on. ④ During your turn, you may drain the lifeforce from any of your Followers. Discard the chosen Followers and gain 1 life for each. |
+
+起点映射：City o12、Crags o8、Tavern o18、Forest o22、Ruins o20、Graveyard o2。Alchemist 起始 5 金币（`gold: 5`），Sprite 起始 2 个法术（`spells: 2`），其余照常 1 金币、无法术。
+
+| Ending | Variant | Text |
+|---|---|---|
+| Battle Royale | Standard | All characters that do not have a Talisman, except for the character who first entered the Crown of Command, lose the game. All characters that have a Talisman are immediately placed on the Crown of Command. The character who first entered the Crown of Command must choose a character to attack. The winner of the attack must force the loser to lose a life; he cannot choose to take an Object or gold instead. The winner of the attack then chooses any other character to attack (the loser cannot be chosen unless he is the only other character remaining). If the attack is a stand-off, the same characters fight again. Characters must continue attacking each other in this manner until only one character remains. The last character remaining wins the game! When a character attacks, he may choose to fight in battle or psychic combat. He may not choose when he is attacked by another character. |
+| Eagle King | Standard | S12/C12/Life 4. A character on the Crown of Command must choose whether to attack the Eagle King using Strength or Craft. Each time he defeats the Eagle King, he must remove one of the Eagle King’s lives and immediately attack him again. If a character has a stand-off or is defeated, his turn ends and he must immediately move to the Crags. If a character removes the Eagle King’s last life, he wins the game! If there are no characters on the Crown of Command, the Eagle King heals all his lives. |
+| Hand of Doom | Standard | A character on the Crown of Command must roll 1 die for the Hand of Doom during each of his turns: 1) All characters are killed, – all players lose the game. 2-3) Lose 1 life. 4-5) Choose one character; that character is killed. If all other characters are killed, you win the game! 6) All other characters are killed – you win the game! Characters on the Crown of Command cannot encounter each other; they must roll 1 die for the Hand of Doom instead. |
+
+## F.9 ⚠ 不确定点
+1. **Treasure Map（高地版）英文卡页缺失**，[EN] 只在 Treasure Chest 文字里提到它；文字按 [PL]（“Za każdym razem, kiedy wymieniasz dowolną kartę mieszka złota, otrzymujesz 1 sztukę złota więcej. Możesz odrzucić mapę skarbów na Skałach, aby otrzymać 2 sztuk złota.”）回译。“karta mieszka złota” 理解为 Bag of Gold 牌，“Skały” = Crags；遭遇编号 5、非饰品，均取自 [PL]。需要 R4 实卡复核。
+2. **Felclaw 的遭遇编号**：[EN] 和 [PL] 都写 1（同类 “either” 敌人 Eastern Dragon 在 Frostmarch 也是 1），数据照录。
+3. **Treasure Chest（高地版）**：[EN] 页没有遭遇编号，[PL] 写 5，按物品惯例记 5。
+4. **Windlord Amulet 子类型**：[EN] 和 [PL] 都把它归为 Weapon（加的是灵能战斗技巧）。数据照录 `sub: 'weapon'`，这意味着它会占用“只能用一件武器”的名额——是否是原卡就印了 Weapon 关键字未见实卡。
+5. **Ice Elemental 子类型**：高地卡类目和 [EN] Frostmarch 类目都是 Elemental，但本项目 Frostmarch 数据按 Spirit 录入（见 E.13-6）。高地重印 `ice_elemental_h` 改用 `elemental`，两处不一致需要统一。
+6. **Unstable Potion**：City 数据（取自 5 版）写“变成蟾蜍 1 回合”，[EN] 高地版写 “Toad for 3 turns”。高地重印按 [EN] 改为 3 回合；City 版是否也应为 3 回合未核实。
+7. **冒险牌拆分**：Eyrie Vanguard / Roc / Earth Elemental / Rune Gate 在冒险牌堆和高地牌堆各几张，只有 [PL] 清单给出；与总数 12 / 142 吻合。
+8. **Highland Entrance 文字**：[EN] 只写 Draw 1 Card；图上的 “To the Crags” 是路牌，数据里附注“（通往峭壁）”。
+9. **The Ridgeway / Ruined Mine 格子文字**与 [IMG] 一致；Ruined Mine 第 3 项 “Lost for 1 turn” 按“失去下一回合”理解。
+10. **Highlander 的 Hills 能力**原文用 “Adventure Cards”；在高地丘陵上按 [RB] 改为高地牌。
+11. **鹰王复活**：[RB] “The Eternal Guardian” 只说复活后满力量 / 技巧；同一回合连续到达的情况没有说明。
+12. **矩形**：拐角格（山脊道、山口、失落之城）是 L 形，`HIGHLAND_RECTS` 取外接矩形，与相邻格有少量重叠（测试保证各格中心不落在别的格里）。
+
+## F.10 实现要点（需要引擎改动）
+- **类型**：`RegionId` 已加 `'highland'`；`DeckId` 已加 `'highland' | 'relic'`；`needsBoard` 扩为 `'dungeon' | 'highland'`；`CardSub` 没有新增（`elemental` 已有）。`src/data/index.ts` / `board.ts` 尚未接入 `HIGHLAND_CARDS` / `HIGHLAND_CHARACTERS` / `HIGHLAND_SPACES`。
+- **版图连接**：o8（峭壁）↔ h1（入口），进入花 1 步、自愿；h1 逆行走出到 o8 后若有剩余步数，自选外域方向；路径 `HIGHLAND_NEXT` / `HIGHLAND_PREV`（双向可选，不同于城市的单向环路）；到达 h29 强制停下。
+- **鹰王之巢**：固定敌人鹰王（S8 / C8，`EAGLE_KING`），自选战斗 / 灵能战斗，不能回避，不能由随从 / 法术 / 物品代打；胜：随机抽圣物（牌堆空则无）+ 移到外域或中域任意格并遭遇；平 / 负：移到峭壁并结束回合；鹰王每次都满血复活。
+- **圣物牌堆**：开局不洗入任何牌堆；圣物被弃掉时移出游戏（`HIGHLAND_RELICS`）。失落之城 12 点也给圣物。
+- **高地牌替代冒险牌**：在高地区域，所有“抽冒险牌”（格子、牌、能力：Prophetess、Astrologer、Highlander、Fez / Whiskers 等）改抽高地牌；Volcanic Eruption 的“冒险牌”也指本区域的高地牌。
+- **Eyrie Vanguard**：把高地牌堆顶 3 张原序放到冒险牌堆顶（跨牌堆转移，高地牌会在外域 / 中域被遭遇——引擎要能遭遇非冒险牌堆的牌，并把它们弃回高地弃牌堆）。
+- **抽牌格的三种规则**：补足型（`draw`）、“即使已有也抽 1 张”（绝壁、山口，`HIGHLAND_ALWAYS_DRAW`）、回合结束清空（绝壁）。
+- **特殊格子**：山脊道（强盗：交出全部金币或与 S6 战斗）、废弃矿井（S6 洞穴巨魔 / C5 亡灵临时敌人）、冰川（2 骰 < 力量 + 技巧 → 移到任意区域任意丘陵，否则失去下一回合）、山口（下回合不正常移动而是掷骰：再遭遇 / 正常移动 / 去失落之城）、瀑布（三选一）、失落之城（2 骰 11 项表；“迷路”直到移动骰 4–6；从购买牌堆任选武器 / 盔甲；圣物）、冰桥（1 骰 − 随从数 ≤ 0 即死；掷前可抛弃随从）。
+- **移动类效果**：“顺 / 逆时针”在高地 = 顺 / 逆箭头；Avalanche（逆移 3 格，沿途角色失去下一回合、牌弃掉）、Tumbling Boulder（逆移 6 格，沿途角色失去 1 命、牌弃掉）——“移动的事件牌”需要沿路径逐格结算；Icy Path、Tuskgore、Shiver Nymph 按箭头移动；Harpy / Roc / Earth Elemental 落败后送到指定格（落败移动不遭遇，立即结束回合）；Landslide / Mountain Trail / Magic Gateway 从主版图送进高地；Tracker（移到本区域任意正面朝上的敌人）；Sage Owl / Eyes of the Hawk（可少走）；Treasure Hunter（经过有物品的格可停下）；Trailblazer（高地内 2 骰择一）；Walking Stick（移动骰 +1）；Dreadwing（2 骰相加，对子可传送本区域任意格）；Arnkell（弃掉传送，须先抛弃所有随从）；Wildlander（不移动，原地重新遭遇）；Vagabond（移动骰 1 立即结束回合）；Glacier → 任意区域任意丘陵（包括主版图 o5 / o14 / m3）。
+- **放置到指定格**：Eagle's Nest 放到山口（护符）；Hermit 掷骰放到 6 个格之一（含主版图诅咒林地 / 峭壁）；Rumour of Riches 在指定格放 3 金币（含主版图绿洲、峭壁）——格子需要能存放金币；Highland Raiders 把随从囚禁在山脊道（格上放随从牌，别人可以拿走？[RB] 未说明，⚠）。
+- **新关键字 / 计数器**：饰品不占携带上限（`HIGHLAND_TRINKETS`）；宝石（`HIGHLAND_GEMS`：在城市格炼金术士处或 Prospector 处卖钱；Treasure Map 兑换 Bag of Gold 额外 +1）；磁石必须拿且占 2 格（数据 `mods.capacity: -1`）；Dawnstone / Luckstone 牌上放生命 / 命运计数；Pool of Fortitude / Stream of Knowledge / Well of Life 各 4 个计数器、每次来访拿 1 个；Spellstone 牌上存 2 个法术。
+- **战斗相关**：Felclaw（力量 / 技巧都是 6，按角色属性强制战斗方式，`either: true`）；Amphiptere / Mountain Dragon / Skyfall Sentry / Storm Caller 战前判定失去生命；Falconer 不能回避；Windlasher 不受法术影响；Carrion Crows 落败弃光战利品；Lightning Hammer / Rogue 多敌人加成；Clansman 灵能 −2；Dragon's Teeth、Highlander 冲锋（+2，失去下一回合）；Beastmaster / Dragon's Eye 收服动物 / 龙，下一场战斗加其力量；Friendly Giant 代打（S6 或 C3），胜后须抛弃在当前格；Magic Helmet（5–6）/ Magic Shield（4–6）护甲判定；Ring of Protection 弃戒免伤；Ice Sceptre 夺命时附带失去下一回合；Rage Talon / Windlord Amulet 无视盔甲；Spellsword 灵能胜并致伤得法术；Simulacrum 把落败改成平局；Soul Shatter 灵能战斗前秒杀生物 / 角色失去 2 命；Gong of War 召唤任意区域角色来战。
+- **法术**：Lightning Bolt（目标本回合被击晕，只能用反制术）；Mind Steal（看对手法术并拿走 1 个）；Guru（从法术弃牌堆任选，再洗混）；Spellweaver（抽 3 留 1）；Sprite 至少保持 2 个法术；Ymir's Glow 补满。
+- **遭遇顺序**：Magpie 把格上物品的遭遇编号视为 1。
+- **角色能力**：Alchemist（回合中物品 → 金币：普通 1、魔法 3；金币 → 命运 / 生命 / 法术）；Highlander（峭壁 / 深渊可不掷；丘陵抽 2 张都要遭遇；冲锋）；Rogue（多敌人 +1 骰；击败角色拿全部金币；酒馆 / 神秘人 / 女魔法师 2 骰择一）；Sprite（森林 / 树林回避）；Valkyrie（战斗攻击 +1；按邪恶阵营拜访墓地；随从被杀可复活，每回合每名一次）；Vampiress（攻击角色可选灵能；墓地回满生命；拿走所停格角色的 1 名随从；吸随从回血）。
+- **结局**：Eagle King（S12 / C12 / 4 命，王冠上连续攻击，失败去峭壁，无人在王冠时回满）；Battle Royale（无护符者出局，有护符者全部传送王冠，轮流攻击直到剩 1 人）；Hand of Doom（王冠上每回合掷骰：全灭 / 失 1 命 / 指定 1 人死 / 其他人全死）。`HIGHLAND_REVEALED_ONLY` 为空。
+- **美术**：`scripts/artgen/prompts-highland.json` 收录 108 张新卡 + 6 名角色的提示词；重印牌（`_h`）、冒险牌复本（`*_adv`、`rune_gate_h_adv`，与高地牌堆版同图）和结局卡不出图。客户端卡牌页需要同时过滤 `_h` 和 `_adv` 复本。

@@ -46,7 +46,7 @@ export function newSave(seats: { name: string; ai: boolean }[], options: GameOpt
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] | 0;
   const now = Date.now();
-  const save: OfflineSave = { id, seed, options, seats, history: [], createdAt: now, updatedAt: now, summary: { round: 1, over: false, chars: [] } };
+  const save: OfflineSave = { id, seed, options, seats, v: ENGINE_VERSION, history: [], createdAt: now, updatedAt: now, summary: { round: 1, over: false, chars: [] } };
   putSave(save);
   return save;
 }
@@ -65,7 +65,7 @@ export function fxTime(entries: LogEntry[]): number {
 }
 
 export function offlineSession(save: OfflineSave): GameSession {
-  const setup = { seed: save.seed, options: save.options, seats: save.seats, v: ENGINE_VERSION };
+  const setup = { seed: save.seed, options: save.options, seats: save.seats, v: save.v ?? 1 };
   let g: Game;
   try {
     g = Game.replay(setup, save.history);

@@ -1,5 +1,5 @@
 // AI 自对弈冒烟：npx tsx scripts/sim.ts [局数] [人数]
-import { Game } from '../src/engine/game';
+import { Game, ENGINE_VERSION } from '../src/engine/game';
 import { aiChoose } from '../src/ai';
 import { DEFAULT_OPTIONS } from '../src/engine/types';
 import { CARDS } from '../src/data';
@@ -11,10 +11,11 @@ const reaper = process.argv.includes('--reaper');
 const dungeon = process.argv.includes('--dungeon');
 const frost = process.argv.includes('--frost');
 const city = process.argv.includes('--city');
+const highland = process.argv.includes('--highland');
 const ending = process.argv.find((a) => a.startsWith('--ending='))?.slice(9) ?? 'command';
 const MAX_STEPS = 60000;
 
-const FAMILY = (deck: string) => (deck === 'adventure' || deck === 'dungeon' || deck === 'city' ? 'adv' : deck);
+const FAMILY = (deck: string) => (['adventure', 'dungeon', 'city', 'highland'].includes(deck) ? 'adv' : deck);
 const TRACKED = ['adv', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
 const DEF = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
@@ -41,7 +42,7 @@ function check(g: Game) {
     if (c.id === 'wanted_list') for (const h of c.held ?? []) add(h);
   };
   for (const id of [...s.adventure, ...s.advDiscard, ...s.dungeonDeck, ...s.dungeonDiscard, ...s.cityDiscard, ...Object.values(s.decks).flat(), ...((s.ext.posters as string[]) ?? [])]) add(id);
-  for (const [k, v] of Object.entries(s.ext)) if (k.startsWith('sage') && typeof v === 'string') add(v);
+  for (const [k, v] of Object.entries(s.ext)) if (k.startsWith('sage') || k.startsWith('astro')) for (const id of [v].flat()) if (typeof id === 'string') add(id);
   for (const st of Object.values(s.spaces)) st.cards.forEach(addInst);
   for (const p of s.players) [...p.objects, ...p.followers, ...p.trophies].forEach(addInst);
   for (const f of TRACKED) {
@@ -60,7 +61,7 @@ let totalTurns = 0;
 let totalRounds = 0;
 for (let i = 0; i < games; i++) {
   const seed = (Date.now() + i * 7919) | 0;
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : [])], variants: reaper || frost ? ['reaper', 'quests'] : [], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })) });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', ...(reaper ? ['reaper'] : []), ...(dungeon ? ['dungeon'] : []), ...(frost ? ['frostmarch'] : []), ...(city ? ['city'] : []), ...(highland ? ['highland'] : [])], variants: reaper || frost ? ['reaper', 'quests'] : [], ending }, seats: Array.from({ length: seats }, (_, k) => ({ name: `AI${k + 1}`, ai: true })), v: ENGINE_VERSION });
   let steps = 0;
   try {
     while (!g.over && steps < MAX_STEPS) {

@@ -1,7 +1,7 @@
 // 冒险牌效果：事件、陌生人、地点。
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from './game';
-import { alive, craft, hasFol, hasObj, isChar, lifeValue, regionOf, spellLimit, strength } from './stats';
+import { alive, craft, hasFol, hasObj, isChar, kindOf, lifeValue, regionOf, spellLimit, strength } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { fightCreature } from './combat';
 import { shop } from './encounter';
@@ -58,7 +58,7 @@ export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): G
     return;
   }
   if (REG.event[c.id]) return yield* REG.event[c.id](g, p, c, rest);
-  switch (c.id) {
+  switch (kindOf(c.id)) {
     case 'angel':
       if (p.align === 'good') g.gainLife(p, 1);
       else if (p.align === 'evil') yield* g.loseLife(p, 1, '天使');
@@ -169,7 +169,7 @@ export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);
-  switch (c.id) {
+  switch (kindOf(c.id)) {
     case 'enchanter':
     case 'fairy':
     case 'phantom': {
@@ -245,7 +245,7 @@ export function* resolvePlace(g: Game, p: Player, c: CardInst): Gen {
     }
     return;
   }
-  switch (c.id) {
+  switch (kindOf(c.id)) {
     case 'cave': {
       const dwarf = isChar(p, 'dwarf');
       const val = (x: number) => [0, -1, -0.2, -0.6, 0.5, 0.5, 0.8][Math.min(6, x)];

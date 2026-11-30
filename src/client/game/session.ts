@@ -20,6 +20,8 @@ export interface OfflineSave {
   options: GameOptions;
   seats: { name: string; ai: boolean }[];
   history: { seat: number; v: Choice }[];
+  /** 开局时的引擎版本（旧存档没有，按 1 回放） */
+  v?: number;
   createdAt: number;
   updatedAt: number;
   summary: { round: number; over: boolean; winner?: string | null; chars: (string | null)[] };

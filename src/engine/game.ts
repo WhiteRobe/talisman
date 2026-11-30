@@ -15,7 +15,8 @@ import './packs';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
 
-export const ENGINE_VERSION = 1;
+/** 引擎版本：2 起开局洗冒险 / 地下城 / 法术牌堆（1 的旧存档没洗，按原样回放） */
+export const ENGINE_VERSION = 2;
 
 /** 结束当前角色的回合 */
 export class EndTurn {
@@ -37,7 +38,9 @@ export interface HistoryEntry {
 export const cardName = (id: string) => CARD[id]?.name ?? id;
 /** 城市牌堆和商店牌堆（state.decks 里的） */
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
-export type AdvDeck = 'adventure' | 'dungeon' | 'city';
+export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland';
+/** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
+const EXP_DECKS = ['highland', 'relic'];
 export const spaceName = (id: string) => SPACE[id]?.name ?? id;
 
 function initialState(setup: GameSetup): GameState {
@@ -49,21 +52,20 @@ function initialState(setup: GameSetup): GameState {
   const adventure: string[] = [];
   const dungeonDeck: string[] = [];
   const treasures: string[] = [];
-  const dungeonOn = setup.options.packs.includes('dungeon');
   const spellDeck: string[] = [];
   const decks: Record<string, string[]> = {};
   let talismans = 0;
   for (const c of CARDS) {
     if (!setup.options.packs.includes(c.pack)) continue;
     if (c.deck === 'adventure') {
-      if (c.needsBoard === 'dungeon' && !dungeonOn) continue;
+      if (c.needsBoard && !setup.options.packs.includes(c.needsBoard)) continue;
       for (let i = 0; i < c.copies; i++) adventure.push(c.id);
     } else if (c.deck === 'dungeon') for (let i = 0; i < c.copies; i++) dungeonDeck.push(c.id);
     else if (c.deck === 'treasure') treasures.push(c.id);
     else if (c.deck === 'spell') for (let i = 0; i < c.copies; i++) spellDeck.push(c.id);
     else if (c.deck === 'purchase') purchase[c.id] = c.copies;
     else if (c.deck === 'talisman') talismans += c.copies;
-    else if (SHOP_DECKS.includes(c.deck)) for (let i = 0; i < c.copies; i++) (decks[c.deck] ??= []).push(c.id);
+    else if (SHOP_DECKS.includes(c.deck) || EXP_DECKS.includes(c.deck)) for (let i = 0; i < c.copies; i++) (decks[c.deck] ??= []).push(c.id);
   }
   return {
     options: setup.options,
@@ -275,6 +277,17 @@ export class Game {
       }
       return this.inst(s.decks.city.pop()!);
     }
+    if (deck === 'highland') {
+      const d = (s.decks.highland ??= []);
+      if (!d.length) {
+        const dis = s.decks.highland_discard ?? [];
+        if (!dis.length) return null;
+        s.decks.highland = shuffle(s, dis);
+        s.decks.highland_discard = [];
+        this.log('高地牌堆用完，弃牌洗回成为新牌堆');
+      }
+      return this.inst(s.decks.highland.pop()!);
+    }
     if (deck === 'dungeon') {
       if (!s.dungeonDeck.length) {
         if (!s.dungeonDiscard.length) return null;
@@ -296,6 +309,7 @@ export class Game {
   /** 这名角色此刻抽“冒险牌”时实际用哪个牌堆（在地下城里、黑暗住民期间抽地下城牌） */
   deckFor(p: Player): AdvDeck {
     if (SPACE[p.space]?.region === 'city') return 'city';
+    if (SPACE[p.space]?.region === 'highland') return 'highland';
     if (!this.s.options.packs.includes('dungeon')) return 'adventure';
     return SPACE[p.space]?.region === 'dungeon' || this.s.ext.denizens ? 'dungeon' : 'adventure';
   }
@@ -325,6 +339,8 @@ export class Game {
     else if (d.deck === 'dungeon') this.s.dungeonDiscard.push(c.id);
     else if (d.deck === 'treasure') this.log(`宝藏【${d.name}】被移出游戏`);
     else if (d.deck === 'city') this.s.cityDiscard.push(c.id);
+    else if (d.deck === 'highland') (this.s.decks.highland_discard ??= []).push(c.id);
+    else if (d.deck === 'relic') this.log(`圣物【${d.name}】被移出游戏`);
     // 商店牌放回对应牌堆底部，可以再次买到
     else if (SHOP_DECKS.includes(d.deck)) (this.s.decks[d.deck] ??= []).unshift(c.id);
     else if (d.deck === 'alignment' || d.deck === 'ending') return;
@@ -448,9 +464,12 @@ export class Game {
   *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean; fight?: boolean; psychic?: boolean } = {}): Gen<number> {
     let lost = 0;
     for (let i = 0; i < n && alive(p); i++) {
+      // 每次失去生命只能用一件盔甲掷骰
+      let armourTried = false;
       if (opts.armour && n === 1 && !isChar(p, 'monk')) {
         const best = bestArmour(p);
         if (best) {
+          armourTried = true;
           // 角斗士、圣油长袍：护甲检定 +1
           const plus = (isChar(p, 'gladiator') ? 1 : 0) + (p.objects.some((o) => o.id === 'anointed_robe') && magicUsable(this.s) ? 1 : 0);
           const need = armourNeed(best.id) - plus;
@@ -465,6 +484,7 @@ export class Game {
       if (opts.psychic && n === 1) {
         const ps = p.objects.find((o) => kindOf(o.id) === 'mirror_shield') ?? p.objects.find((o) => o.id === 'helm_of_warding');
         if (ps) {
+          armourTried = true;
           const need = kindOf(ps.id) === 'mirror_shield' ? 5 : 6;
           const [d] = yield* this.roll(p, 1, `${cardName(ps.id)}抵挡`, { rate: (x) => (x[0] >= need ? 1 : -1) });
           if (d >= need) {
@@ -481,22 +501,30 @@ export class Game {
         this.log('殉道圣徒代你牺牲了', { seat: p.seat });
         continue;
       }
-      // 信仰之盾：战斗或灵能战斗失败时掷 5–6 免伤
-      if (opts.fight && p.objects.some((o) => o.id === 'shield_of_faith') && magicUsable(this.s)) {
-        const [d] = yield* this.roll(p, 1, '信仰之盾', { rate: (x) => (x[0] >= 5 ? 1 : -1) });
-        if (d >= 5) {
+      // 信仰之盾（盔甲）：战斗或灵能战斗落败要失去生命时掷 5–6 免伤；这次已用别的盔甲掷过骰就不能再用
+      if (opts.fight && !armourTried && p.objects.some((o) => o.id === 'shield_of_faith') && magicUsable(this.s)) {
+        const plus = (isChar(p, 'gladiator') ? 1 : 0) + (p.objects.some((o) => o.id === 'anointed_robe') ? 1 : 0);
+        const [d] = yield* this.roll(p, 1, `信仰之盾抵挡${plus ? `（+${plus}）` : ''}`, { rate: (x) => (x[0] + plus >= 5 ? 1 : -1) });
+        if (d + plus >= 5) {
           this.log('信仰之盾挡住了这次伤害', { seat: p.seat });
           continue;
         }
       }
-      // 血石：用石上的生命标记代替
-      const stone = p.objects.find((o) => o.id === 'blood_stone' && (o.n ?? 4) > 0);
-      if (stone && magicUsable(this.s) && (yield* this.yesNo(p.seat, `用血石上的生命抵消这次失去的生命？（还剩 ${stone.n ?? 4}）`, '用血石', '不用', [1, 0]))) {
-        stone.n = (stone.n ?? 4) - 1;
-        if (stone.n <= 0) {
-          p.objects = p.objects.filter((o) => o !== stone);
-          this.discard(stone);
-          this.log('血石碎了', { seat: p.seat });
+      // 守护之戒：战斗或灵能战斗落败时弃掉它代替失去生命
+      const ring = opts.fight ? p.objects.find((o) => o.id === 'ring_of_protection') : undefined;
+      if (ring && magicUsable(this.s) && (yield* this.yesNo(p.seat, '弃掉守护之戒，代替失去这条生命？', '弃掉戒指', '不用', [p.lives <= 2 ? 1 : 0.4, 0]))) {
+        p.objects = p.objects.filter((o) => o !== ring);
+        this.discard(ring);
+        continue;
+      }
+      // 晨曦石：用石上的 2 条生命代替
+      const dawn = p.objects.find((o) => o.id === 'dawnstone' && (o.n ?? 2) > 0);
+      if (dawn && magicUsable(this.s) && (yield* this.yesNo(p.seat, `用晨曦石上的生命代替？（还剩 ${dawn.n ?? 2}）`, '用晨曦石', '不用', [1, 0]))) {
+        dawn.n = (dawn.n ?? 2) - 1;
+        if (dawn.n <= 0) {
+          p.objects = p.objects.filter((o) => o !== dawn);
+          this.discard(dawn);
+          this.log('晨曦石碎裂了', { seat: p.seat });
         }
         continue;
       }
@@ -637,7 +665,8 @@ export class Game {
     c.auto = undefined;
     const k = kindOf(c.id);
     if (k === 'bag_of_gold' || k === 'two_bags_of_gold' || k === 'three_bags_of_gold') {
-      this.gainGold(p, (k === 'bag_of_gold' ? 1 : k === 'two_bags_of_gold' ? 2 : 3) + (p.objects.some((o) => o.id === 'gold_seeker') ? 2 : 0));
+      // 寻金器 +2；藏宝图 +1
+      this.gainGold(p, (k === 'bag_of_gold' ? 1 : k === 'two_bags_of_gold' ? 2 : 3) + (p.objects.some((o) => o.id === 'gold_seeker') ? 2 : 0) + (p.objects.some((o) => o.id === 'treasure_map_highland') ? 1 : 0));
       this.discard(c);
       return true;
     }
@@ -712,6 +741,11 @@ export class Game {
 
   private *main(): Gen {
     const s = this.s;
+    if ((this.setup.v ?? 1) >= 2) {
+      shuffle(s, s.adventure);
+      shuffle(s, s.dungeonDeck);
+      shuffle(s, s.spellDeck);
+    }
     // 结局：标准谕令术，或从启用的扩展结局里随机 / 指定
     const pool = Object.values(REG.ending).filter((e) => s.options.packs.includes(e.pack) && !(s.options.endingHidden && e.revealedOnly));
     if (s.options.ending === 'random' && pool.length) {
@@ -831,7 +865,8 @@ function charHint(id: string) {
   return `力量 ${c.str} 技巧 ${c.craft} 生命 ${c.life} 命运 ${c.fate} · ${ALIGN_ZH[c.align]} · ${SPACE[c.start].name}出发`;
 }
 
-const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6 };
+// 魔法盾 4–6、魔法头盔 5–6（战斗中失去生命时）
+const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6, magic_shield: 4, magic_helmet: 5 };
 export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 
 function bestArmour(p: Player): CardInst | null {
@@ -881,6 +916,16 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
   }
   if (!keep) g.discard(c);
   g.log(`${p.name} 施放【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  // 法术指环：封存的法术用掉后，指环随之消失
+  if (c.ring !== undefined) {
+    const ring = p.objects.find((o) => o.uid === c.ring);
+    delete c.ring;
+    if (ring) {
+      p.objects = p.objects.filter((o) => o !== ring);
+      g.discard(ring);
+      g.log('法术指环的法术用掉了，指环随之消失', { seat: p.seat });
+    }
+  }
   delete g.s.ext.reflected;
   const countered = yield* counterWindow(g, p, cardName(c.id), target);
   if (kept) p.spells.push(c);
@@ -889,6 +934,8 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
     const wand = p.objects.some((o) => o.id === 'wand') && spellLimit(g.s, p) > 0;
     if (isChar(p, 'prophetess') || isChar(p, 'wizard') || wand || hasFol(p, 'glitter')) yield* g.gainSpell(p, 1);
   }
+  // 小仙子：始终至少有 2 个法术
+  if (isChar(p, 'sprite') && p.spells.length < 2 && alive(p)) yield* g.gainSpell(p, 2 - p.spells.length);
   return !countered;
 }
 

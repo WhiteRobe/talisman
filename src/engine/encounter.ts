@@ -90,6 +90,14 @@ function* pvp(g: Game, a: Player, b: Player, forced = false): Gen {
   }
 }
 
+/** 掷 1 骰；无赖拜访酒馆、神秘人、女魔法师时改为掷 2 骰任选其一 */
+function* rogueRoll(g: Game, p: Player, why: string, rate: (d: number) => number): Gen<number> {
+  if (!isChar(p, 'rogue')) return (yield* g.roll(p, 1, why, { rate: (x) => rate(x[0]) }))[0];
+  const dice = yield* g.roll(p, 2, `${why}（无赖：两颗骰任选）`, { rate: (x) => Math.max(rate(x[0]), rate(x[1])) });
+  if (dice[0] === dice[1]) return dice[0];
+  return Number(yield* g.ask(p.seat, 'choice', `${why}：选用哪个点数？`, dice.map((d) => ({ v: String(d), label: String(d), rate: rate(d) }))));
+}
+
 export function* encounterSpace(g: Game, p: Player): Gen {
   const sp = SPACE[p.space];
   const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade', runes: sp.kind === 'runes' };
@@ -504,6 +512,22 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
     case 'village': return yield* village(g, p);
     case 'city': return yield* city(g, p);
     case 'graveyard': {
+      // 女吸血鬼：可以把生命回满
+      if (isChar(p, 'vampiress') && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '女吸血鬼：在墓地把生命回满？', '回满生命', '照常遭遇', [1, 0]))) {
+        g.heal(p);
+        return;
+      }
+      // 女武神：可以像邪恶角色一样拜访墓地
+      const asEvil = p.align === 'evil' || (isChar(p, 'valkyrie') && (yield* g.yesNo(p.seat, '女武神：像邪恶角色一样拜访墓地？', '按邪恶', `按${p.align === 'good' ? '善良' : '中立'}`, [0.8, 0])));
+      if (asEvil) {
+        const v = yield* g.ask(p.seat, 'choice', '墓地（邪恶）', [
+          { v: 'fate', label: '免费恢复命运至命运值', rate: (fateValue(p) - p.fate) / 3 },
+          { v: 'pray', label: '祈祷（掷 1 骰：5 获得 1 命运，6 获得 1 法术）', rate: 0.15 },
+        ]);
+        if (v === 'fate') g.replenishFate(p);
+        else yield* pray(g, p, 'graveyard');
+        return;
+      }
       if (p.align === 'good') {
         if (hasObj(p, 'cross') && magicUsable(s)) g.log('十字架保护了你');
         else yield* g.loseLife(p, 1, '墓地');
@@ -568,7 +592,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       // 酒馆女侍：直接选择结果
       let [d] = isChar(p, 'tavern_maid')
         ? [Number(yield* g.ask(p.seat, 'choice', '酒馆女侍：选择酒馆的结果', [['4', '赢 1 金币', 0.4], ['5', '巫师：下回合传送', 0.3], ['6', '船夫：下回合去神殿', 0.2], ['3', '输 1 金币', -0.3], ['2', '和农夫打架', -0.3], ['1', '烂醉，失去一回合', -0.8]].map(([v, label, rate]) => ({ v: v as string, label: label as string, rate: rate as number }))))]
-        : yield* g.roll(p, 1, '酒馆', { rate: (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x[0]] });
+        : [yield* rogueRoll(g, p, '酒馆', (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x])];
       if (isChar(p, 'swashbuckler') && d < 6 && (yield* g.yesNo(p.seat, `酒馆掷出 ${d}，剑客可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [[0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d + 1], [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d]]))) d++;
       if (d === 1) {
         g.log(`${p.name} 喝得烂醉，失去一回合`, { seat: p.seat });
@@ -743,7 +767,7 @@ function* village(g: Game, p: Player): Gen {
   else {
     markVisit(p, 'mystic');
     const hag = p.followers.find((f) => f.id === 'cursed_by_a_hag');
-    const [d] = yield* g.roll(p, 1, '神秘人', { rate: (x) => [0, p.align === 'evil' ? 0 : -0.4, 0, 0, p.align === 'good' ? 0 : 0.1, 0.6, 0.6][x[0]] });
+    const d = yield* rogueRoll(g, p, '神秘人', (x) => [0, p.align === 'evil' ? 0 : -0.4, 0, 0, p.align === 'good' ? 0 : 0.1, 0.6, 0.6][x]);
     if (d === 1) g.setAlign(p, 'evil');
     else if (d === 4) g.setAlign(p, 'good');
     else if (d === 5) yield* g.gainCraft(p, 1);
@@ -811,7 +835,7 @@ function* city(g: Game, p: Player): Gen {
     yield* sellObjects(g, p, '炼金师', true);
   } else {
     markVisit(p, 'enchantress');
-    const [d] = yield* g.roll(p, 1, '女魔法师', { rate: (x) => [0, -1, -0.3, -0.3, 0.5, 0.5, 0.6][x[0]] });
+    const d = yield* rogueRoll(g, p, '女魔法师', (x) => [0, -1, -0.3, -0.3, 0.5, 0.5, 0.6][x]);
     if (d === 1) g.toadify(p);
     else if (d === 2) g.loseStr(p, 1);
     else if (d === 3) yield* g.loseCraft(p, 1);

@@ -58,3 +58,6 @@
 - **E5 城市：已完成**。`src/data/city.ts`、`src/data/city-board.ts`（30 格）、`src/engine/packs/city.ts`。单向街道和商店支路的移动图在 `turn.ts`；城市牌堆和 6 个商店牌堆存在 `state.decks`，商店牌弃置后回到牌堆底；监狱、通缉令、三张结局、6 名角色和全部卡牌效果。版图新增“城市”标签页。裁定见 `rulings.md` C1–C14。
 - 引擎新增的通用钩子（`registry.ts`）：开局 / 角色登场 / 阵亡、失去回合、战斗前菜单、攻击加成、战斗结果改写、领奖前、遭遇角色的额外选项、获得物品前、抽牌张数、抽牌之后、战斗前单个敌人、每回合只走 1 格；结局可设 `crownReady`（条件未满足可走下王冠）和 `crownShared`。
 - 待做：E4 高地、E6 林地（扫描里有版图，但缺卡牌数据）；小盒扩展（圣池、血月、火焰之地、先驱者）；龙；整版替换类扩展。
+- **E4 高地：已完成**（2026-11-30）。数据来源是已下线的 talismanwiki.com（经 Wayback Machine 找回），波兰语 wiki 交叉核对。`src/data/highland.ts`、`src/data/highland-board.ts`（29 格单线路径）、`src/engine/packs/highland.ts`。移动与地下城共用 `turn.ts` 的 PATH_BOARDS；鹰王之巢、圣物、三张结局、6 名角色和全部卡牌效果。重印牌（`_h`、`_adv`）由 `packs/index.ts` 自动沿用原牌效果。裁定见 `rulings.md` H1–H9。
+- **地下城 28 张推断牌已按波兰语 wiki（Galakta 官方译本）更正**，见 `rulings.md` D2。
+- 资料：林地、圣池、血月、火焰之地、先驱者、龙的卡面原文已找回（英文为主，先驱者缺 13 张英文、有波兰语），原始数据在本机 `/tmp/talisman-research/`（未入库）。

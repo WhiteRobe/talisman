@@ -8,7 +8,7 @@
 // 与基础版 / 收割者同名的牌使用 '_d' 后缀 id，效果与原版相同（守墓人改为搜寻地下城牌）。
 // 冒险牌堆中的符文门、活板门 id 不带后缀，地下城牌堆中的为 rune_gate_d、trap_door_d。
 // 哥布林掠夺队是 3 张力量不同的牌（5 / 7 / 9），共用一张插图。
-// 原文缺失的牌按调研中的转述与数值推断复刻，文字末尾标“（复刻推断）”。
+// 原先缺原文的 28 张牌已按波兰版 Wiki（magiaimiecz.eu，Galakta 官方波兰语译本）的 R4 卡面校正。
 
 import type { CardDef, CardSub, CardType, CharacterDef, DeckId } from './types';
 
@@ -28,7 +28,6 @@ function c(
 }
 
 const D = 'dungeon' as const;
-const INFER = '（复刻推断）';
 
 function event(id: string, name: string, en: string, text: string): CardDef {
   return c(D, id, 'event', name, en, 1, text, { enc: 1 });
@@ -73,27 +72,27 @@ const DUNGEON: CardDef[] = [
   event('trap_door_d', '活板门', 'Trap Door', TRAP_DOOR),
 
   // ---- 敌人：动物（9） ----
-  enemy('giant_beetle', '巨甲虫', 'Giant Beetle', 'animal', 2, 6, `一只巨甲虫在这一带的岩缝中爬行。若你落败，它会杀死你的 1 名随从（随机决定）；若你没有随从，改为额外失去 1 条生命。${REMAIN}${INFER}`),
+  enemy('giant_beetle', '巨甲虫', 'Giant Beetle', 'animal', 2, 6, `一只巨甲虫在这一带安了家。${REMAIN}若你落败，除失去 1 条生命外，还须弃掉 1 名随机决定的随从；若你没有随从，改为额外失去 1 条生命。`),
   enemy('giant_rat', '巨鼠', 'Giant Rat', 'animal', 3, 3, `一只巨鼠潜伏在这一带。${REMAIN}`),
-  enemy('giant_worm', '巨虫', 'Giant Worm', 'animal', 2, 5, `一条巨虫从地底钻出，盘踞在这一带。${REMAIN}${INFER}`),
+  enemy('giant_worm', '巨虫', 'Giant Worm', 'animal', 2, 5, `一条巨虫潜伏在这一带。${REMAIN}`),
   enemy('umbra_spider', '暗影蛛', 'Umbra Spider', 'animal', 2, 4, `一只暗影蛛正在这一带结网繁衍。${REMAIN}`),
   // ---- 敌人：龙（2） ----
-  enemy('bronze_dragon', '青铜龙', 'Bronze Dragon', 'dragon', 1, 8, `一条青铜龙盘踞在地底深处，守护着它的巢穴。${REMAIN}${INFER}`),
+  enemy('bronze_dragon', '青铜龙', 'Bronze Dragon', 'dragon', 1, 8, `一头强大的青铜龙在这一带筑起了巢穴。${REMAIN}`),
   enemy('miser_dragon_d', '守财龙', 'Miser Dragon', 'dragon', 1, 8, `你闯进守财龙的巢穴，惊醒了这头巨兽！若你杀死它，就能洗劫它的宝藏：掷 1 颗骰，获得等量的金币。${REMAIN}`),
   // ---- 敌人：构装体（7） ----
-  enemy('battle_hulk', '战争巨像', 'Battle Hulk', 'construct', 2, 10, `一具笨重的战争巨像在这一带缓缓巡行。它行动迟缓，你随时可以回避它。${REMAIN}${INFER}`),
+  enemy('battle_hulk', '战争巨像', 'Battle Hulk', 'construct', 2, 10, `战争巨像会留在这里，直到被杀死。你可以回避战争巨像，而不与它战斗。`),
   enemy('gate_smasher', '破门者', 'Gate Smasher', 'construct', 1, 6, `若你没有杀死破门者，为本区域内每张正面朝上的冒险牌各掷 1 颗骰：掷出 1 或 2，该冒险牌被碾碎，置入弃牌堆。${REMAIN}`),
   enemy('grinder', '碾磨者', 'Grinder', 'construct', 2, 4, `一台没有心智的碾磨者正在这一带横冲直撞。${REMAIN}`),
   enemy('living_statue', '活雕像', 'Living Statue', 'construct', 2, 5, `一座活雕像轰然闯入这一带。若你击败活雕像，此次攻击视为平局，除非你是用一件属于魔法物品的武器击败它。${REMAIN}`),
   // ---- 敌人：怪物（29） ----
-  c(D, 'black_elf', 'enemy', '黑暗精灵', 'Black Elf', 2, `一名黑暗精灵在阴影中施展邪术。你须与黑暗精灵进行灵能战斗。${HE_REMAINS}${INFER}`, { enc: 2, sub: 'monster', craft: 3 }),
-  enemy('bloodroot', '血根', 'Bloodroot', 'monster', 1, 4, `嗜血的根须从地底蔓延开来，缠住了这一带的一切。${REMAIN}${INFER}`),
+  c(D, 'black_elf', 'enemy', '黑暗精灵', 'Black Elf', 2, `一名残忍的黑暗精灵在这一带游荡。${HE_REMAINS}`, { enc: 3, sub: 'monster', craft: 3 }),
+  enemy('bloodroot', '血根', 'Bloodroot', 'monster', 1, 4, `血根会留在这里，直到被杀死。若你杀死它，可以恢复至多 2 条生命。`),
   enemy('cave_goblin', '洞穴哥布林', 'Cave Goblin', 'monster', 3, 2, `一只肮脏的洞穴哥布林正在这一带翻找东西。${REMAIN}`),
   enemy('cave_troll_d', '洞穴巨魔', 'Cave Troll', 'monster', 2, 6, `一头可怕的洞穴巨魔正在这一带肆虐。若你击败洞穴巨魔，掷 1 颗骰：掷出 1 或 2，这个丑恶的东西再生了，此次攻击视为平局。${REMAIN}`),
-  enemy('colossal_ogre', '巨型食人魔', 'Colossal Ogre', 'monster', 1, 7, `一个硕大无朋的食人魔堵住了这一带的通道。${REMAIN}${INFER}`),
-  enemy('crawling_slime', '爬行软泥', 'Crawling Slime', 'monster', 2, 6, `一团爬行软泥正沿着石壁蠕动。若你持有武器，与它战斗时必须使用。${REMAIN}${INFER}`),
+  enemy('colossal_ogre', '巨型食人魔', 'Colossal Ogre', 'monster', 1, 8, `一个发狂的食人魔正在折磨这一带的所有人。${HE_REMAINS}`),
+  enemy('crawling_slime', '爬行软泥', 'Crawling Slime', 'monster', 2, 6, `这一带覆满了爬行软泥。${REMAIN}与它战斗时使用的任何武器都会在酸性黏液中熔化，战斗结束后须弃掉。`),
   enemy('gargoyle_d', '石像鬼', 'Gargoyle', 'monster', 1, 5, `一只石像鬼正在捕食这一带的所有人。${REMAIN}`),
-  enemy('gnoll', '豺狼人', 'Gnoll', 'monster', 3, 3, `一只凶残的豺狼人正在这一带游荡。${REMAIN}${INFER}`),
+  enemy('gnoll', '豺狼人', 'Gnoll', 'monster', 3, 3, `一只咆哮的豺狼人正在这一带横行。${REMAIN}`),
   enemy('goblin_ambusher', '哥布林伏兵', 'Goblin Ambusher', 'monster', 1, 2, `一名阴险的哥布林伏兵正在这一带布置陷阱。若你落败，除失去 1 条生命外，你还会掉进陷坑，落到地牢入口。${REMAIN}`),
   enemy('goblin_king', '哥布林王', 'Goblin King', 'monster', 1, 5, `一位桀骜的哥布林王在这一带建立了王座。所有区域中每有一张标题含“哥布林”或“大地精”的其他正面朝上的敌人牌，哥布林王在战斗中的力量就 +1。${HE_REMAINS}`),
   enemy('goblin_marauders_5', '哥布林掠夺队', 'Goblin Marauders', 'monster', 1, 5, '哥布林掠夺队正在席卷这一带。它们会留在这里，直到被杀死。'),
@@ -101,31 +100,31 @@ const DUNGEON: CardDef[] = [
   enemy('goblin_marauders_9', '哥布林掠夺队', 'Goblin Marauders', 'monster', 1, 9, '哥布林掠夺队正在席卷这一带。它们会留在这里，直到被杀死。'),
   enemy('goblin_sniper', '哥布林狙击手', 'Goblin Sniper', 'monster', 2, 2, `一名哥布林狙击手潜伏在黑暗中。掷 1 颗骰：若点数高于你的技巧，你不能为你的攻击掷骰。${REMAIN}`),
   enemy('goblin_trapsmith_d', '哥布林陷阱匠', 'Goblin Trapsmith', 'monster', 1, 1, `哥布林陷阱匠用网罗缠住猎物。你的攻击须多掷 1 颗骰，取较低的点数。${REMAIN}`),
-  enemy('goblin_tunneler', '哥布林掘洞者', 'Goblin Tunneler', 'monster', 2, 4, `一只哥布林掘洞者在这一带的岩壁里挖出了纵横的地道。${REMAIN}${INFER}`),
+  enemy('goblin_tunneler', '哥布林掘洞者', 'Goblin Tunneler', 'monster', 2, 4, `一只哥布林掘洞者正在这一带干它最拿手的事——挖地道。${REMAIN}若你杀死它，在你的下一回合，你可以不进行正常移动，改为移到地下城中的任意一个隧道格。`),
   enemy('hobgoblin_d', '大地精', 'Hobgoblin', 'monster', 1, 3, `一只残暴的大地精正在这一带潜行。${REMAIN}`),
   enemy('kobold_brute', '狗头人蛮兵', 'Kobold Brute', 'monster', 2, 4, `一名充满敌意的狗头人蛮兵正在这一带巡逻。${REMAIN}`),
   enemy('mimic', '拟形怪', 'Mimic', 'monster', 1, 0, `拟形怪的力量总值始终与对手相同（包括所有加成）。若你杀死它，获得 1 点力量，但须将它弃掉，不能作为战利品保留。${REMAIN}`),
   // ---- 敌人：邪教徒（8） ----
   enemy('dark_acolyte', '黑暗侍僧', 'Dark Acolyte', 'cultist', 2, 2, `一名黑暗侍僧正在这一带举行邪恶的仪式。${HE_REMAINS}`),
-  enemy('servant_of_darkness', '黑暗仆从', 'Servant of Darkness', 'cultist', 2, 3, `一名黑暗仆从奉主人之命在这一带搜寻祭品。${HE_REMAINS}${INFER}`),
-  enemy('soulbinder', '缚魂者', 'Soulbinder', 'cultist', 2, 3, `一名缚魂者正在这一带收集迷失的灵魂。${HE_REMAINS}${INFER}`),
+  enemy('servant_of_darkness', '黑暗仆从', 'Servant of Darkness', 'cultist', 2, 3, `黑暗领主的一名仆从以主人之名占据了这一带。${HE_REMAINS}`),
+  enemy('soulbinder', '缚魂者', 'Soulbinder', 'cultist', 2, 2, `缚魂者会留在这里，直到被杀死。与缚魂者战斗时，你不能花费命运重掷。`),
   enemy('vassal_of_darkness', '黑暗附庸', 'Vassal of Darkness', 'cultist', 2, 0, `若你是邪恶阵营，黑暗附庸的技巧为 3；中立为 6；善良为 9。若你杀死它，获得 1 点技巧，但须将它弃掉，不能作为战利品保留。${REMAIN}`),
   // ---- 敌人：灵体（25） ----
-  enemy('blight_haunt', '疫病怨灵', 'Blight Haunt', 'spirit', 2, 4, `一个疫病怨灵现身于（掷 1 颗骰，按顺箭头方向）：（1–2）本格（3–4）前方 1 格（5–6）前方 2 格。它从此在该格作祟，直到被杀死。${INFER}`),
+  enemy('blight_haunt', '疫病怨灵', 'Blight Haunt', 'spirit', 2, 5, '疫病怨灵出现在（掷 1 颗骰）：（1）本格（2）废墟（3）地牢入口（4）牢房（5）怪物坑（6）诅咒林地。它会留在该格，直到被杀死。'),
   enemy('crypt_keeper_d', '守墓人', 'Crypt Keeper', 'spirit', 1, 5, `若你杀死守墓人，可以搜寻他的墓穴：抽取地下城牌堆顶的 5 张牌，从中拿走 1 件你选择的物品，弃掉其余的牌。${REMAIN}`),
   enemy('death_knight', '死亡骑士', 'Death Knight', 'spirit', 2, 8, `一名凶恶的死亡骑士向这一带的所有人发出挑战。${REMAIN}`),
-  enemy('gate_keeper', '守门者', 'Gate Keeper', 'spirit', 1, 10, `一名守门者把守着通往深处的古老门户。若你杀死守门者，可以传送到神殿。${REMAIN}${INFER}`),
+  enemy('gate_keeper', '守门者', 'Gate Keeper', 'spirit', 1, 10, '守门者会留在这里，直到被杀死。若你杀死她，可以立即移到以下任意一格：绿洲、神殿、村庄、术士洞穴、城市、废墟。'),
   enemy('lesser_demon_d', '次级恶魔', 'Lesser Demon', 'spirit', 1, 7, `一名邪恶的爪牙被派来在这一带潜行。${REMAIN}`),
-  enemy('dungeon_nightmare', '梦魇', 'Nightmare', 'spirit', 2, 6, `一匹浑身燃着地狱之火的梦魇战马在这一带奔腾。${REMAIN}${INFER}`),
-  enemy('phantom_hound', '幽灵猎犬', 'Phantom Hound', 'spirit', 2, 4, `一只幽灵猎犬循着你的气味穿过墙壁而来。${REMAIN}${INFER}`),
-  enemy('rune_dancer', '符文舞者', 'Rune Dancer', 'spirit', 2, 4, `一个符文舞者在发光的符文间翩然起舞。若你在灵能战斗中落败，除失去 1 条生命外，还须失去 1 点命运（若可能）。${REMAIN}${INFER}`),
+  enemy('dungeon_nightmare', '梦魇', 'Nightmare', 'spirit', 2, 6, `一匹烈焰战马在这一带出没。${REMAIN}`),
+  enemy('phantom_hound', '幽灵猎犬', 'Phantom Hound', 'spirit', 2, 4, `一只幽灵猎犬正在这一带狩猎。${REMAIN}`),
+  enemy('rune_dancer', '符文舞者', 'Rune Dancer', 'spirit', 2, 6, '一名符文舞者正在这一带编织她的魅惑之术。她会留在这里，直到被杀死。若你杀死她，可以获得法术，直到达到你的技巧所允许的数量。'),
   enemy('shadow_d', '暗影', 'Shadow', 'spirit', 1, 2, `一道暗影潜伏在这一带的黑暗角落里。${REMAIN}`),
   enemy('shadow_stalker', '暗影潜猎者', 'Shadow Stalker', 'spirit', 2, 5, `一个暗影潜猎者正在这一带悄无声息地搜寻猎物。${REMAIN}`),
-  enemy('spirit_of_vengeance', '复仇之魂', 'Spirit of Vengeance', 'spirit', 1, 4, '若你落败，除失去 1 条生命外，还须收复仇之魂为随从。它作为你的随从时，每当你停在有角色的格子，就必须攻击他。若你获胜，可以强迫他收下复仇之魂，代替你通常的奖励。'),
-  enemy('tinker_imp', '捣蛋小鬼', 'Tinker Imp', 'spirit', 2, 4, `一个捣蛋小鬼在这一带乱翻东西。与它进行灵能战斗前，你须弃掉 1 件随机决定的物品。${REMAIN}${INFER}`),
-  enemy('tomb_warden', '墓穴守卫', 'Tomb Warden', 'spirit', 2, 7, `一名可怕的墓穴守卫守护着他主人的安息之地。若你杀死它，获得 1 张护符或 3 金币，但须将它弃掉，不能作为战利品保留。${REMAIN}`),
-  enemy('vampire_bats', '吸血蝠群', 'Vampire Bats', 'spirit', 3, 4, `一群吸血蝠从洞顶俯冲而下。${REMAIN}${INFER}`),
-  enemy('vampire_prince', '吸血鬼亲王', 'Vampire Prince', 'spirit', 1, 9, `若你落败，除失去 1 条生命外，他还会随机杀死你的 1 名随从；若你没有随从，改为额外失去 1 条生命。${HE_REMAINS}${INFER}`),
+  enemy('spirit_of_vengeance', '复仇之魂', 'Spirit of Vengeance', 'spirit', 1, 3, '若你落败，除失去 1 条生命外，还须收复仇之魂为随从。它作为你的随从时，每当你停在有其他角色的格子，就必须攻击他。若你在与其他角色的任何战斗中获胜，可以强迫他收下复仇之魂，代替你通常的奖励。'),
+  enemy('tinker_imp', '捣蛋小鬼', 'Tinker Imp', 'spirit', 2, 4, `捣蛋小鬼会留在这里，直到被杀死。在你与它进行灵能战斗之前，它会把你的 1 件随机决定的物品传送走：掷 1 颗骰，该物品落到顺时针方向相距该点数的格子上。`),
+  enemy('tomb_warden', '墓穴守卫', 'Tomb Warden', 'spirit', 2, 7, `一名凶狠的墓穴守卫守护着他主人的安息之地。${HE_REMAINS}若你杀死他，获得 1 张护符和 3 金币，但须将他弃掉，不能作为战利品保留。`),
+  enemy('vampire_bats', '吸血蝠群', 'Vampire Bats', 'spirit', 3, 2, '一群吸血蝠向你扑来。它们会留在这里，直到被杀死。若你击败它们，此次攻击视为平局，除非你的攻击点数比吸血蝠群至少高 2 点。'),
+  enemy('vampire_prince', '吸血鬼亲王', 'Vampire Prince', 'spirit', 1, 9, `一位暴虐的吸血鬼亲王统治着这一带。${HE_REMAINS}若你落败，除失去 1 条生命外，还须弃掉 1 名随机决定的随从；若你没有随从，改为额外失去 1 条生命。`),
 
   // ---- 陌生人（5） ----
   stranger('armoursmith', '甲匠', 'Armoursmith', '甲匠会免费送给第一个来访的角色一件由其从购买牌堆中任选的盔甲类物品。随后甲匠告退，置入弃牌堆。'),
@@ -135,7 +134,7 @@ const DUNGEON: CardDef[] = [
   stranger('weaponsmith', '武器匠', 'Weaponsmith', '武器匠会免费送给第一个来访的角色一件由其从购买牌堆中任选的武器。随后武器匠离去，置入弃牌堆。'),
 
   // ---- 随从（6） ----
-  follower('faithful_hound', '忠犬', 'Faithful Hound', '忠犬可以以力量 3 代替你作战。若忠犬获胜，生物被杀死，或对方角色须失去 1 条生命；若忠犬落败，它被杀死，你的回合立即结束。被杀死的敌人可以作为战利品保留。'),
+  follower('faithful_hound', '忠犬', 'Faithful Hound', '忠犬可以以力量 3 代替你作战。若忠犬战胜生物，该生物被杀死；若战胜角色，该角色须失去 1 条生命。若忠犬打成平局，你的回合立即结束；若忠犬落败，它还会被杀死。被杀死的敌人可以作为战利品保留。'),
   follower('holy_avenger', '圣复仇者', 'Holy Avenger', '邪恶角色不能拥有圣复仇者。每当你停在有邪恶角色的格子，必须攻击他，并将攻击点数 +3。若你获胜，除通常的奖励外，再获得 1 点力量和 1 点技巧。随后圣复仇者升天而去，置入弃牌堆。', { mods: { forbid: 'evil' } }),
   follower('hunchback', '驼背人', 'Hunchback', '移动时，你可以移动不超过骰子点数的任意格数，而不必走满点数。你离开地牢时须弃掉驼背人。'),
   follower('miner', '矿工', 'Miner', '若你付给矿工 1 金币，他可以为你额外携带 4 件物品；若你不付钱，他就离开，置入弃牌堆。若你失去矿工，须将多出的物品（由你选择）留在你所在的格子上。', { mods: { capacity: 4 } }),
@@ -144,28 +143,28 @@ const DUNGEON: CardDef[] = [
 
   // ---- 物品（10 张） ----
   object('casket_d', '宝匣', 'Casket', 1, '你可以掷 1 颗骰看看宝匣里有什么：（1–2）毒针，失去 1 条生命（3）毒气陷阱，失去下一回合（4）获得 2 金币（5）获得 1 个法术（6）获得 1 张护符。随后宝匣碎裂，置入弃牌堆。'),
-  object('chest', '箱子', 'Chest', 1, `你可以随时撬开箱子：掷 1 颗骰，（1–2）空无一物（3–4）获得 1 金币（5–6）获得 2 金币。随后弃掉箱子。${INFER}`),
-  object('oath_of_vengeance', '复仇誓约', 'Oath of Vengeance', 1, `若你在攻击中落败并失去生命，可以对胜者立下复仇誓约。你下一次攻击该角色或生物时，攻击点数 +2，随后弃掉复仇誓约。${INFER}`),
+  object('chest', '箱子', 'Chest', 1, '若你想打开箱子，掷 1 颗骰：若点数不高于你的技巧，获得 3 金币；若高于你的技巧，你被毒针扎到，失去 1 条生命。随后箱子碎裂，置入弃牌堆。'),
+  object('oaths_of_vengeance', '复仇誓约', 'Oaths of Vengeance', 1, '在地下城中战斗时，复仇誓约使你的力量 +2；在地下城中进行灵能战斗时，复仇誓约使你的技巧 +2。'),
   object('three_bags_of_gold', '三袋金币', 'Three Bags of Gold', 1, '立即兑换为 3 金币，然后将此牌置入弃牌堆。'),
-  object('torch', '火把', 'Torch', 2, `在地牢中掷移动骰时，你可以掷 2 颗骰并选择其中一个点数作为移动步数。黑暗大厅的掷骰不能使用火把。${INFER}`),
+  object('torch', '火把', 'Torch', 2, '在地下城中，你可以为移动掷 2 颗骰，选择其中一个点数。'),
   object('two_bags_of_gold_d', '两袋金币', 'Two Bags of Gold', 3, '立即兑换为 2 金币，然后将此牌置入弃牌堆。'),
   object('weighted_dice', '灌铅骰', 'Weighted Dice', 1, '在你为移动或攻击掷骰之前，可以使用灌铅骰：不掷骰，改为由你选择骰子的点数。随后灌铅骰滚入弃牌堆。'),
 
   // ---- 魔法物品（15） ----
   magic('amulet_of_speed', '迅捷护符', 'Amulet of Speed', '每当你的移动骰掷出 1，可以重掷。若你的移动骰掷出 6，可以弃掉迅捷护符，传送到同一区域内任意其他格。'),
   magic('anointed_robe', '圣油长袍', 'Anointed Robe', '邪恶角色不能持有圣油长袍。每当你使用盔甲掷骰防止失去生命时，可以将点数 +1。祈祷掷骰后，你可以将点数 +1。', { mods: { forbid: 'evil' } }),
-  magic('blood_stone', '血石', 'Blood Stone', '抽到时在此牌上放 4 个生命标记。当你失去生命时，可以改为从血石上移除 1 个生命标记。生命标记全部移除后弃掉此牌。（取自第 5 版同名卡）'),
-  magic('book_of_diablerie', '魔道之书', 'Book of Diablerie', `善良角色不能持有魔道之书。你可以随时弃掉 1 名随从，获得 1 个法术（若技巧允许）。${INFER}`, { mods: { forbid: 'good' } }),
-  magic('crystal_of_power', '力量水晶', 'Crystal of Power', `你的技巧 +1。${INFER}`, { mods: { craft: 1 } }),
+  magic('blood_stone', '血石', 'Blood Stone', '若你有 2 条或以上的生命，可以在你的回合中失去 1 条生命，然后掷 1 颗骰：（1）血石碎裂，置入弃牌堆（2）失去 1 条生命（3）恢复 1 条生命（4）获得 1 点命运（5–6）获得 1 个法术。每回合只能使用一次血石。'),
+  magic('book_of_diablerie', '魔道之书', 'Book of Diablerie', '善良角色不能持有魔道之书。魔道之书使你的技巧 +2。在你的回合中，你可以弃掉 1 名随从，获得 1 个法术（若技巧允许）；每回合只能这样做一次。', { mods: { forbid: 'good', craft: 2 } }),
+  magic('crystal_of_power', '力量水晶', 'Crystal of Power', '灵能战斗中，力量水晶使你的技巧 +2。', { mods: { psychic: 2 } }),
   magic('elixir_of_rage', '狂怒药剂', 'Elixir of Rage', ELIXIR3('力量')),
   magic('elixir_of_wrath', '盛怒药剂', 'Elixir of Wrath', ELIXIR3('技巧')),
-  magic('gauntlet_of_might', '力量护手', 'Gauntlet of Might', `战斗中你的力量 +2。力量护手不算武器。${INFER}`, { mods: { battle: 2 } }),
+  magic('gauntlet_of_might', '力量护手', 'Gauntlet of Might', '战斗中，力量护手使你的力量 +2。', { mods: { battle: 2 } }),
   magic('goblin_slayer', '屠哥布林者', 'Goblin Slayer', '战斗中你的力量 +1。与标题含“哥布林”或“大地精”的敌人战斗时，力量改为 +3。', { sub: 'weapon', mods: { battle: 1 } }),
   magic('gold_seeker', '寻金器', 'Gold Seeker', '每当你兑换任何金币袋牌，额外获得 2 金币。你可以在废墟弃掉寻金器，获得 3 金币。'),
   magic('scroll_of_exile', '放逐卷轴', 'Scroll of Exile', '你可以对任何即将遭遇的敌人使用放逐卷轴：不遭遇该敌人，改为将它连同此牌一起放逐到弃牌堆。'),
-  magic('shield_of_faith', '信仰之盾', 'Shield of Faith', `若你在战斗或灵能战斗中落败并刚刚失去 1 条生命，掷 1 颗骰：掷出 5 或 6，信仰之盾保护了你，你不失去这条生命，但仍然输掉这次攻击。信仰之盾不算盔甲。${INFER}`),
+  magic('shield_of_faith', '信仰之盾', 'Shield of Faith', '邪恶角色不能持有信仰之盾。若你因在战斗或灵能战斗中落败而要失去生命，可以掷 1 颗骰：掷出 5 或 6，信仰之盾保护了你——虽然你输掉了这次攻击，但不失去生命。', { sub: 'armour', mods: { forbid: 'evil' } }),
   magic('soul_drinker', '饮魂剑', 'Soul Drinker', '善良角色不能持有饮魂剑。战斗中你可以掷 2 颗骰，选择其中一个点数作为你的攻击掷骰。若掷出对子，饮魂剑会随机杀死你的 1 名随从，随后熔化，置入弃牌堆。', { sub: 'weapon', mods: { forbid: 'good' } }),
-  magic('spell_ring', '法术指环', 'Spell Ring', `你可以比技巧允许的数量多持有 1 个法术。${INFER}`),
+  magic('spell_ring', '法术指环', 'Spell Ring', '指环中封存着 1 个法术（从法术牌堆抽 1 张，查看后放在此牌上）。指环可以随时施放它的法术（视为由你施放）。指环的法术用掉后，指环随之消失，置入弃牌堆。'),
   magic('talisman_d', '护符', 'Talisman', TALISMAN),
 
   // ---- 地点（5） ----

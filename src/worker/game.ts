@@ -19,6 +19,8 @@ interface Meta {
   host: Identity;
   seats: (Occupant | null)[];
   seed?: number;
+  /** 开局时的引擎版本（旧对局没有，按 1 回放） */
+  v?: number;
   recorded?: boolean;
   createdAt: number;
 }
@@ -61,7 +63,7 @@ export class GameDO extends DurableObject<Env> {
       seed: m.seed!,
       options: m.config.options,
       seats: m.seats.filter((x): x is Occupant => !!x).map((o) => ({ name: o.name, ai: o.kind === 'ai' })),
-      v: ENGINE_VERSION,
+      v: m.v ?? 1,
     };
   }
 
@@ -225,6 +227,7 @@ export class GameDO extends DurableObject<Env> {
   private start() {
     const m = this.meta!;
     m.seed = crypto.getRandomValues(new Uint32Array(1))[0] | 0;
+    m.v = ENGINE_VERSION;
     m.status = 'playing';
     m.config.seats = m.seats.length;
     this.saveMeta();

@@ -135,9 +135,9 @@ function* buyAny(g: Game, p: Player, deck: string): Gen {
     }
     // 断剑 / 破甲：在军械库补钱换新
     if (deck === 'armoury') {
-      const bs = p.objects.find((o) => o.id === 'broken_sword');
+      const bs = p.objects.find((o) => kindOf(o.id) === 'broken_sword');
       if (bs && p.gold >= 1 && g.s.decks.armoury?.includes('greatsword')) opts.push({ v: 'fix:' + bs.uid, label: '付 1 金币，用断剑换一把巨剑', rate: 0.5 });
-      const ba = p.objects.find((o) => o.id === 'broken_armour');
+      const ba = p.objects.find((o) => kindOf(o.id) === 'broken_armour');
       if (ba && p.gold >= 2 && g.s.decks.armoury?.includes('full_plate')) opts.push({ v: 'fix:' + ba.uid, label: '付 2 金币，用破甲换一套全身板甲', rate: 0.5 });
     }
     if (!opts.length) {
@@ -155,8 +155,8 @@ function* buyAny(g: Game, p: Player, deck: string): Gen {
     }
     if (act === 'fix') {
       const o = p.objects.find((y) => String(y.uid) === x)!;
-      const to = o.id === 'broken_sword' ? 'greatsword' : 'full_plate';
-      g.loseGold(p, o.id === 'broken_sword' ? 1 : 2);
+      const to = kindOf(o.id) === 'broken_sword' ? 'greatsword' : 'full_plate';
+      g.loseGold(p, kindOf(o.id) === 'broken_sword' ? 1 : 2);
       dropObj(g, p, o);
       const c = g.takeShop('armoury', to);
       if (c) yield* g.give(p, c);
@@ -192,7 +192,7 @@ function* pickGold(g: Game, p: Player, max: number, prompt: string, rate: (n: nu
 /** 投入监狱：当前角色的回合立即结束。狱卒可以抵消 */
 export function* toJail(g: Game, p: Player, why: string): Gen {
   if (!alive(p)) return;
-  const jailer = p.followers.find((f) => f.id === 'jailer');
+  const jailer = p.followers.find((f) => kindOf(f.id) === 'jailer');
   if (jailer && (yield* g.yesNo(p.seat, `${why}：要被投入监狱了，弃掉狱卒来免去牢狱之灾？`, '弃掉狱卒', '去坐牢', [0.8, 0]))) {
     dropObj(g, p, jailer);
     g.log(`狱卒帮 ${p.name} 打通了关节`, { seat: p.seat });
@@ -281,7 +281,7 @@ const USE_RATE: Record<string, number> = { healing_potion: 0.6, brew_stein: 0.5,
 
 function* useItem(g: Game, p: Player, o: CardInst): Gen {
   dropObj(g, p, o);
-  switch (o.id) {
+  switch (kindOf(o.id)) {
     case 'dragons_blood':
       yield* g.loseLife(p, 1, '龙血');
       if (alive(p)) {
@@ -763,10 +763,10 @@ register({
         g.log(`暴躁巫师翻出【${cardName(c.id)}】`, { kind: 'card', card: c.id });
         g.discard(c);
         const def = REG.spell[c.id];
-        if (c.id === 'random') return yield* randomEffect(g, p);
-        if (c.id === 'nullify') return nullifyEffect(g, p);
-        if (c.id === 'healing') return void g.heal(p);
-        if (c.id === 'immobility') {
+        if (kindOf(c.id) === 'random') return yield* randomEffect(g, p);
+        if (kindOf(c.id) === 'nullify') return nullifyEffect(g, p);
+        if (kindOf(c.id) === 'healing') return void g.heal(p);
+        if (kindOf(c.id) === 'immobility') {
           g.log(`${p.name} 被定住了`, { kind: 'warn', seat: p.seat });
           throw new EndTurn('定身');
         }
@@ -823,7 +823,7 @@ register({
           st.cards = st.cards.filter((x) => x !== c);
           // 牌上放着的东西归还原处
           for (const o of c.on ?? []) g.discard(o);
-          if (c.id === 'wanted_list' && c.held) for (const id of c.held) (g.s.decks.wanted ??= []).unshift(id);
+          if (kindOf(c.id) === 'wanted_list' && c.held) for (const id of c.held) (g.s.decks.wanted ??= []).unshift(id);
           all.push(c.id);
         }
       }
@@ -1275,7 +1275,7 @@ register({
         if (((g.s.ext[k] as number | undefined) ?? 0) > 3) g.s.ext[k] = 3;
       },
       *skipTurn(g, p) {
-        const hg = p.objects.find((o) => o.id === 'hourglass');
+        const hg = p.objects.find((o) => kindOf(o.id) === 'hourglass');
         if (!hg || !(yield* g.yesNo(p.seat, '要失去这一回合了：弃掉沙漏取消？', '弃掉沙漏', '失去回合', [0.7, 0]))) return false;
         dropObj(g, p, hg);
         g.log('沙漏倒转，时间重新开始流动', { seat: p.seat });
@@ -1334,7 +1334,7 @@ register({
         const list = posters(g);
         while (list.length < 3 && g.s.decks.wanted?.length) list.push(g.s.decks.wanted.pop()!);
         // 沙漏：回合结束时弃掉，立即再进行一个回合
-        const hg = p.objects.find((o) => o.id === 'hourglass');
+        const hg = p.objects.find((o) => kindOf(o.id) === 'hourglass');
         if (hg && alive(p) && g.s.active === p.seat && (yield* g.yesNo(p.seat, '弃掉沙漏，立即再进行一个回合？', '再来一回合', '留着', [0.2, 0]))) {
           dropObj(g, p, hg);
           g.s.extraTurns++;
@@ -1344,11 +1344,11 @@ register({
         const opts: Option[] = [];
         if (!cityOn(g) && !p.objects.length && !p.followers.length) return opts;
         for (const o of p.objects) {
-          const f = USE_LABEL[o.id];
+          const f = USE_LABEL[kindOf(o.id)];
           const label = f?.(g, p);
-          if (label && (magicUsable(g.s) || CARD[o.id].type !== 'magic')) opts.push({ v: 'ct:use:' + o.uid, label, rate: USE_RATE[o.id] ?? 0 });
+          if (label && (magicUsable(g.s) || CARD[o.id].type !== 'magic')) opts.push({ v: 'ct:use:' + o.uid, label, rate: USE_RATE[kindOf(o.id)] ?? 0 });
           if (POSTER_SUB[o.id] && bountyValue(p, o.id) > 0) opts.push({ v: 'ct:bounty:' + o.uid, label: `领取【${cardName(o.id)}】的赏金（${bountyValue(p, o.id)} 金币）`, rate: 0.7 });
-          if (o.id === 'flight_potion' && magicUsable(g.s) && regionSpaces(p.space).length) opts.push({ v: 'ct:flight:' + o.uid, label: '喝下飞行药水，飞到本区域任意一格（代替移动）', rate: 0.1 });
+          if (kindOf(o.id) === 'flight_potion' && magicUsable(g.s) && regionSpaces(p.space).length) opts.push({ v: 'ct:flight:' + o.uid, label: '喝下飞行药水，飞到本区域任意一格（代替移动）', rate: 0.1 });
           if (isChar(p, 'tinkerer')) opts.push({ v: 'ct:auto:' + o.uid, label: `把【${cardName(o.id)}】改造成自动随从（不占携带上限）`, rate: -0.5 });
         }
         if (isChar(p, 'elementalist') && g.s.ext[`elemTurn${p.seat}`] !== g.s.turn) {
@@ -1420,8 +1420,7 @@ register({
             return 'land';
           }
           case 'terrance': {
-            const cityOk = g.s.options.packs.includes('city');
-            const ds = destinations(p.space, 1, false, new Set(), g.s.options.packs.includes('dungeon'), undefined, cityOk).map((d) => d.space);
+            const ds = destinations(p.space, 1, false, new Set(), g.s.options.packs).map((d) => d.space);
             if (!ds.length) return true;
             const to = yield* pickSpace(g, p, uniq(ds), '泰伦斯：走到哪一格？');
             g.moveTo(p, to, '慢慢走');
@@ -1454,13 +1453,13 @@ register({
         if (!psychic) {
           if (hasObj(p, 'bow') && !tags.includes('bow')) opts.push({ v: 'ct:bow', label: `拉弓（掷 1 骰加到攻击上，之后付 1 金币或弃弓）`, rate: 0.4 });
           if (hasObj(p, 'flail') && !tags.includes('flail')) opts.push({ v: 'ct:flail', label: '挥舞连枷（攻击骰改为 2 骰相加，对子则对手不掷骰）', rate: 0.4 });
-          const ss = p.followers.find((f) => f.id === 'sellsword');
+          const ss = p.followers.find((f) => kindOf(f.id) === 'sellsword');
           if (ss && p.gold >= 1 && !tags.includes('sellsword')) opts.push({ v: 'ct:sellsword', label: '付 1 金币让佣兵剑客替你作战（力量 3，输了他会死、你的回合结束）', rate: -0.1 });
-          const db = p.objects.find((o) => o.id === 'dragons_blood');
+          const db = p.objects.find((o) => kindOf(o.id) === 'dragons_blood');
           if (db && magicUsable(g.s) && p.lives > 1) opts.push({ v: 'ct:dblood', label: `喝下龙血（失去 1 条生命，力量翻倍）`, rate: 0 });
         }
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
-        if (foe && !foe.inner && magicUsable(g.s) && p.objects.some((o) => o.id === 'invisibility_potion')) opts.push({ v: 'ct:invis', label: '喝下隐身药水回避', rate: 0 });
+        if (foe && !foe.inner && magicUsable(g.s) && p.objects.some((o) => kindOf(o.id) === 'invisibility_potion')) opts.push({ v: 'ct:invis', label: '喝下隐身药水回避', rate: 0 });
         if (foe && foe.cards?.length === 1 && hasFol(p, 'stinker') && g.s.ext[`stinker${p.seat}`] !== g.s.turn && !foe.inner) opts.push({ v: 'ct:stinker', label: `让臭臭把${foe.name}熏到隔壁格`, rate: 0.3 });
         return opts;
       },
@@ -1471,7 +1470,7 @@ register({
             tags.push('bow');
             const d = g.d6();
             g.log(`弓箭：+${d}`, { kind: 'roll', dice: [d], seat: p.seat });
-            const bow = p.objects.find((o) => o.id === 'bow')!;
+            const bow = p.objects.find((o) => kindOf(o.id) === 'bow')!;
             if (p.gold >= 1 && (yield* g.yesNo(p.seat, '弓：付 1 金币买箭，还是弃掉这把弓？', '付 1 金币', '弃弓', [0.4, 0]))) g.loseGold(p, 1);
             else dropObj(g, p, bow);
             return { extra: d };
@@ -1483,15 +1482,15 @@ register({
             tags.push('sellsword');
             g.loseGold(p, 1);
             g.log('佣兵剑客拔剑上前', { seat: p.seat });
-            return { proxy: 3, proxyCard: p.followers.find((f) => f.id === 'sellsword') };
+            return { proxy: 3, proxyCard: p.followers.find((f) => kindOf(f.id) === 'sellsword') };
           }
           case 'ct:dblood': {
-            const o = p.objects.find((x) => x.id === 'dragons_blood')!;
+            const o = p.objects.find((x) => kindOf(x.id) === 'dragons_blood')!;
             yield* useItem(g, p, o);
             return { extra: 0 };
           }
           case 'ct:invis': {
-            dropObj(g, p, p.objects.find((o) => o.id === 'invisibility_potion')!);
+            dropObj(g, p, p.objects.find((o) => kindOf(o.id) === 'invisibility_potion')!);
             return { evade: true };
           }
           case 'ct:stinker': {
@@ -1530,7 +1529,7 @@ register({
       },
       *afterVictory(g, p, loser) {
         if (!loser && isChar(p, 'bounty_hunter')) g.gainGold(p, 1);
-        const vial = p.objects.find((o) => o.id === 'vial_of_poison');
+        const vial = p.objects.find((o) => kindOf(o.id) === 'vial_of_poison');
         if (loser && alive(loser) && vial && magicUsable(g.s) && (yield* g.yesNo(p.seat, `毒药瓶：让 ${loser.name} 再失去 1 条生命？`, '下毒', '留着', [0.6, 0]))) {
           dropObj(g, p, vial);
           yield* g.loseLife(loser, 1, '毒药');
@@ -1582,7 +1581,7 @@ register({
             return true;
           }
           case 'ct:panhandle': {
-            const ph = a.followers.find((f) => f.id === 'panhandler')!;
+            const ph = a.followers.find((f) => kindOf(f.id) === 'panhandler')!;
             const opts: Option[] = [];
             if (b.gold > 0) opts.push({ v: 'gold', label: '给 1 金币', rate: 0.3 });
             for (const o of b.objects.filter((x) => !protectedObj(x))) opts.push({ v: String(o.uid), label: `给【${cardName(o.id)}】`, rate: -itemValue(g, b, o) });
@@ -1628,9 +1627,9 @@ register({
         }
       },
       *beforeGain(g, p, c) {
-        const gr = p.followers.find((f) => f.id === 'gremlin');
+        const gr = p.followers.find((f) => kindOf(f.id) === 'gremlin');
         const t = CARD[c.id]?.type;
-        if (!gr || c.id === 'gremlin' || (t !== 'object' && t !== 'magic')) return true;
+        if (!gr || kindOf(c.id) === 'gremlin' || (t !== 'object' && t !== 'magic')) return true;
         // 掷骰和询问期间先把物品放在身上，免得牌悬空
         p.objects.push(c);
         const [d] = yield* g.roll(p, 1, `小精怪捣乱（【${cardName(c.id)}】）`, { rate: (x) => (x[0] >= 5 ? 1 : x[0] >= 3 ? -0.3 : -1) });
@@ -1665,7 +1664,7 @@ register({
       *spaceVisit(g, p, kind) {
         // 煽动家：祈祷就得甩掉他
         if (['chapel', 'graveyard', 'temple'].includes(kind)) {
-          const dm = p.followers.find((f) => f.id === 'demagogue');
+          const dm = p.followers.find((f) => kindOf(f.id) === 'demagogue');
           if (dm) {
             g.ditch(p, dm);
             g.log('要祈祷了，煽动家被留在了门外', { seat: p.seat });

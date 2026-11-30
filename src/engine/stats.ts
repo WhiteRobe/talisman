@@ -7,7 +7,9 @@ import type { CardMods } from '../data/types';
 export const kindOf = (id: string) => {
   if (id === 'talisman_card') return 'talisman';
   let k = id.startsWith('p_') ? id.slice(2) : id;
-  if (/_(r|d|t|c)$/.test(k)) k = k.slice(0, -2);
+  // 高地冒险牌堆里的复本（earth_elemental_adv、rune_gate_h_adv）
+  if (k.endsWith('_adv')) k = k.slice(0, -4);
+  if (/_(r|d|t|c|h)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
@@ -82,6 +84,8 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
     if (hasFol(p, 'warhorse')) n += c.craft;
     // 隧道斗士：在地下城里额外 +2；角斗士：每名（非蟾蜍时的）随从 +1
     if (hasFol(p, 'tunnel_fighter') && p.space.startsWith('d')) n += 2;
+    // 复仇誓约：在地下城中战斗时 +2
+    if (hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade) n += 2;
     if (isChar(p, 'gladiator')) n += p.followers.filter((f) => !f.raised).length;
     n += ctx.extra ?? 0;
   }
@@ -95,6 +99,8 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const mods = activeMods(s, p, ctx, false);
   let n = c.craft + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0);
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
+  // 复仇誓约：在地下城中进行灵能战斗时 +2
+  if (ctx.psychic && hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade) n += 2;
   return n + (ctx.extra ?? 0);
 }
 
@@ -141,13 +147,14 @@ export function canEvadeIn(p: Player): string | null {
   if (!sp) return null;
   if (sp.kind === 'woods' && (isChar(p, 'elf') || hasFol(p, 'pixie'))) return isChar(p, 'elf') ? '精灵在树林中' : '小精灵相助';
   if (sp.kind === 'hills' && (isChar(p, 'dwarf') || hasFol(p, 'gnome'))) return isChar(p, 'dwarf') ? '矮人在丘陵中' : '侏儒相助';
+  if ((sp.kind === 'woods' || sp.kind === 'forest') && isChar(p, 'sprite')) return '小仙子在林中';
   return null;
 }
 
 /** 是否可以不掷骰（峭壁 / 深渊 / 森林） */
 export function mayNotRoll(p: Player, kind: string): boolean {
-  if (kind === 'crags') return isChar(p, 'dwarf') || isChar(p, 'troll') || hasFol(p, 'gnome') || hasFol(p, 'guide');
-  if (kind === 'chasm') return isChar(p, 'dwarf') || hasFol(p, 'guide');
+  if (kind === 'crags') return isChar(p, 'dwarf') || isChar(p, 'troll') || isChar(p, 'highlander') || hasFol(p, 'gnome') || hasFol(p, 'guide') || hasFol(p, 'wayfarer');
+  if (kind === 'chasm') return isChar(p, 'dwarf') || isChar(p, 'highlander') || hasFol(p, 'guide');
   if (kind === 'forest') return isChar(p, 'elf') || isChar(p, 'leprechaun') || hasFol(p, 'guide') || hasFol(p, 'pixie');
   return false;
 }

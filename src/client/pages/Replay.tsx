@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Game, ENGINE_VERSION, type HistoryEntry } from '../../engine/game';
+import { Game, type HistoryEntry } from '../../engine/game';
 import type { GameSetup, LogEntry } from '../../engine/types';
 import { viewFor, type GameView } from '../../engine/view';
 import { api } from '../api';
@@ -17,7 +17,7 @@ export function Replay({ id }: { id: string }) {
     if (id.startsWith('local:')) {
       const s = getSave(id.slice(6));
       if (!s) return setErr('存档不存在');
-      setData({ setup: { seed: s.seed, options: s.options, seats: s.seats, v: ENGINE_VERSION }, history: s.history });
+      setData({ setup: { seed: s.seed, options: s.options, seats: s.seats, v: s.v ?? 1 }, history: s.history });
     } else api.replay(id).then(setData).catch((e) => setErr((e as Error).message));
   }, [id]);
   if (err) return <div class="page"><header class="page-top"><button class="btn ghost" onClick={() => go('/')}>← 返回</button><h1>复盘</h1></header><div class="empty-hint">{err}</div></div>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game } from '../src/engine/game';
+import { Game, ENGINE_VERSION } from '../src/engine/game';
 import { aiChoose } from '../src/ai';
 import { DEFAULT_OPTIONS } from '../src/engine/types';
 import { destinations, regionSpaces } from '../src/engine/turn';
@@ -10,7 +10,7 @@ const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k
 const dests = (from: string, n: number) => destinations(from, n, true, new Set(), false, undefined, true).map((d) => d.space).sort();
 
 function play(seed: number, ending = 'command') {
-  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', 'city'], ending }, seats: seats(4) });
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', 'city'], ending }, seats: seats(4), v: ENGINE_VERSION });
   let r = seed >>> 0 || 1;
   g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
   let steps = 0;
