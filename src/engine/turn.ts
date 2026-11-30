@@ -497,7 +497,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   let dests: Dest[];
   let v: string;
   for (;;) {
-    const portalOk = !p.quest && !p.moreQuests?.length && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus') && !g.s.ext.noInner;
+    const portalOk = !p.quest && !p.moreQuests?.length && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus') && !g.s.ext.noInner && !(g.s.ending === 'end_demon_lord' && g.living().some((q) => q.space === 'crown'));
     // 驼背人、发条猫头鹰：可以走 1 到掷出的点数之间任意格
     const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl');
     if (upTo) {
@@ -592,7 +592,9 @@ export function mustStop(g: Game, p: Player): Set<string> {
   const out = new Set<string>();
   const webs = (g.s.ext.webs ?? {}) as Record<string, string>;
   if (!isChar(p, 'spider_queen')) for (const [sp, side] of Object.entries(webs)) if (side === 'web') out.add(sp);
-  for (const [id, st] of Object.entries(g.s.spaces)) if (st.cards.some((c) => c.id === 'webspinner_spider')) out.add(id);
+  for (const [id, st] of Object.entries(g.s.spaces)) if (st.cards.some((c) => c.id === 'webspinner_spider'
+    // 圣池的哨兵：乌木哨兵拦善良 / 中立，象牙哨兵拦邪恶 / 中立
+    || (c.id === 'ebony_sentinel' && p.align !== 'evil') || (c.id === 'ivory_sentinel' && p.align !== 'good'))) out.add(id);
   return out;
 }
 

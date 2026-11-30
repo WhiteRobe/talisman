@@ -1764,3 +1764,472 @@ Stat 列：S = 力量、C = 技巧。卡面印有 Trinket 关键字的写作 *(T
 - **角色标记**（死亡时全部移除）：古橡——生长标记（红 = 力量 +1、蓝 = 技巧 +1、每个生命值 +1，上限 5，回合开始可翻面，兑换战利品时可改拿标记；树林 / 森林结束回合回 1 命或 1 命运；不能用盔甲 / 武器）；地脉行者——传送门标记（3 个，有人在内域外施法时放到其格；可传送到有标记的格并收回；停在符文 / 有标记的格得法术；战斗前弃法术改用技巧）；斥候——隐秘小径标记（5 个，抽到敌人 / 陌生人 / 地点时放上并额外抽 1 张；放了标记的牌只有斥候可选遭遇，别人不能遭遇但仍算明牌；牌离开格子标记回收；移动骰 +1；深渊 / 峭壁 / 森林可不掷）；蛛后——蜘蛛标记（6 个，回合开始放到有角色的格，蛛网面：自己可停、他人必须停，停下后翻成爬蛛面；爬蛛格上有人掷骰时可收回标记令结果 ±1）；图腾战士——图腾之灵标记（击败敌人得 1 个，上限 3；掷骰后弃 1 个攻击 +1；回合开始弃 1 个回 1 命 / 1 命运 / 得 1 法术）。
 - **结局**：Wanderlust（只能明置；需要地下城、高地、城市、林地四块版图都启用，`WOODLAND_ENDING_REQUIRES`；路途牌改为进入任何区域版图时随机抽，第一次结算宝藏室 / 鹰王之巢 / 市镇广场 / 天命之约时把路途牌面朝下收起，死亡保留，3 张以上到王冠获胜）；War of Seasons（需要林地其余部分；第一个到王冠者放 1 命运，所有人的光暗命运放到牌上并移到森林，到达者获得 1 命运再进行一回合；之后天命之约改为挑战奥伯龙（S10 + 牌上黑暗命运数）或提泰妮娅（C10 + 牌上光明命运数），败者失去全部命运、移到森林；先击败者胜）；Judged by Fate（只能暗置；翻开时内域角色传送到威能之门、内域封锁；每人回合开始掷 1 骰 + 命运数 4 档；最后存活者胜）。
 - **美术**：`scripts/artgen/prompts-woodland.json` 收录 120 张新卡（林地牌 79 种 + 冒险牌 4 种 + 法术 3 + 路途 20 + 天命 14）+ 5 名角色的提示词；重印牌（`_w`）、冒险牌复本（`faerie_trod_adv`）和结局卡不出图。客户端卡牌页需要过滤 `_w` 和 `_adv` 复本。
+
+---
+
+# Part H — The Sacred Pool（圣池，2010，小盒）
+
+> 调研日期：2026-11-30。实现文件：`src/data/sacred_pool.ts`（pack `'sacred_pool'`）、`test/sacred_pool.test.ts`、美术提示词 `scripts/artgen/prompts-sacred_pool.json`。没有新版图。`src/data/index.ts` 尚未接入 `SACRED_POOL_CARDS` / `SACRED_POOL_CHARACTERS`。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则单 The Sacred Pool（1j1ju.com PDF，4 页，文本提取） | 组件数量、中立阵营卡、马厩、任务奖励（可选规则）、替代结局、明置图标、★ 图标、角色背景 |
+| [EN] | talismanwiki.com（经 Wayback Machine 存档）圣池相关的 109 个页面 | 全部卡面文字、数值、张数、角色、结局。缺 Necropolis 一页 |
+| [PL] | wiki.magiaimiecz.eu（波兰语，Galakta 译本 “Pani Jeziora”）109 页；论坛 forum.magiaimiecz.eu t=3482 的逐张内容清单（72 / 16 / 24 / 12 / 3 / 4 / 4） | 交叉核对张数与种类；补上 Necropolis（Nekropolia）；Theurgist of Light 的阵营限制；Redeemer / Renegade / Ritual Master 的“翻开时”时机 |
+| [RU] | Talisman Digital Edition 俄语 wiki 20 页 | 角色、结局交叉核对；结局卡上加粗斜体的条目（推断为 ★ 条目） |
+
+**张数核对**：[PL] 清单与 [RB] 组件表一致——冒险牌 72（62 种）、法术 16（12 种）、任务奖励 24、马厩 12、替代结局 3、中立阵营卡 4、角色 4。[EN] 每页的 “Copies of this Card” 是**跨扩展合计**（例如 Riding Horse 7 = Reaper 2 + Sacred Pool 3 + City 2；Mule 10 = 基础 5 + 圣池 3 + 城市 2；Madcap 3 = 圣池 2 + 城市 1），全部按括号里的 “in The Sacred Pool Expansion” 取数；Portent 的 [PL] 页写 1 张，但 [PL] 清单第 8、38 号都是 Zwiastun，[EN] 也是 2 张，按 2 张。冒险牌按类型：事件 14、敌人 16、陌生人 10、随从 10、物品 5、魔法物品 7、地点 10。敌人子类型：灵体 5、邪教徒 5、怪物 3、构装体 2、动物 1；力量敌人 7（遭遇编号 2）、技巧敌人 7（遭遇编号 3）、两个哨兵遭遇编号 1。
+
+**重印牌**（id 加 `_s`，名字 / 文字取自已有数据）：Horse Thief、Riding Horse、Horse and Cart、Warhorse（Reaper）；Mule（基础版）；Madcap、Pantheon、Neutral Alignment（City）。Pantheon 的城市数据是 5 版转述（没写“放 3 张阵营卡、不计入格上牌数”），`pantheon_s` 改用 R4 原文，城市那张建议以后对齐。
+**其他扩展也收录的牌**：Dark Fey、Deathstalker、Wrathborn Witch（Nether Realm 的 Pandora's Box 也有）、Shadowsoul（Deep Realms）——这些扩展本项目还没收录，用本名 id。与已有牌同名但效果不同的 Treasure Chest、Treasure Map、Rumour of Riches 用 `_pool` 后缀。任务奖励 id 前缀 `qr_`。
+**没有**命运之缚（光明 / 黑暗）效果，没有饰品（Trinket），没有需要版图的限定图标。
+
+## H.1 组件 [RB]
+规则单 1 张；72 张冒险牌；16 张法术；24 张任务奖励（Quest Reward）；12 张马厩牌（Stables）；3 张替代结局；4 张中立阵营卡；4 张角色卡和 4 个塑料人偶。卡上的扩展符号是“湖中仙女”（Lady of the Pool）。
+
+## H.2 规则要点 [RB]
+- **冒险牌 / 法术 / 角色**：和基础版完全一样，洗进对应牌堆即可。
+- **部分使用**：角色、法术、马厩、阵营卡可以单独使用，不必同时用任务奖励和替代结局。
+- **中立阵营卡**：开局和基础版的阵营卡放在一起；角色阵营变成中立时使用；变回角色卡上印的阵营时弃掉。数据：`neutral_alignment_s` ×4（`deck: 'alignment'`，与城市的 4 张同名同效果）。
+- **马厩（Stables）**：开局**正面朝上**放在版图旁，组成马厩牌堆。本扩展的部分遭遇（马行 Livery Stable、火鬃马、邪魔战驹、任务奖励牧歌、侠义骑士 / 恐怖骑士的开局坐骑）允许购买或拿取指定的马厩牌。牌面**没有价格**——价格印在马行上（坐骑 2、骡子 3、马车 4、战马 6，见 `SACRED_POOL_LIVERY_PRICES`；与城市马厩商店的 2 / 3 / 5 / 4 不同）。12 张 = 坐骑、骡子、马车、战马各 3 张（`riding_horse_s` 等，`deck: 'stables'`）。与城市同用时两套马厩牌共用 `'stables'` 牌堆 ⚠（规则未说明是否合并）。
+- **任务奖励（Quest Reward，可选规则）**：开局前所有玩家商定是否使用。
+  - 设置：洗混任务奖励牌，面朝下放在版图旁。
+  - 基础规则里完成术士任务的角色立即传送到术士洞穴并获得 1 张护符；使用本规则时，他**可以改为抽任务奖励牌堆顶的 1 张**，代替获得护符。即使选奖励，仍然传送到术士洞穴。
+  - 获得的奖励正面朝上放在游戏区。有的立即给予奖励后弃掉（“Discard immediately”，10 张），有的保留到玩家选择使用为止（“Keep this card”，14 张，`SACRED_POOL_REWARD_KEPT`）。
+  - 弃掉的任务奖励**移出游戏**，所以每张一局只能获得一次。
+  - 任务奖励不算物品、法术或随从：不能被抛弃、偷走、卖掉或交易。角色被杀死时必须弃掉全部任务奖励。数量不限。
+  - 数据：`deck: 'reward'`，`type: 'event'`（`CardType` 没有对应类型，靠 `deck` 区分），没有遭遇编号；力量值 / 技巧值 +1 写进 `mods`，生命值 / 命运值 +1 需要引擎处理。
+- **替代结局**：明置 / 暗置两种变体，与 Frostmarch 相同。暗置变体移除带明置图标的牌（本扩展只有 Sacred Pool 一张，`SACRED_POOL_REVEALED_ONLY`）。在谕令王冠上必须遭遇结局卡，不能施放谕令术，也不能遭遇王冠上的其他角色（结局另有说明除外）；内域生物和结局卡不受法术影响、不能回避；王冠上的角色不能移动；有人到达王冠后，被杀死的角色直接出局。★ 开头的条目影响所有角色（无论在哪个区域）。
+- **术语**：`Quest Reward` = 任务奖励；`Stables` = 马厩；`Livery Stable` = 马行；`Wrathborn` = 怒生；`Theurgist` = 神术师；`Oathsworn` = 誓约。
+
+## H.3 冒险牌（72 张，62 种）
+Stat 列：S = 力量、C = 技巧。Enc = 遭遇编号。文字按 [EN] 原样，标 [sic] 的是英文页笔误。
+
+### H.3.1 事件 Event（14 张，12 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Angel of Mercy | 慈悲天使 | Event |  |  | 1 | 1 | You may heal life up to your life value. The Angel of Mercy then ascends to the discard pile. |
+| Avatar of Justice | 正义化身 | Event |  |  | 1 | 1 | If you are of neutral alignment, gain 1 Strength. If you are good or evil, she instead converts you to neutral. She then departs to the discard pile. |
+| Discordant Dirge | 不谐挽歌 | Event |  |  | 1 | 1 | Take all Enemies in the discard pile, shuffle them, and place them back on top of the Adventure deck. The Dirge then fades to the discard pile. |
+| Equinox | 昼夜平分 | Event |  |  | 1 | 1 | All characters except those of neutral alignment must miss one turn. The Equinox then passes to the discard pile. |
+| Fallen Angel | 堕落天使 | Event |  |  | 1 | 1 | You must discard all of your fate. If you have none, you lose 2 lives instead. The Fallen Angel then descends to the discard pile. |
+| Fortune's Fool | 命运弄人 | Event |  |  | 1 | 1 | For 2 rounds (including this turn), characters cannot replenish fate, gain fate, or pay fate to reroll dice. Then discard this card. |
+| Glorious Hymn | 荣耀圣歌 | Event |  |  | 1 | 1 | A heavenly song fills the land. All characters except those of good *[sic]* alignment must miss one turn. The Hymn then fades to the discard pile. |
+| Hate Monger | 仇恨煽动者 | Event |  |  | 1 | 1 | Roll 1 die for each of your Followers. The one with the highest roll (reroll any ties) immediately attacks you with a Craft of 3. Whether or not you win the psychic combat, your Follower is then discarded along with this card. |
+| Horse Thief *(reprint)* | 偷马贼 | Event |  |  | 1 | 1 | A Horse Thief is roaming the land. If you have a Horse and Cart, Mule, Riding Horse, or Warhorse, they must be discarded, along with this card. You must leave any surplus Objects of your choice in the space you are in. |
+| Portent | 预兆 | Event |  |  | 1 | 2 | All characters, no matter what Region they are in, may accept a Warlock Quest. The Portent then vanishes to the discard pile. |
+| Rumour of Riches | 财富传闻 | Event |  |  | 1 | 2 | Roll 1 die and place that much gold on this card when revealed. Whenever a character in this Region rolls a 1 for his move, he may take 1 gold from this card. The Rumour passes to the discard pile when all of the gold has been taken from this card. |
+| Spiteful Imp | 怀恨小鬼 | Event |  |  | 1 | 1 | Choose another character in any Region and teleport to that character’s space. You must then encounter that character; you cannot choose to encounter the space instead. The Imp then teleports himself off to the discard pile. |
+
+### H.3.2 敌人 Enemy（16 张）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Firemane | 火鬃马 | Enemy | Animal | S5 | 2 | 1 | If you defeat the Firemane in battle, you may take a Riding Horse from the Stables deck instead of keeping Firemane as a trophy. It will remain here until it is defeated. |
+| Infernal Legion | 地狱军团 | Enemy | Monster | S10 | 2 | 1 | Evil characters may automatically evade the Legion instead of attacking it. The Legion cannot be evaded by good characters. It will remain here until it is killed. |
+| Pit Fiend | 深渊恶魔 | Enemy | Monster | S4 | 2 | 1 | A Pit Fiend has emerged from the Inner Region and is pillaging this area. It will remain here until it is killed. |
+| Vindicator | 制裁者 | Enemy | Cultist | S ?（3/6/9） | 2 | 1 | The Vindicator has a Strength of 3 if you are good, a Strength of 6 if you are neutral, or a Strength of 9 if you are evil. If you kill him, gain 1 Strength, but you must discard him instead of taking him as a trophy. He will remain here until he is killed. |
+| Wrathborn Knight | 怒生骑士 | Enemy | Cultist | S4 | 2 | 1 | If the Wrathborn’s attack roll is lower than its Strength, roll 1 die and add the result to its attack score. It will remain here until it is killed. |
+| Wrathborn Warrior | 怒生战士 | Enemy | Cultist | S2 | 2 | 1 | If the Wrathborn’s attack roll is lower than its Strength, roll 1 die and add the result to its attack score. It will remain here until it is killed. |
+| Wretched | 卑贱者 | Enemy | Monster | S1 | 2 | 1 | You may not pay fate to reroll dice during battle with the Wretched. It will remain here until it is killed. |
+| Dark Fey | 黑暗妖精 | Enemy | Spirit | C2 | 3 | 1 | The Dark Fey rolls 2 dice for her attack roll and uses the highest result. If she rolls doubles, you are turned into a slimy little Toad for 3 turns. She will remain here until she is killed. |
+| Fel Steed | 邪魔战驹 | Enemy | Spirit | C7 | 3 | 1 | If you defeat the Fel Steed in psychic combat, you may take a Warhorse from the Stables deck instead of keeping the Steed as a trophy. It will remain here until it is defeated. |
+| Heavenly Host | 天军 | Enemy | Spirit | C10 | 3 | 1 | Good characters may automatically evade the Host instead of attacking it. The Host cannot be evaded by evil characters. It will remain here until it is killed. |
+| Shadowsoul | 影魂 | Enemy | Spirit | C1 | 3 | 1 | You may not pay fate to reroll dice during psychic combat with the Shadowsoul. It will remain here until it is killed. |
+| Swamp Siren | 沼泽塞壬 | Enemy | Spirit | C3 | 3 | 1 | If you are defeated, in addition to losing a life, you must encounter this space again instead of moving normally next turn. She will remain here until she is killed. |
+| Wrathborn Acolyte | 怒生侍僧 | Enemy | Cultist | C2 | 3 | 1 | If the Wrathborn’s attack roll is lower than its Craft, roll 1 die and add the result to its attack score. It will remain here until it is killed. |
+| Wrathborn Witch | 怒生女巫 | Enemy | Cultist | C4 | 3 | 1 | If the Wrathborn’s attack roll is lower than its Craft, roll 1 die and add the result to its attack score. It will remain here until it is killed. |
+| Ebony Sentinel | 乌木哨兵 | Enemy | Construct | C6 | 1 | 1 | The Sentinel cannot be evaded. Any good or neutral character who enters this space during his move must end his movement and encounter this space. It will remain here until it is killed. |
+| Ivory Sentinel | 象牙哨兵 | Enemy | Construct | S6 | 1 | 1 | The Sentinel cannot be evaded. Any evil or neutral character who enters this space during his move must end his movement and encounter this space. It will remain here until it is killed. |
+
+### H.3.3 陌生人 Stranger（10 张，8 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Augur | 占卜师 | Stranger |  |  | 4 | 1 | Draw 6 Adventure Cards. Place any Events on top of the deck facedown in any order you wish, and discard the other cards. If no Events are drawn, discard this card. |
+| Grace Hearted | 仁心者 | Stranger |  |  | 4 | 1 | The Grace Hearted will remain here for the rest of the game. You may either replenish 1 fateor heal 1 life per visit, free of charge. |
+| Lawbringer | 律法使者 | Stranger |  |  | 4 | 1 | The Lawbringer will grant the first neutral character to visit him one of the following wishes of his choice, then vanish to the discard pile: Gain one Spell, gold, Strength, Craft, life, or fate; or teleport to any space in this Region. |
+| Madcap *(reprint)* | 疯子 | Stranger |  |  | 4 | 2 | The Madcap will remain here for the rest of the game. Roll 1 die and change to that alignment: 1-2) Evil 3-4) Neutral 5-6) Good. If you change into the same alignment, you may take another turn after this one. |
+| Redeemer | 救赎者 | Stranger |  |  | 4 | 1 | Evil and neutral characters must lose 1 fate and place it on this card. The first good character who visits the Redeemer gains all of the fate placed on this card, then the Redeemer departs to the discard pile. |
+| Renegade | 叛离者 | Stranger |  |  | 4 | 1 | Good and evil characters must lose 1 gold and place it on this card. The first neutral character who visits the Renegade gains all of the gold placed on this card, then the Renegade departs to the discard pile. |
+| Ritual Master | 仪式大师 | Stranger |  |  | 4 | 1 | Good and neutral characters must lose 1 life and place it on this card. The first evil character who visits the Ritual Master gains all of the life placed on this card, then the Ritual Master departs to the discard pile. |
+| Warlock's Apprentice | 术士学徒 | Stranger |  |  | 4 | 2 | If you do not have a Warlock Quest, you may accept one. If you already have a Warlock Quest, you may take another turn after this one. Once a character accepts a quest from the Warlock’s Apprentice, he departs to the discard pile. |
+
+### H.3.4 随从 Follower（10 张）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Dark Theurgist | 黑暗神术师 | Follower |  |  | 5 | 1 | No good character may have the Dark Theurgist. Whenever you kill an Enemy or defeat a good character, roll 1 die to receive a gift from the Forces of Darkness: 1-2) Ignored 3-4) Heal 1 life 5-6) Gain 1 Spell, if your Craft allows |
+| Deathstalker | 死亡追猎者 | Follower |  |  | 1 | 1 | You must take the Deathstalker as a Follower. If you are defeated in battle or psychic combat and lose a life, you are killed. You may discard the Deathstalker if you defeat a creature or character in battle or psychic combat. |
+| Defender of Justice | 正义捍卫者 | Follower |  |  | 5 | 1 | Add 1 to your Strength during battle. The Defender of Justice will join another character if he encounters you, unless you evade the character. |
+| False Prophet | 伪先知 | Follower |  |  | 1 | 1 | You must take the False Prophet as a Follower. You cannot pay fate to reroll dice. You may discard him after you visit the Enchantress in the City. |
+| Guardian Angel | 守护天使 | Follower |  |  | 5 | 1 | No evil character may have the Guardian Angel. You may discard the Guardian Angel during battle or psychic combat if your attack score is less than your opponent’s. If you choose to do so, you do not lose the attack; it is considered a stand-off instead. |
+| Kraven | 克拉文 | Follower |  |  | 5 | 1 | If you encounter a space with instructions to draw one or more Adventure Cards, you may draw one more card than required. Kraven will run off to the discard pile if you encounter an Enemy with a Strength or Craft of 6 or higher. |
+| Mendicant | 托钵僧 | Follower |  |  | 5 | 1 | If you want the Mendicant as your Follower, pay 1 gold. If not, he waits here for a character willing to pay him. After you roll the die to pray, you may pay him any amount of gold to add 1 to the score for each gold that you pay him. |
+| Oathsworn Guide | 誓约向导 | Follower |  |  | 5 | 1 | The Guide will only become your Follower if you have a quest. You must discard the Guide if you complete a quest. During movement, you may move any number of spaces up to your die roll, instead of moving the full distance as indicated by the die roll. |
+| Oathsworn Oracle | 誓约神谕者 | Follower |  |  | 5 | 1 | The Oracle will only become your Follower if you have a quest. You must discard the Oracle if you complete a quest. Whenever you draw Adventure Cards, you may discard one card of your choice that you do not wish to encounter and draw one more card to replace it, which you must encounter. |
+| Theurgist of Light | 光明神术师 | Follower |  |  | 5 | 1 | No evil character may have the Dark Theurgist *[sic，应为 Theurgist of Light，[PL] 正确]*. Whenever you kill an Enemy or defeat a evil character, roll 1 die to receive a blessing from the Spirits of Light: 1-2) Ignored 3-4) Replenish 1 fate 5-6) Gain 1 Spell, if your Craft allows |
+
+### H.3.5 物品 Object（5 张，3 种）/ 魔法物品 Magic Object（7 张）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Gilded Compass | 镀金罗盘 | Object |  |  | 5 | 1 | After you roll the die for your move, you may subtract 1 from the score. |
+| Treasure Chest | 宝箱 | Object |  |  | 5 | 2 | Roll 1 die to open the Chest: 1-2) Trap; lose 1 life 3-4) Gain 2 gold 5) Take any Object in the Purchase deck for free 6) Gain a Talisman. Once the Chest is opened, it crumbles to the discard pile. If you have the Treasure Map you may add up to 3 to the score. |
+| Treasure Map | 藏宝图 | Object |  |  | 5 | 2 | Whenever you draw an Object from the Adventure deck, you may also gain 1 gold. You may discard the Treasure Map at the Ruins to gain 2 gold. |
+| Baleful Eye | 邪眼 | Magic Object |  |  | 5 | 1 | No good character may have the Baleful Eye. If you engage an Enemy in battle, you may discard the Eye after you make your attack roll to automatically win the battle regardless of your attack score. |
+| Holy Relic | 神圣遗物 | Magic Object |  |  | 5 | 1 | No evil character may have the Holy Relic. Whenever you visit the Chapel, you may replenish fate up to your fate value. |
+| Profane Relic | 亵渎遗物 | Magic Object |  |  | 5 | 1 | No good character may have the Profane Relic. Whenever you visit the Graveyard, you may heal up to your life value. |
+| Shield of Defiance | 不屈之盾 | Magic Object | Armour |  | 5 | 1 | You may use the Shield whenever another character attacks you, but not when you attack another character . If your Strength or Craft is lower than your opponent’s, you are considered to have the same total Strength or Craft as your opponent, including any bonuses. |
+| Staff of Balance | 平衡之杖 | Magic Object |  |  | 5 | 1 | No good or evil character may have the Staff of Balance. Add 1 to your Strength and 1 to your Craft. |
+| Sword of Truth | 真理之剑 | Magic Object | Weapon |  | 5 | 1 | No evil character may have the Sword of Truth. Add 1 to your Strength during battle. If your attack roll is lower than your opponent’s attack roll, you may change your attack roll into a 6 result. |
+| Wrathborn Wand | 怒生魔杖 | Magic Object | Weapon |  | 5 | 1 | No good character may have the Wrathborn Wand. Add 1 to your Craft during psychic combat. If your attack roll is lower than your Craft value, roll 1 die and add the result to your attack score. |
+
+### H.3.6 地点 Place（10 张，6 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Cathedral | 大教堂 | Place |  |  | 6 | 1 | The Cathedral will remain here for the rest of the game. When you visit the Cathedral, it is treated as if you were visiting the Chapel. |
+| Glittering Gorge | 闪金峡谷 | Place |  |  | 6 | 1 | Place a total of 4 gold on this card when revealed. Once per visit you may take 1 gold from the Gorge. When all 4 have been taken, the Gorge dries up to the discard pile. |
+| Livery Stable | 马行 | Place |  |  | 6 | 4 | The Livery Stable will remain here for the rest of the game. On each visit you may buy available Stables Cards at these prices: Riding Horse 2G, Mule 3G, Horse and Cart 4G, Warhorse 6G |
+| Necropolis ⚠ | 亡者之城 | Place |  |  | 6 | 1 | [PLW] The Necropolis will remain here for the rest of the game. Every character who visits it has an encounter as if visiting the Graveyard.（[EN] 无页面，从波兰语回译） |
+| Pantheon *(reprint, R4 text)* | 万神殿 | Place |  |  | 6 | 2 | Place 1 good, evil, and neutral Alignment Card on this card when revealed. Once per visit, you may change your alignment by taking 1 card from the Pantheon. When all 3 cards have been taken, the Pantheon tumbles to the discard pile. The Alignment Cards do not count towards the number of cards on this space. |
+| Reliquary | 遗物龛 | Place |  |  | 6 | 1 | Draw 4 Quest Rewards and place them on this card when revealed. Once per visit, you may discard one of your Talismans to gain a Reward of your choice from this card. When all 4 Rewards have been taken, the Reliquary crumbles to the discard pile. The Rewards do not count towards the number of cards on this space. |
+
+
+## H.4 法术（16 张，12 种）
+| Spell | 中文名 | # | 施放时机 | Text [EN] |
+|---|---|---|---|---|
+| Cheat Fate | 欺命术 | 1 | 在任意至少有 1 点命运的角色回合开始时对其施放 | Cast on any character with at least 1 fate at the start of his turn. The character must lose all of his fate, and your character gains an equal number of fate. |
+| Feeble Mind | 心智衰弱 | 1 | 随时对任意角色或生物施放 | Cast at any time on a character or creature. The target’s Craft is lowered by 3 until the end of the turn. A character's Craft may not be lowered below his Craft value. |
+| Generosity | 慷慨术 | 1 | 在另一名角色的回合开始时对其施放 | Cast on another character at the start of his turn. The character must give you all of his gold. |
+| Invoke Favour | 祈恩术 | 2 | 在任意角色的回合开始时对其施放 | Cast on any character at the start of his turn. The character must roll 2 dice to pray with the same results as at the Temple. If he is enslaved, he must remain on the same space until he rolls a 4, 5, or a 6 for his move. |
+| Life Tap | 汲命术 | 1 | 在另一名角色的回合开始时对其施放 | Cast on another character at the start of his turn. The character must lose 1 life, and your character gains 1 life. |
+| Mini-Vortex | 小漩涡 | 1 | 随时对任意一格施放 | Cast on any space at any time. All characters in that space must discard all of their Spells, and any Spells cast on the space are discarded. |
+| Misfortune | 厄运术 | 2 | 在任意角色即将掷骰时对其施放 | Cast on any character who is about to roll a die. That die automatically rolls a “1” result and cannot be rerolled. |
+| Retribution | 报复术 | 1 | 在你于战斗或灵能战斗中落败或打成平局后施放 | Cast after you have been defeated or had a stand-off in battle or psychic combat. Ignore the result and immediately attack again. Any effects, special abilities, Objects, or Spells used in the first attack remain in effect for the second attack. You must accept the result of the second attack. |
+| Reverence | 虔敬术 | 1 | 在任意角色即将祈祷时对其施放 | Cast on any character who is about to pray. The character may choose which result to use instead of rolling. |
+| Stasis | 停滞术 | 2 | 在任意角色抽到冒险牌后、遭遇之前对其施放 | Cast on any character after he draws an Adventure Card but before he encounters it. Place the Adventure Card faceup in front of you, then the character must draw another Adventure Card as a replacement. You must place the faceup Adventure Card on top of its deck at the start of your next turn. |
+| Temporary Change | 暂时转变 | 2 | 随时对任意角色施放 | Cast on any character at any time. The character changes to the alignment of your choice for 2 rounds (including this turn). |
+| Vindication | 神裁术 | 1 | 在任意角色的回合开始时对其施放 | Cast on any character at the start of his turn. The character must roll 1 die to pray: 1) You are killed 2) Lose 2 lives 3) Lose all of your fate 4) Ignored 5) Heal up to your life value 6) Replenish fate up to your fate value |
+
+## H.5 马厩 Stables（12 张，4 种，各 3 张）与中立阵营卡（4 张）
+| Card | 中文名 | # | id | 马行价格 | Text [EN] |
+|---|---|---|---|---|---|
+| Riding Horse | 坐骑 | 3 | `riding_horse_s` | 2G | You may roll 2 dice and add them together to determine how far you can move. |
+| Mule | 骡子 | 3 | `mule_s` | 3G | The Mule can carry an extra four Objects for you. If you lose the Mule, leave any surplus Objects of your choice in the space you are in. |
+| Horse and Cart | 马车 | 3 | `horse_and_cart_s` | 4G | The Horse and Cart can carry an extra 8 Objects for you. If you lose the Horse and Cart, you must leave any surplus Objects of your choice in the space you are in. |
+| Warhorse | 战马 | 3 | `warhorse_s` | 6G | Add your Craft value to your Strength during battle. If you lose a life during any battle or psychic combat, you must discard the Warhorse. |
+| Neutral | 中立阵营 | 4 | `neutral_alignment_s` | — | This card shows that a character has changed to Neutral alignment. |
+
+[EN] 的 “Purchasable” 一栏列出 Stables（城市商店）与 Livery Stable 两处价格，前者是城市扩展的，牌面本身无价。
+
+## H.6 任务奖励 Quest Reward（24 张，各 1 张）
+“用法”：保留 = Keep this card（`SACRED_POOL_REWARD_KEPT`，14 张）；立即 = Discard immediately（10 张）。数据文字只保留效果，引言（Flavour）记在这里。
+| Reward | 中文名 | 用法 | Text [EN] | Flavour |
+|---|---|---|---|---|
+| A Familiar Prize | 熟悉的奖赏 | 立即 | Discard immediately and take any card in the Purchase deck for free. | “No fantastical reward from exotic lands can ever equal that which you have always known and always wished to have. No jewel-encrusted trinket can ever equal the simplicity of getting precisely that which you want.” |
+| A Favour Owed | 人情债 | 立即 | Discard immediately and draw Adventure Cards until a Follower is revealed. You may take the Follower, then discard the other cards. If you choose not to take the Follower (or cannot), you receive no reward. | “There is another, indebted to me for aid I provided. The life that was owed to me is now owed to you. Take this one into your charge.” |
+| Ancient Names | 远古之名 | 保留 | Keep this card. Each spirit has 1 Spell (take 4 Spells from the Spell deck, look at them, and place them on this card). The spirits will cast the Spells whenever you wish (treat the Spells as though you had cast them). Discard this card when the last Spell is cast. | “I will tell you the names of four ancient spirits. Say the name to call the spirit to your aid, but do so wisely. Each of these entities will offer you aid but once.” |
+| Auspice | 吉兆 | 保留 | Keep this card. You may discard this card after you draw an Adventure Card to draw an additional Adventure Card. Then choose one of the Adventure Cards that you do not wish to encounter and discard it. | “When the time is right you will have a vision. It will show not only what lays ahead on your path, but what awaits on another path as well. Then, choose wisely.” |
+| Book of Magic | 魔法之书 | 保留 | Keep this card. You may discard this card at any time to gain your full complement of Spells. | “When you are ready, this text will unveil the secrets of the hidden world. You will be able to manipulate the magic arts in ways you never before dreamed possible.” |
+| Chant of Wisdom | 智慧颂歌 | 保留 | Keep this card. Increase your Craft value by 1. | “Repeat the words I have taught you and they will sharpen your mind, hone your senses, and unveil the hidden world to your perceptions. These words will focus your thoughts and strengthen your will.” |
+| Dream Prize | 梦中奖赏 | 立即 | Discard immediately and draw Adventure Cards until a Magic Object is revealed. You may take the Magic Object, then discard the other cards. If you choose not to take the Magic Object (or cannot), you receive no reward. | “Sleep now. And in your dreams you will find your reward. Find it and hold on to it. When you wake, you may find that it returned with you to the waking realm.” |
+| Gift of the Wild | 荒野之赐 | 保留 | Keep this card. You may discard this card after rolling a die to add up to 3 to the result. | “That which you have accomplished was more than just a favour to me. All the beasts of the wild are grateful as well. When you wish to be repaid, simply call upon them. You may borrow the speed of a cobra or the strength of an elephant. Whatever your need, they will pay what they owe.” |
+| Glass Guardians | 琉璃守卫 | 保留 | Keep this card and place 4 lives on it. Whenever you lose a life, you may discard 1 life from this card instead. Discard this card when all its lives have been discarded. | “I grant you the boon of these mysterious, invisible beings of pure selflessness. When you would be struck down, one will take your place and allow itself to be shattered in your stead. Make sure your continued life is worth such a sacrifice.” |
+| Good Luck Knot | 好运结 | 保留 | Keep this card. Increase your fate value by 1. | “Take this string and tie a knot as I instruct you. It will tie good luck to you and make sure that success follows you where ever you go.” |
+| Ironskin Charm | 铁肤咒 | 保留 | Keep this card. Increase your life value by 1. | “For your efforts I shall enchant your flesh and your bones. This charm will help protect you from the many knives and cudgels that certainly await you on your path.” |
+| Lightning Trap | 捕雷器 | 立即 | Discard immediately and take three successive turns before play passes to the next player. | “When your need is great, the storm will come for you. Use this device of glass and wire to catch the lightning. Harness its quickness to aid you on your quest.” |
+| Luck of the Dead | 亡者之运 | 保留 | Keep this card and place 4 fate on it. Whenever you pay a fate, you may discard 1 fate from this card instead. Discard this card when all its fate have been discarded. | “Over the years I have collected the unused luck of those who passed on before their time. For your efforts, I will pass some of this good fortune to you. After all, its original owner has no further use for it.” |
+| Might of Giants | 巨人之力 | 保留 | Keep this card. Increase your Strength value by 1. | “In this flask is a powerful concoction, made from the powdered bones of giants. Drink all of it, every last drop, and you shall be granted strength beyond that which you currently possess. You shall be mighty indeed.” |
+| Moon Charm | 月之咒 | 保留 | Keep this card. You may discard this card after rolling a die to change the die into a 6 result. | “Always changing, the moon is what it decides to be. And by the moon I grant you this enchantment. You too will come to a moment where you will be able to choose. What fate deemed a failure, you may choose to be a success.” |
+| Pastoral Tune | 牧歌 | 立即 | Discard immediately and take any card in the Stables deck for free. | “This song binds you to a steed, true and faithful. Loyalty and companionship. What more could one wish?” |
+| Prolific Pockets | 丰盈口袋 | 保留 | Keep this card. If you do not have any gold at the start of your turn, you may gain 1 gold. | “You have risked much to achieve success, and you should be rewarded in kind. From this day forward, your pockets will never be empty. If not filled by coins of your own earning, then gold provided by my arcane arts.” |
+| Rite of Passage | 成年礼 | 立即 | Discard immediately and gain 1 life, 1 fate, 1 gold, and 1 Spell, if your Craft allows. | “You are granted a life beyond the one you have known. You will be transformed into the favoured child of fortune and you will know both wealth and power.” |
+| Self-Portrait | 自画像 | 保留 | Keep this card. You may discard this card at any time to heal up to your life value. | “Create an image of yourself. Present yourself in this image in perfect health. When the time comes you will be able to make an exchange, giving your wounds to the image and taking the image’s health for yourself.” |
+| The Magic Door | 魔法之门 | 立即 | Discard immediately and teleport to any space in any Region, except the Inner Region. | “I have prepared a door for you. It will open for only you. In your moment of need, you will find this door and it will lead to where ever you wish to go.” |
+| The Whispers | 低语 | 立即 | Discard immediately and change any character to the alignment of your choice. | “These invisible little creatures can do much for you. Set them loose and they will track down their prey. Then they will fill their victim’s mind with quiet doubts and insidious thoughts until his personality is barely recognizable.” |
+| Vast Wealth | 巨额财富 | 立即 | Discard immediately and gain 3 gold. | “I need no arcane insight to know what prize would meet with your approval. Take this gold and then take more. You have earned it.” |
+| Vengeance Hex | 复仇咒 | 立即 | Discard immediately. Then choose a character and roll a die: 1) You are turned into a Toad for 3 turns 2-6) The character is turned into a Toad for 3 turns | “Speak truly. Is there not someone who has wronged you? Someone who deserves to suffer for their transgressions? Tell me who and the deed shall be done.” |
+| Weaver's Mark | 织命者印记 | 保留 | Keep this card. You may discard this card at any time to replenish fate up to your fate value. | “This scar will be a sign to the powers that weave together the threads of your life. They can unravel that which would harm you. They can replace it with golden threads of victory and reward.” |
+
+## H.7 角色（4）与替代结局（3）
+| Character | 中文名 | Start | Align | S | C | Life | Fate | Abilities |
+|---|---|---|---|---|---|---|---|---|
+| Chivalric Knight | 侠义骑士 | Castle | Good | 3 | 3 | 4 | 2 | ① You begin the game with a Riding Horse from the Stables deck. If you lose the Riding Horse, you may take one from the Stables deck for free if you visit the Castle. ② Whenever another character in your Region engages an Enemy in battle, you may aid him. Move to the character's space and add your Strength value to the character's attack score. If the Enemy is killed, you receive 1 Quest Reward but you must miss your next turn. ③ You may not attack other characters in battle if their Strength is less than yours, except on the Crown of Command space, where you must attack them as normal. |
+| Cleric | 牧师 | Chapel | Good | 3 | 4 | 3 | 3 | ① Whenever you are about to pray, you may replenish 1 fate. ② You may choose to automatically destroy any Spirits without resorting to psychic combat. When you destroy a Spirit in this manner, you may not keep the Enemy as a trophy but you may replenish 1 fate. ③ You may discard 1 fate to prevent your character from losing a life or one of your Followers from being killed. You may only do this once per turn. |
+| Dread Knight | 恐怖骑士 | Graveyard | Evil | 2 | 3 | 4 | 1 | ① You begin the game with a Warhorse from the Stables deck. If you lose the Warhorse, you may take one from the Stables deck for free if you visit the Graveyard. ② Whenever you kill an Enemy you may gain 1 Spell, if your Craft allows. |
+| Magus | 魔导师 | City | Evil | 2 | 4 | 4 | 1 | ① You begin the game with 1 Spell. ② If you do not have any Spells at the start of your turn, you may gain 1 Spell. ③ Whenever you acquire a Follower, they become indoctrinated to fight with you during psychic combat. You may use all, none, or some of your Followers to fight with you in any psychic combat of your choice. Each Follower used in this way adds 1 to your Craft during psychic combat. If a character defeats you in psychic combat, he may kill one of your Followers that fought with you, in addition to his normal reward. |
+
+起点映射：Castle m15、Chapel o6、Graveyard o2、City o12。侠义骑士 `items: ['riding_horse_s']`、恐怖骑士 `items: ['warhorse_s']`（开局从**马厩牌堆**拿，不是购买牌堆）；魔导师 `spells: 1`；其余照常 1 金币。[RU] 四名角色数值、起点、能力与 [EN] 一致。
+
+| Ending | 中文名 | Variant | Text [EN] |
+|---|---|---|---|
+| Demon Lord | 恶魔领主 | Standard | Craft 12, Life 4. A character on the Crown of Command must attack the Demon Lord using Craft. Each time he defeats the Demon Lord he must remove one of the Demon Lord's lives and immediately attack him again. If a character is defeated or has a stand-off, his turn ends and he must attack the Demon Lord at the start of his next turn. If a character removes the Demon Lord's last life, he wins the game! ★ If there are no characters on the Crown of Command, the Demon Lord heals all his lives. ★ Characters may not cross the Portal of Power to the Plain of Peril while a character is on the Crown of Command. |
+| Judgement Day | 审判日 | Standard | Starting with the character who entered the Crown of Command and continuing clockwise, each character must take 1 fate from the stockpile and place it on this card (when a character places his fate, he must choose if the token reveals its light or dark side). Then the character who entered the Crown of Command rolls 1 die. Add 1 to the result for each light fate and subtract 1 from the result for each dark fate (to a minimum of 1): 1) No character is deemed worthy; discard this card and encounter the Crown of Command normally. 2-3) You are deemed unworthy; you are killed! 4-5) All characters with the same alignment as you are judged worthy and win the game! 6+) You have been judged worthy; you win the game! |
+| Sacred Pool | 圣池 | Revealed（`SACRED_POOL_REVEALED_ONLY`） | ★ Whenever a character starts his turn and does not have a Warlock Quest, he may immediately accept one. ★ Whenever a character discards a Quest Reward, it is not removed from the game. Instead, the card is kept in the character's play area facedown. ★ If a character is killed, he must keep all of his Quest Rewards. ★ The first character to reach the Crown of Command with four or more Quest Rewards wins the game! |
+
+## H.8 ⚠ 不确定点
+1. **★ 图标**：[EN] 文本提取没有图标。[RU] 把 Demon Lord 的后两条和 Sacred Pool 的全部四条写成加粗斜体，与 Frostmarch / City 结局里 ★ 条目的排版习惯一致，据此加 ★。需要实卡复核。
+2. **Judgement Day 的“光明 / 黑暗命运”**：[EN] 写成每人从公共堆拿 1 点命运、自选光明面或黑暗面放到卡上，光明 +1、黑暗 -1；但光明 / 黑暗命运是 2014 年林地扩展才有的规则。[RU] 写成“每名角色投票王冠上的角色是否配得上胜利”，没有命运标记。两者机制等价（光明 = 赞成、黑暗 = 反对），数据按 [EN] 原文；不用林地规则时，引擎可把命运标记当投票筹码处理。[PL] 页面没有文字。
+3. **Necropolis（亡者之城）**：[EN] 无页面，按 [PL] “Nekropolia”（地点、遭遇编号 6、1 张）回译：留到游戏结束，拜访时视为拜访墓地。与 Cathedral（视为拜访礼拜堂）对称，可信度高，但措辞不是官方英文。
+4. **Redeemer / Renegade / Ritual Master 的时机**：[EN] 只写 “Evil and neutral characters must lose 1 fate…”，没说何时结算；[PL] 明确是“翻开此牌时（Po odkryciu tej karty），每名……角色”。数据按 [PL] 写“翻开此牌时，所有……角色”。未说明遭遇者本人恰好是收取对象阵营时是否也付；按字面所有该阵营角色（包括遭遇者）都要付。
+5. **Theurgist of Light**：[EN] 页写 “No evil character may have the Dark Theurgist”，是笔误；[PL] 写“光明神术师不会加入邪恶角色”，数据按 [PL]。
+6. **Vindicator**：卡面力量印“?”，按遭遇者阵营 3 / 6 / 9。数据 `str: 3` 只是占位，真实值见 `SACRED_POOL_ALIGNMENT_STR`。
+7. **Ebony / Ivory Sentinel** 是敌人但遭遇编号 1（[EN]/[PL] 一致），照录。Deathstalker、False Prophet 是随从、遭遇编号 1（强制收为随从），照录。
+8. **Swamp Siren**：[EN] “If you are defeated”；[PL] 写“在灵能战斗中落败”。她是技巧敌人，两者等价。
+9. **Treasure Chest（圣池版）**：[EN] “Roll 1 die to open the Chest”，没说何时开；[PL] 写“你可以弃掉宝箱来掷骰”。数据按 [EN] 翻译；引擎宜做成持有者随时可用的主动动作 ⚠。[EN] 骰表编号丢失，按 [PL] 与卡面惯例恢复为 1–2 / 3–4 / 5 / 6。
+10. **Rumour of Riches（圣池版）**：[EN] “a character in this Region”；[PL] 没有“本区域”限定。数据按 [EN]。
+11. **Feeble Mind**：“A character's Craft may not be lowered below his Craft value” 字面意思是对角色只能扣掉加成部分，照录。
+12. **马厩牌价格**：牌面无价格（马行列出价格，且与城市马厩商店价格不同，可佐证）。若与城市同用，城市的马厩商店能否出售圣池的马厩牌、两套牌是否合并成一个牌堆，规则都没说。
+13. **Chivalric Knight 的“获得 1 张任务奖励”**：没用任务奖励可选规则时如何处理，规则单没说。可选做法：没启用任务奖励时此能力不给奖励 / 改为获得护符 ⚠。
+14. **Sacred Pool 结局**离不开任务奖励牌堆：卡面没写“必须同时使用任务奖励”，数据用 `SACRED_POOL_ENDING_REQUIRES = { end_sacred_pool: ['sacred_pool'] }` 表示，属推断。
+15. **Staff of Balance**“善良或邪恶角色不能持有”：`CardMods.forbid` 只能填一个阵营，没写 forbid，需引擎单独判断（只有中立可持有）。
+16. **中文名**：Wrathborn = 怒生，Theurgist = 神术师，Oathsworn = 誓约，Livery Stable = 马行，Reliquary = 遗物龛，Holy / Profane Relic = 神圣 / 亵渎遗物（避开高地圣物 Relic 的译名），Magus = 魔导师，Chivalric Knight = 侠义骑士。
+
+## H.9 实现要点（需要引擎改动）
+- **接入**：`src/data/index.ts` 加 `SACRED_POOL_CARDS` / `SACRED_POOL_CHARACTERS` 和 PACKS 条目（`sacred_pool`：72 张冒险牌、16 张法术、24 张任务奖励、12 张马厩、4 张中立阵营卡、3 张替代结局、4 名角色）；`DeckId` 已有 `'reward'`、`'stables'`、`'alignment'`。客户端卡牌页需要过滤 `_s` 复本。
+- **阵营系统**（本扩展的核心主题）：角色当前阵营可变（中立阵营卡标记）；改变阵营的效果：Avatar of Justice（非中立 → 中立）、Madcap（掷骰改阵营，阵营不变则再进行一回合）、Pantheon（卡上 3 张阵营卡，每次拜访拿 1 张换阵营，拿完倒塌，阵营卡不算格上牌数）、Temporary Change（2 轮内改为指定阵营，到期恢复）、The Whispers（任务奖励，永久改阵营）。按阵营分支的效果：Equinox（非中立失去 1 回合）、Glorious Hymn（非善良失去 1 回合）、Lawbringer（中立许愿）、Redeemer / Renegade / Ritual Master（翻开时向两种阵营收命运 / 金币 / 生命，交给第一个来访的第三种阵营角色）、Vindicator（力量按阵营 3/6/9，杀死得 1 力量并弃掉）、Heavenly Host（善良可自动回避、邪恶不能回避）、Infernal Legion（反之）、Ebony / Ivory Sentinel（指定阵营进入时必须停下遭遇，不能回避）、Judgement Day（4–5 同阵营一起获胜）。物品 / 随从的阵营禁止：`mods.forbid`（Staff of Balance 双阵营禁止另判）；阵营改变后已持有的受限牌要弃掉。
+- **马厩牌堆**：正面朝上公开；从中按名字拿指定牌（Firemane → 坐骑、Fel Steed → 战马、角色开局坐骑、骑士 / 恐怖骑士在城堡 / 墓地免费补拿）；马行按 `SACRED_POOL_LIVERY_PRICES` 出售；牧歌（任意 1 张）；Horse Thief 弃掉坐骑后多出的物品留在格上（弃回马厩牌堆）。马厩牌被弃掉时回到马厩牌堆（沿用城市商店牌的规则）⚠。
+- **任务奖励**：开局可选开关；完成术士任务时“获得护符 / 抽任务奖励”二选一（仍传送回术士洞穴）；奖励区（不能被抛弃 / 偷 / 卖 / 交易，死亡全部弃掉，弃掉即移出游戏）；14 张保留型需要触发时机：随时（Book of Magic 补满法术、Self-Portrait 回满生命、Weaver's Mark 补满命运、Ancient Names 存 4 个法术随时施放）、掷骰后（Gift of the Wild 至多 +3、Moon Charm 改为 6——可改任意掷骰，包括战斗 / 移动）、抽冒险牌后（Auspice 多抽 1 张再弃 1 张）、回合开始（Prolific Pockets 没钱得 1 金）、失去生命时（Glass Guardians 4 层替身）、支付命运时（Luck of the Dead 4 点替用命运）、常驻数值（Might of Giants / Chant of Wisdom 走 `mods`，Ironskin Charm 生命值 +1、Good Luck Knot 命运值 +1 另算）。10 张立即型：免费拿购买牌堆任意 1 张、连续抽冒险牌直到出现随从 / 魔法物品、连续进行 3 个回合、传送到内域以外任意格、改任意角色阵营、得 3 金、得 1 命 1 命运 1 金 1 法术、蟾蜍咒（1：自己变蟾蜍，2–6：目标变蟾蜍）。Reliquary：翻开时抽 4 张奖励放在卡上，拜访时弃 1 张护符换 1 张。Chivalric Knight 援助击杀也给奖励。
+- **术士任务相关**：Portent（所有角色无论在哪都可以接受任务）、Warlock's Apprentice（没任务可接，有任务则再进行一回合）、Oathsworn Guide / Oracle（只有持有任务才加入，完成任务时弃掉）、Sacred Pool 结局（回合开始没任务可立即接；弃掉的奖励面朝下保留、死亡保留；带 4 张奖励到王冠获胜）。
+- **祈祷**：Invoke Favour（在回合开始迫使目标按神殿 2 骰祈祷，被奴役则留到移动骰 4–6）、Vindication（1 骰 6 档祈祷表）、Reverence（祈祷时直接选结果）、Mendicant（祈祷掷骰后每付 1 金 +1）、Cleric（即将祈祷时恢复 1 命运）。Cathedral / Necropolis 卡面地点按礼拜堂 / 墓地格结算（按阵营）；Holy / Profane Relic 拜访礼拜堂 / 墓地时补满命运 / 回满生命（Cathedral / Necropolis 是否算“拜访礼拜堂 / 墓地”未说明 ⚠）。
+- **命运限制**：Fortune's Fool（2 轮内全员不能恢复 / 获得命运、不能花命运重掷——需要“持续 N 轮”的全局效果计时）、False Prophet（持有者不能花命运重掷，拜访城市女魔法师后可弃）、Wretched / Shadowsoul（与它们战斗时不能花命运重掷）、Misfortune（目标即将掷的骰自动为 1 且不能重掷）、Fallen Angel（弃掉全部命运，没有则失 2 命）、Cheat Fate（夺走目标全部命运）。
+- **战斗**：怒生 Wrathborn 敌人（攻击骰低于其数值时再加 1 骰）与 Wrathborn Wand（攻击骰低于技巧值时再加 1 骰，灵能 +1）；Dark Fey（2 骰取高、对子变蟾蜍）；Sword of Truth（攻击骰低于对手时改为 6）；Baleful Eye（与敌人战斗掷骰后弃掉自动获胜）；Guardian Angel（落败时弃掉改平局）；Shield of Defiance（被角色攻击时数值至少等于对手）；Retribution（落败 / 平局后重打一次，沿用第一次的加成）；Swamp Siren（落败后下回合再遭遇此格，不移动）；Deathstalker（落败失命即死，战胜后可弃）；Hate Monger（随机 1 名随从以技巧 3 攻击你，之后弃掉）；Feeble Mind（技巧 -3 至回合结束，角色不低于技巧值）；Cleric（自动消灭灵体，不拿战利品改恢复 1 命运；每回合一次弃 1 命运防止失命或随从被杀）；Magus（随从在灵能战斗中各 +1 技巧，可自选参与；被角色击败时对方可杀 1 名参战随从）；Chivalric Knight（同区域他人与敌人战斗时可移过去把力量值加到对方攻击点数上；击杀得任务奖励并失去下一回合；不能主动攻击力量低于自己的角色，王冠除外）；Dread Knight（杀敌得法术）；Theurgist of Light / Dark Theurgist（杀敌或击败异阵营角色后掷骰得奖励）；Defender of Justice（遭遇你的角色会把他带走，除非你回避）；Kraven（多抽 1 张；遇到 ≥ 6 的敌人逃走）。
+- **抽牌操纵**：Augur（看 6 张，事件按选择顺序放回顶，其余弃）；Discordant Dirge（弃牌堆所有敌人洗回牌堆顶）；Stasis（截下他人刚抽的冒险牌放在自己面前，下回合开始放回牌堆顶）；Oathsworn Oracle（抽牌时弃 1 张换 1 张）；Treasure Map（从冒险牌堆抽到物品得 1 金，可在废墟弃掉得 2 金）。
+- **移动**：Gilded Compass（移动骰 -1）、Oathsworn Guide（可走不超过骰点的任意步数）、Spiteful Imp（传送到任意区域另一角色处并必须遭遇他）、Ebony / Ivory Sentinel（进入即停）、Rumour of Riches（本区域内移动掷出 1 时拿 1 金）、Demon Lord（王冠上有人时其他人不能穿过威能之门）。
+- **其他**：Glittering Gorge（卡上 4 金、每次拜访拿 1）、Grace Hearted（永久，每次拜访免费 1 命运或 1 生命）、Mini-Vortex（某格所有角色弃掉全部法术、作用在该格的法术也弃掉）、Generosity（夺走全部金币）、Life Tap（吸 1 命）、Mendicant（付 1 金才加入，否则留在格上）。
+- **结局**：Demon Lord（C12、4 命；王冠上的角色必须用技巧连续攻击，每胜一次移除 1 命再打；输或平局回合结束、下回合开始必须再打；王冠无人时回满；★ 王冠有人时其他人不能从威能之门进危难平原）；Judgement Day（全员按顺时针各放 1 个光 / 暗命运标记，掷 1 骰 ± 标记数，最低 1，四档结果，含“同阵营全部获胜”的多人胜利）；Sacred Pool（明置专用，需启用任务奖励）。
+- **美术**：`scripts/artgen/prompts-sacred_pool.json` 收录 95 张新卡（冒险牌 59 种 + 法术 12 + 任务奖励 24）+ 4 名角色的提示词；重印牌（`_s`）、马厩、中立阵营卡和结局卡不出图。
+
+---
+
+# Part I — The Blood Moon（血月，2012，小盒，无版图）
+
+> 调研日期：2026-11-30。实现文件：`src/data/blood_moon.ts`（pack `'blood_moon'`）、`test/blood_moon.test.ts`、美术提示词 `scripts/artgen/prompts-blood_moon.json`。没有新版图；`src/data/index.ts` 尚未接入。
+
+**来源**
+| 标记 | 来源 | 用途 |
+|---|---|---|
+| [RB] | 官方 R4 规则单 The Blood Moon（1j1ju.com PDF，4 页，文本提取） | 组件数量、时间牌（白天 / 夜晚）、时间流逝、月相事件、游荡的狼人、成为狼化者、替代结局 |
+| [EN] | talismanwiki.com（经 Wayback Machine 存档）血月类目 113 页 | 94 种冒险牌、9 种法术、3 名角色、3 张结局、Day / Night、Lycanthrope、Werewolf (NPC) 的文字、数值。文本提取丢了骰子表的序号（表项只剩行首空格，按顺序编号恢复） |
+| [PL] | wiki.magiaimiecz.eu（波兰语，Galakta 译本《Wilkołak》）117 页；论坛 forum.magiaimiecz.eu t=3482 逐张清单（111 / 10 / 1 / 6 / 3 / 3 / 1） | 张数、遭遇编号交叉核对；补上 [EN] 缺页的 Restless Dead（Niepokój umarłych）、Wall of Fire（Ściana Ognia）、Fortune Teller（Wróżbiarka）；Aegis of Daylight 的遭遇编号 |
+| [FFG] | FFG 论坛 “Talisman: The Blood Moon – Card Checklist” 帖（ffg-forum-archive.entropicdreams.com/topic/64729） | 按类型 / 子类型的完整卡名清单与张数、Weapon / Armour 标记；确认三张缺页牌的英文名 |
+| [S] | 搜索引擎对 talismanwiki “Wall of Fire”、“Fortune Teller (Adventure)” 页面的摘要（原站已无法直连） | 两张缺页牌的英文措辞（间接读取，⚠） |
+| [RU] | Talisman Digital Edition 俄语 wiki 4 页 | 仅 Crypt Wyvern、Flesh Golem、Sepulchre Spectre、Pharaoh's Crown，与 [EN] 一致 |
+
+**张数核对**：[RB] 组件表 = [PL] 清单 = [FFG] 清单——冒险牌 111、法术 10、时间牌 1、狼化牌 6、替代结局 3、角色 3、狼人卡 1（+ 狼人人偶）。冒险牌按类型：事件 18（月相事件 16 + 普通 2）、敌人 36、陌生人 12、物品 9、魔法物品 12、随从 12、地点 12，共 97 种 / 111 张。敌人子类型（张数）：灵体 10、怪物 8、动物 4、邪教徒 4、龙 4、构装体 3、元素 3；力量敌人 18（遭遇编号 2）、技巧敌人 18（遭遇编号 3）。法术 9 种 / 10 张（Curse of the Werewolf 2 张）。
+**[EN] 张数会重复计算**：talismanwiki 的 “Copies of this Card” 是全部扩展的合计（Cauldron Crone 2 = 高地 1 + 血月 1；Mummy 2 = 收割者 1 + 血月 1；Sepulchre Spectre 3 = 血月 2 + Nether Realm 1；Crypt Wyvern、Pharaoh's Crown、Flesh Golem、Zombie Dragon 各 2 = 血月 1 + 其他扩展 1）。数据只记括号里的血月张数。[EN] 113 页 = 94 冒险 + 9 法术 + 3 角色 + 3 结局 + Day + Night + Lycanthrope + Werewolf；缺的 3 种冒险牌见上。
+
+**重印牌**（id 加 `_b`，文字取自已有数据）：Mummy（Reaper）、Vampire Bats（Dungeon；措辞略不同，效果相同）、Cauldron Crone（Highland）。
+**同名异效**（id 加 `_blood_moon`）：Night Gaunt（高地版只有风味文字；血月版夜晚杀死时翻到白天并 +1 技巧）、Vampire Prince（地下城数据是 [PLW] 回译的“弃掉 1 名随机随从”，血月 [EN] 是 “kill 1 of your Followers at random”，与女武神等“随从被杀死”触发相关，暂分开）。
+**其他扩展的牌**：Crypt Wyvern、Pharaoh's Crown（Deep Realms）、Flesh Golem、Sepulchre Spectre、Restless Dead（Nether Realm）、Zombie Dragon（Dragon）在本项目尚未收录的扩展里，暂用本名 id。
+
+## I.1 组件 [RB]
+1 张规则单；111 张冒险牌；10 张法术；1 张时间牌（双面：白天 / 夜晚）；6 张狼化牌（Lycanthrope）；3 张替代结局；3 张角色卡和人偶；1 张狼人卡（Werewolf Card）和 1 个狼人人偶。卡牌带血月符号。
+
+**必用 / 可选**：使用血月扩展时必须同时使用时间牌、狼化牌、狼人卡和人偶。新角色、Horrible Black Void 结局可以随扩展使用，也可以单独使用；Blood Moon Werewolf 与 Lightbearers 需要扩展其余部分。
+
+## I.2 规则要点 [RB]
+- **时间牌（白天 / 夜晚）**：开局白天面朝上。**白天**：战斗和灵能战斗中每个生物的攻击点数 −1（最低 1）；**夜晚**：+1。同时与多个敌人战斗时，每个敌人各自 ±1。部分冒险牌 / 法术在白天、夜晚效果不同。
+  - 数据约定：`text` 先写普通文字，再按卡面顺序写 “☼白天：…” 和 / 或 “☾夜晚：…”（常量 `DAY` / `NIGHT`；前缀本身即“若是白天 / 夜晚”）；`BLOOD_MOON_DAY_NIGHT` 列出 29 种。卡面夜晚在前的：Disciple of Darkness、Fallen Adventurer。只有一条的：夜晚——Lunar Witch、Lurking Horror、Night Gaunt、Duskwood Wraith、Night Stalker、Nightshroud、Witch's Broom、Shadow Dagger、Feral Hunger、Dawn Bringer、Lycanthrope、Werewolf；白天——Umbral Drake、Hammer of Light、Sun Shield、Benediction、Exorcise。
+- **时间流逝**：角色在**自己的回合**抽到 1 张或更多事件时，在遭遇任何牌**之前**，把时间牌翻到另一面（每次抽牌只翻一次）。翻到白天 = 破晓（Daybreak），翻到夜晚 = 入夜（Nightfall）。卡牌要求翻到某一面而已经是该面时，不翻。
+- **月相事件（Lunar Event）**：事件的子类型，其余与事件相同。① 不是翻到另一面，而是翻到牌上指定的一面（已是该面则不翻）；② 不放在版图上，而是放在时间牌旁持续生效，**时间牌翻面时弃掉**；可以同时有多张在场。规则单示例：夜晚抽到 Vampiric Thirst（翻到夜晚，不翻）→ 之后抽到普通事件 Restless Dead → 时间牌翻到白天，Vampiric Thirst 被弃掉，然后结算 Restless Dead。数据：文字前加【月相事件】（`LUNAR`），翻到哪面见 `BLOOD_MOON_FLIP_TO`（白天 8、夜晚 8）。
+- **其他翻面牌**：“翻开时把时间牌翻到…”：Herald of the Dawn（白天）、Eventide Invoker（夜晚）、Keeper of the Vigil（白天）、Torchbearer（白天）——同在 `BLOOD_MOON_FLIP_TO`。条件翻面：Eventide Invoker 被杀 → 白天；Night Gaunt 夜晚被杀 → 白天；Dawn Bringer（夜晚）→ 白天；Twilight Forest（白天）→ 夜晚；Champion of Light / Disciple of Darkness 弃掉 → 白天 / 夜晚；Solstice Ritual 随时翻转。
+- **游荡的狼人（Werewolf 人偶）**：
+  - 开局放在**森林**（`WEREWOLF_START = 'o22'`），狼人卡正面朝上放在版图旁。
+  - **移动**：玩家移动骰掷出 **1** 时，照常完成回合，然后再掷 1 颗骰，按角色的移动规则移动狼人（移动它的玩家选方向）。例外：**夜晚**进入有角色的格子必须停下；可以在哨兵处自由渡过风暴河；不能穿过威能之门；可以按角色规则进出扩展版图，若到达扩展版图最后一格（如地下城宝藏室），立即移到任意区域（内域除外）的任意一格并停下（由移动它的玩家选）。
+  - **遭遇**：狼人在有角色的格子**结束移动**时，移动它的玩家选该格 1 名角色，该角色掷 1 颗骰查狼人表（狼化者 +1）。角色自己停到狼人所在格**不会**遭遇狼人。
+  - **狼人表**（`WEREWOLF_CHART`）：1）变成狼化者；2）失去 1 命并立即再掷；3）随机 1 名随从被杀，没有则失 1 命；4）狼人以力量 8 攻击你（`WEREWOLF_STR`）；5）狼人传送到你选的另一名角色处，他立即查表；6+）任选：生命全满 / 命运全满 / 弃掉版图上任意 1 张冒险牌 / 下一次移动改为传送到本区域任意一格。
+- **成为狼化者（Lycanthrope）**：遭遇狼人人偶（表上 1）、与狼化者角色战斗（被其击败时查表）、Direwolf 击败、Curse of the Werewolf 等都可能使角色成为狼化者。拿 1 张狼化牌正面朝上放在角色卡旁；已有狼化牌的再次“成为”则忽略。**狼化牌上的效果只在夜晚生效，但白天仍算作狼化者**（Peasant Mob、Wolf Slayer、Growing Suspicions、Wolfwood、Wolfsbane 等判断的是“是否狼化者”）。变成蟾蜍时弃掉狼化牌；蟾蜍成为狼化者时恢复原角色，再拿狼化牌。
+  - 狼化牌（夜晚）：战斗和灵能战斗攻击点数 +2；停在有其他角色的格子（内域除外）必须攻击他而不遭遇该格；击败其他角色时对方查狼人表，自己不拿通常奖励。
+- **替代结局**：明置 / 暗置变体照旧（与其他扩展的结局混用）；明置变体移除带暗置图标的牌，反之亦然；★ 条目影响所有角色；王冠上的角色必须遭遇结局卡，不能施放谕令术、不能遭遇王冠上的其他角色（除非卡上另说）；内域生物与结局卡不受法术影响、不能被回避；有人到达王冠后被杀死的角色直接输掉。
+
+## I.3 冒险牌（111 张，97 种）
+Stat 列：S = 力量、C = 技巧。Enc = 遭遇编号。月相事件的 Sub 列写 “Lunar Event”。[EN] 原文中的 “If it is Day / Night …” 在数据里写成 ☼白天 / ☾夜晚 段。
+
+### I.3.1 事件 Event（18 张，18 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Aegis of Daylight | 白昼神盾 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. Whenever a character is defeated by a creature, the attack is considered a stand-off instead. Discard this card when Night falls. |
+| All Hallows Eve | 万圣夜 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. Whenever a character visits a Stranger or Place, he may gain 2 gold. Discard this card when Day breaks. |
+| Blinding Radiance | 炫目光辉 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. Characters may evade Enemies instead of attacking them. Discard this card when Night falls. |
+| Children of the Night | 暗夜之子 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. Whenever a character encounters a space with instructions to draw 1 or more Adventure Cards, he must draw 1 more card than required. Discard this card when Day breaks. |
+| Divine Retribution | 神罚 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. Whenever a character kills an Enemy during his turn, he may take an extra turn (each character may only do this once per round). Discard this card when Night falls. |
+| Fright Night | 惊魂夜 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. Whenever a character moves into a space that has an Enemy, he must end his move there instead of moving the full distance as indicated by the die roll. Discard this card when Day breaks. |
+| Growing Suspicions | 疑心渐起 | Event |  |  | 1 | 1 | Each character must roll 1 die and subtract 1 from his score for each Lycanthrope character in play (to a minimum of 1): 1) Lose 2 lives 2) Lose 1 life 3) Lose 1 life 4) Miss 1 turn 5) Miss 1 turn 6) No effect Then discard this card. |
+| Guiding Light | 指引之光 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. Whenever a character rolls a die for his move, he may move any number of spaces up to his die roll, instead of moving the full distance as indicated by his die roll. Discard this card when Night falls. |
+| Holy Day | 圣日 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. After a character rolls the die when praying, he may add up to 3 to the score. Discard this card when Night falls. |
+| Luminous Blessing | 光辉祝福 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. Whenever a character starts his turn, he may either heal 1 life or replenish 1 fate. Discard this card when Night falls. |
+| Midnight Howl | 午夜狼嚎 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. Whenever a character is defeated by an Enemy in battle or psychic combat, in addition to losing 1 life, he must roll 1 die on the Werewolf’s chart. Discard this card when Day breaks. |
+| Moon Mist | 月雾 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. Whenever a character rolls a die for his movement, he must roll an additional die and use the lowest result for his move. Discard this card when Day breaks. |
+| Morning Song | 晨歌 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. Whenever a character has just completed his move, he may discard any Adventure Cards of his choice on his space. Discard this card when Night falls. |
+| Night of the Pumpkin King | 南瓜王之夜 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. All Fields spaces are considered to be "Draw 3 Cards" spaces. If there are already any cards in the Fields space, draw only enough to take the total to 3 cards. Discard this card when Day breaks. |
+| Restless Dead | 亡者不安 | Event |  |  | 1 | 1 | ⚠ [PL] 回译：Take all trophies from every character and shuffle them. Starting with your space and continuing clockwise, place 1 faceup Enemy on each space until the trophies run out. Then discard this card. |
+| Triumphant Daybreak | 凯旋黎明 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Day. Whenever a character engages a creature in battle or psychic combat, he may add 2 to his attack score. Discard this card when Night falls. |
+| Vampiric Thirst | 嗜血渴望 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. Whenever a character kills an Enemy, he may gain 1 life. Discard this card when Day breaks. |
+| Witching Hour | 巫术时刻 | Event | Lunar Event |  | 1 | 1 | When revealed, flip the Time Card to Night. Whenever a character starts his turn, he may gain his full complement of Spells, according to his current Craft. Discard this card when Day breaks. |
+
+### I.3.2 敌人 Enemy（36 张，27 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Balefire Dragon | 灾火之龙 | Enemy | Dragon | S7 | 2 | 1 | Before you engage the Dragon in battle, it makes a breath attack; roll 1 die. If the result is equal to or higher than your Craft, you must discard all other cards in this Region. It will remain here until it is killed. |
+| Crawling Hand | 爬行断手 | Enemy | Monster | S1 | 2 | 2 | If you do not kill the Crawling Hand, roll 1 die and move it that number of spaces clockwise. |
+| Crypt Wyvern | 墓穴飞龙 | Enemy | Dragon | C5 | 3 | 1 | It will remain here until it is killed. If you are defeated, in addition to your losing 1 life, the Dragon drops you in the Graveyard. |
+| Direwolf | 恐狼 | Enemy | Animal | S2 | 2 | 3 | If you are defeated, in addition to losing 1 life, you become a Lycanthrope. It will remain here until it is killed. |
+| Duskwood Wraith | 暮林幽魂 | Enemy | Spirit | C2 | 3 | 2 | If it is Night, add 1 to the Wraith's attack score. It will remain here until it is killed. |
+| Eventide Invoker | 暮色召唤者 | Enemy | Cultist | C4 | 3 | 1 | When revealed, flip the Time Card to Night. If you kill the Invoker, flip the Time Card to Day. He will remain here until he is killed. |
+| Fire Giant | 火巨人 | Enemy | Monster | S8 | 2 | 1 | If you do not kill the Fire Giant, roll 1 die and move him that number of spaces clockwise. For each space he moves onto, any characters there lose 1 life and any cards there are discarded. |
+| Fire Salamander | 火蜥蜴 | Enemy | Animal | S1 | 2 | 1 | When revealed, discard all other cards in this Region. It will remain here until it is killed. |
+| Flesh Golem | 血肉魔像 | Enemy | Construct | S? | 2 | 1 | The Golem's Strength is equal to the number of trophy points you have (to a minimum of 1). If you kill the Golem, gain 1 Strength, but you must discard him instead of taking him as a trophy. He will remain here until he is killed. |
+| Harvest Horror | 收获恐魔 | Enemy | Elemental | C1 | 3 | 3 | A minion of the Pumpkin King has claimed this area for its master. It will remain here until it is killed. |
+| Headless Horseman | 无头骑士 | Enemy | Spirit | C3 | 3 | 1 | If you are defeated, the Horseman will move to your space at the end of your movement next turn. |
+| Herald of the Dawn | 黎明使者 | Enemy | Construct | S6 | 2 | 1 | When revealed, flip the Time Card to Day. Good characters may automatically evade the Herald of the Dawn instead of attacking it. It will remain here until it is killed. |
+| Lunar Witch | 月之女巫 | Enemy | Cultist | C3 | 3 | 2 | If you kill the Witch during the Night, you may gain 1 Spell, if your Craft allows. She will remain here until she is killed. |
+| Lurking Horror | 潜伏恐魔 | Enemy | Monster | S3 | 2 | 1 | If you attack the Lurking Horror during the Night, you cannot roll a die for your attack roll. It will remain here until it is killed. |
+| Mummy *(reprint)* | 木乃伊 | Enemy | Spirit | C2 | 3 | 1 | A rotting Mummy roams this area in search of his tomb. If you are defeated and lose 1 life, your wounds become infected and you must lose 1 additional life. It will remain here until it is killed. |
+| Mummy King | 木乃伊王 | Enemy | Spirit | C7 | 3 | 1 | If you kill the Mummy King, you may look through the Adventure discard pile and take one Object of your choice. It will remain here until it is killed. |
+| Night Gaunt *(同名异效)* | 夜魇 | Enemy | Spirit | C6 | 3 | 1 | If you kill the Night Gaunt during the Night, flip the Time Card to Day and gain 1 Craft. It will remain here until it is killed. |
+| Night Stalker | 夜行猎手 | Enemy | Cultist | S5 | 2 | 1 | If you are defeated during the Night, you do not lose a life. Instead, you must take the Night Stalker as a Follower with the following effect: You lose 1 life at the start of each of your turns. Discard the Night Stalker when Day breaks. |
+| Pit Fiend Shirker | 怠惰坑魔 | Enemy | Monster | S4 | 2 | 1 | You may move the Shirker to any other space in this Region instead of attacking it. |
+| Scarecrow | 稻草人 | Enemy | Construct | S2 | 2 | 1 | When revealed, place the Scarecrow in a Fields space of your choice in any Region. It will remain there until it is killed. |
+| Sepulchre Spectre | 墓窟怨灵 | Enemy | Spirit | C1 | 3 | 2 | When revealed, move all Spirits in every Region to this space. It will remain here until it is killed. |
+| Swamp Creature | 沼泽怪物 | Enemy | Monster | S3 | 2 | 1 | A creature from the swamp is menacing this area. It will remain here until it is killed. |
+| Umbral Drake | 暗影幼龙 | Enemy | Dragon | S6 | 2 | 1 | You may evade the Dragon during the Day. It will remain here until it is killed. |
+| Vampire Bats *(reprint)* | 吸血蝠群 | Enemy | Spirit | C2 | 3 | 1 | A swarm of Vampire Bats swoops down upon you. If you defeat them, the attack counts as a stand-off unless your attack score wins by 2 or more points. The swarm will remain here until it is killed. |
+| Vampire Prince *(同名异效)* | 吸血鬼亲王 | Enemy | Spirit | C9 | 3 | 1 | An imperious Vampire Prince dominates this area. If you are defeated, in addition to your losing 1 life, he will kill 1 of your Followers at random. If you have none, you lose 1 additional life instead. He will remain here until he is killed. |
+| Wolfen | 狼魔 | Enemy | Monster | S3 | 2 | 2 | If you are defeated, in addition to losing 1 life, you must roll 1 die on the Werewolf's chart. It will remain here until it is killed. |
+| Zombie Dragon | 僵尸龙 | Enemy | Dragon | C8 | 3 | 1 | A dreadful Zombie Dragon is terrorising this area. It will remain here until it is killed. |
+
+### I.3.3 陌生人 Stranger（12 张，12 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Cairn Caretaker | 石冢守墓人 | Stranger |  |  | 4 | 1 | The Caretaker will remain here for the rest of the game. You may discard any of your trophies to gain 1 Strength or Craft for each. |
+| Cauldron Crone *(reprint)* | 坩埚老妪 | Stranger |  |  | 4 | 1 | The Cauldron Crone will remain here for the rest of the game. Roll 1 die: 1) Become a Toad for 3 turns 2) Lose 2 lives 3) Lose 1 life 4) Heal 1 life 5) Heal 2 lives 6) Heal up to your life value |
+| Corpse Collector | 收尸人 | Stranger |  |  | 4 | 1 | When revealed, draw 8 Adventure Cards and place any Enemies on this card as trophies, then discard the rest. Once per visit, you may take one trophy of your choice from this card. When all trophies have been taken, discard this card. The trophies do not count towards the number of cards on this space. |
+| Dawn Bringer | 破晓者 | Stranger |  |  | 4 | 1 | Gain 2 fate, then all other characters in this Region may gain 1 fate. If it is Night, flip the Time Card to Day, then discard this card. |
+| Deranged Alchemist | 疯狂炼金术士 | Stranger |  |  | 4 | 1 | Roll 1 die: 1) Become a Toad for 3 turns 2) Lose 1 Craft 3) Lose 1 Strength 4) Gain 1 Strength 5) Gain 1 Craft 6) You may change any or all your Strength points you have into Craft points, or vice versa, then discard this card |
+| Fallen Adventurer | 阵亡冒险者 | Stranger |  |  | 4 | 1 | If it is Night, the corpse springs to life and attacks you with Strength 4. If it is Day, you may take one Object of your choice from the Purchase deck for free, then discard this card. |
+| Ghostwood Ent | 鬼木树人 | Stranger |  |  | 4 | 1 | You may discard one of your trophies to gain your full complement of Spells, according to your current Craft. Once a character chooses to do so, discard this card. |
+| Lantern Sprite | 提灯精灵 | Stranger |  |  | 4 | 1 | The Lantern Sprite will remain here for the rest of the game. Take a secret look at the top card on the Adventure deck and place it facedown in front of any character of your choice. At the start of that character's next turn, he must place the card on top of the Adventure deck. |
+| Mischievous Devil | 捣蛋小恶魔 | Stranger |  |  | 4 | 1 | Roll 1 die: 1) You must give one of your Objects to another character of your choice 2) You must give one of your Objects to another character of your choice 3) You must ditch one of your Objects at random. 4) You must ditch one of your Objects at random. 5) Take one Object of your choice from any character, then discard this card. 6) Take one Object of your choice from any character, then discard this card. |
+| Night Carriage | 夜行马车 | Stranger |  |  | 4 | 1 | If it is Day, roll 1 die and move the Carriage that many spaces clockwise. If it is Night, immediately move to any other space in this Region, then discard this card. |
+| Peasant Mob | 暴民 | Stranger |  |  | 4 | 1 | If you are a Lycanthrope, you are killed! If you are not a Lycanthrope, you may move the Peasant Mob to any space with an Adventure Card, then discard all other Adventure Cards on that space. |
+| The Phantom | 魅影 | Stranger |  |  | 4 | 1 | When revealed, draw 8 Adventure Cards and place any Followers on this card, then discard the rest. Once per visit, you may take one Follower of your choice from this card. When all Followers have been taken, discard this card. The Followers do not count towards the number of cards on this space. |
+
+### I.3.4 物品 Object（9 张，6 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Book of the Dead | 亡者之书 | Object |  |  | 5 | 1 | Whenever you kill an Enemy in psychic combat, you may place it on this card instead of keeping it as a trophy. You may discard any Enemies on this card to add their Craft to yours during a psychic combat of your choice. |
+| Nightshroud | 夜幕斗篷 | Object |  |  | 5 | 1 | If it is Night, you may evade any creatures or characters. |
+| Prayer Book | 祈祷书 | Object |  |  | 5 | 1 | After rolling the die when praying, you may add up to 3 to the score. |
+| Tricks and Treats | 不给糖就捣蛋 | Object |  |  | 5 | 2 | If you land on another character, you may take one Object of your choice from him and then give him this card. This counts as your encounter for the turn. |
+| Wolfsbane | 狼毒草 | Object |  |  | 5 | 2 | After rolling the die for the Werewolf's chart, you may add up to 2 to the score. If you are a Lycanthrope, you may discard the Wolfsbane to discard your Lycanthrope card. |
+| Wooden Stake | 木桩 | Object | Weapon |  | 5 | 2 | You may discard the Stake when you are about to engage a creature in battle or psychic combat to automatically roll a 6 for your attack roll. |
+
+### I.3.5 魔法物品 Magic Object（12 张，12 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Doomsword | 末日之剑 | Magic Object | Weapon |  | 5 | 1 | Add 3 to your Strength during battle. If you roll a 1 for your attack roll, you are automatically defeated regardless of your attack score. |
+| Ghostwood Wand | 鬼木魔杖 | Magic Object |  |  | 5 | 1 | Whenever a Spirit is placed in the discard pile, you may gain 1 Spell, if your Craft allows. |
+| Hammer of Light | 光明之锤 | Magic Object | Weapon |  | 5 | 1 | Add 1 to your Strength during battle. If it is Day, add 3 to your Strength during battle instead. |
+| Holy Water | 圣水 | Magic Object |  |  | 5 | 1 | No evil character may have the Holy Water. You do not lose a life in the Desert. You may discard the Holy Water to discard any Enemies you are about to engage in psychic combat. |
+| Hungering Artefact | 饥渴神器 | Magic Object |  |  | 5 | 1 | At the end of your turn, you must discard all Adventure Cards on your space. |
+| Living Doll | 活人偶 | Magic Object |  |  | 5 | 1 | You must take the Doll and ditch all of your other Objects. You may have no other Objects until you visit the Alchemist in the City and discard this Object to gain a gold. |
+| Pharaoh's Crown | 法老之冠 | Magic Object |  |  | 5 | 1 | If you engage a creature in battle or psychic combat, you may force the creature to reroll its attack roll. You may only do this once per turn. |
+| Self-Portrait | 自画像 | Magic Object |  |  | 5 | 1 | When revealed, place 4 lives on this card. Whenever you lose a life, you may discard 1 life from the Portrait instead. Discard this card when all its lives have been discarded. |
+| Shadow Dagger | 暗影匕首 | Magic Object | Weapon |  | 5 | 1 | Add 1 to your Craft during psychic combat. If it is Night, add 3 to your Craft during psychic combat instead. |
+| Sun Shield | 太阳盾 | Magic Object | Armour |  | 5 | 1 | If you are defeated in battle or psychic combat, roll 1 die (if it is Day, you may add up to 3 to the score): 1-5) You lose the attack as normal 6) You do not lose the attack; it is considered a stand-off instead |
+| Syphoning Sceptre | 汲能权杖 | Magic Object | Weapon |  | 5 | 1 | If you defeat a character in battle or psychic combat, you may take one of his Strength or Craft points and add it to your own instead of your normal reward. |
+| Witch's Broom | 女巫扫帚 | Magic Object |  |  | 5 | 1 | Whenever you move during the Night, you may move any number of spaces up to your die roll instead of moving the full distance as indicated by the die roll. |
+
+### I.3.6 随从 Follower（12 张，11 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Black Cat | 黑猫 | Follower |  |  | 5 | 1 | You must take the Cat as a Follower and discard all of your fate. You cannot replenish or gain fate. You may discard the Cat if you roll a 1 during your turn. |
+| Champion of Light | 光明勇士 | Follower |  |  | 5 | 1 | No evil character may have the Champion of Light. If it is Day, you may roll an additional die in battle and psychic combat and add the result to your attack score. If it is Night, you may discard the Champion to flip the Time Card to Day. |
+| Disciple of Darkness | 黑暗信徒 | Follower |  |  | 5 | 1 | No good character may have the Disciple of Darkness. If it is Night, you may always have at least 1 Spell if your Craft allows (gain a Spell each time you cast your last Spell). If it is Day, you may discard the Disciple to flip the Time Card to Night. |
+| Fortune Teller | 算命师 | Follower |  |  | 5 | 1 | ⚠ [S]：At the start of your turn, you may take a secret look at the top card on the Adventure deck. |
+| Keeper of the Vigil | 守夜人 | Follower |  |  | 5 | 2 | When revealed, flip the Time Card to Day. After you draw an Adventure Card, you may discard it and draw another Adventure Card to replace it, which you must encounter. The Keeper of the Vigil then departs to the discard pile. |
+| Lost Soul | 迷失之魂 | Follower |  |  | 5 | 1 | After you visit the Chapel or Graveyard, you may discard the Lost Soul to gain 1 Strength, Craft, life, fate or Spell, if your Craft allows. |
+| Red Riding Hood | 小红帽 | Follower |  |  | 5 | 1 | After you have completed your move, you must move the closest Enemy in your Region to your space. If two or more Enemies are an equal distance away, you choose which Enemy is moved. |
+| The Bride | 新娘 | Follower |  |  | 5 | 1 | The Bride will become your Follower if you discard one of your trophies. Whenever you attack another character you may choose to make the attack psychic combat. You may not do this when you are attacked by another character. |
+| Torchbearer | 持火炬者 | Follower |  |  | 5 | 1 | When revealed, flip the Time Card to Day. If you are defeated by a creature, you suffer all the penalties but you may immediately attack the creature again, instead of ending your turn. You may only do this once per turn. |
+| Witch Finder | 猎巫人 | Follower |  |  | 5 | 1 | After you encounter a space with instructions to draw one or more Adventure Cards and have drawn the required number of cards, you may draw one additional card if there are no Enemies on your space. |
+| Wolf Slayer | 屠狼者 | Follower |  |  | 5 | 1 | No Lycanthrope character may have the Wolf Slayer. If it is Day, add 2 to your Strength. If it is Night, add 2 to your Craft. |
+
+### I.3.7 地点 Place（12 张，11 种）
+| Card | 中文名 | Type | Sub | Stat | Enc | # | Text [EN] |
+|---|---|---|---|---|---|---|---|
+| Boneyard | 骸骨场 | Place |  |  | 1 | 1 | The Boneyard will remain here for the rest of the game. Once per visit, if the top card on the Adventure discard pile is an Enemy, you must place it on this space. |
+| City of the Shadows | 暗影之城 | Place |  |  | 6 | 1 | If it is Day, roll 1 die; if it is Night, roll 2 dice: 1-2) Attacked by a Vampire Prince with Craft 9 3-5) Roll 1 die on the Werewolf's Chart 6-8) Gain 1 Spell 9-11) Gain 1 Craft 12) Gain a Talisman, then discard this card. |
+| Gypsy Caravan | 吉普赛篷车 | Place |  |  | 6 | 1 | Once per visit, you may pay 3 gold to do the following: If it is Day, gain 1 Strength. If it is Night, gain 1 Craft. Then roll 1 die and move the Caravan that many spaces clockwise. |
+| Haunted Hamlet | 闹鬼村落 | Place |  |  | 1 | 1 | The Hamlet will remain here for the rest of the game. If you visit the Hamlet during the Day, it is treated as if you were visiting the Village. If you visit the Hamlet during the Night, you must move 1 Spirit from any Region to this space. |
+| Laboratory | 实验室 | Place |  |  | 6 | 1 | You may reanimate one of your trophies (place this card on the Enemy). The reanimated Enemy becomes your Follower and adds its Strength or Craft to yours during a battle or psychic combat of your choice; then discard this card and the reanimated Enemy. |
+| Raging Volcano | 狂暴火山 | Place |  |  | 6 | 1 | Roll 1 die: 1) Lose 1 life 2) Lose 1 life 3) Discard all other Adventure Cards in this Region 4) Discard all other Adventure Cards in this Region 5) Discard all Adventure Cards (including this card) in every Region. 6) Discard all Adventure Cards (including this card) in every Region. |
+| Sacred Ground | 圣地 | Place |  |  | 6 | 1 | The Sacred Ground will remain here for the rest of the game. If it is Day, roll 1 die to pray with the same results as at the Chapel. If it is Night, roll 1 die to pray with the same results as at the Graveyard. |
+| Treasure Trove | 宝藏窖 | Place |  |  | 6 | 2 | When revealed, roll 2 dice and place that much gold on this card. Once per visit, you may take up to 2 gold from this card. When all gold has been taken, discard this card. |
+| Twilight Forest | 暮光森林 | Place |  |  | 1 | 1 | If it is Day, flip the Time Card to Night; then discard this card. If it is Night, roll 1 die and draw that number of Adventure Cards. Place 1 Adventure Card of your choice on this space and then discard the rest. |
+| Wall of Fire | 火墙 | Place |  |  | 1 | 1 | ⚠ [S]：Any character who enters this space during his move must end his movement. If you do not have a Talisman, lose 1 life. If you have a Talisman, gain 1 Strength and 1 Craft and then discard this card.（[PL]：1 Strength **or** Craft） |
+| Wolfwood | 狼林 | Place |  |  | 6 | 1 | The Wolfwood will remain here for the rest of the game. If you are a Lycanthrope, move the Werewolf to any space with another character. The character must then roll 1 die on its chart. If you are a not a Lycanthrope, move the Werewolf to this space and roll 1 die on its chart. |
+
+## I.4 法术（10 张，9 种）
+| Spell | 中文名 | # | 施放时机 | Text [EN] |
+|---|---|---|---|---|
+| Benediction | 祝祷术 | 1 | 在任意角色的回合开始时对其施放 | Cast on any character at the start of his turn. The character gains 2 lives. If it is Day, the character gains an additional 2 lives. |
+| Burial Rites | 葬礼仪式 | 1 | 在你的回合开始时施放 | Cast at the start of your turn. If it is Day, roll 1 die to pray with the same results as at the Chapel. If it is Night, roll 1 die to pray with the same results as at the Graveyard. |
+| Curse of the Werewolf | 狼人诅咒 | 2 | 在任意角色的回合开始时对其施放 | Cast on any character at the start of his turn. If the character is not a Lycanthrope, he becomes a Lycanthrope. If the character is a Lycanthrope, he must roll 1 die on the Werewolf’s chart. |
+| Drain Life | 吸取生命 | 1 | 对你即将遭遇的敌人施放 | Cast on an Enemy you are about to encounter. Discard the Enemy and heal an amount of life equal to the Enemy's Strength or Craft. |
+| Exorcise | 驱魔术 | 1 | 在你刚完成移动时施放 | Cast when you have just completed your move. Discard 1 Spirit in any Region. If it is Day, you may take the Spirit as a trophy instead of discarding it. |
+| Feral Hunger | 野性饥渴 | 1 | 在任意角色即将与生物进行战斗或灵能战斗时施放 | Cast when a character is about to engage a creature in battle or psychic combat. The creature automatically rolls a 6 for its attack roll. If it is Night, all creatures automatically roll a 6 for their attack rolls until the start of your next turn. |
+| Haunting Poltergeist | 缠身骚灵 | 1 | 在任意角色的回合开始时对其施放 | Cast on any character at the start of his turn. That character must take this card as a Follower and only moves 1 space per turn. The character must discard this card if he crosses the River, either by bridge, raft or ferry. |
+| Reanimate | 复活术 | 1 | 对你刚杀死的敌人施放（把此牌放在该敌人上） | Cast on an Enemy you just killed (place this card on the Enemy). The reanimated Enemy becomes your Follower and adds its Strength or Craft to yours during 1 battle or psychic combat of your choice. Then, discard this card and the reanimated Enemy. |
+| Solstice Ritual | 至日仪式 | 1 | 随时施放 | Cast at any time to flip the Time card. |
+
+## I.5 时间牌、狼化牌、狼人卡与替代结局
+| Card | 中文名 | Deck | # | Text [EN] |
+|---|---|---|---|---|
+| Time Card (Day / Night) | 时间牌（白天 / 夜晚） | `time` | 1 | Day: During the Day, each creature subtracts 1 from its attack score during battle and psychic combat (to a minimum of 1). If a character fights two or more Enemies at the same time, each Enemy subtracts 1 from the attack score. / Night: During the Night, each creature adds 1 from its attack score during battle and psychic combat. If a character fights two or more Enemies at the same time, each Enemy adds 1 to the attack score. |
+| Lycanthrope | 狼化者 | `lycanthrope` | 6 | You gain the following abilities during the Night: • Add 2 to your attack score during battle and psychic combat. • Whenever you land on a space with another character (except in the Inner Region), you must attack him instead of encountering the space. • Whenever you defeat another character in battle or psychic combat, the defeated character must roll 1 die on the Werewolf’s chart instead of you claiming your normal reward. |
+| Werewolf | 狼人 | `lycanthrope` | 1 | Whenever a character rolls a 1 for his move, he must roll 1 die and move the Werewolf that number of spaces at the end of his turn. If it is Night, the Werewolf must end its movement in the first space that it enters with a character. Werewolf Chart When the Werewolf lands on your character, you must roll 1 die (add 1 to your score if you are a Lycanthrope): 1) You become a Lycanthrope (take a Lycanthrope Card). 2) Lose 1 life then immediately roll again on this chart. 3) One of your Followers, determined at random, is killed. If you have no Followers, you lose 1 life instead. 4) The Werewolf attacks you with a Strength of 8. 5) The Werewolf teleports to another character of your choice, who must immediately roll 1 die on this chart. 6+) You may either heal all of your lives, replenish all of your fate, discard any Adventure Card from the board, or teleport to any space in this Region as your next move. |
+
+| Ending | Variant | 需要的扩展 | Text [EN] |
+|---|---|---|---|
+| Blood Moon Werewolf（血月狼人） | Hidden（S12 / C12 / 4 命） | Blood Moon 其余部分 | In order to use this Alternative Ending, you you must be playing with the rest of the Blood Moon expansion. If you are not a Lycanthrope, you must choose whether to attack the Blood Moon Werewolf using Strength or Craft. Each time you defeat the Blood Moon Werewolf, remove one of its lives and immediately attack it again. If you have a stand-off or are defeated, your turn ends and you must roll on the Werewolf’s chart. The character who removes the Blood Moon Werewolf’s last life wins the game! If you are a Lycanthrope, at the start of each of your turns, you must choose one character in any Region and attack him (your character remains on the Crown of Command). If you defeat the character, he is killed. If the character defeats you, he claims a reward as normal. If all other characters are killed, you win the game! |
+| Horrible Black Void（恐怖黑洞） | Hidden | — （规则单：可单独使用） | You and all of your possessions are pulled into the Horrible Black Void, you lose the game! After a character encounters the Horrible Black Void, remove it from the game. Then draw another Alternative Ending Card and place it facedown on the Crown of Command for the next character to encounter. |
+| Lightbearers（持光者） | Revealed | Blood Moon 其余部分（[PL]：时间牌规则） | In order to use this Alternative Ending, you must be playing with the rest of the Blood Moon expansion. All players start the game with characters of good alignment. Characters are always good; if an effect changes a character's alignment, he loses 1 life instead. At the start of the game, each character must take 2 fate from the stockpile and place them on this card. Whenever Night falls, discard 1 fate from this card. If the last fate is discarded, the game ends and all players lose. If a character enters the Crown of Command before the last fate is discarded, all players win the game! Characters cannot attack each other. Instead, characters may freely exchange gold, Objects, and Followers when they encounter each other. If 2 or more characters are on the same space, they may add their Strength value or Craft value together during battle or psychic combat. |
+
+## I.6 角色（3）
+| Character | Start | Align | S | C | Life | Fate | Abilities [EN]（[PL] 一致） |
+|---|---|---|---|---|---|---|---|
+| Doomsayer 末日预言者 | City（o12） | Neutral | 3 | 4 | 4 | 3 | ① Whenever any character draws an Enemy, you may replenish 1 fate. ② Whenever any character draws an Event, you may gain 1 Spell, if your Craft allows. ③ Whenever you draw an Adventure Card that is not an Enemy or an Event, you may draw 1 additional card. You may only do this once per turn. |
+| Grave Robber 盗墓贼 | Graveyard（o2） | Evil | 2 | 4 | 4 | 3 | ① Whenever you encounter a space with instructions to draw 1 or more Adventure Cards, you may draw the top card on the Adventure discard pile and then draw the remaining cards from the Adventure deck as normal. You may only do this once per turn. ② Whenever you discard an Adventure Card, you must place it at the bottom of the discard pile. ③ Whenever you visit the Graveyard, you may draw the top 8 cards from the Adventure deck and take 1 Object of your choice. Then, discard the remaining cards. |
+| Vampire Hunter 吸血鬼猎人 | Chapel（o6） | Good | 3 | 3 | 4 | 2 | ① After you encounter a space with instructions to draw 1 or more Adventure Cards and have drawn the required number of cards, you may investigate. To do so, discard 1 card on your space that is not an Enemy and draw one more card to replace it, which you must encounter. ② Whenever you engage an Enemy in battle or psychic combat, add 1 to your attack roll.（[PL]：attack score） ③ Whenever you visit the Graveyard, you may draw 1 Adventure Card instead of resolving the instructions on the space. |
+
+三人都是 1 金币、无起始法术、无起始物品。
+
+## I.7 ⚠ 不确定点
+1. **三张缺页牌**：talismanwiki 存档里没有 Restless Dead、Wall of Fire、Fortune Teller。Restless Dead 按 [PL] 回译（[FFG] 帖里玩家的转述与之一致）；Fortune Teller 按 [S] 摘要，与 [PL] 一致；**Wall of Fire** [S] 摘要（两次搜索一致）写 “gain 1 Strength **and** 1 Craft”，[PL] 写“1 点力量**或**技巧”——数据按 [S] 记“和”，需要实卡复核。
+2. **Aegis of Daylight 遭遇编号**：[EN] 页缺，按 [PL] 记 1（与其他月相事件一致）。
+3. **Flesh Golem 力量 “?”**：等于遭遇者的战利品点数（至少 1）。`str` 记最小值 1，引擎需按遭遇者动态计算。
+4. **Vampire Prince**：血月版 “kill” 随从，地下城数据（[PLW] 回译）“discard”。若地下城实卡也是 kill，两者可合并为重印（`vampire_prince_b`）。Vampire Bats 两版措辞不同但效果一致，按重印处理。
+5. **Lightbearers**：[EN] “must be playing with the rest of the Blood Moon expansion”，[PL] 写“需要使用时间牌规则”；最后一条 [EN] “add their Strength value or Craft value together”，[PL] 写“初始（printed）力量 / 技巧值”。数据按 [EN]。
+6. **Vampire Hunter** 第 2 条：[EN] attack roll（攻击骰），[PL] 攻击点数；数据按 [EN]，实际效果相同。
+7. **地点遭遇编号 1**：Boneyard、Haunted Hamlet、Twilight Forest、Wall of Fire 是地点但遭遇编号 1（[EN]/[PL] 一致），照录。
+8. **狼人卡的 DeckId**：没有单独的牌堆，和狼化牌一起放在 `'lycanthrope'`（id `werewolf_npc`，`copies: 1`）；发狼化牌时只能拿 `BLOOD_MOON_LYCANTHROPE_ID`。时间牌、狼化牌、狼人卡的 `type` 暂记 `'event'`，靠 `deck` 区分，没有遭遇编号。
+9. **Wolf Slayer** “狼化者不能拥有”：`CardMods.forbid` 只管阵营，需引擎单独判断（角色成为狼化者时要抛弃它）。Hammer of Light / Shadow Dagger 的 `mods` 只记常驻 +1，白天 / 夜晚的 +3 需引擎按时间牌替换。
+10. **Midnight Howl** 原文 “roll 1 die on the Werewolf's chart.” 后面的行首空格是排版残留，不是表项。
+11. **中文名**：Lycanthrope = 狼化者（与主版图内域的“狼人巢穴”区分，Werewolf 人偶 = 狼人）；Lunar Event = 月相事件；Wolfen = 狼魔；Pumpkin King = 南瓜王；Time Card = 时间牌。
+
+## I.8 实现要点（需要引擎改动）
+- **数据接入**：`src/data/index.ts` 加 `BLOOD_MOON_CARDS` / `BLOOD_MOON_CHARACTERS` 和 PACKS 条目；`'time'`、`'lycanthrope'` 牌堆不洗进任何抽牌堆（时间牌开局放出，狼化牌是 6 张的供给堆，狼人卡开局放出）。客户端卡牌页要过滤 `_b` 复本；子类型 `construct` 已有中文标签则无需改。
+- **时间状态** `state.time: 'day' | 'night'`（开局 day）：
+  - 翻面触发：自己回合抽到 ≥1 张事件时，在遭遇前翻一次；月相事件 / `BLOOD_MOON_FLIP_TO` 里的牌翻到指定面；其余条件翻面（Eventide Invoker、Night Gaunt、Dawn Bringer、Twilight Forest、Champion of Light、Disciple of Darkness、Solstice Ritual）。已是该面不翻、不触发“入夜 / 破晓”。
+  - 翻面时：弃掉在场的全部月相事件；“白昼来临时弃掉”的 Night Stalker 随从；Lightbearers 结局每次入夜弃 1 命运（为 0 全员输）。
+  - 战斗修正：所有生物（敌人、狼人、固定敌人如哨兵 / 内域生物）攻击点数白天 −1（最低 1）、夜晚 +1，多敌人各自计算；Duskwood Wraith 夜晚再 +1。
+  - 文字中的 ☼ / ☾ 段：遭遇 / 持有时按当前时间结算对应段（`BLOOD_MOON_DAY_NIGHT`）；持续效果（Wolf Slayer、Hammer of Light、Shadow Dagger、Nightshroud、Witch's Broom、Champion of Light、Disciple of Darkness、Lycanthrope）要随时间实时切换。
+- **月相事件区**：时间牌旁的“在场月相事件”列表；16 种持续规则钩子：被生物击败改平局（Aegis）、拜访陌生人 / 地点 +2 金（All Hallows Eve）、可回避敌人（Blinding Radiance）、抽牌格多抽 1（Children of the Night）、杀敌后额外回合每轮一次（Divine Retribution）、进入有敌人的格必须停（Fright Night）、移动可少走（Guiding Light）、祈祷 +0~3（Holy Day）、回合开始回 1 命或 1 命运（Luminous Blessing）、被敌人击败后查狼人表（Midnight Howl）、移动掷 2 取低（Moon Mist）、移动后可弃本格冒险牌（Morning Song）、田野改为补到 3 张（Night of the Pumpkin King）、对生物攻击 +2（Triumphant Daybreak）、杀敌 +1 命（Vampiric Thirst）、回合开始补满法术（Witching Hour）。
+- **狼人 NPC**：版图上的独立人偶（位置可在主版图和扩展版图）；触发：任一玩家移动骰掷出 1 → 回合结束后由该玩家掷骰移动狼人（选方向；夜晚遇角色即停；哨兵可自由渡河；不能过威能之门；到扩展版图末格时改放到内域外任意格）。停在有角色的格 → 移动者选 1 名角色查表。狼人表 6 项（含连锁再掷、随机杀随从、力量 8 攻击、传送到他人处再查、第 6 项 4 选 1 含“下一次移动改为本区域传送”）。查表修正：狼化者 +1、Wolfsbane 加至多 2。其他移动狼人的牌：Wolfwood（狼化者把狼人移到有其他角色的格并让其查表；否则移到此格自己查表）、狼人表第 5 项。
+- **狼化者状态**：每名角色布尔 `lycanthrope`（拿 / 还狼化牌，6 张上限，已是则忽略）；变蟾蜍时移除；蟾蜍成为狼化者先恢复原形。夜晚：攻击点数 +2；停在有其他角色的格子（内域除外）强制攻击而不遭遇格子；击败角色时对方查狼人表代替奖励。判断“是否狼化者”的牌：Peasant Mob（是则被杀）、Wolf Slayer（不能拥有）、Growing Suspicions（场上狼化者数量修正）、Wolfwood、Wolfsbane（弃掉以移除狼化）、Curse of the Werewolf、Blood Moon Werewolf 结局。成为狼化者的来源：狼人表 1、Direwolf 击败、Curse of the Werewolf、与狼化者战斗落败（经狼人表）。
+- **战斗相关**：Wooden Stake / Feral Hunger（攻击骰视为 6；Feral Hunger 夜晚持续到施法者下回合开始）；Pharaoh's Crown（每回合一次令生物重掷）；Doomsword（攻击骰 1 自动落败）；Sun Shield（落败后掷骰 6 改平局，白天 +0~3）；Torchbearer（被击败后可立即再战一次）；Champion of Light（白天额外 1 骰加攻击）；Vampire Hunter（对敌人攻击骰 +1）；Lurking Horror（夜晚不能掷攻击骰——攻击点数只算属性）；Vampire Bats（赢不到 2 点算平局）；Balefire Dragon（战前喷吐：1 骰 ≥ 技巧则弃本区域其他牌）；Flesh Golem（力量 = 战利品点数，杀死得 1 力量并弃掉）；Book of the Dead / Laboratory / Reanimate（把敌人存为一次性加成随从）；Syphoning Sceptre（击败角色时夺 1 点力量或技巧）；The Bride（攻击角色时可选灵能战斗）；Holy Water（弃掉以弃掉即将灵能战斗的敌人；沙漠不失命）；Drain Life（弃掉敌人并按其数值回命）。
+- **移动 / 位置类**：Crawling Hand、Fire Giant（未被杀死则顺时针移动 1 骰格；火巨人沿途每格角色失 1 命、牌全弃）；Gypsy Caravan、Night Carriage（白天）顺时针移动；Headless Horseman（击败你后在你下回合移动结束时移到你的格）；Pit Fiend Shirker（可移到本区域另一格代替攻击）；Red Riding Hood（移动后把本区域最近的敌人拉到你格）；Scarecrow（翻开时放到任意区域的田野格）；Sepulchre Spectre（把所有区域的灵体集中到此格）；Haunted Hamlet（夜晚拉 1 个灵体过来）；Peasant Mob（移到任意有冒险牌的格并清空其他冒险牌）；Crypt Wyvern（落败丢到墓地）；Night Carriage 夜晚 / 狼人表 6 的区域内传送；Guiding Light / Witch's Broom（可少走）；Moon Mist（2 骰取低）；Fright Night / Wall of Fire（进入即停，即“穿过”触发）；Haunting Poltergeist（每回合只移动 1 格，渡风暴河弃掉）。
+- **牌区 / 牌堆操作**：Fire Salamander、Balefire Dragon、Raging Volcano（弃掉本区域 / 所有区域的冒险牌）；Hungering Artefact（回合结束弃本格冒险牌）；Morning Song；Corpse Collector / The Phantom（抽 8 张，把敌人 / 随从存在牌上逐次领取，不计入格子牌数）；Boneyard（弃牌堆顶是敌人则放到此格）；Mummy King（从冒险弃牌堆拿物品）；Lantern Sprite（把牌堆顶牌暗置给某角色，下回合放回堆顶）；Fortune Teller（回合开始偷看堆顶）；Keeper of the Vigil（抽牌后可弃换 1 次）；Twilight Forest（夜晚抽 1 骰张留 1）；Restless Dead（收走所有战利品洗混，从当前格顺时针每格放 1 张敌人）；Grave Robber（抽弃牌堆顶、弃牌放弃牌堆底、墓地看 8 张拿物品）；Doomsayer（他人抽敌人 / 事件时触发，非敌非事件多抽 1）；Vampire Hunter（调查：弃非敌人牌重抽并必须遭遇；墓地改抽 1 张）；Witch Finder（无敌人时多抽 1）；Children of the Night。
+- **其他卡牌机制**：Black Cat（弃光命运、不能恢复 / 获得命运，掷出 1 可弃）；Living Doll（抛弃其他物品且不能持有物品，直到在城市炼金术士处卖掉）；Self-Portrait（4 条替身生命）；Tricks and Treats（停在他人格时换走 1 件物品并把此牌交给他，算作本回合遭遇）；Mischievous Devil（给出 / 随机抛弃 / 夺取物品）；Deranged Alchemist（第 6 项力量 / 技巧任意互换）；Cairn Caretaker / Ghostwood Ent / The Bride（花战利品）；Lost Soul（拜访礼拜堂 / 墓地后弃掉得 1 项）；Prayer Book / Holy Day（祈祷 +0~3）；Sacred Ground / Burial Rites（按时间用礼拜堂或墓地的祈祷表）；Haunted Hamlet（白天当作村庄）；Fallen Adventurer（夜晚力量 4 攻击，白天免费拿购买牌堆物品）；Treasure Trove（2 骰金币，每次拿至多 2）；Ghostwood Wand（灵体进弃牌堆时得法术）；Exorcise（弃掉任意区域 1 个灵体，白天可作战利品）；Disciple of Darkness（夜晚至少 1 法术）；Divine Retribution（额外回合，每轮每人一次）。
+- **结局**：Blood Moon Werewolf（暗置；S12 / C12 / 4 命，自选力量或技巧，连续攻击，平局或落败则回合结束并查狼人表；狼化者在王冠上每回合开始远程攻击任意区域的 1 名角色，击败即杀死，被击败则对方领奖，其余全灭则胜）；Horrible Black Void（暗置；遭遇者直接输，移出该结局并另抽 1 张暗置放回王冠）；Lightbearers（明置；全员善良且阵营锁定，改变阵营改为失 1 命；开局每人放 2 命运到牌上，每次入夜弃 1，为 0 全员输，任一角色进入王冠全员胜；角色不能互相攻击，相遇时可自由交换金币 / 物品 / 随从；同格角色战斗时可把力量值或技巧值相加——合作模式）。`BLOOD_MOON_REVEALED_ONLY` / `BLOOD_MOON_HIDDEN_ONLY` / `BLOOD_MOON_ENDING_REQUIRES`。
+- **美术**：`scripts/artgen/prompts-blood_moon.json` 收录 106 张新卡（冒险牌 94 种 + 法术 9 + 时间牌、狼化者、狼人）+ 3 名角色的提示词；重印牌（`_b`）和结局卡不出图。

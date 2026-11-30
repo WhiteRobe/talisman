@@ -459,6 +459,12 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       foeRoll = [Math.max(a, b)];
       deadly = !!rule.deadlyDoubles && a === b;
     } else foeRoll = [g.d6()];
+    // 怒生系列：攻击骰低于其数值时再掷 1 骰加上
+    if (foeRoll.length && rule?.bonusDie?.(foeRoll[0])) {
+      const extra = g.d6();
+      g.log(`${foe.name}怒火中烧，再掷 ${extra}`, { kind: 'roll', dice: [extra] });
+      foeRoll = [foeRoll[0] + extra];
+    }
     foeBase = value() + (ctx.runes && foeRoll.length ? 2 : 0);
     foeTotal = foeBase + (foeRoll[0] ?? 0);
     const myRoll = () => (dice[0] === 0 ? 0 : Math.max(1, best(dice) - pen));

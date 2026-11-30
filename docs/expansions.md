@@ -62,3 +62,4 @@
 - **地下城 28 张推断牌已按波兰语 wiki（Galakta 官方译本）更正**，见 `rulings.md` D2。
 - 资料：林地、圣池、血月、火焰之地、先驱者、龙的卡面原文已找回（英文为主，先驱者缺 13 张英文、有波兰语），原始数据在本机 `/tmp/talisman-research/`（未入库）。
 - **E6 林地：已完成**（2026-12-01）。`src/data/woodland.ts`、`src/data/woodland-board.ts`（29 格单线路径，接森林 o22）、`src/engine/packs/woodland.ts`。光明 / 黑暗命运与命运之缚、路途（3 张明牌）、天命牌、5 名角色的标记物、3 张结局（漫游癖、四季之战、命运审判）。裁定见 `rulings.md` W1–W9。
+- **圣池：已完成**（2026-12-01）。`src/data/sacred_pool.ts`、`src/engine/packs/sacred_pool.ts`。任务奖励为可选规则 `rewards`；3 张结局（恶魔领主、审判日、圣池）。裁定见 `rulings.md` S1–S6。

@@ -398,7 +398,7 @@ export function sanitizeConfig(c: Partial<RoomConfig> | undefined): RoomConfig {
       charPick: o.charPick === 'random' ? 'random' : 'choose3',
       bonusStat: o.bonusStat === true,
       packs: ['base', ...(Array.isArray(o.packs) ? o.packs.filter((x) => typeof x === 'string' && x !== 'base' && PACKS.some((p) => p.id === x)) : [])],
-      variants: (Array.isArray(o.variants) ? o.variants : []).filter((v) => v === 'reaper' || v === 'quests'),
+      variants: (Array.isArray(o.variants) ? o.variants : []).filter((v) => ['reaper', 'quests', 'rewards'].includes(v)),
       ending: typeof o.ending === 'string' && /^[a-z_]{1,40}$/.test(o.ending) ? o.ending : 'command',
       endingHidden: o.endingHidden === true,
     },

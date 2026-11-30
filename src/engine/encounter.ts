@@ -322,7 +322,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     }
   }
   // 牧师 / 十字架：直接消灭灵体
-  if (psychic && (isChar(p, 'priest') || (hasObj(p, 'cross') && magicUsable(g.s, ctx)))) {
+  if (psychic && (isChar(p, 'priest') || isChar(p, 'cleric') || (hasObj(p, 'cross') && magicUsable(g.s, ctx)))) {
     const ok = yield* g.yesNo(p.seat, `直接消灭${fighters.map((c) => cardName(c.id)).join('、')}（不进行灵能战斗，不能留作战利品）？`, '消灭', '正常战斗', [0.8, 0]);
     if (ok) {
       for (const c of fighters) {
@@ -330,6 +330,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
         g.discard(c);
         g.log(`${p.name} 消灭了${cardName(c.id)}`, { seat: p.seat, card: c.id });
         if (isChar(p, 'priest')) yield* g.gainSpell(p, 1);
+        if (isChar(p, 'cleric')) g.replenishFate(p, 1);
         for (const q of [p.quest, ...(p.moreQuests ?? [])]) if (q) {
           q.kills = (q.kills ?? 0) + 1;
           (q.killed ??= []).push('spirit');
@@ -456,10 +457,10 @@ export function* pickup(g: Game, p: Player): Gen {
     if (st.gold > 0) opts.push({ v: 'gold', label: `拿走 ${st.gold} 金币`, rate: 1 });
     for (const c of items) {
       if (!canOwn(p, c.id)) continue;
-      if ((kindOf(c.id) === 'mercenary' || c.id === 'porter') && p.gold < 1) continue;
+      if ((kindOf(c.id) === 'mercenary' || c.id === 'porter' || c.id === 'mendicant') && p.gold < 1) continue;
       if (CARD[c.id].type === 'follower' && hasFol(p, 'cursed_by_a_hag')) continue;
       if (c.id === 'familiar' && p.lives <= 1) continue;
-      const label = kindOf(c.id) === 'mercenary' || c.id === 'porter' ? `付 1 金币雇佣【${cardName(c.id)}】` : c.id === 'familiar' ? '失去 1 条生命收下【魔宠】' : `拿走【${cardName(c.id)}】`;
+      const label = kindOf(c.id) === 'mercenary' || c.id === 'porter' || c.id === 'mendicant' ? `付 1 金币雇佣【${cardName(c.id)}】` : c.id === 'familiar' ? '失去 1 条生命收下【魔宠】' : `拿走【${cardName(c.id)}】`;
       opts.push({ v: String(c.uid), label, rate: itemValue(g, p, c) });
     }
     if (!opts.length) return;
@@ -472,7 +473,7 @@ export function* pickup(g: Game, p: Player): Gen {
       continue;
     }
     const c = items.find((x) => String(x.uid) === v)!;
-    if (kindOf(c.id) === 'mercenary' || c.id === 'porter') {
+    if (kindOf(c.id) === 'mercenary' || c.id === 'porter' || c.id === 'mendicant') {
       p.gold--;
       g.log(`${p.name} 付 1 金币雇佣了${cardName(c.id)}`, { seat: p.seat });
     }
@@ -1060,8 +1061,12 @@ export function* questCheck(g: Game, p: Player): Gen {
       if (p.questsDone !== 4) continue;
     }
     g.moveTo(p, 'm8', '被术士传送');
+    let handled = false;
+    for (const h of REG.hooks) if (!handled && h.questReward) handled = yield* h.questReward(g, p);
     // 术士（角色）：可以改拿一张购买牌
-    if (isChar(p, 'warlock') && Object.values(g.s.purchase).some((n) => n > 0)
+    if (handled) {
+      // 扩展已经发了奖励（圣池的任务奖励）
+    } else if (isChar(p, 'warlock') && Object.values(g.s.purchase).some((n) => n > 0)
       && !(yield* g.yesNo(p.seat, '任务奖励：拿护符，还是从购买牌堆免费挑一张？', '护符', '购买牌', [p.objects.some((o) => kindOf(o.id) === 'talisman') ? -0.5 : 0.8, 0]))) {
       const ids = Object.keys(g.s.purchase).filter((id) => g.s.purchase[id] > 0);
       const v = yield* g.ask(p.seat, 'buy', '挑一张购买牌', ids.map((id) => ({ v: id, label: cardName(id), rate: itemValue(g, p, { uid: 0, id }) })));

@@ -436,7 +436,7 @@ export class Game {
   }
 
   gainFate(p: Player, n = 1, kind?: 'light' | 'dark') {
-    if (p.path === 'ill_fated_path') return void this.log('不祥之途：不能获得命运', { seat: p.seat });
+    if (p.path === 'ill_fated_path' || p.noFate) return void this.log(`${p.noFate ? '命运弄人' : '不祥之途'}：不能获得命运`, { seat: p.seat });
     const side = this.fateSide(p, kind);
     p.dark = darkFate(p) + (side === 'dark' ? n : 0);
     p.fate += n;
@@ -445,7 +445,7 @@ export class Game {
 
   /** 恢复命运到命运值 */
   replenishFate(p: Player, max = 99, kind?: 'light' | 'dark'): number {
-    if (p.path === 'ill_fated_path') return 0;
+    if (p.path === 'ill_fated_path' || p.noFate) return 0;
     const k = Math.min(max, Math.max(0, fateValue(p) - p.fate));
     if (k > 0) {
       p.dark = darkFate(p) + (this.fateSide(p, kind) === 'dark' ? k : 0);
@@ -544,6 +544,20 @@ export class Game {
         p.dark = darkFate(p) - 1;
         p.fate--;
         continue;
+      }
+      // 琉璃守卫（任务奖励）：用牌上的 4 条生命代替
+      if (p.rewards?.includes('qr_glass_guardians')) {
+        const k = `glass${p.seat}`;
+        const left = (this.s.ext[k] as number | undefined) ?? 4;
+        if (left > 0 && (yield* this.yesNo(p.seat, `用琉璃守卫上的生命代替？（还剩 ${left}）`, '用', '不用', [1, 0]))) {
+          this.s.ext[k] = left - 1;
+          if (left - 1 <= 0) {
+            p.rewards = p.rewards.filter((x) => x !== 'qr_glass_guardians');
+            delete this.s.ext[k];
+            this.log('琉璃守卫碎了', { seat: p.seat });
+          }
+          continue;
+        }
       }
       // 守护之戒：战斗或灵能战斗落败时弃掉它代替失去生命
       const ring = opts.fight ? p.objects.find((o) => o.id === 'ring_of_protection') : undefined;

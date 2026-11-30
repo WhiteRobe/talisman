@@ -146,6 +146,9 @@ export interface Player {
   fate: number;
   /** 林地：当前路途牌、拥有的天命牌、角色标记物（生长、传送门、隐秘小径、蜘蛛、图腾之灵） */
   path?: string;
+  /** 圣池：任务奖励区（牌 id）；命运弄人期间不能获得、恢复或花费命运 */
+  rewards?: string[];
+  noFate?: boolean;
   destinies?: string[];
   tokens?: Record<string, number>;
   /** 其中的黑暗命运（林地规则；不开林地恒为 0）。有效值取 min(dark, fate)，失去命运时先失去光明命运 */

@@ -43,6 +43,8 @@ export interface EnemyRule {
   onDefeat?: (g: Game, p: Player, c: CardInst) => Gen;
   /** 战败时不失去生命，改为别的惩罚（老巫婆：变蟾蜍 1 回合）。返回 true 表示已处理 */
   replaceLoss?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
+  /** 敌人攻击骰低于某值时再掷 1 骰加上（怒生系列） */
+  bonusDie?: (roll: number) => boolean;
   /** 不能当战利品（击杀后的去向由 onKill 处理） */
   noTrophy?: boolean;
   /** 战斗没赢（输或平手）之后（缠魂：成为随从） */
@@ -126,6 +128,8 @@ export interface Hooks {
   beforeFight?: (g: Game, p: Player, c: CardInst) => Gen<'skip' | void>;
   /** 抽牌格抽完牌之后（工匠换牌） */
   afterDraw?: (g: Game, p: Player) => Gen;
+  /** 完成术士任务、领奖之前：返回 true 表示已经发了别的奖励（圣池任务奖励） */
+  questReward?: (g: Game, p: Player) => Gen<boolean>;
   /** 施法成功之后（地脉行者放传送门） */
   afterCast?: (g: Game, p: Player, c: CardInst) => Gen;
   /** 本回合只能走 1 格（节日庆典） */

@@ -9,7 +9,7 @@ export const kindOf = (id: string) => {
   let k = id.startsWith('p_') ? id.slice(2) : id;
   // 高地冒险牌堆里的复本（earth_elemental_adv、rune_gate_h_adv）
   if (k.endsWith('_adv')) k = k.slice(0, -4);
-  if (/_(r|d|t|c|h)$/.test(k)) k = k.slice(0, -2);
+  if (/_(r|d|t|c|h|w|s|b)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);
@@ -53,7 +53,7 @@ function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): Ca
     out.push(o.enchanted && weapons ? { ...d.mods, battle: (d.mods.battle ?? 0) + 1 } : d.mods);
   }
   // 林地：路途牌（法师之途、战士之途、重负之途……）和天命牌的固定加成
-  if (!weapons) for (const id of [p.path, ...destiniesOf(p)]) {
+  if (!weapons) for (const id of [p.path, ...destiniesOf(p), ...(p.rewards ?? [])]) {
     const m = id ? CARD[id]?.mods : undefined;
     if (m) out.push(m);
   }
@@ -121,7 +121,7 @@ export const destiniesOf = (p: Player): string[] => [
 export const lifeValue = (p: Player) => {
   const c = charDef(p);
   if (!c) return 0;
-  return c.life + destiniesOf(p).filter((d) => d === 'the_blessed' || d === 'the_immortal').length
+  return c.life + (p.rewards?.includes('qr_ironskin_charm') ? 1 : 0) + destiniesOf(p).filter((d) => d === 'the_blessed' || d === 'the_immortal').length
     + (isChar(p, 'ancient_oak') ? (p.tokens?.growthRed ?? 0) + (p.tokens?.growthBlue ?? 0) : 0)
     + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
     + p.objects.filter((o) => o.id === 'book_of_binding').reduce((a, o) => a + (o.held?.filter((x) => x === 'dark').length ?? 0), 0);
@@ -129,7 +129,7 @@ export const lifeValue = (p: Player) => {
 export const fateValue = (p: Player) => {
   const c = charDef(p);
   if (!c) return 0;
-  return c.fate + destiniesOf(p).length + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
+  return c.fate + (p.rewards?.includes('qr_good_luck_knot') ? 1 : 0) + destiniesOf(p).length + (p.objects.some((o) => o.id === 'verdant_talisman') ? 1 : 0)
     + p.objects.filter((o) => o.id === 'book_of_binding').reduce((a, o) => a + (o.held?.filter((x) => x === 'dark').length ?? 0), 0);
 };
 
@@ -137,8 +137,8 @@ export const fateValue = (p: Player) => {
 export const darkFate = (p: Player) => Math.min(p.dark ?? 0, p.fate);
 export const lightFate = (p: Player) => p.fate - darkFate(p);
 /** 此刻能花费的光明 / 黑暗命运（焦枯荒原上不能花） */
-export const spendLight = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' ? 0 : lightFate(p));
-export const spendDark = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' ? 0 : darkFate(p));
+export const spendLight = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' || p.noFate || hasFol(p, 'false_prophet') ? 0 : lightFate(p));
+export const spendDark = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' || p.noFate || hasFol(p, 'false_prophet') ? 0 : darkFate(p));
 export type Bound = 'light' | 'dark' | 'unbound' | 'fateless';
 export function bound(p: Player): Bound {
   if (p.fate <= 0) return 'fateless';
@@ -174,7 +174,7 @@ export function canOwn(p: Player, id: string): boolean {
   const f = CARD[id]?.mods?.forbid;
   if (f && f === p.align) return false;
   // 林地物品的持有条件
-  if (id === 'scales_of_balance') return p.align === 'neutral';
+  if (id === 'scales_of_balance' || id === 'staff_of_balance') return p.align === 'neutral';
   if (id === 'lughs_cloak') return (charDef(p)?.craft ?? 0) + p.craft >= 5;
   if (id === 'nuadus_torc') return (charDef(p)?.str ?? 0) + p.str >= 5;
   if (id === 'sword_of_destiny') return destiniesOf(p).length > 0;

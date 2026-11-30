@@ -9,6 +9,8 @@ export type DeckId = 'adventure' | 'spell' | 'purchase' | 'talisman' | 'quest' |
   | 'city' | 'armoury' | 'pet' | 'emporium' | 'potion' | 'stables' | 'wanted' | 'alignment'
   // 高地：高地牌堆、鹰王的圣物牌堆
   | 'highland' | 'relic'
+  // 圣池：任务奖励；血月：时间牌、狼化牌；火焰之地：地形牌；先驱者：先驱者牌、预兆牌
+  | 'reward' | 'time' | 'lycanthrope' | 'terrain' | 'harbinger' | 'omen'
   // 林地：林地牌堆、路途牌堆、天命牌堆
   | 'woodland' | 'path' | 'destiny';
 

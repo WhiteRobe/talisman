@@ -53,9 +53,9 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
           </div>
         );
       })()}
-      {o.packs.includes('reaper') && (
+      {VARIANTS.some((v) => o.packs.includes(VARIANT_PACK[v.id])) && (
         <div class="sub-opts">
-          {VARIANTS.map((v) => (
+          {VARIANTS.filter((v) => o.packs.includes(VARIANT_PACK[v.id])).map((v) => (
             <label class="check"><input type="checkbox" checked={o.variants.includes(v.id)} onChange={(e) => set({ ...o, variants: (e.target as HTMLInputElement).checked ? [...o.variants, v.id] : o.variants.filter((x) => x !== v.id) })} />{v.name}<span class="muted">　{v.desc}</span></label>
           ))}
         </div>
@@ -67,5 +67,6 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
 const VARIANTS = [
   { id: 'reaper', name: '死神', desc: '掷出 1 的玩家回合结束后移动死神，死神找上谁谁就要查死神表' },
   { id: 'quests', name: '术士任务卡', desc: '在术士洞穴从 12 张任务卡里挑选，代替掷骰' },
+  { id: 'rewards', name: '任务奖励', desc: '完成术士任务时可以改拿 1 张任务奖励（圣池）' },
 ];
-const VARIANT_PACK: Record<string, string> = { reaper: 'reaper', quests: 'reaper' };
+const VARIANT_PACK: Record<string, string> = { reaper: 'reaper', quests: 'reaper', rewards: 'sacred_pool' };

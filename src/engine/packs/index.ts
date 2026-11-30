@@ -5,6 +5,7 @@ import './frostmarch';
 import './city';
 import './highland';
 import './woodland';
+import './sacred_pool';
 import { CARDS } from '../../data';
 import { REG } from '../registry';
 import { kindOf } from '../stats';
