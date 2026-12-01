@@ -9,6 +9,7 @@ import { BoardMap, ROTATABLE, boardGeometry, boardOf, type BoardId } from './Boa
 import { CardView, CharacterCard } from './CardView';
 import { DIE, DecisionPanel, LogPanel, PlayerCard, hoverCard } from './Panels';
 import { DiceThrow } from './Dice3D';
+import { FIGHT_T, FightFx } from './FightFx';
 import type { GameSession } from './session';
 import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { AudioMenu } from './AudioMenu';
@@ -115,9 +116,12 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     if (!f) return;
     if (f.kind === 'dice') sfx('dice');
     else if (f.kind === 'card') sfx('card');
-    else setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), 500);
     const sp = prefs.value.speed;
-    timer.current = setTimeout(next, (f.kind === 'fight' ? 1600 : f.kind === 'dice' ? 1500 : 1100) * sp);
+    if (f.kind === 'fight') {
+      setTimeout(() => sfx('dice'), FIGHT_T.dice * sp);
+      setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), FIGHT_T.result * sp);
+    }
+    timer.current = setTimeout(next, (f.kind === 'fight' ? FIGHT_T.end : f.kind === 'dice' ? 1500 : 1100) * sp);
   };
 
   useEffect(() => () => {
@@ -347,27 +351,12 @@ function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClic
           <CardView id={e.card!} size="md" />
         </div>
       )}
-      {fx.kind === 'fight' && (
-        <div class="fx-box fx-fight">
-          <div class="fx-title">{e.fight!.psychic ? '灵能战斗' : '战斗'}</div>
-          <div class="fight-row">
-            <FightSide s={e.fight!.a} win={e.fight!.result === 'win'} />
-            <span class="vs">VS</span>
-            <FightSide s={e.fight!.b} win={e.fight!.result === 'lose'} />
-          </div>
-          <div class={`fx-result r-${e.fight!.result}`}>{e.t}</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FightSide({ s, win }: { s: { name: string; base: number; roll: number[]; total: number }; win: boolean }) {
-  return (
-    <div class={`fside ${win ? 'fwin' : ''}`}>
-      <div class="fname">{s.name}</div>
-      <div class="ftotal">{s.total}</div>
-      <div class="fcalc">{s.base} + {s.roll.length ? s.roll.map((d) => DIE[d]).join('') : '—'}</div>
+      {fx.kind === 'fight' && (() => {
+        // 对决角色时，右边也用那名角色的座位颜色
+        const seatA = names.indexOf(e.fight!.a.name);
+        const seatB = names.indexOf(e.fight!.b.name);
+        return <FightFx key={e.t + e.fight!.a.total + e.fight!.b.total} f={e.fight!} text={e.t} colorA={seatA >= 0 ? SEAT_COLORS[seatA] : color} colorB={seatB >= 0 ? SEAT_COLORS[seatB] : undefined} k={prefs.value.speed} />;
+      })()}
     </div>
   );
 }

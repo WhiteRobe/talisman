@@ -556,8 +556,8 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   g.s.ext.lastFight = { me: total, foe: foeTotal };
   const info: FightInfo = {
     psychic: foe.psychic,
-    a: { name: prep.proxy !== undefined ? '召唤物' : p.name, base, roll: dice[0] ? dice : [], total },
-    b: { name: foe.name, base: foeBase, roll: foeRoll, total: foeTotal },
+    a: { name: prep.proxy !== undefined ? '召唤物' : p.name, base, roll: dice[0] ? dice : [], total, ...(prep.proxy === undefined && p.char ? { char: p.char } : {}) },
+    b: { name: foe.name, base: foeBase, roll: foeRoll, total: foeTotal, ...(foe.cards?.[0] ? { card: foe.cards[0].id } : {}) },
     result: result as FightInfo['result'],
   };
   g.log(result === 'win' ? `${p.name} 击败了${foe.name}` : result === 'lose' ? `${p.name} 被${foe.name}击败` : `${p.name} 与${foe.name}打成平手`, { kind: 'fight', seat: p.seat, fight: info });
@@ -848,8 +848,8 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   }
   const info: FightInfo = {
     psychic,
-    a: { name: a.name, base: baseA, roll: da, total: ta },
-    b: { name: b.name, base: baseB, roll: db, total: tb },
+    a: { name: a.name, base: baseA, roll: da, total: ta, ...(a.char ? { char: a.char } : {}) },
+    b: { name: b.name, base: baseB, roll: db, total: tb, ...(b.char ? { char: b.char } : {}) },
     result: res === 'evade' ? 'tie' : res,
   };
   if (res !== 'win' && res !== 'lose') {

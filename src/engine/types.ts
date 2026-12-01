@@ -224,10 +224,20 @@ export interface LogEntry {
   fight?: FightInfo;
 }
 
+export interface FightSideInfo {
+  name: string;
+  base: number;
+  roll: number[];
+  total: number;
+  /** 立绘：角色 id 或卡牌 id（界面动画用） */
+  char?: string;
+  card?: string;
+}
+
 export interface FightInfo {
   psychic: boolean;
-  a: { name: string; base: number; roll: number[]; total: number };
-  b: { name: string; base: number; roll: number[]; total: number };
+  a: FightSideInfo;
+  b: FightSideInfo;
   result: 'win' | 'lose' | 'tie';
 }
 

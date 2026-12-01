@@ -6,7 +6,7 @@ const FACE: Record<number, [number, number]> = { 1: [0, 0], 6: [0, 180], 3: [0, 
 const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const FACES: [number, string][] = [[1, 'front'], [6, 'back'], [3, 'right'], [4, 'left'], [2, 'top'], [5, 'bottom']];
 
-function Cube({ value, from, to, delay }: { value: number; from: [number, number]; to: [number, number]; delay: number }) {
+export function Cube({ value, from, to, delay, red }: { value: number; from: [number, number]; to: [number, number]; delay: number; red?: boolean }) {
   const outer = useRef<HTMLDivElement>(null);
   const cube = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -34,7 +34,7 @@ function Cube({ value, from, to, delay }: { value: number; from: [number, number
     ], opts);
   }, []);
   return (
-    <div class="d3-wrap" ref={outer}>
+    <div class={`d3-wrap ${red ? 'd3-red' : ''}`} ref={outer}>
       <div class="d3-cube" ref={cube}>
         {FACES.map(([n, side]) => (
           <div class={`d3-face d3-${side}`}>
