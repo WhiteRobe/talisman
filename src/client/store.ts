@@ -53,6 +53,8 @@ export interface Prefs {
   camMode?: 'follow' | 'lock';
   /** 锁定时各块版图（含旋转方向）的镜头 */
   cams?: Record<string, { z: number; cx: number; cy: number }>;
+  /** 左栏用紧凑角色条（默认）还是完整角色卡 */
+  compactPlayers?: boolean;
   /** 右侧日志栏是否收起 */
   logClosed?: boolean;
 }

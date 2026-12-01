@@ -11,6 +11,8 @@ export interface GameSession {
   choose(v: Choice): void;
   /** 悔一步（只有单机有） */
   undo?(): void;
+  /** AI 正在做的选择（单机）：先摆出选项，再亮出它选了哪个，然后才执行 */
+  ai?: Signal<AiPeek | null>;
   close(): void;
 }
 
@@ -25,4 +27,14 @@ export interface OfflineSave {
   createdAt: number;
   updatedAt: number;
   summary: { round: number; over: boolean; winner?: string | null; chars: (string | null)[] };
+}
+
+export interface AiPeek {
+  seat: number;
+  prompt: string;
+  options: { v: string; label: string; hint?: string }[];
+  /** 选中的序号；还在“思考”时为 null */
+  pick: number | null;
+  spaces?: string[];
+  card?: string;
 }

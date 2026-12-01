@@ -2,16 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CARD, CHARACTER, SPACE } from '../../data';
 import { prefs } from '../store';
-import type { Cam, CamLock } from './camera';
+import { camBase, type Cam, type CamLock } from './camera';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import type { GameState } from '../../engine/types';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt, hasCharArt } from '../art';
 import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
-import { DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
-import { CITY_H, CITY_RECTS, CITY_W } from './city-layout';
-import { HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
-import { WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
+import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
+import { CITY_EXTRA, CITY_H, CITY_RECTS, CITY_W } from './city-layout';
+import { HIGHLAND_EXTRA, HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
+import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
@@ -40,6 +40,8 @@ export const ROTATABLE: BoardId[] = ['main', 'dungeon', 'city', 'highland', 'woo
 const LAYOUTS = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H], deep: [DEEP_RECTS, DEEP_W, DEEP_H] } as const;
 /** 扩展版图是 L 形的，空着的那一角在实物里正好压着主版图的一个角。坐标同版图图片 */
 type Corner = 'dungeon' | 'city' | 'highland' | 'woodland';
+/** 拐角格的附加点击区（图片坐标） */
+const EXTRAS: Partial<Record<BoardId, Record<string, Rect[]>>> = { dungeon: DUNGEON_EXTRA, city: CITY_EXTRA, highland: HIGHLAND_EXTRA, woodland: WOODLAND_EXTRA };
 const HOLES: Record<Corner, Rect> = {
   highland: [633, 0, 1540, 763],
   woodland: [0, 0, 916, 751],
@@ -92,7 +94,7 @@ const mainHref = () => (small ? '/art/board/board-s.webp' : '/art/board/board.we
 type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect };
 /** 没有扫描图、需要自绘的格子（全景里的深渊国度卡） */
 type Tile = { id: string; rect: Rect; realm: 'wraith' | 'rat' };
-type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: { rect: Rect; realm: 'wraith' | 'rat' }[] };
+type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: { rect: Rect; realm: 'wraith' | 'rat' }[]; X?: [string, Rect][] };
 
 /** 未旋转时的布局。开了角落扩展时主版图是“全景”：四块扩展拼在主版图四角 */
 function baseLayout(board: BoardId, packs: string[]): Layout {
@@ -110,8 +112,10 @@ function baseLayout(board: BoardId, packs: string[]): Layout {
     const R: Record<string, Rect> = {};
     for (const [id, r] of Object.entries(R0)) R[id] = sh(r);
     const imgs: Img[] = [];
+    const X: [string, Rect][] = [];
     for (const [b, c] of places) {
       for (const [id, r] of Object.entries(LAYOUTS[b][0] as Record<string, Rect>)) R[id] = sh(placeRect(c, r));
+      for (const [id, rs] of Object.entries(EXTRAS[b] ?? {})) for (const r of rs) X.push([id, sh(placeRect(c, r))]);
       imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b] });
     }
     imgs.push({ href: mainHref(), w: W0, h: H0, transform: `translate(${-minX},${-minY})`, clip: 'frame' });
@@ -134,7 +138,7 @@ function baseLayout(board: BoardId, packs: string[]): Layout {
         { realm: 'rat', rect: [x0 + 2 * cw + pad / 2, rows[0][0] - pad, x1 + pad, rows[1][1] + pad] },
       ];
     }
-    return { R, W: maxX - minX, H: maxY - minY, imgs, tiles, cards };
+    return { R, W: maxX - minX, H: maxY - minY, imgs, tiles, cards, X };
   }
   if ((CORNERS as string[]).includes(board)) {
     // 单看一块角落版图：空角里垫上主版图对应的那一角（压暗），就像摆在桌上一样
@@ -144,7 +148,7 @@ function baseLayout(board: BoardId, packs: string[]): Layout {
       : `scale(${1 / c.sc}) translate(${-c.ox},${-c.oy})`;
     const hole = HOLES[board as Corner];
     // 扫描图的空角是不透明的黑色，主版图要画在它上面
-    return { R: R0, W: W0, H: H0, hole, imgs: [
+    return { R: R0, W: W0, H: H0, hole, X: Object.entries(EXTRAS[board] ?? {}).flatMap(([id, rs]) => rs.map((r): [string, Rect] => [id, r])), imgs: [
       { href: `/art/board/${board}.webp`, w: W0, h: H0, transform: '', crop: CONTENT[board as Corner] },
       { href: mainHref(), w: MAIN_W, h: MAIN_H, transform: inv, clip: 'hole', dim: hole },
     ] };
@@ -153,14 +157,14 @@ function baseLayout(board: BoardId, packs: string[]): Layout {
 }
 
 /** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图整体用 imgTransform 转 */
-export function boardGeometry(board: BoardId, rot: number, packs: string[] = []): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: Layout['cards'] } {
-  const { R, W, H, imgs, hole, tiles, cards } = baseLayout(board, packs);
+export function boardGeometry(board: BoardId, rot: number, packs: string[] = []): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: Layout['cards']; extra: [string, Rect][] } {
+  const { R, W, H, imgs, hole, tiles, cards, X = [] } = baseLayout(board, packs);
   const k = ROTATABLE.includes(board) ? ((rot % 4) + 4) % 4 : 0;
-  if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole, tiles, cards };
+  if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole, tiles, cards, extra: X };
   const f = (r: Rect): Rect => (k === 1 ? [H - r[3], r[0], H - r[1], r[2]] : k === 2 ? [W - r[2], H - r[3], W - r[0], H - r[1]] : [r[1], W - r[2], r[3], W - r[0]]);
   const rects = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, f(r)]));
   const t = k === 1 ? `translate(${H},0) rotate(90)` : k === 2 ? `translate(${W},${H}) rotate(180)` : `translate(0,${W}) rotate(270)`;
-  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, imgs, hole, tiles: tiles?.map((x) => ({ ...x, rect: f(x.rect) })), cards: cards?.map((x) => ({ ...x, rect: f(x.rect) })) };
+  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, imgs, hole, tiles: tiles?.map((x) => ({ ...x, rect: f(x.rect) })), cards: cards?.map((x) => ({ ...x, rect: f(x.rect) })), extra: X.map(([id, r]): [string, Rect] => [id, f(r)]) };
 }
 
 /** 全景模式下，角落版图上的格子也画在主版图（全景）里 */
@@ -190,6 +194,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
   const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
+  // 放大倍数以“整张版图刚好装下”为 1
+  const baseW = camBase(BOARD_W, BOARD_H, cam.w / cam.h)[0];
   // 版图坐标 → 视口里的百分比（给浮在版图上的 HTML 元素定位）
   const pctX = (x: number) => ((x - cam.x) / cam.w) * 100;
   const pctY = (y: number) => ((y - cam.y) / cam.h) * 100;
@@ -204,9 +210,9 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
     e.preventDefault();
     // 以鼠标所在点为中心缩放
     const [mx, my] = toBoard(e.clientX, e.clientY);
-    const z0 = BOARD_W / cam.w;
+    const z0 = baseW / cam.w;
     const z = Math.max(1, Math.min(4, z0 * Math.exp(-e.deltaY * 0.0015)));
-    const w = BOARD_W / z, h = BOARD_H / z;
+    const w = cam.w * (z0 / z), h = cam.h * (z0 / z);
     const fx = (mx - cam.x) / cam.w, fy = (my - cam.y) / cam.h;
     onUserCam({ z, cx: mx - fx * w + w / 2, cy: my - fy * h + h / 2 });
   };
@@ -228,7 +234,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
     if (!g.moved) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     g.moved = true;
     const b = mapRef.current!.getBoundingClientRect();
-    onUserCam({ z: BOARD_W / g.cam.w, cx: g.cam.x + g.cam.w / 2 - (dx / b.width) * g.cam.w, cy: g.cam.y + g.cam.h / 2 - (dy / b.height) * g.cam.h });
+    onUserCam({ z: baseW / g.cam.w, cx: g.cam.x + g.cam.w / 2 - (dx / b.width) * g.cam.w, cy: g.cam.y + g.cam.h / 2 - (dy / b.height) * g.cam.h });
   };
   const onUp = () => {
     // 拖动过就吞掉这次点击，免得误点格子
@@ -259,7 +265,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
     bySpace.set(p.space, list);
   }
   return (
-    <div class={`map ${drag.current?.moved ? 'dragging' : ''}`} ref={mapRef} style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
+    <div class={`map ${camIn ? 'fill' : ''} ${drag.current?.moved ? 'dragging' : ''}`} ref={mapRef} style={camIn ? undefined : { aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
       onClickCapture={(e) => { if (drag.current?.moved) { e.stopPropagation(); e.preventDefault(); drag.current = null; } }}>
       <svg viewBox={`${cam.x} ${cam.y} ${cam.w} ${cam.h}`} preserveAspectRatio="xMidYMid meet">
@@ -277,6 +283,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             {Object.entries(RECTS).map(([id, r]) => (
               <g key={'tw' + id} pointer-events="none">
                 <rect x={r[0] + 6} y={r[1] + 6} width={r[2] - r[0] - 12} height={r[3] - r[1] - 12} rx="18" fill={id === 'crown' || id === 'x3' || id === 'x6' ? '#6a4a10' : id.startsWith('dt') && Number(id.slice(2)) % 2 === 1 ? '#4a2a20' : '#3a2018'} stroke="#e8b830" stroke-width="4" />
+                {/^x\d$/.test(id) && <svg x={r[0] + 8} y={r[1] + 8} width={r[2] - r[0] - 16} height={r[3] - r[1] - 16}><image href={`/art/board/deep/${id}.webp`} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></svg>}
                 <text x={(r[0] + r[2]) / 2} y={r[1] + 70} class="badge-n">{SPACE[id]?.name ?? id}</text>
                 <text x={(r[0] + r[2]) / 2} y={r[3] - 40} class="badge-n small">{towerHint(id)}</text>
               </g>
@@ -303,6 +310,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
               return (
                 <g key={'dt' + t.id} pointer-events="none">
                   <rect x={r[0] + 5} y={r[1] + 5} width={w - 10} height={h - 10} rx="10" class={`realm-tile realm-${t.realm}`} />
+                  <svg x={r[0] + 6} y={r[1] + 6} width={w - 12} height={h - 12}><image href={`/art/board/deep/${t.id}.webp`} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></svg>
                   <text x={r[0] + w / 2} y={r[1] + h / 2 + 8} class="realm-name" style={{ fontSize: `${Math.min(26, w / 4.2)}px` }}>{sp?.name ?? t.id}</text>
                 </g>
               );
@@ -322,6 +330,12 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             />
           );
         })}
+        {geo.extra.map(([id, r], j) => (
+          <rect key={'x' + id + j}
+            class={`sp ${targets.has(id) ? 'sp-target' : ''} ${hover === id ? 'sp-hover' : ''} ${mark === id ? 'sp-mark' : ''}`}
+            x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]}
+            onClick={() => onSpace(id)} onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover(null)} />
+        ))}
         {Object.entries(view.spaces).map(([id, st]) => {
           if (!st.cards.length && !st.gold) return null;
           const r = RECTS[id];

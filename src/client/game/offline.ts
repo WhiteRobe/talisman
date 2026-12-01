@@ -4,7 +4,7 @@ import { Game, ENGINE_VERSION } from '../../engine/game';
 import type { Choice, GameOptions, LogEntry } from '../../engine/types';
 import { viewFor, type GameView } from '../../engine/view';
 import { prefs } from '../store';
-import type { GameSession, OfflineSave } from './session';
+import type { AiPeek, GameSession, OfflineSave } from './session';
 
 const KEY = 'tl.saves.v1';
 
@@ -57,11 +57,12 @@ export function fxTime(entries: LogEntry[]): number {
   if (!sp) return 0;
   let t = 0;
   for (const e of entries) {
-    if (e.fight) t += 1500;
-    else if (e.dice) t += 700;
-    else if (e.kind === 'card' && e.card) t += 900;
+    if (e.fight) t += 3300;
+    else if (e.dice) t += 1600;
+    else if (e.kind === 'card' && e.card) t += 1200;
+    else if (e.kind === 'move') t += 800;
   }
-  return Math.min(t, 4000) * sp;
+  return Math.min(t, 7000) * sp;
 }
 
 export function offlineSession(save: OfflineSave): GameSession {
@@ -75,6 +76,7 @@ export function offlineSession(save: OfflineSave): GameSession {
   }
   const view = signal<GameView | null>(null);
   const log = signal<LogEntry[]>([]);
+  const ai = signal<AiPeek | null>(null);
   const humans = save.seats.map((s, i) => (s.ai ? -1 : i)).filter((i) => i >= 0);
   let me = humans[0] ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -106,7 +108,10 @@ export function offlineSession(save: OfflineSave): GameSession {
     const fresh = g.s.log.slice(lastLog);
     lastLog = g.s.log.length;
     const humanWaiting = g.waiting.some((x, i) => g.answers[i] === undefined && !save.seats[x.seat].ai);
-    const base = prefs.value.speed ? 450 * prefs.value.speed : 30;
+    const sp = prefs.value.speed;
+    // AI 一步一步来：先等动画播完，摆出它面前的选项，过一会儿亮出选择，再执行
+    const think = humanWaiting || !sp ? 30 : 700 * sp;
+    const show = humanWaiting || !sp ? 0 : 650 * sp;
     timer = setTimeout(() => {
       if (closed) return;
       let v: Choice;
@@ -116,10 +121,22 @@ export function offlineSession(save: OfflineSave): GameSession {
         console.error(e);
         v = d.options[0].v;
       }
-      if (g.submit(d.seat, v)) g.submit(d.seat, d.options[0].v);
-      publish();
-      step();
-    }, (humanWaiting ? 30 : base) + fxTime(fresh));
+      const peek = (pick: number | null): AiPeek => ({ seat: d.seat, prompt: d.prompt, options: d.options.map((o) => ({ v: String(o.v), label: o.label, hint: o.hint })), pick, spaces: d.spaces, card: d.card });
+      const commit = () => {
+        if (closed) return;
+        ai.value = null;
+        if (g.submit(d.seat, v)) g.submit(d.seat, d.options[0].v);
+        publish();
+        step();
+      };
+      // 只有一个选项、或者有人类同时在等时，不必演示
+      if (!show || d.options.length < 2) return commit();
+      ai.value = peek(null);
+      timer = setTimeout(() => {
+        ai.value = peek(Math.max(0, d.options.findIndex((o) => o.v === v)));
+        timer = setTimeout(commit, show);
+      }, think);
+    }, (humanWaiting ? 30 : 250 * (sp || 0)) + fxTime(fresh));
   };
 
   publish();
@@ -129,6 +146,7 @@ export function offlineSession(save: OfflineSave): GameSession {
     kind: 'offline',
     view,
     log,
+    ai,
     choose: (v: Choice) => {
       if (me === null) return;
       const err = g.submit(me, v);
