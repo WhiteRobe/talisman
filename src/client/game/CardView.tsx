@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER } from '../../data';
-import { ALIGN_ZH } from '../../engine/types';
 import { cardArt, charArt, hasCardArt, hideOnError } from '../art';
+import { AlignBadge, EffectLine } from './Glyphs';
 
 export const TYPE_ZH: Record<string, string> = {
   event: '事件', enemy: '敌人', stranger: '陌生人', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
@@ -36,7 +36,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
       {size !== 'sm' && (
         <ClampText fixed={fixed}>
           {d.when && <p class="card-when">{d.when}</p>}
-          {d.text.split('\n').map((t) => <p>{t}</p>)}
+          {d.text.split('\n').map((t, _i, all) => (all.length > 1 ? <EffectLine t={t} /> : <p>{t}</p>))}
           {extra && <p class="card-extra">{extra}</p>}
         </ClampText>
       )}
@@ -71,9 +71,9 @@ export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
         <span class="st-craft">技巧 {c.craft}</span>
         <span class="st-life">生命 {c.life}</span>
         <span class="st-fate">命运 {c.fate}</span>
-        <span>{ALIGN_ZH[c.align]}</span>
+        <AlignBadge a={c.align} small />
       </div>
-      <ClampText fixed={fixed}>{c.abilities.map((a) => <p>{a}</p>)}</ClampText>
+      <ClampText fixed={fixed}>{c.abilities.map((a) => <EffectLine t={a} />)}</ClampText>
     </div>
   );
 }

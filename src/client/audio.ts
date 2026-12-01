@@ -4,10 +4,11 @@ import { signal } from '@preact/signals';
 
 export type Sfx =
   | 'click' | 'dice' | 'card' | 'turn' | 'step' | 'clash' | 'win' | 'hit' | 'tie' | 'coin' | 'heal' | 'gain'
-  | 'spell' | 'toad' | 'death' | 'portal' | 'thunder' | 'victory' | 'defeat';
+  | 'spell' | 'toad' | 'death' | 'portal' | 'thunder' | 'victory' | 'defeat'
+  | 'impact' | 'growl' | 'roar' | 'howl' | 'fire' | 'bell' | 'whoosh' | 'chime' | 'curse' | 'night' | 'dawn';
 
 /** 曲目：首页 / 外域 / 中域 / 内域 / 王冠争夺 */
-export type Track = 'menu' | 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city' | 'highland' | 'woodland';
+export type Track = 'menu' | 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'deep' | 'night';
 
 const KEY = 'tl.audio';
 export interface AudioPrefs {
@@ -319,6 +320,58 @@ export function sfx(name: Sfx) {
       [523, 659, 784, 1046].forEach((f) => tone(f, 1.6, { type: 'sawtooth', vol: 0.045, filter: 2600, at: now + 0.5 }));
       frameDrum(now + 0.5, 0.3, sfxBus!);
       break;
+    case 'impact':
+      // 战斗冲撞：闷响 + 金属碰撞
+      noise(0.3, { freq: 140, vol: 0.5, type: 'lowpass' });
+      tone(70, 0.4, { type: 'sine', vol: 0.25, slide: 0.4 });
+      noise(0.2, { freq: 4200, q: 4, vol: 0.14, at: now + 0.02 });
+      break;
+    case 'growl':
+      // 怪物低吼：带颤动的低频锯齿波
+      tone(85, 0.9, { type: 'sawtooth', vol: 0.09, filter: 380, vibrato: 0.08, attack: 0.08, slide: 0.8 });
+      noise(0.8, { freq: 260, q: 1.2, vol: 0.12, attack: 0.1 });
+      break;
+    case 'roar':
+      // 巨龙咆哮：下滑的嘶吼 + 呼啸
+      tone(220, 1.6, { type: 'sawtooth', vol: 0.1, filter: 900, slide: 0.35, vibrato: 0.05, attack: 0.05 });
+      tone(110, 1.6, { type: 'square', vol: 0.05, filter: 500, slide: 0.4, attack: 0.05 });
+      noise(1.6, { freq: 700, q: 0.5, vol: 0.22, attack: 0.08 });
+      break;
+    case 'howl':
+      // 狼嚎：上滑后长长下落
+      tone(380, 0.5, { type: 'sine', vol: 0.06, slide: 1.6, attack: 0.15 });
+      tone(600, 1.6, { type: 'sine', vol: 0.06, slide: 0.55, vibrato: 0.012, attack: 0.05, at: now + 0.45 });
+      break;
+    case 'fire':
+      // 火焰噼啪
+      noise(1.1, { freq: 900, q: 0.6, vol: 0.12, attack: 0.2 });
+      for (let i = 0; i < 8; i++) noise(0.02, { freq: 2500 + Math.random() * 3000, q: 6, vol: 0.18, at: now + Math.random() * 1 });
+      break;
+    case 'bell':
+      // 预兆钟声
+      for (const [f, v] of [[196, 0.1], [392, 0.05], [494, 0.03], [784, 0.015]] as const) tone(f, 2.2, { type: 'sine', vol: v, attack: 0.003, release: 2.1 });
+      break;
+    case 'whoosh':
+      noise(0.45, { freq: 1200, q: 0.8, vol: 0.16, attack: 0.15, type: 'bandpass' });
+      break;
+    case 'chime':
+      [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, 0.7, { type: 'sine', vol: 0.035, at: now + i * 0.08, release: 0.6 }));
+      break;
+    case 'curse':
+      // 不协和的下行音
+      tone(311, 0.9, { type: 'triangle', vol: 0.07, slide: 0.7 });
+      tone(330, 0.9, { type: 'triangle', vol: 0.06, slide: 0.7 });
+      noise(0.6, { freq: 300, q: 2, vol: 0.06, attack: 0.1 });
+      break;
+    case 'night':
+      // 夜幕：猫头鹰两声
+      for (const at of [0, 0.55]) tone(440, 0.35, { type: 'sine', vol: 0.07, slide: 0.85, attack: 0.04, at: now + at });
+      tone(110, 2.4, { type: 'sine', vol: 0.05, attack: 0.6, release: 1.6 });
+      break;
+    case 'dawn':
+      // 天亮：明亮的上行号音
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.05, at: now + i * 0.12 }));
+      break;
     case 'defeat':
       [440, 415, 392, 330].forEach((f, i) => tone(f, 0.55, { type: 'triangle', vol: 0.08, at: now + i * 0.38 }));
       tone(110, 1.8, { type: 'sawtooth', vol: 0.06, filter: 400, at: now + 1.1 });
@@ -352,6 +405,10 @@ const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
 // 每首曲子 8 小节的旋律骨架（音阶级数，-99 = 休止），两小节一句
 const LYDIAN = [0, 2, 4, 6, 7, 9, 11];
 const MELODIES: Record<Track, number[][]> = {
+  deep: [[0, -99, -99, -99, -99, -99, -99, -99], [1, -99, -99, -99, -99, -99, -99, -99], [-99, -99, 3, -99, -99, -99, -99, -99], [2, -99, -99, -99, -99, -99, -99, -99],
+    [5, -99, -99, -99, 4, -99, -99, -99], [3, -99, -99, -99, -99, -99, -99, -99], [1, -99, -99, -99, 0, -99, -99, -99], [-1, -99, -99, -99, -99, -99, -99, -99]],
+  night: [[4, -99, -99, 3, 2, -99, -99, -99], [0, -99, -99, -99, -99, -99, -99, -99], [2, -99, 3, -99, 4, -99, -99, -99], [2, -99, -99, -99, -99, -99, -99, -99],
+    [5, -99, -99, 4, 3, -99, -99, -99], [2, -99, -99, -99, 0, -99, -99, -99], [1, -99, 2, -99, 0, -99, -99, -99], [-1, -99, -99, -99, -99, -99, -99, -99]],
   dungeon: [[0, -99, -99, -99, -99, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99], [-1, -99, -99, -99, 0, -99, -99, -99], [-3, -99, -99, -99, -99, -99, -99, -99],
     [3, -99, -99, 1, 0, -99, -99, -99], [1, -99, -99, -99, -99, -99, -99, -99], [0, -99, 1, -99, 3, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99]],
   city: [[4, 4, 5, 4, 2, -99, 0, -99], [1, 2, 4, -99, 2, -99, -99, -99], [4, 5, 7, 7, 5, 4, 5, -99], [4, -99, 2, -99, -99, -99, -99, -99],
@@ -373,6 +430,38 @@ const MELODIES: Record<Track, number[][]> = {
 };
 
 const TRACKS: Record<Track, TrackDef> = {
+  // 深渊国度：全音阶般的悬浮感，极低的持续音 + 远处的钟，几乎没有节拍
+  deep: {
+    bpm: 50,
+    chords: [[40, 46, 50], [42, 46, 52], [40, 44, 50], [38, 44, 48], [40, 46, 50], [42, 48, 52], [36, 42, 46], [40, 46, 50]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) {
+        drone(28, t, dur * 8, 0.05, dest);
+        tone(mtof(chord[1]), dur * 8, { type: 'sine', vol: 0.03, attack: 1.5, release: dur * 4, at: t, dest, vibrato: 0.01 });
+      }
+      if (s === 2 && bar % 2 === 0) tone(mtof(chord[2] + 24), 2.5, { type: 'sine', vol: 0.025, attack: 0.003, release: 2.4, at: t, dest });
+      if (s === 5) noise(0.9, { freq: 160, q: 0.6, vol: 0.03, at: t, dest, attack: 0.4 });
+      const n = MELODIES.deep[bar][s];
+      if (n !== -99) flute(scaleNote([0, 2, 4, 6, 8, 10], 52, n), t, dur * 4, 0.03, dest);
+    },
+  },
+  // 夜晚（血月）：A 自然小调的摇篮曲，竖笛 + 稀疏的拨弦
+  night: {
+    bpm: 64,
+    chords: [[45, 48, 52], [41, 45, 48], [43, 47, 50], [40, 44, 47], [45, 48, 52], [38, 41, 45], [40, 44, 47], [45, 48, 52]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) tone(mtof(chord[0] - 12), dur * 8, { type: 'triangle', vol: 0.06, attack: 0.6, release: dur * 3, at: t, dest });
+      if (s === 0 || s === 3 || s === 6) pluck(chord[(s / 3) % 3] + 12, t, 0.04, dest, 1400);
+      const n = MELODIES.night[bar][s];
+      if (n !== -99) flute(scaleNote(AEOLIAN, 69, n), t, dur * 2.5, 0.04, dest);
+    },
+  },
   // 地下城：A 弗里几亚，空洞的低音与滴水声，很慢
   dungeon: {
     bpm: 60,

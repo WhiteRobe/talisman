@@ -22,20 +22,22 @@ import { nextTip } from '../tutorial';
 /** 动画队列里的一项 */
 type Fx = { kind: 'dice'; e: LogEntry } | { kind: 'card'; e: LogEntry } | { kind: 'fight'; e: LogEntry };
 
-/** 按局势选背景音乐：谁走得最远决定曲目 */
-/** 背景音乐跟着“你”的角色所在的区域走（观战 / 你阵亡时跟着当前回合的角色） */
+/** 背景音乐跟着镜头：正在行动的角色在哪个区域就放哪首（他阵亡时跟着你）；血月的夜里外域换成夜曲 */
 function trackFor(v: GameView): Track {
   if (v.phase === 'over') return 'menu';
+  const act = v.players[v.active];
   const me = v.me !== null ? v.players[v.me] : null;
-  const p = me && alive(me) ? me : v.players[v.active];
-  if (!p || !alive(p)) return 'outer';
+  const p = act && alive(act) ? act : me && alive(me) ? me : null;
+  if (!p) return 'outer';
   const region = SPACE[p.space]?.region;
   if (p.space === 'crown' || p.space === 'i4') return 'crown';
   if (region === 'inner' || region === 'crown') return 'inner';
-  if (region === 'dungeon' || region === 'rat_lair' || region === 'wraith_domain') return 'dungeon';
+  if (region === 'rat_lair' || region === 'wraith_domain') return 'deep';
+  if (region === 'dungeon') return 'dungeon';
   if (region === 'city') return 'city';
   if (region === 'highland') return 'highland';
   if (region === 'woodland') return 'woodland';
+  if (v.ext.night) return 'night';
   if (region === 'middle') return 'middle';
   return 'outer';
 }
@@ -45,16 +47,27 @@ function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
   const out = new Set<Sfx>();
   for (const e of entries) {
     const t = e.t;
+    const c = e.card ? CARD[e.card] : undefined;
     if (e.fight) out.add('clash');
     else if (e.kind === 'card' && t.includes('施放')) out.add('spell');
     else if (t.includes('变成了蟾蜍')) out.add('toad');
     else if (t.includes('阵亡')) out.add('death');
     else if (t.includes('穿过威能之门') || t.includes('传送')) out.add('portal');
     else if (t.includes('施放谕令术')) out.add('thunder');
+    else if (/龙怒|龙袭|龙王|巨龙/.test(t) || (c?.type === 'enemy' && c.sub === 'dragon')) out.add('roar');
+    else if (t.includes('狼人') || t.includes('狼化')) out.add('howl');
+    else if (/着火|起火|焚毁|火域|熔岩/.test(t)) out.add('fire');
+    else if (t.includes('预兆')) out.add('bell');
+    else if (/诅咒|受诅咒/.test(t)) out.add('curse');
+    else if (c?.type === 'enemy') out.add('growl');
+    else if (c?.type === 'event' || /回避|躲开|逃离/.test(t)) out.add('whoosh');
     else if (e.kind === 'loss' && t.includes('生命')) out.add('hit');
+    else if (e.kind === 'loss' && /力量|技巧|命运/.test(t)) out.add('curse');
     else if (e.kind === 'gain' && t.includes('金币')) out.add('coin');
     else if (e.kind === 'gain' && (t.includes('生命') || t.includes('治疗'))) out.add('heal');
+    else if (e.kind === 'gain' && /力量|技巧/.test(t)) out.add('chime');
     else if (e.kind === 'gain') out.add('gain');
+    else if (e.kind === 'card') out.add('card');
     else if (e.kind === 'move') out.add('step');
     else if (e.kind === 'end') out.add(e.seat === me || me === null ? 'victory' : 'defeat');
   }
@@ -120,6 +133,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     else if (f.kind === 'card') sfx('card');
     const sp = prefs.value.speed;
     if (f.kind === 'fight') {
+      setTimeout(() => sfx('impact'), FIGHT_T.clash * sp);
       setTimeout(() => sfx('dice'), FIGHT_T.dice * sp);
       setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), FIGHT_T.result * sp);
     }
@@ -275,7 +289,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           <button class={`mobile-only ${sideTab === 'players' ? 'on' : ''}`} onClick={() => setSideTab('players')}>👥<span> 角色</span></button>
           <button class="side-fold" title={sideClosed ? '展开右栏' : '收起右栏，给版图更多空间'} onClick={() => setPrefs({ logClosed: !prefs.value.logClosed })}>{sideClosed ? '⟨' : '⟩'}</button>
         </div>
-        {!sideClosed && sideTab === 'log' && <LogPanel log={log} onCard={(id) => setPeek({ card: id })} />}
+        {!sideClosed && sideTab === 'log' && <LogPanel log={log} players={view.players} onCard={(id) => setPeek({ card: id })} />}
         {!sideClosed && sideTab === 'state' && <StatePanel view={view} onCard={(id) => setPeek({ card: id })} />}
         {!sideClosed && sideTab === 'players' && <div class="mobile-players show">
           {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
@@ -363,6 +377,10 @@ function HoverCard() {
   const w = h.char ? 320 : 250;
   const left = h.x + 18 + w > window.innerWidth ? h.x - w - 14 : h.x + 18;
   const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - (h.char ? 640 : 420)));
+  if (h.space) {
+    const sp = SPACE[h.id];
+    return <div class="hover-card hc-space" style={{ left: `${Math.min(left, window.innerWidth - 280)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 220))}px` }}><b>📍 {sp?.name}</b><p>{sp?.text}</p></div>;
+  }
   return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${left}px`, top: `${top}px` }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
 }
 
@@ -507,6 +525,7 @@ function SkyLayer({ night }: { night: boolean }) {
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     setFlash(night ? 'dusk' : 'dawn');
+    sfx(night ? 'night' : 'dawn');
     const t = setTimeout(() => setFlash(null), 2600);
     return () => clearTimeout(t);
   }, [night]);

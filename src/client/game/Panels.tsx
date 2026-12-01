@@ -2,7 +2,8 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { CARD, CHARACTER, SPACE } from '../../data';
 import type { GameView, PlayerView } from '../../engine/view';
-import { ALIGN_ZH, type GameState, type LogEntry } from '../../engine/types';
+import { type GameState, type LogEntry } from '../../engine/types';
+import { AlignBadge, EffectLine } from './Glyphs';
 import { spaceAt } from '../../engine/stats';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError, hasCharArt } from '../art';
 import { questText } from '../../engine/encounter';
@@ -32,10 +33,17 @@ function stats(p: PlayerView, view: GameView) {
 }
 
 /** 悬停预览卡牌：鼠标停在物品 / 法术 / 日志里的牌名上就浮出卡面（Board 里渲染 HoverCard） */
-export const hoverCard = signal<{ id: string; x: number; y: number; char?: boolean } | null>(null);
+export const hoverCard = signal<{ id: string; x: number; y: number; char?: boolean; space?: boolean } | null>(null);
 export const hoverCardProps = (id: string) => ({
   onMouseEnter: (e: MouseEvent) => { if (CARD[id]) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
   onMouseMove: (e: MouseEvent) => { if (hoverCard.value?.id === id) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
+  onMouseLeave: () => { if (hoverCard.value?.id === id) hoverCard.value = null; },
+});
+
+/** 悬停预览格子说明（日志里的地点名） */
+export const hoverSpaceProps = (id: string) => ({
+  onMouseEnter: (e: MouseEvent) => { hoverCard.value = { id, x: e.clientX, y: e.clientY, space: true }; },
+  onMouseMove: (e: MouseEvent) => { if (hoverCard.value?.id === id) hoverCard.value = { id, x: e.clientX, y: e.clientY, space: true }; },
   onMouseLeave: () => { if (hoverCard.value?.id === id) hoverCard.value = null; },
 });
 
@@ -60,7 +68,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
         <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
         <div class="pc-name">
           <b>{p.name}{view.me === p.seat && <span class="you">（你）</span>}</b>
-          <span class="muted">{p.out ? '已出局' : c ? `${c.name} · ${ALIGN_ZH[p.align]}` : view.phase === 'setup' ? '正在选择角色' : '阵亡，等待新角色'}</span>
+          <span class="muted">{p.out ? '已出局' : c ? <>{c.name} <AlignBadge a={p.align} small /></> : view.phase === 'setup' ? '正在选择角色' : '阵亡，等待新角色'}</span>
           {c && <span class="muted pc-where">📍{spaceAt(view as unknown as GameState, p.space)?.name}</span>}
         </div>
       </div>
@@ -125,18 +133,62 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
 
 const SEAT_TEXT = (e: LogEntry) => (e.seat !== undefined ? { color: SEAT_COLORS[e.seat] } : undefined);
 
-export function LogPanel({ log, onCard }: { log: LogEntry[]; onCard: (id: string) => void }) {
+/** 日志里要标出来的名字：玩家、角色、地点、【牌名】。按长度从长到短匹配，免得“城市”吃掉“城市大门” */
+type Ent = { kind: 'player' | 'char' | 'space' | 'card'; id: string; seat?: number };
+const CARD_BY_NAME = new Map<string, string>();
+for (const [id, c] of Object.entries(CARD)) if (!CARD_BY_NAME.has(c.name)) CARD_BY_NAME.set(c.name, id);
+const BASE_ENTS = new Map<string, Ent>();
+for (const [id, c] of Object.entries(CHARACTER)) if (c.name.length > 1) BASE_ENTS.set(c.name, { kind: 'char', id });
+for (const [id, sp] of Object.entries(SPACE)) if (sp.name.length > 1 && !BASE_ENTS.has(sp.name)) BASE_ENTS.set(sp.name, { kind: 'space', id });
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function useEntities(players: PlayerView[]) {
+  const key = players.map((p) => `${p.name}:${p.char}`).join('|');
+  const ref = useRef<{ key: string; map: Map<string, Ent>; re: RegExp } | null>(null);
+  if (!ref.current || ref.current.key !== key) {
+    const map = new Map(BASE_ENTS);
+    for (const p of players) if (p.name.length > 1) map.set(p.name, { kind: 'player', id: p.char ?? '', seat: p.seat });
+    const names = [...map.keys()].sort((a, b) => b.length - a.length).map(escRe);
+    ref.current = { key, map, re: new RegExp(`【[^】]+】|${names.join('|')}`, 'g') };
+  }
+  return ref.current;
+}
+
+function richLog(t: string, ents: { map: Map<string, Ent>; re: RegExp }) {
+  const out: preact.ComponentChildren[] = [];
+  let last = 0;
+  for (const m of t.matchAll(ents.re)) {
+    const w = m[0];
+    const i = m.index ?? 0;
+    let ent: Ent | undefined;
+    if (w.startsWith('【')) {
+      const id = CARD_BY_NAME.get(w.slice(1, -1));
+      if (id) ent = { kind: 'card', id };
+    } else ent = ents.map.get(w);
+    if (!ent) continue;
+    if (i > last) out.push(t.slice(last, i));
+    const hover = ent.kind === 'card' ? hoverCardProps(ent.id) : ent.kind === 'space' ? hoverSpaceProps(ent.id) : ent.id ? hoverCharProps(ent.id) : {};
+    out.push(<span class={`ent ent-${ent.kind}`} style={ent.seat !== undefined ? { '--seat': SEAT_COLORS[ent.seat] } as Record<string, string> : undefined} {...hover}>{w}</span>);
+    last = i + w.length;
+  }
+  if (last < t.length) out.push(t.slice(last));
+  return out;
+}
+
+export function LogPanel({ log, onCard, players = [] }: { log: LogEntry[]; onCard: (id: string) => void; players?: PlayerView[] }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [log.length]);
+  const ents = useEntities(players);
   const shown = log.slice(-300);
   return (
     <div class="log" ref={ref}>
       {shown.map((e, i) => (
         <div key={log.length - shown.length + i} class={`le le-${e.kind ?? 'info'} ${e.to !== undefined ? 'le-private' : ''}`} style={e.kind === 'turn' ? SEAT_TEXT(e) : undefined}>
-          {e.card && e.kind === 'card' ? <a {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}>{e.t}</a> : e.t}
+          {e.kind === 'turn' ? e.t : richLog(e.t, ents)}
+          {e.card && e.kind === 'card' && !e.t.includes('【') && <a class="ent ent-card" {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}> 【{CARD[e.card]?.name}】</a>}
           {e.dice && <span class="le-dice">{e.dice.map((d) => DIE[d]).join('')}</span>}
         </div>
       ))}
@@ -178,7 +230,7 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
                 <div class="pc-info">
                   <b>{c.name}</b>
                   <small>{o.hint}</small>
-                  <ul>{c.abilities.map((a) => <li>{a}</li>)}</ul>
+                  <div class="pc-abil"><AlignBadge a={c.align} small />{c.abilities.map((a) => <EffectLine t={a} />)}</div>
                 </div>
               </button>
             );

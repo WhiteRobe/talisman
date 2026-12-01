@@ -14,7 +14,7 @@ import { HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
 import { WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
-import { DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
+import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
 
 const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -90,7 +90,9 @@ const mainHref = () => (small ? '/art/board/board-s.webp' : '/art/board/board.we
 
 /** 画布上要画的扫描图 */
 type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect };
-type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect };
+/** 没有扫描图、需要自绘的格子（全景里的深渊国度卡） */
+type Tile = { id: string; rect: Rect; realm: 'wraith' | 'rat' };
+type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: { rect: Rect; realm: 'wraith' | 'rat' }[] };
 
 /** 未旋转时的布局。开了角落扩展时主版图是“全景”：四块扩展拼在主版图四角 */
 function baseLayout(board: BoardId, packs: string[]): Layout {
@@ -113,7 +115,26 @@ function baseLayout(board: BoardId, packs: string[]): Layout {
       imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b] });
     }
     imgs.push({ href: mainHref(), w: W0, h: H0, transform: `translate(${-minX},${-minY})`, clip: 'frame' });
-    return { R, W: maxX - minX, H: maxY - minY, imgs };
+    // 深渊国度：两张国度卡按规则摆在地下城和城市之间（亡灵领主领域靠地下城、鼠后巢穴靠城市），
+    // 上排桥格对着地下城的隧道 / 城市的北侧小巷，下排对着洞窟 / 盗贼巷
+    let tiles: Tile[] | undefined, cards: Layout['cards'];
+    if (packs.includes('deep_realms') && R.d8 && R.d9 && R.c15 && R.c14) {
+      const x0 = Math.max(R.d8[2], R.d9[2]) + 14, x1 = Math.min(R.c15[0], R.c14[0]) - 14;
+      const rows: [number, number][] = [[Math.min(R.d8[1], R.c15[1]), Math.max(R.d8[3], R.c15[3])], [Math.min(R.d9[1], R.c14[1]), Math.max(R.d9[3], R.c14[3])]];
+      const cw = (x1 - x0) / 4;
+      tiles = DEEP_REALMS_SPACES.map((sp) => {
+        const gx = sp.gx ?? 0, gy = sp.gy ?? 0;
+        const rect: Rect = [x0 + gx * cw, rows[gy][0], x0 + (gx + (DEEP_REALMS_SPAN[sp.id] ?? 1)) * cw, rows[gy][1]];
+        R[sp.id] = rect;
+        return { id: sp.id, rect, realm: gx < 2 ? 'wraith' : 'rat' };
+      });
+      const pad = 10;
+      cards = [
+        { realm: 'wraith', rect: [x0 - pad, rows[0][0] - pad, x0 + 2 * cw - pad / 2, rows[1][1] + pad] },
+        { realm: 'rat', rect: [x0 + 2 * cw + pad / 2, rows[0][0] - pad, x1 + pad, rows[1][1] + pad] },
+      ];
+    }
+    return { R, W: maxX - minX, H: maxY - minY, imgs, tiles, cards };
   }
   if ((CORNERS as string[]).includes(board)) {
     // 单看一块角落版图：空角里垫上主版图对应的那一角（压暗），就像摆在桌上一样
@@ -132,18 +153,19 @@ function baseLayout(board: BoardId, packs: string[]): Layout {
 }
 
 /** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图整体用 imgTransform 转 */
-export function boardGeometry(board: BoardId, rot: number, packs: string[] = []): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect } {
-  const { R, W, H, imgs, hole } = baseLayout(board, packs);
+export function boardGeometry(board: BoardId, rot: number, packs: string[] = []): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: Layout['cards'] } {
+  const { R, W, H, imgs, hole, tiles, cards } = baseLayout(board, packs);
   const k = ROTATABLE.includes(board) ? ((rot % 4) + 4) % 4 : 0;
-  if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole };
+  if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole, tiles, cards };
   const f = (r: Rect): Rect => (k === 1 ? [H - r[3], r[0], H - r[1], r[2]] : k === 2 ? [W - r[2], H - r[3], W - r[0], H - r[1]] : [r[1], W - r[2], r[3], W - r[0]]);
   const rects = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, f(r)]));
   const t = k === 1 ? `translate(${H},0) rotate(90)` : k === 2 ? `translate(${W},${H}) rotate(180)` : `translate(0,${W}) rotate(270)`;
-  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, imgs, hole };
+  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, imgs, hole, tiles: tiles?.map((x) => ({ ...x, rect: f(x.rect) })), cards: cards?.map((x) => ({ ...x, rect: f(x.rect) })) };
 }
 
 /** 全景模式下，角落版图上的格子也画在主版图（全景）里 */
-export const panoOf = (b: BoardId | null, packs: string[]): BoardId | null => (b && (CORNERS as string[]).includes(b) && packs.includes(b) ? 'main' : b);
+export const panoOf = (b: BoardId | null, packs: string[]): BoardId | null =>
+  (b && (((CORNERS as string[]).includes(b) && packs.includes(b)) || (b === 'deep' && packs.includes('dungeon') && packs.includes('city'))) ? 'main' : b);
 
 export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam }: {
   view: GameView;
@@ -273,6 +295,18 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
                 <image href={im.href} width={im.w} height={im.h} clip-path={im.clip ? `url(#${im.clip})` : im.crop ? `url(#crop-${im.href.replace(/\W/g, '')})` : undefined} />
               </g>)}
             </g>
+            {geo.cards?.map((c) => <rect x={c.rect[0]} y={c.rect[1]} width={c.rect[2] - c.rect[0]} height={c.rect[3] - c.rect[1]} rx="14" class={`realm-card realm-${c.realm}`} />)}
+            {geo.tiles?.map((t) => {
+              const r = t.rect;
+              const w = r[2] - r[0], h = r[3] - r[1];
+              const sp = SPACE[t.id];
+              return (
+                <g key={'dt' + t.id} pointer-events="none">
+                  <rect x={r[0] + 5} y={r[1] + 5} width={w - 10} height={h - 10} rx="10" class={`realm-tile realm-${t.realm}`} />
+                  <text x={r[0] + w / 2} y={r[1] + h / 2 + 8} class="realm-name" style={{ fontSize: `${Math.min(26, w / 4.2)}px` }}>{sp?.name ?? t.id}</text>
+                </g>
+              );
+            })}
           </g>}
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
