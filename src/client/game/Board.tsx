@@ -270,7 +270,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             </>}
           </CamView>
           {view.options.packs.includes('blood_moon') && <SkyLayer night={!!view.ext.night} />}
-          {docked && (d!.options.length <= 12
+          {docked && (d!.options.length <= 18
             ? <DecisionWheel key={d!.prompt + view.seq} view={view} choose={(v) => session.choose(v)} onHoverOpt={setMark} hoverSpace={hover} open={!dockMin} setOpen={(v) => setDockMin(!v)} onCard={(id) => setPeek({ card: id })} />
             : <div class={`dock ${dockMin ? 'min' : ''}`}>
               <button class="dock-toggle" title={dockMin ? '展开操作面板' : '收起操作面板，看清版图'} onClick={() => setDockMin(!dockMin)}>{dockMin ? '▲ 展开' : '▼ 收起'}</button>
