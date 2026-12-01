@@ -366,7 +366,32 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
   );
 }
 
-/** 版图下沿的雷达轮盘：中间是提示徽章，选项是一圈一圈的扇环，由里向外逐圈展开；点徽章收起 / 展开 */
+/** 按选项文字猜一个图标（行动托盘上用） */
+function optIcon(label: string, v: string, tag: string): string {
+  if (SPACE[v] || v === 'portal') return '📍';
+  const t = label;
+  if (/重掷/.test(t)) return '↻';
+  if (/掷骰|移动/.test(t)) return '🎲';
+  if (/施放|法术/.test(t)) return '✦';
+  if (/攻击|战斗|开打|迎战/.test(t)) return '⚔';
+  if (/回避|躲开|逃/.test(t)) return '💨';
+  if (/拿|捡|收下|获得/.test(t)) return '✋';
+  if (/买|购/.test(t)) return '●';
+  if (/卖|出售/.test(t)) return '⚖';
+  if (/丢|弃/.test(t)) return '🗑';
+  if (/祈祷|祷/.test(t)) return '🙏';
+  if (/治疗|疗伤/.test(t)) return '♥';
+  if (/接受|确定|是|好/.test(t) && t.length <= 6) return '✓';
+  if (/不|算了|跳过|放弃|够了|否|结束/.test(t)) return '✕';
+  if (/遭遇|拜访/.test(t)) return '👁';
+  if (tag === 'reward') return '🎁';
+  return '◆';
+}
+
+/** 决策类型的图标（提示牌上用） */
+const TAG_ICON: Record<string, string> = { turnMenu: '⚑', move: '🧭', fight: '⚔', pvp: '⚔', reroll: '🎲', take: '✋', drop: '🎒', buy: '●', encounter: '👁', reward: '🎁', target: '🎯', spell: '✦', yesno: '❓', choice: '❖' };
+
+/** 版图底边的行动托盘：左边提示牌，右边一排行动牌，鼠标在选项之间移动不会经过版图 */
 export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setOpen, onCard, peek, who, color }: {
   view: GameView;
   /** 演示 AI 的选择：只读，亮出它选的那一项 */
@@ -385,77 +410,37 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
   const me = view.me !== null ? view.players[view.me] : null;
   const here = !peek && me && spaceAt(view as unknown as GameState, me.space);
   const pick = peek?.pick ?? null;
-  const n = d.options.length;
-  // 雷达：选项是一圈圈环上的光点，里圈最多 4 个、中圈 6 个、外圈 8 个，都在上半圈
-  const HUB = 50;
-  const RINGS = [96, 160, 224];
-  const CAP = [4, 6, 8];
-  const counts: number[] = [];
-  {
-    let left = n;
-    for (let k = 0; k < 3 && left > 0; k++) {
-      // 尽量均匀：每圈至少放到“剩余 / 剩余圈数”
-      const c = Math.min(CAP[k], k === 2 ? left : Math.max(Math.ceil(left / (3 - k)), Math.min(left, k === 0 ? Math.min(left, 3) : 0)));
-      counts.push(c);
-      left -= c;
-    }
-  }
-  const R = RINGS[counts.length - 1];
-  const LBL = 190;
-  const W = (R + LBL) * 2, H = R + HUB + 52;
-  const cx = W / 2, cy = R + 40;
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  let idx = 0;
-  const blips = counts.flatMap((m, k) => {
-    const r = RINGS[k];
-    const span = m === 1 ? 0 : Math.min(150, (m - 1) * (k === 0 ? 46 : k === 1 ? 30 : 22));
-    return Array.from({ length: m }, (_, j) => {
-      const deg = 270 - span / 2 + (m === 1 ? 0 : (j * span) / (m - 1)) + (m === 1 && k > 0 ? 0 : 0);
-      const x = cx + r * Math.cos(rad(deg)), y = cy + r * Math.sin(rad(deg));
-      const side = deg < 255 ? 'l' : deg > 285 ? 'r' : 't';
-      return { i: idx++, k, x, y, side };
-    });
-  });
+  const shown = open || !!peek;
   return (
-    <div class={`radar2 ${open || peek ? 'open' : 'closed'} ${peek ? 'ai' : ''}`} style={{ width: `${W}px`, height: `${H}px`, ...(color ? { '--who': color } : {}) } as Record<string, string>}>
-      <svg class="r2-svg" viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
-        <defs>
-          <radialGradient id="r2-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e8b830" stop-opacity="0.22" /><stop offset="0.6" stop-color="#1b130c" stop-opacity="0.55" /><stop offset="1" stop-color="#1b130c" stop-opacity="0" /></radialGradient>
-          <linearGradient id="r2-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd84a" stop-opacity="0" /><stop offset="1" stop-color="#ffd84a" stop-opacity="0.32" /></linearGradient>
-        </defs>
-        {(open || peek) && <>
-          <circle cx={cx} cy={cy} r={R + 34} fill="url(#r2-glow)" />
-          {RINGS.slice(0, counts.length).map((r, k) => <path key={k} class="r2-ring" style={{ animationDelay: `${k * 140}ms` }} d={`M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy}`} />)}
-          {[200, 235, 270, 305, 340].map((a) => <line class="r2-axis" x1={cx + (HUB + 6) * Math.cos(rad(a))} y1={cy + (HUB + 6) * Math.sin(rad(a))} x2={cx + (R + 22) * Math.cos(rad(a))} y2={cy + (R + 22) * Math.sin(rad(a))} />)}
-          <g class="r2-sweep" style={{ transformOrigin: `${cx}px ${cy}px` }}><path d={`M${cx},${cy} L${cx + (R + 26) * Math.cos(rad(250))},${cy + (R + 26) * Math.sin(rad(250))} A${R + 26},${R + 26} 0 0 1 ${cx + (R + 26) * Math.cos(rad(270))},${cy + (R + 26) * Math.sin(rad(270))} Z`} fill="url(#r2-sweep)" /></g>
-          {blips.map((b) => <line class={`r2-spoke ${pick === b.i ? 'picked' : ''}`} style={{ animationDelay: `${b.k * 160 + 40}ms` }} x1={cx} y1={cy} x2={b.x} y2={b.y} />)}
-        </>}
-      </svg>
-      {(open || peek) && blips.map((b) => {
-        const o = d.options[b.i];
-        const sp = optSpace(o.v);
-        const hot = !!sp && sp === hoverSpace;
-        return (
-          <button key={`${d.prompt}-${b.i}`} class={`r2-blip side-${b.side} ${hot ? 'hot' : ''} ${pick === b.i ? 'picked' : pick !== null ? 'faded' : ''}`}
-            style={{ left: `${b.x}px`, top: `${b.y}px`, animationDelay: `${b.k * 160 + (b.i % 6) * 55}ms` }} title={o.hint ? `${o.label}：${o.hint}` : o.label}
-            onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
-            <i class="r2-dot">{b.i < 9 ? b.i + 1 : '•'}</i>
-            <span class="r2-label">{o.label}</span>
-          </button>
-        );
-      })}
-      <button class="r2-hub" style={{ left: `${cx}px`, top: `${cy}px`, width: `${HUB * 2}px`, height: `${HUB * 2}px` }}
-        title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起选项，看清版图' : '展开选项'} onClick={() => !peek && setOpen(!open)}>
-        {who && <span class="rd-who">{who}</span>}
-        <span class="r2-prompt">{d.prompt}</span>
-        {!open && !peek && <i class="rd-count">{n}</i>}
-      </button>
-      {card && CARD[card] && (
-        <div class="w-card" onClick={() => onCard(card)} {...hoverCardProps(card)}>
-          <CardView id={card} size="sm" />
+    <div class={`tray ${shown ? 'open' : 'closed'} ${peek ? 'ai' : ''}`} style={color ? { '--who': color } as Record<string, string> : undefined}>
+      <div class="tray-plaque" onClick={() => !peek && setOpen(!open)} title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起托盘，看清版图' : '展开选项'}>
+        <i class="tray-tag">{peek ? '🤖' : TAG_ICON[d.tag] ?? '❖'}</i>
+        <div class="tray-text">
+          {who && <small class="tray-who">{who}</small>}
+          <b>{d.prompt}</b>
+          {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}>📍 {here.name}（悬停看规则）</small>}
+        </div>
+        {card && CARD[card] && <div class="tray-card" onClick={(e) => { e.stopPropagation(); onCard(card); }} {...hoverCardProps(card)}><CardView id={card} size="sm" /></div>}
+      </div>
+      {shown && (
+        <div class={`tray-opts n${Math.min(d.options.length, 9)}`}>
+          {d.options.map((o, i) => {
+            const sp = optSpace(String(o.v));
+            const hot = !!sp && sp === hoverSpace;
+            return (
+              <button key={`${d.prompt}-${i}`} class={`tile ${hot ? 'hot' : ''} ${pick === i ? 'picked' : pick !== null ? 'faded' : ''}`}
+                style={{ animationDelay: `${i * 60}ms` }} title={o.hint ? `${o.label}：${o.hint}` : o.label}
+                onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
+                {i < 9 && <kbd>{i + 1}</kbd>}
+                <i class="tile-ic">{optIcon(o.label, String(o.v), d.tag)}</i>
+                <span class="tile-label">{o.label}</span>
+                {o.hint && <small class="tile-hint">{o.hint}</small>}
+              </button>
+            );
+          })}
         </div>
       )}
-      {here && CONTEXT_TAGS.has(d.tag) && !card && <div class="w-here" title={here.text}>📍 {here.name}</div>}
+      {!peek && <button class="tray-fold" title={open ? '收起' : '展开'} onClick={() => setOpen(!open)}>{open ? '▾' : `▴ ${d.options.length}`}</button>}
     </div>
   );
 }

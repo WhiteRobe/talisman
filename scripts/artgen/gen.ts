@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { mark } from './provenance';
 
 const MODEL = '@cf/black-forest-labs/flux-2-klein-9b';
 const ENDPOINT = process.env.ARTGEN ?? 'http://localhost:8799';
@@ -18,6 +19,8 @@ const ids = process.argv.find((a) => a.startsWith('--ids='))?.slice(6).split(','
 
 const out = (it: Item, thumb = false) => `public/art/${it.kind}/${it.id}${thumb ? '.t' : ''}.webp`;
 const todo = file.items.filter((it) => (!only || it.kind === only) && (!ids || ids.includes(it.id)) && (force || !existsSync(out(it))));
+// --reverse：从清单末尾往前画（和 Codex 同时跑时，两边从两头往中间画，避免撞车）
+if (process.argv.includes('--reverse')) todo.reverse();
 console.log(`待生成 ${todo.length} 张`);
 
 async function gen(it: Item) {
@@ -49,6 +52,8 @@ function convert(it: Item) {
   const sz = SIZE[it.kind] ?? { full: 480, thumb: 160 };
   execFileSync('cwebp', ['-quiet', '-q', '74', '-resize', String(sz.full), '0', tmp, '-o', out(it)]);
   execFileSync('cwebp', ['-quiet', '-q', '70', '-resize', String(sz.thumb), '0', tmp, '-o', out(it, true)]);
+  // 登记来源：这张是 Workers AI 画的（以后用 Codex 逐步替换）
+  if (!process.argv.includes('--reconvert')) mark(`${it.kind}/${it.id}`, 'workers-ai');
 }
 
 if (process.argv.includes('--reconvert')) {

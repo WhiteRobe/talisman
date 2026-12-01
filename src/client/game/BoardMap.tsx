@@ -6,7 +6,7 @@ import { camBase, type Cam, type CamLock } from './camera';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import type { GameState } from '../../engine/types';
-import { SEAT_COLORS, cardArt, charArt, hasCardArt, hasCharArt } from '../art';
+import { SEAT_COLORS, TYPE_ICON, cardArt, charArt, hasCardArt, hasCharArt } from '../art';
 import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
 import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 import { CITY_EXTRA, CITY_H, CITY_RECTS, CITY_W } from './city-layout';
@@ -355,7 +355,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
                 <>
                   {st.cards.length > 1 && <rect x="8" y="-6" width="70" height="70" rx="10" fill="#2b1d10" stroke="#e8d7a8" stroke-width="3" />}
                   <rect x="0" y="0" width="70" height="70" rx="10" fill={top.id === 'hex' ? '#5a1f6b' : '#3a2814'} stroke={CARD[top.id]?.type === 'enemy' ? '#ff5a3c' : '#f3e2b0'} stroke-width="4" />
-                  {top.id === 'hex' ? <text x="35" y="50" class="badge-ic">☠</text> : hasCardArt(top.id) ? <image href={cardArt(top.id, true)} width="70" height="70" clip-path="url(#badge)" preserveAspectRatio="xMidYMid slice" /> : <rect x="4" y="4" width="62" height="62" rx="8" fill="#fff" />}
+                  {top.id === 'hex' ? <text x="35" y="50" class="badge-ic">☠</text> : hasCardArt(top.id) ? <image href={cardArt(top.id, true)} width="70" height="70" clip-path="url(#badge)" preserveAspectRatio="xMidYMid slice" /> : <><rect x="4" y="4" width="62" height="62" rx="8" fill="#e3cd96" /><text x="35" y="48" class="badge-ph">{TYPE_ICON[CARD[top.id]?.type ?? ''] ?? '✦'}</text></>}
                   <circle cx="66" cy="66" r="20" fill="#1c130a" stroke="#f3e2b0" stroke-width="3" />
                   <text x="66" y="75" class="badge-n">{st.cards.length}</text>
                 </>

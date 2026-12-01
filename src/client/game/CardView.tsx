@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER } from '../../data';
-import { cardArt, charArt, hasCardArt, hideOnError } from '../art';
+import { TYPE_ICON, cardArt, charArt, hasCardArt, hasCharArt, hideOnError } from '../art';
 import { AlignBadge, EffectLine } from './Glyphs';
 
 export const TYPE_ZH: Record<string, string> = {
@@ -27,7 +27,9 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
         {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={stat.k}>{stat.v}</span>}
       </div>
       <div class="card-art">
-        {hasCardArt(id) ? <img src={cardArt(id, size === 'sm')} alt="" loading="lazy" onError={hideOnError} /> : <span class="art-ph" />}
+        {/* 占位：加载中或还没画插画时显示类型图标；插画加载完会盖在上面 */}
+        <span class={`art-ph ${hasCardArt(id) ? 'loading' : 'missing'}`} data-ic={TYPE_ICON[d.type] ?? '✦'} />
+        {hasCardArt(id) && <img src={cardArt(id, size === 'sm')} alt="" loading="lazy" onError={hideOnError} />}
       </div>
       <div class="card-type">
         <span>{typeLine(id)}</span>
@@ -65,7 +67,10 @@ export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
   return (
     <div class={`card ${fixed ? 'card-md card-fixed' : 'card-lg'} type-character`}>
       <div class="card-head"><span class="card-name">{c.name}</span></div>
-      <div class="card-art tall"><img src={charArt(id)} alt="" onError={hideOnError} /></div>
+      <div class="card-art tall">
+        <span class={`art-ph ${hasCharArt(id) ? 'loading' : 'missing'}`} data-ic={c.name.slice(0, 1)} />
+        {hasCharArt(id) && <img src={charArt(id)} alt="" onError={hideOnError} />}
+      </div>
       <div class="char-stats">
         <span class="st-str">力量 {c.str}</span>
         <span class="st-craft">技巧 {c.craft}</span>
