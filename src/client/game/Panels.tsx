@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { CARD, CHARACTER, SPACE } from '../../data';
 import type { GameView, PlayerView } from '../../engine/view';
@@ -30,6 +31,14 @@ function stats(p: PlayerView, view: GameView) {
   return { str, craft };
 }
 
+/** 悬停预览卡牌：鼠标停在物品 / 法术 / 日志里的牌名上就浮出卡面（Board 里渲染 HoverCard） */
+export const hoverCard = signal<{ id: string; x: number; y: number } | null>(null);
+export const hoverCardProps = (id: string) => ({
+  onMouseEnter: (e: MouseEvent) => { if (CARD[id]) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
+  onMouseMove: (e: MouseEvent) => { if (hoverCard.value?.id === id) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
+  onMouseLeave: () => { if (hoverCard.value?.id === id) hoverCard.value = null; },
+});
+
 const TOKEN_ZH: Record<string, string> = { growthRed: '生长（红）', growthBlue: '生长（蓝）', portal: '传送门', hidden: '隐秘小径', spider: '蜘蛛', totem: '图腾之灵', scale_varthrax: '瓦斯拉克斯龙鳞', scale_cadorus: '卡多鲁斯龙鳞', scale_grilipus: '格里利普斯龙鳞', nether: '冥界猎物', wonder: '奇迹' };
 
 export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: GameView; onCard: (id: string) => void; onChar?: (id: string) => void }) {
@@ -50,12 +59,21 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
       </div>
       {c && (
         <>
-          <div class="pc-stats">
-            <span class="st-str" title={`印刷 ${c.str} + 标记 ${p.toad ? p.tStr : p.str}`}>力 {st.str}</span>
-            <span class="st-craft" title={`印刷 ${c.craft} + 标记 ${p.toad ? p.tCraft : p.craft}`}>技 {st.craft}</span>
-            <span class="st-life" title={`生命值 ${c.life}`}>命 {p.lives}<small>/{c.life}</small></span>
-            <span class="st-fate" title={`命运值 ${c.fate}`}>{view.options.packs.includes('woodland') ? <>运 <span title="光明命运">☀{p.fate - Math.min(p.dark ?? 0, p.fate)}</span> <span title="黑暗命运">☾{Math.min(p.dark ?? 0, p.fate)}</span></> : <>运 {p.fate}</>}</span>
-            <span class="st-gold">金 {p.gold}</span>
+          <div class="pc-stats2">
+            <div class="stat s-str" title={`力量：印刷 ${c.str} + 标记 ${p.toad ? p.tStr : p.str}（含物品加成）`}><i>⚔</i><b>{st.str}</b><small>力量</small></div>
+            <div class="stat s-craft" title={`技巧：印刷 ${c.craft} + 标记 ${p.toad ? p.tCraft : p.craft}（含物品加成）`}><i>✦</i><b>{st.craft}</b><small>技巧</small></div>
+            <div class="stat s-fate" title={`命运值 ${c.fate}`}>
+              <i>★</i>
+              {view.options.packs.includes('woodland')
+                ? <b><span title="光明命运">☀{p.fate - Math.min(p.dark ?? 0, p.fate)}</span><span title="黑暗命运"> ☾{Math.min(p.dark ?? 0, p.fate)}</span></b>
+                : <b>{p.fate}</b>}
+              <small>命运</small>
+            </div>
+            <div class="stat s-gold" title="金币"><i>●</i><b>{p.gold}</b><small>金币</small></div>
+            <div class="stat s-life" title={`生命 ${p.lives} / 生命值 ${c.life}`}>
+              <i>♥</i><b>{p.lives}<span class="of">/{c.life}</span></b>
+              <span class="hp">{Array.from({ length: Math.max(p.lives, c.life) }, (_, i) => <span class={i < p.lives ? (i < c.life ? 'on' : 'extra') : ''} />)}</span>
+            </div>
           </div>
           <div class="pc-flags">
             {p.toad > 0 && <span class="flag bad">蟾蜍 {p.toad}</span>}
@@ -68,9 +86,9 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {!!p.slow && <span class="flag bad">迟缓 {p.slow}</span>}
             {p.space === 'c30' && <span class="flag bad">在监狱里</span>}
             {!!view.ext[`lycan${p.seat}`] && <span class="flag bad" title={CARD.lycanthrope?.text}>狼化者</span>}
-            {(p.rewards ?? []).map((r) => <span class="flag" title={CARD[r]?.text} onClick={() => onCard(r)}>奖励：{CARD[r]?.name}</span>)}
-            {p.path && <span class="flag" title={CARD[p.path]?.text} onClick={() => onCard(p.path!)}>路途：{CARD[p.path]?.name}</span>}
-            {(p.destinies ?? []).map((d) => <span class="flag" title={CARD[d]?.text} onClick={() => onCard(d)}>天命：{CARD[d]?.name}</span>)}
+            {(p.rewards ?? []).map((r) => <span class="flag" {...hoverCardProps(r)} onClick={() => onCard(r)}>奖励：{CARD[r]?.name}</span>)}
+            {p.path && <span class="flag" {...hoverCardProps(p.path)} onClick={() => onCard(p.path!)}>路途：{CARD[p.path]?.name}</span>}
+            {(p.destinies ?? []).map((d) => <span class="flag" {...hoverCardProps(d)} onClick={() => onCard(d)}>天命：{CARD[d]?.name}</span>)}
             {p.tokens && Object.entries(p.tokens).filter(([, n]) => n > 0).map(([k, n]) => <span class="flag">{TOKEN_ZH[k] ?? k} {n}</span>)}
             {p.next === 'wharf' && <span class="flag">码头坐船</span>}
             {!!view.ext[`bounty${p.seat}`] && <span class="flag">已领赏通缉令 {String(view.ext[`bounty${p.seat}`])}</span>}
@@ -82,13 +100,13 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
           </div>
           <div class="pc-items">
             {[...p.objects, ...p.followers].map((o) => (
-              <button class={`chip ${CARD[o.id]?.type === 'follower' ? 'chip-f' : ''}`} title={CARD[o.id]?.name} onClick={() => onCard(o.id)}>
+              <button class={`chip ${CARD[o.id]?.type === 'follower' ? 'chip-f' : ''}`} {...hoverCardProps(o.id)} onClick={() => onCard(o.id)}>
                 {hasCardArt(o.id) && <img src={cardArt(o.id, true)} alt="" onError={hideOnError} />}
                 <span>{CARD[o.id]?.name}</span>
               </button>
             ))}
             {p.spells.map((o) => (
-              <button class="chip chip-s" onClick={() => onCard(o.id)}><span>✦ {CARD[o.id]?.name}</span></button>
+              <button class="chip chip-s" {...hoverCardProps(o.id)} onClick={() => onCard(o.id)}><span>✦ {CARD[o.id]?.name}</span></button>
             ))}
             {p.spellCount > p.spells.length && <span class="chip chip-s"><span>✦ 法术 ×{p.spellCount - p.spells.length}</span></span>}
           </div>
@@ -111,7 +129,7 @@ export function LogPanel({ log, onCard }: { log: LogEntry[]; onCard: (id: string
     <div class="log" ref={ref}>
       {shown.map((e, i) => (
         <div key={log.length - shown.length + i} class={`le le-${e.kind ?? 'info'} ${e.to !== undefined ? 'le-private' : ''}`} style={e.kind === 'turn' ? SEAT_TEXT(e) : undefined}>
-          {e.card && e.kind === 'card' ? <a onClick={() => onCard(e.card!)}>{e.t}</a> : e.t}
+          {e.card && e.kind === 'card' ? <a {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}>{e.t}</a> : e.t}
           {e.dice && <span class="le-dice">{e.dice.map((d) => DIE[d]).join('')}</span>}
         </div>
       ))}

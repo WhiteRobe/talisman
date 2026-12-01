@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER } from '../../data';
 import { ALIGN_ZH } from '../../engine/types';
 import { cardArt, charArt, hasCardArt, hideOnError } from '../art';
@@ -14,12 +15,13 @@ export function typeLine(id: string) {
 }
 
 /** 卡面：插画 + 名称 + 类型 + 数值 + 文字 */
-export function CardView({ id, size = 'md', extra }: { id: string; size?: 'sm' | 'md' | 'lg'; extra?: string }) {
+/** fixed：图鉴里的等宽等高卡面，文字放不下时淡出并提示点开看全文 */
+export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?: 'sm' | 'md' | 'lg'; extra?: string; fixed?: boolean }) {
   const d = CARD[id];
   if (!d) return null;
   const stat = d.str !== undefined ? { k: '力量', v: d.str } : d.craft !== undefined ? { k: '技巧', v: d.craft } : null;
   return (
-    <div class={`card card-${size} type-${d.type}`}>
+    <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}`}>
       <div class="card-head">
         <span class="card-name">{d.name}</span>
         {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={stat.k}>{stat.v}</span>}
@@ -32,20 +34,36 @@ export function CardView({ id, size = 'md', extra }: { id: string; size?: 'sm' |
         {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先结算">{d.enc}</span>}
       </div>
       {size !== 'sm' && (
-        <div class="card-text">
+        <ClampText fixed={fixed}>
           {d.when && <p class="card-when">{d.when}</p>}
           {d.text.split('\n').map((t) => <p>{t}</p>)}
           {extra && <p class="card-extra">{extra}</p>}
-        </div>
+        </ClampText>
       )}
     </div>
   );
 }
 
-export function CharacterCard({ id }: { id: string }) {
+/** 卡面文字：固定尺寸时超出部分淡出，并显示“点开看全文” */
+function ClampText({ fixed, children }: { fixed?: boolean; children: preact.ComponentChildren }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (fixed && el) setOver(el.scrollHeight > el.clientHeight + 2);
+  });
+  return (
+    <div class={`card-text${fixed ? ' clamp' : ''}${over ? ' over' : ''}`} ref={ref}>
+      {children}
+      {over && <span class="more-hint">点开看全文</span>}
+    </div>
+  );
+}
+
+export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
   const c = CHARACTER[id];
   return (
-    <div class="card card-lg type-character">
+    <div class={`card ${fixed ? 'card-md card-fixed' : 'card-lg'} type-character`}>
       <div class="card-head"><span class="card-name">{c.name}</span></div>
       <div class="card-art tall"><img src={charArt(id)} alt="" onError={hideOnError} /></div>
       <div class="char-stats">
@@ -55,7 +73,7 @@ export function CharacterCard({ id }: { id: string }) {
         <span class="st-fate">命运 {c.fate}</span>
         <span>{ALIGN_ZH[c.align]}</span>
       </div>
-      <div class="card-text">{c.abilities.map((a) => <p>{a}</p>)}</div>
+      <ClampText fixed={fixed}>{c.abilities.map((a) => <p>{a}</p>)}</ClampText>
     </div>
   );
 }

@@ -30,7 +30,22 @@ const towerHint = (id: string) => {
 const small = typeof window !== 'undefined' && window.innerWidth < 900;
 
 /** 版图：扫描图 + 可点击的格子 + 角色棋子 + 格上的牌 */
-export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' }: {
+type Rect = [number, number, number, number];
+/** 可以旋转的版图（有扫描图的；龙之塔、深渊国度是自绘的方格，不用转） */
+export const ROTATABLE: BoardId[] = ['main', 'dungeon', 'city', 'highland', 'woodland'];
+const LAYOUTS = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H], deep: [DEEP_RECTS, DEEP_W, DEEP_H] } as const;
+/** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图本身用 imgTransform 转 */
+export function boardGeometry(board: BoardId, rot: number): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string } {
+  const [R, W, H] = LAYOUTS[board] as unknown as [Record<string, Rect>, number, number];
+  const k = ROTATABLE.includes(board) ? ((rot % 4) + 4) % 4 : 0;
+  if (!k) return { rects: R, w: W, h: H, imgTransform: '' };
+  const f = (r: Rect): Rect => (k === 1 ? [H - r[3], r[0], H - r[1], r[2]] : k === 2 ? [W - r[2], H - r[3], W - r[0], H - r[1]] : [r[1], W - r[2], r[3], W - r[0]]);
+  const rects = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, f(r)]));
+  const t = k === 1 ? `translate(${H},0) rotate(90)` : k === 2 ? `translate(${W},${H}) rotate(180)` : `translate(0,${W}) rotate(270)`;
+  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t };
+}
+
+export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0 }: {
   view: GameView;
   /** 显示主版图、地下城还是城市 */
   board?: BoardId;
@@ -39,9 +54,14 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
   setHover: (id: string | null) => void;
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
+  /** 版图旋转（顺时针 90° 的次数） */
+  rot?: number;
 }) {
-  const LAYOUT = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H], deep: [DEEP_RECTS, DEEP_W, DEEP_H] } as const;
-  const [RECTS, BOARD_W, BOARD_H] = LAYOUT[board] as unknown as [Record<string, [number, number, number, number]>, number, number];
+  const geo = boardGeometry(board, rot);
+  const RECTS = geo.rects;
+  const BOARD_W = geo.w;
+  const BOARD_H = geo.h;
+  const [, IMG_W, IMG_H] = LAYOUTS[board] as unknown as [unknown, number, number];
   const center = (id: string): [number, number] => {
     const r = RECTS[id];
     return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
@@ -61,7 +81,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
         <defs>
           <clipPath id="tok"><circle r="55" /></clipPath>
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
-          <clipPath id="frame"><rect x="16" y="26" width={BOARD_W - 44} height={BOARD_H - 52} rx="18" /></clipPath>
+          <clipPath id="frame"><rect x="16" y="26" width={IMG_W - 44} height={IMG_H - 52} rx="18" /></clipPath>
         </defs>
         {board === 'tower' || board === 'deep'
           ? <g>
@@ -75,8 +95,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
             ))}
           </g>
           : board !== 'main'
-          ? <image href={`/art/board/${board}.webp`} width={BOARD_W} height={BOARD_H} />
-          : <image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={BOARD_W} height={BOARD_H} clip-path="url(#frame)" />}
+          ? <g transform={geo.imgTransform}><image href={`/art/board/${board}.webp`} width={IMG_W} height={IMG_H} /></g>
+          : <g transform={geo.imgTransform}><image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={IMG_W} height={IMG_H} clip-path="url(#frame)" /></g>}
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
           const cur = view.players[view.active]?.space === id;
@@ -134,7 +154,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main' 
           if (!list.length) return null;
           // 放在城门左上方的空白处
           return (
-            <g transform="translate(690,520)" pointer-events="none">
+            <g transform={`translate(${RECTS.c1 ? Math.min(RECTS.c1[0], BOARD_W - 270) : 690},${RECTS.c1 ? Math.min(RECTS.c1[3] + 20, BOARD_H - 300) : 520})`} pointer-events="none">
               <rect x="0" y="0" width="250" height={70 + list.length * 44} rx="12" fill="#1b130ce6" stroke="#e8b830" stroke-width="3" />
               <text x="125" y="40" class="badge-n gold">城门通缉榜</text>
               {list.map((id, i) => <text key={i} x="125" y={88 + i * 44} class="badge-n">{CARD[id]?.name.replace('通缉：', '') ?? id}</text>)}

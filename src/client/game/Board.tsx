@@ -5,9 +5,10 @@ import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import { SEAT_COLORS, charArt, hideOnError } from '../art';
 import { go, prefs, setPrefs } from '../store';
-import { BoardMap, boardOf, type BoardId } from './BoardMap';
+import { BoardMap, ROTATABLE, boardGeometry, boardOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
-import { DIE, DecisionPanel, LogPanel, PlayerCard } from './Panels';
+import { DIE, DecisionPanel, LogPanel, PlayerCard, hoverCard } from './Panels';
+import { DiceThrow } from './Dice3D';
 import type { GameSession } from './session';
 import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { AudioMenu } from './AudioMenu';
@@ -62,6 +63,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [tab, setTab] = useState<'log' | 'players'>('log');
   const [boardTab, setBoardTab] = useState<BoardId>('main');
+  const [dockMin, setDockMin] = useState(false);
   const dungeonOn = !!view?.options.packs.includes('dungeon');
   const cityOn = !!view?.options.packs.includes('city');
   const highlandOn = !!view?.options.packs.includes('highland');
@@ -103,7 +105,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     else if (f.kind === 'card') sfx('card');
     else setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), 500);
     const sp = prefs.value.speed;
-    timer.current = setTimeout(next, (f.kind === 'fight' ? 1600 : f.kind === 'dice' ? 750 : 1100) * sp);
+    timer.current = setTimeout(next, (f.kind === 'fight' ? 1600 : f.kind === 'dice' ? 1500 : 1100) * sp);
   };
 
   useEffect(() => () => {
@@ -149,6 +151,13 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   if (!view) return <div class="hero"><div class="empty-hint">加载中…</div></div>;
   const names = view.players.map((p) => p.name);
   const d = view.decision;
+
+  // 操作面板贴在版图下沿（选角色那种大面板仍放在右栏）
+  const docked = !!d && d.tag !== 'pickChar';
+  const shownBoard: BoardId = anyBoard ? boardTab : 'main';
+  const rot = ((prefs.value.rot?.[shownBoard] ?? 0) % 4 + 4) % 4;
+  const setRot = (r: number) => setPrefs({ rot: { ...prefs.value.rot, [shownBoard]: ((r % 4) + 4) % 4 } });
+  const geo = boardGeometry(shownBoard, rot);
 
   const onSpace = (id: string) => {
     if (d && (d.tag === 'move' || d.tag === 'target')) {
@@ -200,8 +209,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
       </aside>
       <main class="g-center">
-        {anyBoard && (
-          <div class="board-tabs">
+        <div class="board-tabs">
+          {anyBoard && <>
             <button class={boardTab === 'main' ? 'on' : ''} onClick={() => setBoardTab('main')}>主版图</button>
             {dungeonOn && <button class={boardTab === 'dungeon' ? 'on' : ''} onClick={() => setBoardTab('dungeon')}>地下城（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'dungeon').length} 人）</button>}
             {highlandOn && <button class={boardTab === 'highland' ? 'on' : ''} onClick={() => setBoardTab('highland')}>高地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'highland').length} 人）</button>}
@@ -209,20 +218,39 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             {towerOn && <button class={boardTab === 'tower' ? 'on' : ''} onClick={() => setBoardTab('tower')}>龙之塔（{view.players.filter((p) => alive(p) && (boardOf(p.space) === 'tower' || p.space === 'i0')).length} 人）</button>}
             {deepOn && <button class={boardTab === 'deep' ? 'on' : ''} onClick={() => setBoardTab('deep')}>深渊国度（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'deep').length} 人）</button>}
             {cityOn && <button class={boardTab === 'city' ? 'on' : ''} onClick={() => setBoardTab('city')}>城市（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'city').length} 人）</button>}
-          </div>
-        )}
-        <div class="board-wrap" style={boardTab === 'dungeon' ? { maxWidth: 'calc((100vh - 200px) * 1.107)' } : boardTab === 'city' ? { maxWidth: 'calc((100vh - 200px) * 1.123)' } : boardTab === 'highland' ? { maxWidth: 'calc((100vh - 200px) * 1.137)' } : boardTab === 'woodland' ? { maxWidth: 'calc((100vh - 200px) * 1.136)' } : boardTab === 'tower' ? { maxWidth: 'calc((100vh - 200px) * 1.21)' } : boardTab === 'deep' ? { maxWidth: 'calc((100vh - 200px) * 1.83)' } : undefined}>
+          </>}
+          {ROTATABLE.includes(shownBoard) && (
+            <span class="rot-btns">
+              <button title="逆时针旋转版图" onClick={() => setRot(rot - 1)}>⟲</button>
+              <button title="顺时针旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>
+            </span>
+          )}
+        </div>
+        <div class="board-wrap" style={{ maxWidth: `calc((100vh - 200px) * ${(geo.w / geo.h).toFixed(3)})` }}>
           {active && view.phase === 'play' && (
             <div class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
               {myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
             </div>
           )}
-          <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={anyBoard ? boardTab : 'main'} />
-          {fx && <FxLayer fx={fx} names={names} onClick={next} />}
+          <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={shownBoard} rot={rot} />
+          {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
+            // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
+            const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
+            const r = p ? geo.rects[p.space] : undefined;
+            return r ? [((r[0] + r[2]) / 2 / geo.w) * 100, ((r[1] + r[3]) / 2 / geo.h) * 100] as [number, number] : [50, 92] as [number, number];
+          })()} />}
+          {docked && (
+            <div class={`dock ${dockMin ? 'min' : ''}`}>
+              <button class="dock-toggle" title={dockMin ? '展开操作面板' : '收起操作面板，看清版图'} onClick={() => setDockMin(!dockMin)}>{dockMin ? '▲ 展开' : '▼ 收起'}</button>
+              {dockMin
+                ? <div class="dock-mini" onClick={() => setDockMin(false)}>{d!.prompt}</div>
+                : <DecisionPanel view={view} choose={(v) => session.choose(v)} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
+            </div>
+          )}
         </div>
       </main>
       <aside class="g-right">
-        <DecisionPanel view={view} choose={(v) => session.choose(v)} names={names} onHoverOpt={setMark} hoverSpace={hover} />
+        {!docked && <DecisionPanel view={view} choose={(v) => session.choose(v)} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
         <div class="tabs mobile-only">
           <button class={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>日志</button>
           <button class={tab === 'players' ? 'on' : ''} onClick={() => setTab('players')}>角色</button>
@@ -241,6 +269,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           </div>
         </div>
       )}
+      <HoverCard />
       {guide && <Guide onClose={closeGuide} />}
       {view.phase === 'over' && (
         <div class="modal over">
@@ -299,18 +328,14 @@ function Guide({ onClose }: { onClose: () => void }) {
   );
 }
 
-function FxLayer({ fx, names, onClick }: { fx: Fx; names: string[]; onClick: () => void }) {
+function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClick: () => void; from: [number, number] }) {
   const e = fx.e;
   const who = e.seat !== undefined ? names[e.seat] : '';
   const color = e.seat !== undefined ? SEAT_COLORS[e.seat] : '#fff';
   return (
     <div class="fx" onClick={onClick}>
       {fx.kind === 'dice' && (
-        <div class="fx-box fx-dice">
-          <div class="fx-who" style={{ color }}>{who}</div>
-          <div class="dice">{e.dice!.map((d, i) => <span class="die" style={{ animationDelay: `${i * 80}ms` }}>{DIE[d]}</span>)}</div>
-          <div class="fx-t">{e.t.replace(/^.*?掷骰/, '掷骰')}</div>
-        </div>
+        <DiceThrow key={fx.e.t + String(fx.e.dice)} dice={e.dice!} from={from} color={color} label={`${who} ${e.t.replace(/^.*?掷骰/, '掷骰')}`} />
       )}
       {fx.kind === 'card' && (
         <div class="fx-box fx-card">
@@ -341,4 +366,14 @@ function FightSide({ s, win }: { s: { name: string; base: number; roll: number[]
       <div class="fcalc">{s.base} + {s.roll.length ? s.roll.map((d) => DIE[d]).join('') : '—'}</div>
     </div>
   );
+}
+
+/** 悬停预览的卡面（跟着鼠标，贴边时换到另一侧） */
+function HoverCard() {
+  const h = hoverCard.value;
+  if (!h) return null;
+  const w = 250;
+  const left = h.x + 18 + w > window.innerWidth ? h.x - w - 14 : h.x + 18;
+  const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - 420));
+  return <div class="hover-card" style={{ left: `${left}px`, top: `${top}px` }}><CardView id={h.id} size="md" /></div>;
 }

@@ -11,6 +11,7 @@ const DECK_ZH: Record<string, string> = { dungeon: '地下城牌', treasure: '�
 export function Cards() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('character');
   const [open, setOpen] = useState<string | null>(null);
+  const [openChar, setOpenChar] = useState<string | null>(null);
   const [pack, setPack] = useState('base');
   const list = CARDS.filter((c) => c.pack === pack && !HIDDEN_DECKS.includes(c.deck) && c.type === tab && !/_(r|d|f|t|c|h|w|s|b|x|v|g|n|e|u|k|adv)$/.test(c.id));
   return (
@@ -27,14 +28,15 @@ export function Cards() {
       </div>
       <div class="gallery">
         {tab === 'character'
-          ? CHARACTERS.filter((c) => c.pack === pack).map((c) => <CharacterCard key={c.id} id={c.id} />)
+          ? CHARACTERS.filter((c) => c.pack === pack).map((c) => <div key={c.id} class="g-item" onClick={() => setOpenChar(c.id)}><CharacterCard id={c.id} fixed /></div>)
           : list.map((c) => (
             <div key={c.id} onClick={() => setOpen(c.id)} class="g-item">
-              <CardView id={c.id} size="md" extra={[DECK_ZH[c.deck], c.copies > 1 ? `共 ${c.copies} 张` : ''].filter(Boolean).join(' · ') || undefined} />
+              <CardView id={c.id} size="md" fixed extra={[DECK_ZH[c.deck], c.copies > 1 ? `共 ${c.copies} 张` : ''].filter(Boolean).join(' · ') || undefined} />
             </div>
           ))}
       </div>
       {open && <div class="modal" onClick={() => setOpen(null)}><div class="modal-card"><CardView id={open} size="lg" /></div></div>}
+      {openChar && <div class="modal" onClick={() => setOpenChar(null)}><div class="modal-card"><CharacterCard id={openChar} /></div></div>}
     </div>
   );
 }

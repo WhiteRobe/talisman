@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
-import { charArt, hideOnError } from '../art';
+import { SEAT_COLORS, charArt, hideOnError } from '../art';
 import { deleteSave, listSaves, newSave } from '../game/offline';
 import { go } from '../store';
-import { OptionsForm } from './Options';
+import { OptionsForm, optionsSummary } from './Options';
 import { AudioMenu } from '../game/AudioMenu';
 import { setMusicTrack } from '../audio';
 
@@ -37,57 +37,76 @@ export function Home() {
         <div class="hero-audio"><AudioMenu /></div>
       </section>
 
-      <div class="home-grid">
-        <section class="panel">
-          <h2>单机 / 同屏对局</h2>
-          <div class="field">
-            <label>人数</label>
-            <div class="seg">
-              {[2, 3, 4, 5, 6].map((k) => <button type="button" class={n === k ? 'on' : ''} onClick={() => setN(k)}>{k} 人</button>)}
+      <div class="home2">
+        <section class="panel newgame">
+          <div class="ng-head">
+            <h2>新的冒险</h2>
+            <span class="muted">单机 / 同屏热座：多名真人轮流在这台设备上操作</span>
+          </div>
+
+          <div class="opt-sec">
+            <div class="opt-head">
+              <h3>玩家 <span class="muted">{n} 人</span></h3>
+              <div class="stepper">
+                <button type="button" class="btn small" disabled={n <= 2} onClick={() => setN(n - 1)}>－</button>
+                <span>{n}</span>
+                <button type="button" class="btn small" disabled={n >= 6} onClick={() => setN(n + 1)}>＋</button>
+              </div>
+            </div>
+            <div class="seat-grid">
+              {Array.from({ length: n }, (_, i) => (
+                <div class={`seat-card ${humans[i] ? 'human' : 'ai'}`} style={{ '--seat': SEAT_COLORS[i] } as Record<string, string>}>
+                  <span class="seat-dot">{i + 1}</span>
+                  {humans[i] ? (
+                    <input class="input seat-name" value={names[i]} maxLength={8} aria-label={`座位 ${i + 1} 名字`} onInput={(e) => setNames(names.map((x, j) => (j === i ? (e.target as HTMLInputElement).value : x)))} />
+                  ) : <span class="seat-name ai-name">AI·{AI_NAMES[i]}</span>}
+                  <button type="button" class="seat-toggle" title="切换真人 / AI" onClick={() => setHumans(humans.map((h, j) => (j === i ? !h : h)))}>{humans[i] ? '真人' : 'AI'}</button>
+                </div>
+              ))}
             </div>
           </div>
-          <div class="seats">
-            {Array.from({ length: n }, (_, i) => (
-              <div class="seat-row">
-                <span class="seat-no">座位 {i + 1}</span>
-                <div class="seg small">
-                  <button type="button" class={humans[i] ? 'on' : ''} onClick={() => setHumans(humans.map((h, j) => (j === i ? true : h)))}>真人</button>
-                  <button type="button" class={!humans[i] ? 'on' : ''} onClick={() => setHumans(humans.map((h, j) => (j === i ? false : h)))}>AI</button>
-                </div>
-                {humans[i] ? (
-                  <input class="input" value={names[i]} maxLength={8} onInput={(e) => setNames(names.map((x, j) => (j === i ? (e.target as HTMLInputElement).value : x)))} />
-                ) : <span class="muted">AI·{AI_NAMES[i]}</span>}
-              </div>
-            ))}
-          </div>
-          <p class="note">多名真人时轮流在同一台设备上操作（热座）。</p>
+
           <OptionsForm o={opts} set={setOpts} />
-          <button type="button" class="btn primary big" onClick={start}>开始冒险</button>
+
+          <div class="start-bar">
+            <div class="start-sum">
+              <b>{n} 人</b>（{humans.slice(0, n).filter(Boolean).length || 1} 名真人）
+              <span class="muted"> · {optionsSummary(opts)}</span>
+            </div>
+            <button type="button" class="btn primary start-btn" onClick={start}>开始冒险</button>
+          </div>
         </section>
 
-        <section class="panel">
-          <h2>继续冒险</h2>
-          {!saves.length && <div class="empty-hint">还没有存档</div>}
-          <div class="saves">
-            {saves.slice(0, 12).map((s) => (
-              <div class="save">
-                <button type="button" class="save-main" onClick={() => go(s.summary.over ? `/replay/local:${s.id}` : `/offline/${s.id}`)}>
-                  <span>{s.seats.map((x, i) => `${x.name}${s.summary.chars[i] ? '·' + CHARACTER[s.summary.chars[i]!]?.name : ''}`).join('　')}</span>
-                  <small>{s.summary.over ? `已结束 · ${s.summary.winner ?? ''}获胜` : `第 ${s.summary.round} 轮`} · {new Date(s.updatedAt).toLocaleString()}</small>
-                </button>
-                <button type="button" class="btn small ghost" onClick={() => { deleteSave(s.id); setSaves(listSaves()); }}>删除</button>
-              </div>
-            ))}
-          </div>
-          <h2>更多</h2>
-          <div class="row left">
-            <button type="button" class="btn primary" onClick={() => go('/online')}>在线对局</button>
-            <button type="button" class="btn" onClick={() => go('/cards')}>卡牌图鉴</button>
-            <button type="button" class="btn" onClick={() => go('/stats')}>战绩与复盘</button>
-            <button type="button" class="btn" onClick={() => go('/rules')}>规则速查</button>
-          </div>
+        <aside class="home-side">
+          <section class="panel">
+            <div class="nav-tiles">
+              <button type="button" class="nav-tile primary" onClick={() => go('/online')}><b>在线对局</b><small>开房间，和朋友一起玩</small></button>
+              <button type="button" class="nav-tile" onClick={() => go('/cards')}><b>卡牌图鉴</b><small>所有扩展的牌与角色</small></button>
+              <button type="button" class="nav-tile" onClick={() => go('/stats')}><b>战绩与复盘</b><small>回看已结束的对局</small></button>
+              <button type="button" class="nav-tile" onClick={() => go('/rules')}><b>规则速查</b><small>回合流程与常见问题</small></button>
+            </div>
+          </section>
+          <section class="panel">
+            <h2>继续冒险</h2>
+            {!saves.length && <div class="empty-hint">还没有存档。开一局吧！</div>}
+            <div class="saves">
+              {saves.slice(0, 12).map((s) => (
+                <div class="save2">
+                  <button type="button" class="save-main" onClick={() => go(s.summary.over ? `/replay/local:${s.id}` : `/offline/${s.id}`)}>
+                    <span class="save-who">
+                      {s.seats.map((x, i) => (
+                        <span class="save-p" style={{ color: SEAT_COLORS[i] }}>{s.summary.chars[i] ? CHARACTER[s.summary.chars[i]!]?.name : x.name}</span>
+                      ))}
+                    </span>
+                    <small>{s.summary.over ? `已结束 · ${s.summary.winner ?? ''}获胜 · 点击复盘` : `进行到第 ${s.summary.round} 轮`} · {new Date(s.updatedAt).toLocaleString()}</small>
+                  </button>
+                  <button type="button" class="save-del" title="删除存档" onClick={() => { if (confirm('删除这个存档？')) { deleteSave(s.id); setSaves(listSaves()); } }}>✕</button>
+                </div>
+              ))}
+            </div>
+          </section>
           <p class="note">非商业的爱好者复刻，仅供自娱。Talisman 的名称、规则与版图美术版权归 Games Workshop 及其授权方所有。</p>
-        </section>
+        </aside>
       </div>
     </div>
   );
