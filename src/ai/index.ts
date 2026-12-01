@@ -2,7 +2,7 @@
 import { REG } from '../engine/registry';
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
-import { craft, hasTalisman, kindOf, lifeValue, mayNotRoll, strength } from '../engine/stats';
+import { craft, hasObj, hasTalisman, kindOf, lifeValue, mayNotRoll, strength } from '../engine/stats';
 import { itemValue } from '../engine/encounter';
 import type { Choice, Decision, Option, Player } from '../engine/types';
 
@@ -101,7 +101,7 @@ function goal(g: Game, p: Player): string | null {
     return null;
   }
   // 外域：够强就去哨兵桥过河；有人占着王冠时不能再磨蹭（谕令术会把人慢慢磨死，原地回血只会拖死整局）
-  if (bstr >= 8 || (pw >= 8 && hasTalisman(p) && bstr >= 7) || rival) return 'o4';
+  if ((bstr >= 8 && p.lives >= 3) || (pw >= 8 && hasTalisman(p) && bstr >= 7 && p.lives >= 3) || rival) return 'o4';
   return null;
 }
 
@@ -124,6 +124,8 @@ function spaceValue(g: Game, p: Player, id: string): number {
       // 物品按对自己的价值算（背包满了的东西不再吸引人，否则会围着一堆丢下的装备打转）
       } else if (d.type === 'object' || d.type === 'magic' || d.type === 'follower') v += Math.min(0.4, Math.max(0, itemValue(g, p, c)));
       else if (d.type === 'place' || d.type === 'stranger') v += 0.15;
+      // 血月的暴民：狼化者遇上就死
+      if (c.id === 'peasant_mob' && g.s.ext[`lycan${p.seat}`]) v -= 5;
     }
   } else {
     const k = sp.kind;
@@ -140,7 +142,7 @@ function spaceValue(g: Game, p: Player, id: string): number {
       case 'warlock': v = !hasTalisman(p) && !p.quest ? 0.5 : -0.1; break;
       case 'temple': v = pw >= 7 ? 0.2 : -0.1; break;
       case 'castle': v = hurt > 0 && p.gold ? 0.4 : 0; break;
-      case 'desert': v = -0.45; break;
+      case 'desert': v = p.lives <= 1 && !hasObj(p, 'water_bottle') ? -4 : -0.45; break;
       default: v = 0;
     }
   }
@@ -188,7 +190,8 @@ function moveValue(g: Game, p: Player, o: Option): number {
   let v = SPACE[o.v] ? spaceValue(g, p, o.v) : 0;
   // 有人占着王冠时硬着头皮过桥（在外域回血只会把整局拖死）
   const rival = g.s.crownReached && g.others(p).some((q) => q.space === 'crown');
-  if (o.hint?.includes('经哨兵桥过河')) v += strength(g.s, p, { battle: true }) >= 8 || rival ? 0.1 : -0.9;
+  // 过桥要先打赢力量 9 的哨兵：生命不多时别去送死（除非有人占着王冠）
+  if (o.hint?.includes('经哨兵桥过河')) v += rival ? 0.1 : p.lives <= 2 ? -3 : strength(g.s, p, { battle: true }) >= 8 ? 0.1 : -0.9;
   // 目标是过桥：真正过到中域的落点比停在哨兵格更好
   if (p.space.startsWith('o') && o.v.startsWith('m') && goal(g, p) === 'o4') v += 5;
   return v;
@@ -206,7 +209,9 @@ function encounterValue(g: Game, p: Player, o: Option): number {
 function pvpValue(g: Game, p: Player, o: Option): number {
   const q = g.living().find((x) => o.label.includes(x.name) && x !== p);
   if (!q) return o.rate ?? 0;
-  if (o.v === 'battle') return (strength(g.s, p, { battle: true }) - strength(g.s, q, { battle: true })) / 4;
-  if (o.v === 'psychic') return (craft(g.s, p) - craft(g.s, q)) / 4;
-  return o.rate ?? 0;
+  // 谕令王冠上只有打倒对方才有用：偷东西、交易都只会让对局拖下去
+  const crown = p.space === 'crown' ? 3 : 0;
+  if (o.v === 'battle') return crown + (strength(g.s, p, { battle: true }) - strength(g.s, q, { battle: true })) / 4;
+  if (o.v === 'psychic') return crown + (craft(g.s, p) - craft(g.s, q)) / 4;
+  return crown ? -1 : o.rate ?? 0;
 }
