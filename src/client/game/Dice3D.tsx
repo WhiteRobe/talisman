@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { prefs } from '../store';
 
 /** 每个点数朝向观察者时立方体要转到的角度（1 前、6 后、3 右、4 左、2 上、5 下） */
 const FACE: Record<number, [number, number]> = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
@@ -17,7 +18,9 @@ export function Cube({ value, from, to, delay, red }: { value: number; from: [nu
     // 多转几圈再落到目标面
     const spinX = 360 * (2 + Math.floor(Math.random() * 2));
     const spinY = 360 * (2 + Math.floor(Math.random() * 2));
-    const opts = { duration: 950, delay, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'both' as FillMode };
+    // 倍速：动画时长按 prefs.speed 缩短
+    const k = prefs.value.speed || 1;
+    const opts = { duration: 950 * k, delay: delay * k, easing: 'cubic-bezier(.2,.7,.25,1)', fill: 'both' as FillMode };
     // 抛物线：先飞高再落下，落地后小弹一下
     const mid: [number, number] = [(from[0] + to[0]) / 2, Math.min(from[1], to[1]) - 18];
     o.animate([

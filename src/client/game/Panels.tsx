@@ -195,7 +195,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
               <span class="pm-s s-craft" {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从。\n灵能战斗比技巧；技巧越高能带的法术越多。`)}>{st.craft}</span>
               <span class="pm-s s-fate" {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate}${view.options.packs.includes('woodland') ? `（☀ ${p.fate - Math.min(p.dark ?? 0, p.fate)} · ☾ ${Math.min(p.dark ?? 0, p.fate)}）` : ''}\n花 1 点可以重掷一次自己的骰子。`)}>{p.fate}</span>
               <span class="pm-s s-gold" {...hoverTipProps(`gold${p.seat}`, `● 金币 ${p.gold}\n买东西、治伤用。`)}>{p.gold}</span>
-              <span class={`pm-s s-life ${p.lives <= 1 ? 'low' : ''}`} {...hoverTipProps(`life${p.seat}`, `♥ 生命 ${p.lives} / ${c.life}\n掉到 0 就死。`)}>{p.lives}</span>
+              <span class={`pm-s s-life ${p.lives <= 1 ? 'low' : ''}`} {...hoverTipProps(`life${p.seat}`, `♥ 生命 ${p.lives} / ${c.life}\n掉到 0 就死。`)}>{p.lives}<small>/{c.life}</small></span>
             </div>
             <div class="pm-icons">
               <span class={`pm-ic ${bag.length ? '' : 'empty'}`} {...hoverListProps(`bag${p.seat}`, `🎒 ${p.name}的背包（物品与随从）`, bag)} onClick={() => bag[0] && onCard(bag[0])}>🎒<b>{bag.length}</b></span>
@@ -386,94 +386,76 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
   const here = !peek && me && spaceAt(view as unknown as GameState, me.space);
   const pick = peek?.pick ?? null;
   const n = d.options.length;
-  // 扇环按文字长短分配角度：每圈只占用需要的弧度，居中朝上；放不下就换到外一圈
-  const HUB = 58, BAND = 50, GAP = 4, PAD = 1.2;
-  const need = (o: { label: string }) => Math.min(190, Math.max(84, [...o.label].length * 14 + 38));
-  const ringR = (k: number) => [HUB + GAP + k * (BAND + GAP), HUB + GAP + k * (BAND + GAP) + BAND] as const;
-  const layout: { i: number; k: number; deg: number }[][] = [];
+  // 雷达：选项是一圈圈环上的光点，里圈最多 4 个、中圈 6 个、外圈 8 个，都在上半圈
+  const HUB = 50;
+  const RINGS = [96, 160, 224];
+  const CAP = [4, 6, 8];
+  const counts: number[] = [];
   {
-    let k = 0, used = 0;
-    d.options.forEach((o, i) => {
-      const [ri, ro] = ringR(k);
-      let deg = (need(o) / ((ri + ro) / 2)) * (180 / Math.PI) + PAD * 2;
-      if (used + deg > 178 && layout[k]?.length) {
-        k++;
-        used = 0;
-        const [ri2, ro2] = ringR(k);
-        deg = (need(o) / ((ri2 + ro2) / 2)) * (180 / Math.PI) + PAD * 2;
-      }
-      (layout[k] ??= []).push({ i, k, deg: Math.min(deg, 178) });
-      used += deg;
-    });
+    let left = n;
+    for (let k = 0; k < 3 && left > 0; k++) {
+      // 尽量均匀：每圈至少放到“剩余 / 剩余圈数”
+      const c = Math.min(CAP[k], k === 2 ? left : Math.max(Math.ceil(left / (3 - k)), Math.min(left, k === 0 ? Math.min(left, 3) : 0)));
+      counts.push(c);
+      left -= c;
+    }
   }
-  const rings = layout.map((_, k) => ringR(k));
-  const R = rings[rings.length - 1][1] + 12;
-  const W = R * 2, H = R + HUB * 0.85;
-  const cx = R, cy = R;
-  const pt = (r: number, deg: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)] as const;
-  const sector = (ri: number, ro: number, a0: number, a1: number) => {
-    const [x0, y0] = pt(ro, a0), [x1, y1] = pt(ro, a1), [x2, y2] = pt(ri, a1), [x3, y3] = pt(ri, a0);
-    const big = a1 - a0 > 180 ? 1 : 0;
-    return `M${x0},${y0} A${ro},${ro} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${ri},${ri} 0 ${big} 0 ${x3},${y3} Z`;
-  };
-  // 每圈的起止角（以正上方 270° 为中心）
-  const spans = layout.map((ring) => {
-    const tot = ring.reduce((x, g) => x + g.deg, 0);
-    return [270 - tot / 2, 270 + tot / 2] as const;
-  });
-  const segs = layout.flatMap((ring, k) => {
-    const [ri, ro] = rings[k];
-    let a = spans[k][0];
-    return ring.map((g, j) => {
-      const a0 = a + PAD, a1 = a + g.deg - PAD;
-      a += g.deg;
-      const mid = (a0 + a1) / 2, rm = (ri + ro) / 2;
-      const [tx, ty] = pt(rm, mid);
-      const chord = 2 * rm * Math.sin(((a1 - a0) * Math.PI) / 360);
-      return { i: g.i, k, j, a0, a1, ri, ro, tx, ty, chord };
+  const R = RINGS[counts.length - 1];
+  const LBL = 190;
+  const W = (R + LBL) * 2, H = R + HUB + 52;
+  const cx = W / 2, cy = R + 40;
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  let idx = 0;
+  const blips = counts.flatMap((m, k) => {
+    const r = RINGS[k];
+    const span = m === 1 ? 0 : Math.min(150, (m - 1) * (k === 0 ? 46 : k === 1 ? 30 : 22));
+    return Array.from({ length: m }, (_, j) => {
+      const deg = 270 - span / 2 + (m === 1 ? 0 : (j * span) / (m - 1)) + (m === 1 && k > 0 ? 0 : 0);
+      const x = cx + r * Math.cos(rad(deg)), y = cy + r * Math.sin(rad(deg));
+      const side = deg < 255 ? 'l' : deg > 285 ? 'r' : 't';
+      return { i: idx++, k, x, y, side };
     });
   });
-  const outer = spans[spans.length - 1];
   return (
-    <div class={`radar ${open || peek ? 'open' : 'closed'} ${peek ? 'ai' : ''}`} style={{ width: `${W}px`, height: `${H}px`, ...(color ? { '--who': color } : {}) } as Record<string, string>}>
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
+    <div class={`radar2 ${open || peek ? 'open' : 'closed'} ${peek ? 'ai' : ''}`} style={{ width: `${W}px`, height: `${H}px`, ...(color ? { '--who': color } : {}) } as Record<string, string>}>
+      <svg class="r2-svg" viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
         <defs>
-          <linearGradient id="rd-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd84a" stop-opacity="0" /><stop offset="1" stop-color="#ffd84a" stop-opacity="0.45" /></linearGradient>
-          <radialGradient id="rd-seg" cx={cx} cy={cy} r={R} gradientUnits="userSpaceOnUse"><stop offset="0.25" stop-color="#5a3a1a" /><stop offset="1" stop-color="#24160a" /></radialGradient>
-          <radialGradient id="rd-seg-hot" cx={cx} cy={cy} r={R} gradientUnits="userSpaceOnUse"><stop offset="0.25" stop-color="#9a6a24" /><stop offset="1" stop-color="#4a2c10" /></radialGradient>
+          <radialGradient id="r2-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e8b830" stop-opacity="0.22" /><stop offset="0.6" stop-color="#1b130c" stop-opacity="0.55" /><stop offset="1" stop-color="#1b130c" stop-opacity="0" /></radialGradient>
+          <linearGradient id="r2-sweep" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd84a" stop-opacity="0" /><stop offset="1" stop-color="#ffd84a" stop-opacity="0.32" /></linearGradient>
         </defs>
-        {(open || peek) && <g class="rd-deco">
-          {rings.map(([, ro], k) => { const [x0, y0] = pt(ro + GAP / 2, spans[k][0] - 3); const [x1, y1] = pt(ro + GAP / 2, spans[k][1] + 3); return <path key={k} d={`M${x0},${y0} A${ro + GAP / 2},${ro + GAP / 2} 0 0 1 ${x1},${y1}`} class="rd-ring" />; })}
-          {Array.from({ length: Math.floor((outer[1] - outer[0] + 6) / 6) + 1 }, (_, t) => { const a = outer[0] - 3 + t * 6; const [x0, y0] = pt(R - 9, a); const [x1, y1] = pt(R - (t % 3 ? 5 : 1), a); return <line x1={x0} y1={y0} x2={x1} y2={y1} class="rd-tick" />; })}
-          <g class="rd-sweep" style={{ transformOrigin: `${cx}px ${cy}px`, '--a0': `${outer[0] - 270}deg`, '--a1': `${outer[1] - 270}deg` } as Record<string, string>}><path d={sector(HUB, R - 6, 252, 270)} fill="url(#rd-sweep)" /></g>
-        </g>}
-        {(open || peek) && segs.map((g) => {
-          const o = d.options[g.i];
-          const sp = optSpace(o.v);
-          const hot = !!sp && sp === hoverSpace;
-          return (
-            <g key={`${d.prompt}-${g.i}`} class={`rd-seg ${hot ? 'hot' : ''} ${peek ? 'ro' : ''} ${pick === g.i ? 'picked' : pick !== null ? 'faded' : ''}`} style={{ animationDelay: `${g.k * 180 + g.j * 70}ms`, transformOrigin: `${cx}px ${cy}px` }}
-              onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
-              <title>{o.hint ? `${o.label}：${o.hint}` : o.label}</title>
-              <path d={sector(g.ri, g.ro, g.a0, g.a1)} class="rd-path" />
-              <foreignObject x={g.tx - g.chord / 2} y={g.ty - 22} width={g.chord} height="44">
-                <div class="rd-label">{g.i < 9 && <kbd>{g.i + 1}</kbd>}<b>{o.label}</b></div>
-              </foreignObject>
-            </g>
-          );
-        })}
+        {(open || peek) && <>
+          <circle cx={cx} cy={cy} r={R + 34} fill="url(#r2-glow)" />
+          {RINGS.slice(0, counts.length).map((r, k) => <path key={k} class="r2-ring" style={{ animationDelay: `${k * 140}ms` }} d={`M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy}`} />)}
+          {[200, 235, 270, 305, 340].map((a) => <line class="r2-axis" x1={cx + (HUB + 6) * Math.cos(rad(a))} y1={cy + (HUB + 6) * Math.sin(rad(a))} x2={cx + (R + 22) * Math.cos(rad(a))} y2={cy + (R + 22) * Math.sin(rad(a))} />)}
+          <g class="r2-sweep" style={{ transformOrigin: `${cx}px ${cy}px` }}><path d={`M${cx},${cy} L${cx + (R + 26) * Math.cos(rad(250))},${cy + (R + 26) * Math.sin(rad(250))} A${R + 26},${R + 26} 0 0 1 ${cx + (R + 26) * Math.cos(rad(270))},${cy + (R + 26) * Math.sin(rad(270))} Z`} fill="url(#r2-sweep)" /></g>
+          {blips.map((b) => <line class={`r2-spoke ${pick === b.i ? 'picked' : ''}`} style={{ animationDelay: `${b.k * 160 + 40}ms` }} x1={cx} y1={cy} x2={b.x} y2={b.y} />)}
+        </>}
       </svg>
-      <button class="rd-hub" style={{ width: `${HUB * 2 - 8}px`, height: `${HUB * 2 - 8}px`, left: `${cx}px`, top: `${cy}px` }} title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起选项，看清版图' : '展开选项'} onClick={() => !peek && setOpen(!open)}>
+      {(open || peek) && blips.map((b) => {
+        const o = d.options[b.i];
+        const sp = optSpace(o.v);
+        const hot = !!sp && sp === hoverSpace;
+        return (
+          <button key={`${d.prompt}-${b.i}`} class={`r2-blip side-${b.side} ${hot ? 'hot' : ''} ${pick === b.i ? 'picked' : pick !== null ? 'faded' : ''}`}
+            style={{ left: `${b.x}px`, top: `${b.y}px`, animationDelay: `${b.k * 160 + (b.i % 6) * 55}ms` }} title={o.hint ? `${o.label}：${o.hint}` : o.label}
+            onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
+            <i class="r2-dot">{b.i < 9 ? b.i + 1 : '•'}</i>
+            <span class="r2-label">{o.label}</span>
+          </button>
+        );
+      })}
+      <button class="r2-hub" style={{ left: `${cx}px`, top: `${cy}px`, width: `${HUB * 2}px`, height: `${HUB * 2}px` }}
+        title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起选项，看清版图' : '展开选项'} onClick={() => !peek && setOpen(!open)}>
         {who && <span class="rd-who">{who}</span>}
-        <span class="w-prompt">{d.prompt}</span>
-        {!open && !peek && <i class="rd-count">▴ {n}</i>}
+        <span class="r2-prompt">{d.prompt}</span>
+        {!open && !peek && <i class="rd-count">{n}</i>}
       </button>
       {card && CARD[card] && (
         <div class="w-card" onClick={() => onCard(card)} {...hoverCardProps(card)}>
           <CardView id={card} size="sm" />
         </div>
       )}
-      {here && CONTEXT_TAGS.has(d.tag) && !card && <div class="w-here" title={here.text}>📍 {here.name}<small>（鼠标停这里看规则）</small></div>}
+      {here && CONTEXT_TAGS.has(d.tag) && !card && <div class="w-here" title={here.text}>📍 {here.name}</div>}
     </div>
   );
 }

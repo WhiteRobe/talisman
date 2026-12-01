@@ -533,7 +533,21 @@ function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => 
   );
 }
 
-const SPEEDS: [number, string][] = [[1, '正常'], [0.5, '快'], [0, '关']];
+/** 倍速：prefs.speed 是动画 / AI 等待时间的倍数，越小越快，0 = 关闭动画 */
+const SPEEDS: [number, string][] = [[1, '×1'], [0.67, '×1.5'], [0.5, '×2'], [0.33, '×3'], [0, '关']];
+const nextSpeed = (sp: number) => SPEEDS[(SPEEDS.findIndex((x) => Math.abs(x[0] - sp) < 0.01) + 1) % SPEEDS.length][0];
+const speedLabel = (sp: number) => SPEEDS.find((x) => Math.abs(x[0] - sp) < 0.01)?.[1] ?? '×1';
+
+// 倍速作用到所有有限次数的 CSS 动画上（呼吸、扫描这类循环动画不变）
+if (typeof document !== 'undefined') {
+  document.addEventListener('animationstart', (e) => {
+    const k = prefs.value.speed;
+    if (!k || k === 1) return;
+    for (const a of (e.target as Element).getAnimations?.() ?? []) {
+      if ((a as CSSAnimation).animationName === e.animationName && a.effect?.getComputedTiming().iterations !== Infinity) a.playbackRate = 1 / k;
+    }
+  }, true);
+}
 /** 右下角：悔一步 + 齿轮（点开是一圈轮盘：返回、手册、引导、动画、声音） */
 function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
   const [open, setOpen] = useState(false);
@@ -544,7 +558,7 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
     { icon: '←', label: '回首页', act: () => go('/') },
     { icon: '📖', label: '手册', act: () => { onManual(); setOpen(false); } },
     { icon: '💡', label: tut ? '引导：开' : '引导：关', on: tut, act: () => setPrefs({ tutorial: !tut }) },
-    { icon: '🎞', label: `动画：${SPEEDS.find((x) => x[0] === sp)?.[1] ?? '正常'}`, on: sp > 0, act: () => setPrefs({ speed: SPEEDS[(SPEEDS.findIndex((x) => x[0] === sp) + 1) % SPEEDS.length][0] }) },
+    { icon: '⏩', label: `倍速 ${speedLabel(sp)}`, on: sp > 0 && sp < 1, act: () => setPrefs({ speed: nextSpeed(sp) }) },
     { icon: audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇', label: '声音', on: audio, act: () => setAudio(!audio) },
   ];
   return (
@@ -561,6 +575,7 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
       })}
       {open && audio && <div class="hud-audio"><AudioControls /></div>}
       {undo && <button class="hud-undo" title="撤回你刚才的选择" onClick={undo}>↶<small>悔一步</small></button>}
+      <button class={`hud-speed ${undo ? '' : 'solo'}`} title="倍速：加快动画和 AI 的动作（点一下切换）" onClick={() => setPrefs({ speed: nextSpeed(sp) })}>⏩<small>{speedLabel(sp)}</small></button>
       <button class="hud-gear" title="设置" onClick={() => { setOpen(!open); setAudio(false); }}>⚙</button>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { CARD, CHARACTER, SPACE } from '../../data';
+import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../../data';
 import { prefs } from '../store';
 import { camBase, type Cam, type CamLock } from './camera';
 import type { GameView } from '../../engine/view';
@@ -257,6 +257,14 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   const mover = d ? view.players[d.seat] : null;
   const aim = hover && targets.has(hover) ? hover : mark && targets.has(mark) ? mark : null;
   const floats = useStatFloats(view);
+  // 棋子走过的格子：记下每个角色上一次所在的格子，换格子时按路线一格一格走过去
+  const lastSpace = useRef(new Map<number, string>());
+  const pathFor = (seat: number, to: string): [number, number][] => {
+    const from = lastSpace.current.get(seat);
+    lastSpace.current.set(seat, to);
+    if (!from || from === to) return [];
+    return walkPath(from, to).filter((id) => RECTS[id]).map((id) => center(id));
+  };
   // 同一格的棋子错开
   const bySpace = new Map<string, number[]>();
   for (const p of view.players) if (alive(p) && RECTS[p.space]) {
@@ -519,7 +527,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             </g>
           );
         })()}
-        {[...bySpace.entries()].map(([id, seats]) => seats.map((seat, k) => {
+        {[...bySpace.entries()].flatMap(([id, seats]) => seats.map((seat, k) => ({ id, seats, seat, k }))).sort((a, b) => a.seat - b.seat).map(({ id, seats, seat, k }) => {
           const p = view.players[seat];
           const [cx, cy] = center(id);
           const n = seats.length;
@@ -533,7 +541,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           const name = CHARACTER[p.char!]?.name ?? '';
           const color = SEAT_COLORS[seat];
           return (
-            <Token key={'p' + seat} cls={`token tok-p ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
+            <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
               <ellipse cx="0" cy="70" rx="62" ry="16" class="tok-shadow" />
               {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
               <circle r="66" fill={color} />
@@ -548,7 +556,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
               <text y="73" class="tok-name">{name}</text>
             </Token>
           );
-        }))}
+        })}
       </svg>
       <div class="floats">
         {floats.map((f) => {
@@ -592,7 +600,7 @@ const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: 
 ];
 
 /** 棋子：换格子时先“拿起来”再落下，而不是平移过去 */
-function Token({ x, y, sc, cls, children }: { x: number; y: number; sc: number; cls: string; children: ComponentChildren }) {
+function Token({ x, y, sc, cls, children, path = [] }: { x: number; y: number; sc: number; cls: string; children: ComponentChildren; path?: [number, number][] }) {
   const ref = useRef<SVGGElement>(null);
   const prev = useRef<[number, number] | null>(null);
   useLayoutEffect(() => {
@@ -600,15 +608,19 @@ function Token({ x, y, sc, cls, children }: { x: number; y: number; sc: number; 
     const p = prev.current;
     const k = prefs.value.speed;
     if (el && p && k && (Math.abs(p[0] - x) > 1 || Math.abs(p[1] - y) > 1)) {
-      const lift = Math.min(180, Math.hypot(x - p[0], y - p[1]) * 0.3);
-      const mx = (p[0] + x) / 2, my = (p[1] + y) / 2 - lift;
-      el.animate([
-        { transform: `translate(${p[0]}px, ${p[1]}px) scale(${sc})` },
-        { transform: `translate(${p[0]}px, ${p[1] - 20}px) scale(${sc * 1.12})`, offset: 0.15 },
-        { transform: `translate(${mx}px, ${my}px) scale(${sc * 1.3})`, offset: 0.55 },
-        { transform: `translate(${x}px, ${y}px) scale(${sc * 0.9})`, offset: 0.88 },
-        { transform: `translate(${x}px, ${y}px) scale(${sc})` },
-      ], { duration: 750 * k, easing: 'cubic-bezier(.4,0,.3,1)' });
+      // 途经的格子中心（最后一个换成棋子在目标格里的实际位置），每一段一个小跳
+      const pts: [number, number][] = [p, ...path.slice(0, -1), [x, y]];
+      const frames: Keyframe[] = [];
+      const segs = pts.length - 1;
+      pts.forEach((q, i) => {
+        frames.push({ transform: `translate(${q[0]}px, ${q[1]}px) scale(${sc})`, offset: i / segs });
+        if (i < segs) {
+          const n = pts[i + 1];
+          const lift = Math.min(segs > 1 ? 70 : 180, Math.hypot(n[0] - q[0], n[1] - q[1]) * (segs > 1 ? 0.25 : 0.3));
+          frames.push({ transform: `translate(${(q[0] + n[0]) / 2}px, ${(q[1] + n[1]) / 2 - lift}px) scale(${sc * (segs > 1 ? 1.12 : 1.3)})`, offset: (i + 0.5) / segs });
+        }
+      });
+      el.animate(frames, { duration: Math.min(3200, (segs > 1 ? 300 : 750) * segs) * k, easing: segs > 1 ? 'linear' : 'cubic-bezier(.4,0,.3,1)' });
     }
     prev.current = [x, y];
   }, [x, y, sc]);
@@ -645,4 +657,25 @@ function useStatFloats(view: GameView): Float[] {
     setTimeout(() => setList((l) => l.filter((f) => !ids.has(f.id))), 2200);
   }, [view.seq]);
   return list;
+}
+
+/** 两个格子之间的步行路线（不含起点、含终点）：同一圈走较短的方向；扩展版图按编号顺着走；其余直接跳 */
+function walkPath(from: string, to: string): string[] {
+  const ring = OUTER.includes(from) && OUTER.includes(to) ? OUTER : MIDDLE.includes(from) && MIDDLE.includes(to) ? MIDDLE : null;
+  if (ring) {
+    const n = ring.length, a = ring.indexOf(from), b = ring.indexOf(to);
+    const fwd = (b - a + n) % n, back = (a - b + n) % n;
+    const steps = Math.min(fwd, back), dir = fwd <= back ? 1 : -1;
+    if (steps > 12) return [to];
+    return Array.from({ length: steps }, (_, i) => ring[(a + dir * (i + 1) + n) % n]);
+  }
+  const m1 = /^([a-z]+)(\d+)$/.exec(from), m2 = /^([a-z]+)(\d+)$/.exec(to);
+  if (m1 && m2 && m1[1] === m2[1] && m1[1].length === 1 && 'dhw'.includes(m1[1])) {
+    const a = Number(m1[2]), b = Number(m2[2]);
+    if (Math.abs(b - a) <= 8) {
+      const dir = b > a ? 1 : -1;
+      return Array.from({ length: Math.abs(b - a) }, (_, i) => `${m1[1]}${a + dir * (i + 1)}`);
+    }
+  }
+  return [to];
 }
