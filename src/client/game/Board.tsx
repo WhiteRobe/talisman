@@ -5,7 +5,7 @@ import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import { SEAT_COLORS, charArt, hideOnError } from '../art';
 import { go, prefs, setPrefs } from '../store';
-import { BoardMap, ROTATABLE, boardGeometry, boardOf, type BoardId } from './BoardMap';
+import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
 import { DIE, DecisionPanel, LogPanel, PlayerCard, hoverCard } from './Panels';
 import { DiceThrow } from './Dice3D';
@@ -135,7 +135,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const myTurn = !!view?.decision;
   // 轮到的角色在哪块版图、或要选的格子在哪块版图，就切到哪块
   const focusSpaces = view?.decision?.spaces?.length ? view.decision.spaces : view ? [view.players[view.active]?.space] : [];
-  const boards = new Set(focusSpaces.map(boardOf));
+  const boards = new Set(focusSpaces.map((x) => panoOf(boardOf(x), view?.options.packs ?? [])));
   const want = boards.size === 1 ? [...boards][0] : null;
   useEffect(() => {
     if (anyBoard && want) setBoardTab(want);
@@ -174,7 +174,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const shownBoard: BoardId = anyBoard ? boardTab : 'main';
   const rot = ((prefs.value.rot?.[shownBoard] ?? 0) % 4 + 4) % 4;
   const setRot = (r: number) => setPrefs({ rot: { ...prefs.value.rot, [shownBoard]: ((r % 4) + 4) % 4 } });
-  const geo = boardGeometry(shownBoard, rot);
+  const geo = boardGeometry(shownBoard, rot, view.options.packs);
+  const pano = CORNERS.some((b) => view.options.packs.includes(b));
 
   const onSpace = (id: string) => {
     if (d && (d.tag === 'move' || d.tag === 'target')) {
@@ -231,7 +232,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
       <main class="g-center">
         {anyBoard && <div class="board-tabs">
           {<>
-            <button class={boardTab === 'main' ? 'on' : ''} onClick={() => setBoardTab('main')}>主版图</button>
+            <button class={boardTab === 'main' ? 'on' : ''} onClick={() => setBoardTab('main')}>{pano ? '全景' : '主版图'}</button>
             {dungeonOn && <button class={boardTab === 'dungeon' ? 'on' : ''} onClick={() => setBoardTab('dungeon')}>地下城（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'dungeon').length} 人）</button>}
             {highlandOn && <button class={boardTab === 'highland' ? 'on' : ''} onClick={() => setBoardTab('highland')}>高地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'highland').length} 人）</button>}
             {woodlandOn && <button class={boardTab === 'woodland' ? 'on' : ''} onClick={() => setBoardTab('woodland')}>林地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'woodland').length} 人）</button>}
@@ -242,7 +243,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         </div>}
         <div class="board-wrap" style={{ maxWidth: `calc((100vh - 200px) * ${(geo.w / geo.h).toFixed(3)})` }}>
           {active && view.phase === 'play' && (
-            <div class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
+            <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
               {myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
             </div>
           )}
@@ -259,7 +260,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             </div>
           )}
           {ROTATABLE.includes(shownBoard) && <button class="rot-btn" title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}
-          <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={shownBoard} rot={rot} />
+          <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} />
           {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
             // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
             const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;

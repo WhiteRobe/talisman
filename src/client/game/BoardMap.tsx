@@ -1,8 +1,11 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { CARD, CHARACTER, SPACE } from '../../data';
+import { prefs } from '../store';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import type { GameState } from '../../engine/types';
-import { SEAT_COLORS, cardArt, charArt, hasCardArt } from '../art';
+import { SEAT_COLORS, cardArt, charArt, hasCardArt, hasCharArt } from '../art';
 import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
 import { DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 import { CITY_H, CITY_RECTS, CITY_W } from './city-layout';
@@ -11,7 +14,6 @@ import { WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
-import { MANUAL } from '../manual';
 
 const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -35,59 +37,117 @@ type Rect = [number, number, number, number];
 /** 可以旋转的版图（有扫描图的；龙之塔、深渊国度是自绘的方格，不用转） */
 export const ROTATABLE: BoardId[] = ['main', 'dungeon', 'city', 'highland', 'woodland'];
 const LAYOUTS = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H], deep: [DEEP_RECTS, DEEP_W, DEEP_H] } as const;
-/** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图本身用 imgTransform 转 */
-/** 扩展版图是 L 形的，图上空着的那一角（实物里压在主版图下面）。坐标同版图图片 */
-const HOLES: Partial<Record<BoardId, Rect>> = {
-  highland: [640, 0, 1540, 770],
-  woodland: [0, 0, 920, 760],
-  dungeon: [620, 0, 1550, 800],
-  city: [0, 0, 970, 790],
+/** 扩展版图是 L 形的，空着的那一角在实物里正好压着主版图的一个角。坐标同版图图片 */
+type Corner = 'dungeon' | 'city' | 'highland' | 'woodland';
+const HOLES: Record<Corner, Rect> = {
+  highland: [633, 0, 1540, 763],
+  woodland: [0, 0, 916, 751],
+  dungeon: [616, 0, 1550, 793],
+  city: [0, 0, 966, 790],
+};
+/** 扫描图去掉四周黑边后的范围（拼接处不留黑缝） */
+const CONTENT: Record<Corner, Rect> = {
+  highland: [36, 1, 1540, 1349],
+  woodland: [0, 1, 1514, 1349],
+  dungeon: [36, 15, 1550, 1364],
+  city: [0, 40, 1564, 1389],
+};
+export const CORNERS: Corner[] = ['woodland', 'highland', 'dungeon', 'city'];
+/** 主版图扫描图里真正有画的范围（四周是空白边） */
+const MAIN_FRAME: Rect = [16, 26, MAIN_W - 28, MAIN_H - 26];
+// 同一侧的两块（左：林地 + 地下城，右：高地 + 城市）贴着主版图的那段高度加起来正好等于主版图的高，
+// 按这个比例放大，两块的长边正好在主版图侧边中间接上
+const armH = (b: Corner) => HOLES[b][3] - CONTENT[b][1];
+const SIDE_SCALE = {
+  left: (MAIN_FRAME[3] - MAIN_FRAME[1]) / (armH('woodland') + armH('dungeon')),
+  right: (MAIN_FRAME[3] - MAIN_FRAME[1]) / (armH('highland') + armH('city')),
 };
 
-export function boardGeometry(board: BoardId, rot: number): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; hole?: Rect } {
-  const [R, W, H] = LAYOUTS[board] as unknown as [Record<string, Rect>, number, number];
+type Place = { flip: boolean; ox: number; oy: number; iw: number; ih: number; sc: number };
+/** 角落版图贴到主版图上的位置（图片坐标 → 主版图坐标）。上面两块要转 180° 才拼得上 */
+function cornerPlace(b: Corner): Place {
+  const [, iw, ih] = LAYOUTS[b] as unknown as [unknown, number, number];
+  const [x0, , x1, y1] = HOLES[b];
+  const sc = b === 'woodland' || b === 'dungeon' ? SIDE_SCALE.left : SIDE_SCALE.right;
+  const [L, T, R, B] = MAIN_FRAME;
+  // 空角的内角对准主版图的对应角
+  if (b === 'dungeon') return { flip: false, ox: L - x0 * sc, oy: B - y1 * sc, iw, ih, sc };
+  if (b === 'city') return { flip: false, ox: R - x1 * sc, oy: B - y1 * sc, iw, ih, sc };
+  if (b === 'highland') return { flip: true, ox: R - (iw - x0) * sc, oy: T - (ih - y1) * sc, iw, ih, sc };
+  return { flip: true, ox: L - (iw - x1) * sc, oy: T - (ih - y1) * sc, iw, ih, sc };
+}
+const placeRect = (c: Place, r: Rect): Rect => {
+  const sc = c.sc;
+  return c.flip
+    ? [(c.iw - r[2]) * sc + c.ox, (c.ih - r[3]) * sc + c.oy, (c.iw - r[0]) * sc + c.ox, (c.ih - r[1]) * sc + c.oy]
+    : [r[0] * sc + c.ox, r[1] * sc + c.oy, r[2] * sc + c.ox, r[3] * sc + c.oy];
+};
+const placeTransform = (c: Place) => (c.flip
+  ? `translate(${c.ox + c.iw * c.sc},${c.oy + c.ih * c.sc}) scale(${c.sc}) rotate(180)`
+  : `translate(${c.ox},${c.oy}) scale(${c.sc})`);
+const mainHref = () => (small ? '/art/board/board-s.webp' : '/art/board/board.webp');
+
+/** 画布上要画的扫描图 */
+type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect };
+type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect };
+
+/** 未旋转时的布局。开了角落扩展时主版图是“全景”：四块扩展拼在主版图四角 */
+function baseLayout(board: BoardId, packs: string[]): Layout {
+  const [R0, W0, H0] = LAYOUTS[board] as unknown as [Record<string, Rect>, number, number];
+  if (board === 'main') {
+    const on = CORNERS.filter((b) => packs.includes(b));
+    if (!on.length) return { R: R0, W: W0, H: H0, imgs: [{ href: mainHref(), w: W0, h: H0, transform: '', clip: 'frame' }] };
+    const places = on.map((b) => [b, cornerPlace(b)] as const);
+    let minX = 0, minY = 0, maxX = W0, maxY = H0;
+    for (const [b, c] of places) {
+      const r = placeRect(c, CONTENT[b]);
+      minX = Math.min(minX, r[0]); minY = Math.min(minY, r[1]); maxX = Math.max(maxX, r[2]); maxY = Math.max(maxY, r[3]);
+    }
+    const sh = (r: Rect): Rect => [r[0] - minX, r[1] - minY, r[2] - minX, r[3] - minY];
+    const R: Record<string, Rect> = {};
+    for (const [id, r] of Object.entries(R0)) R[id] = sh(r);
+    const imgs: Img[] = [];
+    for (const [b, c] of places) {
+      for (const [id, r] of Object.entries(LAYOUTS[b][0] as Record<string, Rect>)) R[id] = sh(placeRect(c, r));
+      imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b] });
+    }
+    imgs.push({ href: mainHref(), w: W0, h: H0, transform: `translate(${-minX},${-minY})`, clip: 'frame' });
+    return { R, W: maxX - minX, H: maxY - minY, imgs };
+  }
+  if ((CORNERS as string[]).includes(board)) {
+    // 单看一块角落版图：空角里垫上主版图对应的那一角（压暗），就像摆在桌上一样
+    const c = cornerPlace(board as Corner);
+    const inv = c.flip
+      ? `translate(${c.iw},${c.ih}) rotate(180) scale(${1 / c.sc}) translate(${-c.ox},${-c.oy})`
+      : `scale(${1 / c.sc}) translate(${-c.ox},${-c.oy})`;
+    const hole = HOLES[board as Corner];
+    // 扫描图的空角是不透明的黑色，主版图要画在它上面
+    return { R: R0, W: W0, H: H0, hole, imgs: [
+      { href: `/art/board/${board}.webp`, w: W0, h: H0, transform: '', crop: CONTENT[board as Corner] },
+      { href: mainHref(), w: MAIN_W, h: MAIN_H, transform: inv, clip: 'hole', dim: hole },
+    ] };
+  }
+  return { R: R0, W: W0, H: H0, imgs: [] };
+}
+
+/** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图整体用 imgTransform 转 */
+export function boardGeometry(board: BoardId, rot: number, packs: string[] = []): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect } {
+  const { R, W, H, imgs, hole } = baseLayout(board, packs);
   const k = ROTATABLE.includes(board) ? ((rot % 4) + 4) % 4 : 0;
-  const hole = HOLES[board];
-  if (!k) return { rects: R, w: W, h: H, imgTransform: '', hole };
+  if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole };
   const f = (r: Rect): Rect => (k === 1 ? [H - r[3], r[0], H - r[1], r[2]] : k === 2 ? [W - r[2], H - r[3], W - r[0], H - r[1]] : [r[1], W - r[2], r[3], W - r[0]]);
   const rects = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, f(r)]));
   const t = k === 1 ? `translate(${H},0) rotate(90)` : k === 2 ? `translate(${W},${H}) rotate(180)` : `translate(0,${W}) rotate(270)`;
-  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, hole: hole && f(hole) };
+  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, imgs, hole };
 }
 
-const REGION_ICON: Partial<Record<BoardId, string>> = { dungeon: '🗝', city: '🏰', highland: '🦅', woodland: '🌲' };
+/** 全景模式下，角落版图上的格子也画在主版图（全景）里 */
+export const panoOf = (b: BoardId | null, packs: string[]): BoardId | null => (b && (CORNERS as string[]).includes(b) && packs.includes(b) ? 'main' : b);
 
-/** 填在 L 形版图空角里的区域说明牌：简介、牌堆、谁在这里 */
-function RegionPlaque({ board, view, r }: { board: BoardId; view: GameView; r: Rect }) {
-  const m = MANUAL.find((x) => x.pack === board);
-  const here = view.players.filter((p) => alive(p) && boardOf(p.space) === board);
-  const left = view.deckCounts[board];
-  const pad = 34;
-  return (
-    <foreignObject x={r[0] + pad} y={r[1] + pad} width={r[2] - r[0] - pad * 2} height={r[3] - r[1] - pad * 2}>
-      <div class="plaque">
-        <div class="plq-icon">{REGION_ICON[board]}</div>
-        <div class="plq-title">{m?.title ?? board}</div>
-        <div class="plq-rule" />
-        <p class="plq-brief">{m?.plaque ?? m?.brief}</p>
-        {left !== undefined && <div class="plq-deck">{m?.title}牌还剩 <b>{left}</b> 张</div>}
-        <div class="plq-here">
-          {here.length
-            ? here.map((p) => (
-              <span class="plq-p" style={{ '--seat': SEAT_COLORS[p.seat] } as Record<string, string>}>
-                {p.char && <img src={charArt(p.char, true)} alt="" />}
-                <b>{p.name}</b><small>{SPACE[p.space]?.name}</small>
-              </span>
-            ))
-            : <span class="plq-none">这里暂时没人</span>}
-        </div>
-      </div>
-    </foreignObject>
-  );
-}
-
-export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0 }: {
+export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0, onBoard }: {
   view: GameView;
+  /** 点版图上的区域徽章，切到那块版图 */
+  onBoard?: (b: BoardId) => void;
   /** 显示主版图、地下城还是城市 */
   board?: BoardId;
   onSpace: (id: string) => void;
@@ -98,17 +158,26 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   /** 版图旋转（顺时针 90° 的次数） */
   rot?: number;
 }) {
-  const geo = boardGeometry(board, rot);
+  const geo = boardGeometry(board, rot, view.options.packs);
   const RECTS = geo.rects;
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
-  const [, IMG_W, IMG_H] = LAYOUTS[board] as unknown as [unknown, number, number];
   const center = (id: string): [number, number] => {
     const r = RECTS[id];
     return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
   };
   const d = view.decision;
   const targets = new Set(d && (d.tag === 'move' || d.tag === 'target') ? d.spaces ?? [] : []);
+  // 目标格对应的选项序号（和数字快捷键一致）
+  const targetNo = new Map<string, number>();
+  if (d && (d.tag === 'move' || d.tag === 'target')) d.options.forEach((o, i) => {
+    const id = o.v === 'portal' ? 'm0' : String(o.v);
+    if (targets.has(id) && !targetNo.has(id)) targetNo.set(id, i + 1);
+  });
+  // 移动路线预览：从做决定的角色指向鼠标停着的目标格
+  const mover = d ? view.players[d.seat] : null;
+  const aim = hover && targets.has(hover) ? hover : mark && targets.has(mark) ? mark : null;
+  const floats = useStatFloats(view);
   // 同一格的棋子错开
   const bySpace = new Map<string, number[]>();
   for (const p of view.players) if (alive(p) && RECTS[p.space]) {
@@ -121,8 +190,11 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
       <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} preserveAspectRatio="xMidYMid meet">
         <defs>
           <clipPath id="tok"><circle r="55" /></clipPath>
+          {SEAT_COLORS.map((c, i) => <radialGradient id={`tokbg${i}`} cx="40%" cy="30%" r="80%"><stop offset="0" stop-color={c} /><stop offset="1" stop-color="#1b130c" /></radialGradient>)}
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
-          <clipPath id="frame"><rect x="16" y="26" width={IMG_W - 44} height={IMG_H - 52} rx="18" /></clipPath>
+          <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#ffd84a" stroke="#1b130c" stroke-width="1" /></marker>
+          <clipPath id="frame"><rect x={MAIN_FRAME[0]} y={MAIN_FRAME[1]} width={MAIN_FRAME[2] - MAIN_FRAME[0]} height={MAIN_FRAME[3] - MAIN_FRAME[1]} rx="18" /></clipPath>
+          {geo.hole && <clipPath id="hole"><rect x={geo.hole[0]} y={geo.hole[1]} width={geo.hole[2] - geo.hole[0]} height={geo.hole[3] - geo.hole[1]} /></clipPath>}
         </defs>
         {board === 'tower' || board === 'deep'
           ? <g>
@@ -135,12 +207,20 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
               </g>
             ))}
           </g>
-          : board !== 'main'
-          ? <>
-            <g transform={geo.imgTransform}><image href={`/art/board/${board}.webp`} width={IMG_W} height={IMG_H} /></g>
-            {geo.hole && <RegionPlaque board={board} view={view} r={geo.hole} />}
-          </>
-          : <g transform={geo.imgTransform}><image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={IMG_W} height={IMG_H} clip-path="url(#frame)" /></g>}
+          : <g>
+            {geo.imgs.length > 2 && <rect width={BOARD_W} height={BOARD_H} class="table-bg" />}
+            <g transform={geo.imgTransform}>
+            {geo.imgs.map((im) => im.clip === 'hole'
+              ? <g clip-path="url(#hole)">
+                <g transform={im.transform}><image href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>
+                {im.dim && <rect x={im.dim[0]} y={im.dim[1]} width={im.dim[2] - im.dim[0]} height={im.dim[3] - im.dim[1]} class="hole-dim" />}
+              </g>
+              : <g transform={im.transform}>
+                {im.crop && <clipPath id={`crop-${im.href.replace(/\W/g, '')}`}><rect x={im.crop[0]} y={im.crop[1]} width={im.crop[2] - im.crop[0]} height={im.crop[3] - im.crop[1]} /></clipPath>}
+                <image href={im.href} width={im.w} height={im.h} clip-path={im.clip ? `url(#${im.clip})` : im.crop ? `url(#crop-${im.href.replace(/\W/g, '')})` : undefined} />
+              </g>)}
+            </g>
+          </g>}
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
           const cur = view.players[view.active]?.space === id;
@@ -180,19 +260,26 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             </g>
           );
         })}
-        {board === 'main' && ([['dungeon', 'o20', '地下城'], ['city', 'o12', '城市'], ['highland', 'o8', '高地'], ['woodland', 'o22', '林地']] as const).map(([b, at, name]) => {
-          // 入口格旁标出在角落版图里的人数
-          const n = view.players.filter((p) => alive(p) && boardOf(p.space) === b).length;
-          if (!n) return null;
-          const r = RECTS[at];
+        {board === 'main' && LANDMARKS.filter((l) => !l.pack || view.options.packs.includes(l.pack)).map((l) => {
+          const r = RECTS[l.at];
+          if (!r) return null;
+          // 区域入口旁标出在那块版图里的人数
+          const n = l.board ? view.players.filter((p) => alive(p) && boardOf(p.space) === l.board).length : 0;
+          const go = l.board && onBoard ? () => onBoard(l.board!) : undefined;
           return (
-            <g key={b} transform={`translate(${r[0] + 60},${r[1] + 50})`} pointer-events="none">
-              <rect x="-50" y="-30" width="210" height="56" rx="14" fill="#1b130cdd" stroke="#e8b830" stroke-width="4" />
-              <text x="55" y="10" class="badge-n">{name} {n} 人</text>
+            <g key={'lm' + l.at} class={`landmark ${go ? 'lm-go' : ''}`} transform={`translate(${r[0] + 44},${r[1] + 44})`} pointer-events={go ? 'auto' : 'none'} onClick={go}>
+              <title>{l.tip}</title>
+              <circle r="36" class="lm-disc" />
+              <text y="14" class="lm-ic">{l.icon}</text>
+              <g transform="translate(0,40)">
+                <rect x={-l.label.length * 13 - 14 - (n ? 22 : 0)} y="0" width={l.label.length * 26 + 28 + (n ? 44 : 0)} height="34" rx="17" class="lm-ribbon" />
+                <text x={n ? -22 : 0} y="25" class="lm-label">{l.label}</text>
+                {n > 0 && <><circle cx={l.label.length * 13 + 4} cy="17" r="14" fill="#c0392b" /><text x={l.label.length * 13 + 4} y="25" class="lm-label">{n}</text></>}
+              </g>
             </g>
           );
         })}
-        {board === 'city' && (() => {
+        {(board === 'city' || (board === 'main' && view.options.packs.includes('city'))) && (() => {
           // 城门上公开的通缉令
           const list = (view.ext.posters as string[] | undefined) ?? [];
           if (!list.length) return null;
@@ -305,6 +392,32 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             </g>
           );
         })()}
+        {[...targetNo.entries()].map(([id, no]) => {
+          const r = RECTS[id];
+          if (!r) return null;
+          const [cx] = center(id);
+          return (
+            <g key={'tg' + id} pointer-events="none" class="tgt">
+              <g class="tgt-pin" transform={`translate(${cx},${r[1] + 8})`}><path d="M-22,-34 L22,-34 L0,0 Z" /></g>
+              {no <= 9 && <g transform={`translate(${r[0] + 30},${r[3] - 30})`}><circle r="24" class="tgt-no" /><text y="9" class="tgt-n">{no}</text></g>}
+            </g>
+          );
+        })}
+        {aim && mover && RECTS[mover.space] && RECTS[aim] && mover.space !== aim && (() => {
+          const [x0, y0] = center(mover.space);
+          const [x1, y1] = center(aim);
+          const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+          // 往一侧弯一点，箭头停在格子边上不压住目标
+          const cxp = (x0 + x1) / 2 - (dy / len) * len * 0.22, cyp = (y0 + y1) / 2 + (dx / len) * len * 0.22;
+          const back = Math.min(70, len / 3);
+          const ex = x1 - ((x1 - cxp) / Math.hypot(x1 - cxp, y1 - cyp)) * back, ey = y1 - ((y1 - cyp) / Math.hypot(x1 - cxp, y1 - cyp)) * back;
+          return (
+            <g pointer-events="none">
+              <path d={`M${x0},${y0} Q${cxp},${cyp} ${ex},${ey}`} class="move-path-bg" />
+              <path d={`M${x0},${y0} Q${cxp},${cyp} ${ex},${ey}`} class="move-path" marker-end="url(#arrow)" />
+            </g>
+          );
+        })()}
         {[...bySpace.entries()].map(([id, seats]) => seats.map((seat, k) => {
           const p = view.players[seat];
           const [cx, cy] = center(id);
@@ -319,20 +432,31 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           const name = CHARACTER[p.char!]?.name ?? '';
           const color = SEAT_COLORS[seat];
           return (
-            <g key={'p' + seat} class={`token ${view.active === seat ? 'tok-active' : ''}`} style={{ transform: `translate(${cx + ox}px, ${cy + oy - 6}px) scale(${sc})` }}>
+            <Token key={'p' + seat} cls={`token tok-p ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
+              <ellipse cx="0" cy="70" rx="62" ry="16" class="tok-shadow" />
               {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
               <circle r="66" fill={color} />
               <circle r="57" fill="#1b130c" />
               <g clip-path="url(#tok)" class={p.toad > 0 ? 'tok-toad' : ''}>
-                <image href={charArt(p.char!, true)} x="-80" y="-60" width="160" height="214" preserveAspectRatio="xMidYMin slice" />
+                {hasCharArt(p.char!)
+                  ? <image href={charArt(p.char!, true)} x="-80" y="-60" width="160" height="214" preserveAspectRatio="xMidYMin slice" />
+                  : <><circle r="57" fill={`url(#tokbg${seat})`} /><text y="16" class="tok-initial">{name.slice(0, 1)}</text></>}
               </g>
               {p.toad > 0 && <text y="24" class="toad">🐸</text>}
               <rect x="-62" y="44" width="124" height="38" rx="10" fill={color} stroke="#1b130c" stroke-width="3" />
               <text y="73" class="tok-name">{name}</text>
-            </g>
+            </Token>
           );
         }))}
       </svg>
+      <div class="floats">
+        {floats.map((f) => {
+          const p = view.players[f.seat];
+          const r = p && RECTS[p.space];
+          if (!r) return null;
+          return <span key={f.id} class={`float ${f.good ? 'good' : 'bad'}`} style={{ left: `${(((r[0] + r[2]) / 2) / BOARD_W) * 100}%`, top: `${(((r[1] + r[3]) / 2) / BOARD_H) * 100}%`, animationDelay: `${f.k * 160}ms`, color: f.color }}>{f.text}</span>;
+        })}
+      </div>
       {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} w={BOARD_W} h={BOARD_H} />}
     </div>
   );
@@ -353,4 +477,71 @@ function SpaceTip({ id, view, rect: r, w: BOARD_W, h: BOARD_H }: { id: string; v
       {st.gold > 0 && <div class="sp-tip-cards">金币 {st.gold}</div>}
     </div>
   );
+}
+
+/** 主版图上常驻的指引徽章：区域入口、过河的桥、威能之门、烈焰谷 */
+const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: string; board?: BoardId }[] = [
+  { at: 'o20', icon: '🗝', label: '地下城', tip: '从这里下到地下城（点击查看地下城版图）', pack: 'dungeon', board: 'dungeon' },
+  { at: 'o12', icon: '🏰', label: '城市', tip: '从这里走进城市（点击查看城市版图）', pack: 'city', board: 'city' },
+  { at: 'o8', icon: '🦅', label: '高地', tip: '从这里上高地（点击查看高地版图）', pack: 'highland', board: 'highland' },
+  { at: 'o22', icon: '🌲', label: '林地', tip: '从这里进林地（点击查看林地版图）', pack: 'woodland', board: 'woodland' },
+  { at: 'o4', icon: '⚔', label: '过河', tip: '打赢守桥的哨兵就能过河到中圈' },
+  { at: 'm0', icon: '⛩', label: '内圈入口', tip: '威能之门：掷骰开门进入内圈' },
+  { at: 'i4', icon: '🔥', label: '要护符', tip: '烈焰谷：没有护符进不去' },
+];
+
+/** 棋子：换格子时先“拿起来”再落下，而不是平移过去 */
+function Token({ x, y, sc, cls, children }: { x: number; y: number; sc: number; cls: string; children: ComponentChildren }) {
+  const ref = useRef<SVGGElement>(null);
+  const prev = useRef<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const p = prev.current;
+    const k = prefs.value.speed;
+    if (el && p && k && (Math.abs(p[0] - x) > 1 || Math.abs(p[1] - y) > 1)) {
+      const lift = Math.min(180, Math.hypot(x - p[0], y - p[1]) * 0.3);
+      const mx = (p[0] + x) / 2, my = (p[1] + y) / 2 - lift;
+      el.animate([
+        { transform: `translate(${p[0]}px, ${p[1]}px) scale(${sc})` },
+        { transform: `translate(${p[0]}px, ${p[1] - 20}px) scale(${sc * 1.12})`, offset: 0.15 },
+        { transform: `translate(${mx}px, ${my}px) scale(${sc * 1.3})`, offset: 0.55 },
+        { transform: `translate(${x}px, ${y}px) scale(${sc * 0.9})`, offset: 0.88 },
+        { transform: `translate(${x}px, ${y}px) scale(${sc})` },
+      ], { duration: 750 * k, easing: 'cubic-bezier(.4,0,.3,1)' });
+    }
+    prev.current = [x, y];
+  }, [x, y, sc]);
+  return <g ref={ref} class={cls} style={{ transform: `translate(${x}px, ${y}px) scale(${sc})` }}>{children}</g>;
+}
+
+type Float = { id: number; seat: number; text: string; good: boolean; color: string; k: number };
+let floatId = 0;
+const STAT_FX: [key: 'lives' | 'gold' | 'fate' | 'str' | 'craft', icon: string, color: string][] = [
+  ['lives', '♥', '#ff6a5a'], ['gold', '●', '#ffd84a'], ['fate', '★', '#c9a0ff'], ['str', '⚔力量', '#ff9a6a'], ['craft', '✦技巧', '#7ab8ff'],
+];
+
+/** 生命、金币、命运、力量、技巧变化时，在棋子上飘出“−1 ♥”之类的数字 */
+function useStatFloats(view: GameView): Float[] {
+  const prev = useRef<Map<number, Record<string, number | string | null>>>(new Map());
+  const [list, setList] = useState<Float[]>([]);
+  useEffect(() => {
+    const add: Float[] = [];
+    for (const p of view.players) {
+      const old = prev.current.get(p.seat);
+      const now = { char: p.char, lives: p.lives, gold: p.gold, fate: p.fate, str: p.str, craft: p.craft };
+      prev.current.set(p.seat, now);
+      // 换了角色、刚进局：不算变化
+      if (!old || old.char !== p.char || !p.char || !alive(p)) continue;
+      let k = 0;
+      for (const [key, icon, color] of STAT_FX) {
+        const dv = (now[key] as number) - (old[key] as number);
+        if (dv) add.push({ id: ++floatId, seat: p.seat, text: `${dv > 0 ? '+' : '−'}${Math.abs(dv)} ${icon}`, good: dv > 0, color, k: k++ });
+      }
+    }
+    if (!add.length || !prefs.value.speed) return;
+    setList((l) => [...l, ...add].slice(-12));
+    const ids = new Set(add.map((f) => f.id));
+    setTimeout(() => setList((l) => l.filter((f) => !ids.has(f.id))), 2200);
+  }, [view.seq]);
+  return list;
 }

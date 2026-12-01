@@ -700,20 +700,67 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
 .ff-result.r-lose { border-color: #d9483b; color: #ff9a8a; }
 @keyframes ff-res { from { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.7); } to { opacity: 1; transform: translateX(-50%); } }
 
-/* L 形扩展版图空角里的区域说明牌（单位是版图坐标，约 0.6 倍显示） */
-.plaque { box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px 60px;
-  border-radius: 36px; text-align: center; color: #3a2410; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 35%, #f6e8c4 0%, #e6cf98 60%, #c9a868 100%);
-  border: 10px solid #8a5a1c; box-shadow: inset 0 0 0 4px #f0cf78, inset 0 0 80px #7a4a1066, 0 14px 40px #000c; }
-.plq-icon { font-size: 110px; line-height: 1; filter: drop-shadow(0 6px 6px #0006); }
-.plq-title { font-family: var(--serif); font-size: 84px; font-weight: 700; letter-spacing: 16px; color: #5a2a08; text-shadow: 0 3px 0 #fff8; }
-.plq-rule { width: 60%; height: 6px; background: linear-gradient(90deg, transparent, #8a5a1c, transparent); }
-.plq-brief { margin: 0; font-size: 38px; line-height: 1.55; max-width: 92%; }
-.plq-deck { font-size: 32px; color: #6a4a28; }
-.plq-deck b { font-size: 40px; color: #8a2a10; }
-.plq-here { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 24px; margin-top: 6px; }
-.plq-p { display: inline-flex; align-items: center; gap: 12px; padding: 6px 22px 6px 6px; border-radius: 999px; background: #2a1a0ccc; color: var(--parch); border: 4px solid var(--seat); }
-.plq-p img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
-.plq-p b { font-size: 32px; }
-.plq-p small { font-size: 26px; color: #d8c08a; }
-.plq-none { font-size: 30px; color: #8a6a40; font-style: italic; }
+
+/* =================== 版图指引与动效 =================== */
+/* 棋子：用 WAAPI 跳过去，不用 CSS 平移；脚下一圈影子 */
+.token.tok-p { transition: none; }
+.tok-shadow { fill: #000; opacity: 0.45; filter: blur(4px); }
+.tok-active .tok-shadow { fill: #ffd84a; opacity: 0.55; }
+
+/* 可选的目标格：金色描边呼吸 + 上方跳动的指示箭头 + 角上的序号（对应数字键） */
+.sp-target { fill: #ffd84a2a; stroke: #ffd84a; stroke-width: 9; stroke-dasharray: none; animation: tgt-breathe 1.3s ease-in-out infinite; }
+@keyframes tgt-breathe { 0%, 100% { fill: #ffd84a1a; stroke-opacity: 0.65; } 50% { fill: #ffd84a55; stroke-opacity: 1; } }
+.sp-target.sp-hover { fill: #fff3b066; stroke: #fff; stroke-width: 12; }
+.tgt-pin path { fill: #ffd84a; stroke: #1b130c; stroke-width: 5; stroke-linejoin: round; }
+.tgt-pin { animation: tgt-bob 0.9s ease-in-out infinite; }
+@keyframes tgt-bob { 0%, 100% { translate: 0 -10px; } 50% { translate: 0 6px; } }
+.tgt-no { fill: #1b130c; stroke: #ffd84a; stroke-width: 5; }
+.tgt-n { fill: #ffd84a; font: 800 28px var(--sans); text-anchor: middle; }
+/* 当前角色所在格：虚线慢慢转 */
+.sp-cur { stroke: #fff; stroke-opacity: 0.7; stroke-width: 6; stroke-dasharray: 22 12; animation: cur-march 1.6s linear infinite; }
+@keyframes cur-march { to { stroke-dashoffset: -68; } }
+
+/* 移动路线预览 */
+.move-path-bg { fill: none; stroke: #1b130ccc; stroke-width: 22; stroke-linecap: round; }
+.move-path { fill: none; stroke: #ffd84a; stroke-width: 12; stroke-linecap: round; stroke-dasharray: 2 26; animation: path-flow 0.6s linear infinite; }
+@keyframes path-flow { to { stroke-dashoffset: -28; } }
+
+/* 常驻指引徽章 */
+.landmark { filter: drop-shadow(0 4px 6px #000b); }
+.lm-disc { fill: #1b130c; stroke: #e8b830; stroke-width: 5; }
+.lm-ic { font-size: 40px; text-anchor: middle; }
+.lm-ribbon { fill: #2a1a0ce6; stroke: #e8b830; stroke-width: 3; }
+.lm-label { fill: #ffe9a8; font: 700 22px var(--sans); text-anchor: middle; }
+.lm-go { cursor: pointer; }
+.lm-go .lm-disc { animation: lm-glow 2.4s ease-in-out infinite; }
+.lm-go:hover .lm-disc { fill: #4a2a10; stroke: #fff; }
+@keyframes lm-glow { 0%, 100% { stroke: #e8b830; } 50% { stroke: #fff3b0; } }
+
+/* 属性变化飘字 */
+.floats { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
+.float { position: absolute; transform: translate(-50%, -50%); font: 800 clamp(15px, 1.7vw, 24px) var(--sans); white-space: nowrap;
+  text-shadow: 0 0 2px #000, 0 2px 0 #000, 0 0 10px #000; animation: float-up 1.9s cubic-bezier(.2,.8,.3,1) both; }
+.float.bad { animation-name: float-down; }
+@keyframes float-up { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); } 15% { opacity: 1; transform: translate(-50%, -90%) scale(1.25); }
+  30% { transform: translate(-50%, -110%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%); } }
+@keyframes float-down { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); } 12% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+  20% { transform: translate(-56%, -60%); } 26% { transform: translate(-44%, -60%); } 32% { transform: translate(-50%, -60%); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -200%); } }
+
+/* 回合横幅：换人时从上面掉下来 */
+.turn-banner { animation: banner-drop 0.5s cubic-bezier(.2,1.5,.4,1) both; }
+.turn-banner.mine { animation: banner-drop 0.5s cubic-bezier(.2,1.5,.4,1) both, mine-glow 1.6s ease-in-out 0.5s infinite; }
+@keyframes banner-drop { from { opacity: 0; transform: translate(-50%, -160%) scale(0.8); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes mine-glow { 0%, 100% { box-shadow: 0 4px 12px #000c, 0 0 0 0 #e8b83000; } 50% { box-shadow: 0 4px 12px #000c, 0 0 18px 4px #e8b830aa; } }
+
+/* 格上的牌：新出现时弹一下 */
+.sp-cards > rect, .sp-cards > image { animation: badge-pop 0.45s cubic-bezier(.2,1.6,.4,1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes badge-pop { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.tok-initial { fill: #fff3d0; font: 700 60px var(--serif); text-anchor: middle; paint-order: stroke; stroke: #0008; stroke-width: 4px; }
+.lm-ic { fill: #ffe9a8; }
+.pc-ava-fb { position: absolute; inset: 0; display: grid; place-items: center; font: 700 22px var(--serif); color: #fff3d0;
+  background: radial-gradient(circle at 40% 30%, var(--seat), #1b130c); }
+
+/* 单看角落版图时，空角里垫着的主版图压暗一点 */
+.hole-dim { fill: #120a05; opacity: 0.55; }
+/* 全景拼图的空隙：深色桌面 */
+.table-bg { fill: #2a1a0e; }

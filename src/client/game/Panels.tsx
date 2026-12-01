@@ -4,7 +4,7 @@ import { CARD, CHARACTER, SPACE } from '../../data';
 import type { GameView, PlayerView } from '../../engine/view';
 import { ALIGN_ZH, type GameState, type LogEntry } from '../../engine/types';
 import { spaceAt } from '../../engine/stats';
-import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError } from '../art';
+import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError, hasCharArt } from '../art';
 import { questText } from '../../engine/encounter';
 import { CardView } from './CardView';
 
@@ -57,7 +57,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
   return (
     <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <div class="pc-top">
-        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && <img src={charArt(c.id, true)} alt="" onError={hideOnError} />}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
+        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
         <div class="pc-name">
           <b>{p.name}{view.me === p.seat && <span class="you">（你）</span>}</b>
           <span class="muted">{p.out ? '已出局' : c ? `${c.name} · ${ALIGN_ZH[p.align]}` : view.phase === 'setup' ? '正在选择角色' : '阵亡，等待新角色'}</span>
