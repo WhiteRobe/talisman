@@ -13,17 +13,27 @@ import type { GameSession } from './session';
 import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { AudioMenu } from './AudioMenu';
 import { REG } from '../../engine/registry';
+import { ManualModal } from './Manual';
+import { nextTip } from '../tutorial';
 
 /** 动画队列里的一项 */
 type Fx = { kind: 'dice'; e: LogEntry } | { kind: 'card'; e: LogEntry } | { kind: 'fight'; e: LogEntry };
 
 /** 按局势选背景音乐：谁走得最远决定曲目 */
+/** 背景音乐跟着“你”的角色所在的区域走（观战 / 你阵亡时跟着当前回合的角色） */
 function trackFor(v: GameView): Track {
-  const live = v.players.filter(alive);
   if (v.phase === 'over') return 'menu';
-  if (live.some((p) => p.space === 'crown' || p.space === 'i4')) return 'crown';
-  if (live.some((p) => p.space.startsWith('i'))) return 'inner';
-  if (live.some((p) => p.space.startsWith('m'))) return 'middle';
+  const me = v.me !== null ? v.players[v.me] : null;
+  const p = me && alive(me) ? me : v.players[v.active];
+  if (!p || !alive(p)) return 'outer';
+  const region = SPACE[p.space]?.region;
+  if (p.space === 'crown' || p.space === 'i4') return 'crown';
+  if (region === 'inner' || region === 'crown') return 'inner';
+  if (region === 'dungeon' || region === 'rat_lair' || region === 'wraith_domain') return 'dungeon';
+  if (region === 'city') return 'city';
+  if (region === 'highland') return 'highland';
+  if (region === 'woodland') return 'woodland';
+  if (region === 'middle') return 'middle';
   return 'outer';
 }
 
@@ -48,7 +58,7 @@ function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
   return [...out].slice(0, 3);
 }
 
-const GUIDE_KEY = 'tl.guide.v1';
+const TIPS_KEY = 'tl.tips.v1';
 
 export function Board({ session, extra }: { session: GameSession; extra?: preact.ComponentChildren }) {
   const view = session.view.value;
@@ -57,7 +67,9 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const [mark, setMark] = useState<string | null>(null);
   const [peek, setPeek] = useState<{ card?: string; char?: string; space?: string } | null>(null);
   const [fx, setFx] = useState<Fx | null>(null);
-  const [guide, setGuide] = useState(() => !localStorage.getItem(GUIDE_KEY));
+  const [manual, setManual] = useState<string | null>(null);
+  // 新手引导：看过的提示记在本地，以后的对局不再重复
+  const [tipsSeen, setTipsSeen] = useState(() => new Set<string>(JSON.parse(localStorage.getItem(TIPS_KEY) || '[]') as string[]));
   const queue = useRef<Fx[]>([]);
   const seen = useRef(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -134,10 +146,11 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.key === 'Escape') {
         setPeek(null);
+        setManual(null);
         return;
       }
       const d = session.view.value?.decision;
-      if (!d || peek || guide) return;
+      if (!d || peek || manual) return;
       const n = e.key === ' ' ? 1 : Number(e.key);
       if (n >= 1 && n <= d.options.length) {
         e.preventDefault();
@@ -146,7 +159,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [session, peek, guide]);
+  }, [session, peek, manual]);
 
   if (!view) return <div class="hero"><div class="empty-hint">加载中…</div></div>;
   const names = view.players.map((p) => p.name);
@@ -169,9 +182,11 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
 
   const active = view.players[view.active];
   const winner = view.winner != null ? view.players[view.winner] : null;
-  const closeGuide = () => {
-    localStorage.setItem(GUIDE_KEY, '1');
-    setGuide(false);
+  const tip = prefs.value.tutorial !== false && view.phase !== 'over' ? nextTip(view, tipsSeen) : null;
+  const dismissTip = (id: string) => {
+    const n = new Set(tipsSeen).add(id);
+    localStorage.setItem(TIPS_KEY, JSON.stringify([...n]));
+    setTipsSeen(n);
   };
   return (
     <div class="game">
@@ -203,14 +218,15 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           <option value="0">动画：关</option>
         </select>
         <AudioMenu />
-        <button class="btn ghost" title="玩法提示" onClick={() => setGuide(true)}>？</button>
+        <button class={`btn ghost ${prefs.value.tutorial !== false ? 'on' : ''}`} title="新手引导：按局面弹出提示" onClick={() => setPrefs({ tutorial: prefs.value.tutorial === false })}>💡 引导{prefs.value.tutorial !== false ? '开' : '关'}</button>
+        <button class="btn ghost" title="规则手册（随时可查）" onClick={() => setManual('goal')}>📖 手册</button>
       </header>
       <aside class="g-left">
         {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
       </aside>
       <main class="g-center">
-        <div class="board-tabs">
-          {anyBoard && <>
+        {anyBoard && <div class="board-tabs">
+          {<>
             <button class={boardTab === 'main' ? 'on' : ''} onClick={() => setBoardTab('main')}>主版图</button>
             {dungeonOn && <button class={boardTab === 'dungeon' ? 'on' : ''} onClick={() => setBoardTab('dungeon')}>地下城（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'dungeon').length} 人）</button>}
             {highlandOn && <button class={boardTab === 'highland' ? 'on' : ''} onClick={() => setBoardTab('highland')}>高地（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'highland').length} 人）</button>}
@@ -219,19 +235,26 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             {deepOn && <button class={boardTab === 'deep' ? 'on' : ''} onClick={() => setBoardTab('deep')}>深渊国度（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'deep').length} 人）</button>}
             {cityOn && <button class={boardTab === 'city' ? 'on' : ''} onClick={() => setBoardTab('city')}>城市（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'city').length} 人）</button>}
           </>}
-          {ROTATABLE.includes(shownBoard) && (
-            <span class="rot-btns">
-              <button title="逆时针旋转版图" onClick={() => setRot(rot - 1)}>⟲</button>
-              <button title="顺时针旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>
-            </span>
-          )}
-        </div>
+        </div>}
         <div class="board-wrap" style={{ maxWidth: `calc((100vh - 200px) * ${(geo.w / geo.h).toFixed(3)})` }}>
           {active && view.phase === 'play' && (
             <div class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
               {myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
             </div>
           )}
+          {tip && (
+            <div class="coach" key={tip.id}>
+              <h3>{tip.title}</h3>
+              <p>{tip.text}</p>
+              {tip.list && <ul class="coach-list">{tip.list(view).map((x) => <li><b>{x.title}</b>：{x.text}</li>)}</ul>}
+              <div class="coach-btns">
+                <button class="btn primary" onClick={() => dismissTip(tip.id)}>知道了</button>
+                {tip.manual && <button class="btn" onClick={() => setManual(tip.manual!)}>📖 详细</button>}
+                <button class="off" title="之后可以在顶栏重新打开" onClick={() => setPrefs({ tutorial: false })}>关闭引导</button>
+              </div>
+            </div>
+          )}
+          {ROTATABLE.includes(shownBoard) && <button class="rot-btn" title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}
           <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={shownBoard} rot={rot} />
           {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
             // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
@@ -270,7 +293,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
         </div>
       )}
       <HoverCard />
-      {guide && <Guide onClose={closeGuide} />}
+      {manual && <ManualModal packs={view.options.packs} start={manual} onClose={() => setManual(null)} />}
       {view.phase === 'over' && (
         <div class="modal over">
           <div class="modal-box">
@@ -305,25 +328,6 @@ function SpaceDetail({ id, view, onCard }: { id: string; view: GameView; onCard:
             : <div onClick={() => onCard(c.id)}><CardView id={c.id} size="sm" extra={c.n !== undefined ? `剩余 ${c.n}` : undefined} /></div>))}
         </div>
       )}
-    </div>
-  );
-}
-
-function Guide({ onClose }: { onClose: () => void }) {
-  return (
-    <div class="modal" onClick={onClose}>
-      <div class="modal-box guide" onClick={(e) => e.stopPropagation()}>
-        <h2>冒险指南</h2>
-        <ol>
-          <li><b>目标</b>：拿到<b>护符</b>，穿过威能之门进入内域，经烈焰谷登上中央的<b>谕令王冠</b>，用谕令术淘汰所有对手。</li>
-          <li><b>每回合</b>：先移动（右侧点“掷骰移动”，再点版图上发光的格子），然后遭遇落脚的格子。</li>
-          <li><b>变强</b>：打败敌人攒战利品（满 7 点换 1 点力量或技巧）、捡装备、找陌生人和地点。力量 8、技巧 8 左右再去闯中域和内域。</li>
-          <li><b>看信息</b>：鼠标停在格子上看格子文字，点格子看格上所有的牌；点角色头像看能力；点日志里的牌名看卡面。</li>
-          <li><b>快捷键</b>：数字键 1–9 直接选对应选项，空格选第一个，Esc 关闭弹窗。</li>
-          <li>左上角“返回”随时离开，单机对局会自动存档。</li>
-        </ol>
-        <button class="btn primary" onClick={onClose}>开始冒险</button>
-      </div>
     </div>
   );
 }
@@ -372,8 +376,8 @@ function FightSide({ s, win }: { s: { name: string; base: number; roll: number[]
 function HoverCard() {
   const h = hoverCard.value;
   if (!h) return null;
-  const w = 250;
+  const w = h.char ? 320 : 250;
   const left = h.x + 18 + w > window.innerWidth ? h.x - w - 14 : h.x + 18;
-  const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - 420));
-  return <div class="hover-card" style={{ left: `${left}px`, top: `${top}px` }}><CardView id={h.id} size="md" /></div>;
+  const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - (h.char ? 640 : 420)));
+  return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${left}px`, top: `${top}px` }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
 }

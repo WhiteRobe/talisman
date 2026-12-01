@@ -3,7 +3,7 @@ import { CHARACTER } from '../../data';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
 import { SEAT_COLORS, charArt, hideOnError } from '../art';
 import { deleteSave, listSaves, newSave } from '../game/offline';
-import { go } from '../store';
+import { go, prefs, setPrefs } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
 import { AudioMenu } from '../game/AudioMenu';
 import { setMusicTrack } from '../audio';
@@ -73,6 +73,12 @@ export function Home() {
               <b>{n} 人</b>（{humans.slice(0, n).filter(Boolean).length || 1} 名真人）
               <span class="muted"> · {optionsSummary(opts)}</span>
             </div>
+            <button type="button" class={`chip tut-chip ${prefs.value.tutorial !== false ? 'on' : ''}`} title="对局中按局面弹出提示，也会介绍已开启扩展的新机制" onClick={() => {
+              const on = prefs.value.tutorial === false;
+              // 重新打开引导时，之前看过的提示也重新出现
+              if (on) localStorage.removeItem('tl.tips.v1');
+              setPrefs({ tutorial: on });
+            }}>💡 新手引导{prefs.value.tutorial !== false ? '：开' : '：关'}</button>
             <button type="button" class="btn primary start-btn" onClick={start}>开始冒险</button>
           </div>
         </section>

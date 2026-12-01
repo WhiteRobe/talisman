@@ -32,10 +32,17 @@ function stats(p: PlayerView, view: GameView) {
 }
 
 /** 悬停预览卡牌：鼠标停在物品 / 法术 / 日志里的牌名上就浮出卡面（Board 里渲染 HoverCard） */
-export const hoverCard = signal<{ id: string; x: number; y: number } | null>(null);
+export const hoverCard = signal<{ id: string; x: number; y: number; char?: boolean } | null>(null);
 export const hoverCardProps = (id: string) => ({
   onMouseEnter: (e: MouseEvent) => { if (CARD[id]) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
   onMouseMove: (e: MouseEvent) => { if (hoverCard.value?.id === id) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
+  onMouseLeave: () => { if (hoverCard.value?.id === id) hoverCard.value = null; },
+});
+
+/** 悬停预览角色卡（头像） */
+export const hoverCharProps = (id: string) => ({
+  onMouseEnter: (e: MouseEvent) => { if (CHARACTER[id]) hoverCard.value = { id, x: e.clientX, y: e.clientY, char: true }; },
+  onMouseMove: (e: MouseEvent) => { if (hoverCard.value?.id === id) hoverCard.value = { id, x: e.clientX, y: e.clientY, char: true }; },
   onMouseLeave: () => { if (hoverCard.value?.id === id) hoverCard.value = null; },
 });
 
@@ -50,7 +57,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
   return (
     <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <div class="pc-top">
-        <div class="pc-ava" title="查看角色能力" onClick={() => c && onChar?.(c.id)}>{c && <img src={charArt(c.id, true)} alt="" onError={hideOnError} />}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
+        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && <img src={charArt(c.id, true)} alt="" onError={hideOnError} />}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
         <div class="pc-name">
           <b>{p.name}{view.me === p.seat && <span class="you">（你）</span>}</b>
           <span class="muted">{p.out ? '已出局' : c ? `${c.name} · ${ALIGN_ZH[p.align]}` : view.phase === 'setup' ? '正在选择角色' : '阵亡，等待新角色'}</span>

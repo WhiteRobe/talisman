@@ -47,6 +47,8 @@ export interface Prefs {
   sound: boolean;
   /** 各块版图的旋转（顺时针 90° 的次数） */
   rot?: Record<string, number>;
+  /** 新手引导（默认开启） */
+  tutorial?: boolean;
 }
 const PREF_KEY = 'tl.prefs.v1';
 export const prefs = signal<Prefs>({ speed: 1, sound: true, ...(JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as Partial<Prefs>) });

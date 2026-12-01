@@ -7,7 +7,7 @@ export type Sfx =
   | 'spell' | 'toad' | 'death' | 'portal' | 'thunder' | 'victory' | 'defeat';
 
 /** 曲目：首页 / 外域 / 中域 / 内域 / 王冠争夺 */
-export type Track = 'menu' | 'outer' | 'middle' | 'inner' | 'crown';
+export type Track = 'menu' | 'outer' | 'middle' | 'inner' | 'crown' | 'dungeon' | 'city' | 'highland' | 'woodland';
 
 const KEY = 'tl.audio';
 export interface AudioPrefs {
@@ -350,7 +350,16 @@ const AEOLIAN = [0, 2, 3, 5, 7, 8, 10];
 const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10];
 
 // 每首曲子 8 小节的旋律骨架（音阶级数，-99 = 休止），两小节一句
+const LYDIAN = [0, 2, 4, 6, 7, 9, 11];
 const MELODIES: Record<Track, number[][]> = {
+  dungeon: [[0, -99, -99, -99, -99, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99], [-1, -99, -99, -99, 0, -99, -99, -99], [-3, -99, -99, -99, -99, -99, -99, -99],
+    [3, -99, -99, 1, 0, -99, -99, -99], [1, -99, -99, -99, -99, -99, -99, -99], [0, -99, 1, -99, 3, -99, 1, -99], [0, -99, -99, -99, -99, -99, -99, -99]],
+  city: [[4, 4, 5, 4, 2, -99, 0, -99], [1, 2, 4, -99, 2, -99, -99, -99], [4, 5, 7, 7, 5, 4, 5, -99], [4, -99, 2, -99, -99, -99, -99, -99],
+    [7, 7, 8, 7, 5, 4, 2, -99], [4, 5, 4, 2, 1, -99, -99, -99], [0, 1, 2, 4, 5, 4, 2, 1], [0, -99, -99, -99, -99, -99, -99, -99]],
+  highland: [[0, -99, 2, 4, 5, -99, 4, 2], [4, -99, -99, -99, 2, -99, 0, -99], [5, -99, 7, -99, 8, 7, 5, 4], [5, -99, -99, -99, -99, -99, -99, -99],
+    [7, -99, 8, 7, 5, -99, 4, 5], [7, -99, -99, -99, 5, -99, 4, -99], [2, -99, 4, 5, 4, -99, 2, 1], [0, -99, -99, -99, -99, -99, -99, -99]],
+  woodland: [[2, -99, 4, -99, 6, -99, 7, -99], [6, -99, -99, -99, 4, -99, -99, -99], [2, -99, 4, -99, 7, -99, 9, -99], [7, -99, -99, -99, -99, -99, -99, -99],
+    [9, -99, 7, -99, 6, -99, 4, -99], [6, -99, -99, -99, 2, -99, -99, -99], [4, -99, 6, -99, 4, -99, 2, -99], [0, -99, -99, -99, -99, -99, -99, -99]],
   menu: [[4, -99, 3, 2, 3, -99, 4, 5], [4, -99, -99, -99, 2, -99, 0, -99], [2, -99, 3, 4, 5, -99, 4, 3], [2, -99, -99, -99, -99, -99, -99, -99],
     [7, -99, 6, 5, 4, -99, 5, 6], [7, -99, -99, -99, 5, -99, 4, -99], [3, -99, 2, 1, 2, -99, 4, 3], [0, -99, -99, -99, -99, -99, -99, -99]],
   outer: [[0, 2, 4, 2, 5, 4, 2, -99], [1, 2, 3, -99, 4, -99, 2, -99], [4, 5, 7, 5, 4, 2, 4, -99], [2, -99, 1, -99, 0, -99, -99, -99],
@@ -364,6 +373,75 @@ const MELODIES: Record<Track, number[][]> = {
 };
 
 const TRACKS: Record<Track, TrackDef> = {
+  // 地下城：A 弗里几亚，空洞的低音与滴水声，很慢
+  dungeon: {
+    bpm: 60,
+    chords: [[45, 48, 52], [46, 50, 53], [45, 48, 52], [43, 46, 50], [45, 48, 52], [46, 50, 53], [41, 45, 48], [45, 48, 52]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) {
+        drone(33, t, dur * 8, 0.05, dest);
+        tone(mtof(chord[0] - 12), dur * 8, { type: 'triangle', vol: 0.08, attack: 0.8, release: dur * 3, at: t, dest });
+      }
+      // 滴水：高音短拨弦，节奏不规则
+      if ((s === 3 && bar % 2) || (s === 6 && bar % 3 === 0) || (s === 1 && bar === 5)) pluck(chord[2] + 36, t, 0.03, dest, 5000);
+      if (s === 4) noise(0.5, { freq: 220, q: 0.5, vol: 0.025, at: t, dest, attack: 0.2 });
+      const n = MELODIES.dungeon[bar][s];
+      if (n !== -99) flute(scaleNote(PHRYGIAN, 57, n), t, dur * 3, 0.035, dest);
+    },
+  },
+  // 城市：F 大调（混合利底亚），热闹的集市，鲁特琴与手鼓
+  city: {
+    bpm: 124,
+    chords: [[41, 45, 48], [46, 50, 53], [41, 45, 48], [48, 52, 55], [41, 45, 48], [39, 43, 46], [46, 50, 53], [48, 52, 55]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s % 2 === 0) pluck(chord[0] + 12, t, 0.06, dest, 1800);
+      else pluck(chord[(s >> 1) % 3] + 24, t, 0.04, dest);
+      if (s === 0 || s === 4) frameDrum(t, 0.1, dest, true);
+      if (s === 2 || s === 6) frameDrum(t, 0.06, dest, false);
+      if (s === 7) noise(0.05, { freq: 4000, q: 1, vol: 0.03, at: t, dest });
+      const n = MELODIES.city[bar][s];
+      if (n !== -99) flute(scaleNote(MIXO, 65, n) + 12, t, dur * 0.9, 0.04, dest);
+    },
+  },
+  // 高地：D 混合利底亚，风笛般的五度持续音与快步舞曲
+  highland: {
+    bpm: 104,
+    chords: [[38, 42, 45], [36, 40, 43], [38, 42, 45], [43, 47, 50], [38, 42, 45], [36, 40, 43], [43, 47, 50], [38, 42, 45]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) {
+        // 风笛的两根低音管：根音与五度
+        tone(mtof(38), dur * 8, { type: 'sawtooth', vol: 0.025, attack: 0.3, release: 0.4, at: t, dest, filter: 700 });
+        tone(mtof(45), dur * 8, { type: 'sawtooth', vol: 0.018, attack: 0.3, release: 0.4, at: t, dest, filter: 700 });
+      }
+      if (s === 0 || s === 3 || s === 6) frameDrum(t, s === 0 ? 0.12 : 0.07, dest, s === 0);
+      const n = MELODIES.highland[bar][s];
+      if (n !== -99) tone(mtof(scaleNote(MIXO, 62, n) + 12), dur * 1.1, { type: 'sawtooth', vol: 0.03, attack: 0.01, at: t, dest, filter: 2400, vibrato: 0.003 });
+    },
+  },
+  // 林地：E 利底亚，精灵般的竖琴、合唱与长笛
+  woodland: {
+    bpm: 88,
+    chords: [[40, 44, 47], [42, 46, 49], [40, 44, 47], [45, 49, 52], [40, 44, 47], [42, 46, 49], [47, 51, 54], [40, 44, 47]],
+    step(i, t, dur, chord) {
+      const bar = Math.floor(i / 8) % 8;
+      const s = i % 8;
+      const dest = musicBus!;
+      if (s === 0) choir(chord.map((m) => m + 12), t, dur * 8, 0.007);
+      const up = [0, 1, 2, 3, 4, 3, 2, 1][s];
+      pluck([chord[0], chord[1], chord[2], chord[0] + 12, chord[1] + 12][up] + 24, t, 0.035, dest, 4200);
+      const n = MELODIES.woodland[bar][s];
+      if (n !== -99) flute(scaleNote(LYDIAN, 64, n) + 12, t, dur * 2.2, 0.04, dest);
+    },
+  },
   // 首页：D 多利亚，像旅店里的鲁特琴叙事曲
   menu: {
     bpm: 76,
