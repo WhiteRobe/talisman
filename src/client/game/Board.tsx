@@ -7,12 +7,14 @@ import { SEAT_COLORS, charArt, hideOnError } from '../art';
 import { go, prefs, setPrefs } from '../store';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
-import { DIE, DecisionPanel, LogPanel, PlayerCard, hoverCard } from './Panels';
+import { DIE, DecisionPanel, DecisionWheel, LogPanel, PlayerCard, hoverCard } from './Panels';
 import { DiceThrow } from './Dice3D';
+import { camFollow, camFrom, useAnimatedCam, type Cam, type CamLock } from './camera';
 import { FIGHT_T, FightFx } from './FightFx';
 import type { GameSession } from './session';
 import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
-import { AudioMenu } from './AudioMenu';
+import { AudioControls } from './AudioMenu';
+import { audioPrefs } from '../audio';
 import { REG } from '../../engine/registry';
 import { ManualModal } from './Manual';
 import { nextTip } from '../tutorial';
@@ -74,7 +76,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const queue = useRef<Fx[]>([]);
   const seen = useRef(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [tab, setTab] = useState<'log' | 'players'>('log');
+  const [sideTab, setSideTab] = useState<'log' | 'state' | 'players'>('log');
   const [boardTab, setBoardTab] = useState<BoardId>('main');
   const [dockMin, setDockMin] = useState(false);
   const dungeonOn = !!view?.options.packs.includes('dungeon');
@@ -140,6 +142,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   useEffect(() => {
     if (anyBoard && want) setBoardTab(want);
   }, [want, view?.active, view?.decision?.prompt]);
+  // 每来一个新选择，轮盘重新展开
+  useEffect(() => setDockMin(false), [view?.decision?.prompt, view?.seq]);
   useEffect(() => {
     if (view?.decision && view.decision.tag === 'turnMenu') sfx('turn');
   }, [view?.decision?.prompt, view?.seq]);
@@ -171,11 +175,17 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
 
   // 操作面板贴在版图下沿（选角色那种大面板仍放在右栏）
   const docked = !!d && d.tag !== 'pickChar';
+  // 右栏收起时只留一条竖边；要在右栏做选择（选角色）时强制展开
+  const sideClosed = !!prefs.value.logClosed && !(d && !docked);
+  const active = view.players[view.active];
   const shownBoard: BoardId = anyBoard ? boardTab : 'main';
   const rot = ((prefs.value.rot?.[shownBoard] ?? 0) % 4 + 4) % 4;
   const setRot = (r: number) => setPrefs({ rot: { ...prefs.value.rot, [shownBoard]: ((r % 4) + 4) % 4 } });
   const geo = boardGeometry(shownBoard, rot, view.options.packs);
   const pano = CORNERS.some((b) => view.options.packs.includes(b));
+
+  // 镜头对准正在操作的角色，连同他能选的格子
+  const focus = [...new Set([...(active && alive(active) ? [active.space] : []), ...(d?.spaces ?? [])])].map((id) => geo.rects[id]).filter(Boolean);
 
   const onSpace = (id: string) => {
     if (d && (d.tag === 'move' || d.tag === 'target')) {
@@ -185,7 +195,6 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     setPeek({ space: id });
   };
 
-  const active = view.players[view.active];
   const winner = view.winner != null ? view.players[view.winner] : null;
   const tip = prefs.value.tutorial !== false && view.phase !== 'over' ? nextTip(view, tipsSeen) : null;
   const dismissTip = (id: string) => {
@@ -194,39 +203,13 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     setTipsSeen(n);
   };
   return (
-    <div class="game">
-      <header class="g-top">
-        <button class="btn ghost" onClick={() => go('/')}>← 返回</button>
-        <span class="g-round">第 {view.round} 轮 · 剩余：冒险牌 {view.advCount} · 法术 {view.spellCount} · 护符 {view.deckCounts.ctalisman ?? view.talismans}{cityOn ? ` · 城市牌 ${view.deckCounts.city ?? 0}` : ''}</span>
-        {view.blizzard && <span class="flag bad">暴风雪</span>}
-        {view.options.packs.includes('blood_moon') && <span class={`flag ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚' : '☀ 白天'}</span>}
-        {((view.ext.lunar as string[] | undefined) ?? []).map((id) => <span class="flag" title={CARD[id]?.text} onClick={() => setPeek({ card: id })}>{CARD[id]?.name}</span>)}
-        {view.options.packs.includes('harbinger') && (() => {
-          const om = (view.ext.omens as string[] | undefined) ?? [];
-          return <span class={`flag ${om.length <= 3 ? 'bad' : ''}`} title={om[0] ? `${CARD[om[0]]?.name}：${CARD[om[0]]?.text}` : ''} onClick={() => om[0] && setPeek({ card: om[0] })}>末日倒计时 {om.length}：{om[0] ? CARD[om[0]]?.name : '—'}</span>;
-        })()}
-        {view.options.packs.includes('dragon') && (() => {
-          const ls = (view.ext.lordScales as Record<string, number> | undefined) ?? {};
-          const lives = (view.ext.lordLives as Record<string, number> | undefined) ?? {};
-          const k = view.ext.dragonKing as string | undefined;
-          return DRACONIC_LORDS.map((l) => <span class={`flag ${l.id === k ? 'bad' : ''}`} title={`力量 ${l.str} · 技巧 ${l.craft} · 龙怒：${l.rage}`} onClick={() => setPeek({ card: l.card })}>{l.id === k ? '👑 ' : ''}{l.name} 龙鳞 {ls[l.id] ?? 0}/3{view.ext.dragonOverlay ? ` · ${lives[l.id] ?? 5} 命` : ''}</span>);
-        })()}
-        {view.destroyMagic !== null && <span class="flag bad">毁灭魔法</span>}
-        {view.crownReached && <span class="flag bad">有人登上了王冠：现在死了就直接出局</span>}
-        {view.ending !== 'command' && <span class="flag" title={REG.ending[view.ending]?.text}>结局：{view.ending === 'hidden' ? '还没翻开' : REG.ending[view.ending]?.name ?? view.ending}</span>}
-        <span class="spacer" />
-        {extra}
-        {session.undo && view.phase === 'play' && <button class="btn ghost" title="撤回你刚才的选择" onClick={() => session.undo!()}>↶ 悔一步</button>}
-        <select value={String(prefs.value.speed)} onChange={(e) => setPrefs({ speed: Number((e.target as HTMLSelectElement).value) })} title="动画速度">
-          <option value="1">动画：正常</option>
-          <option value="0.5">动画：快</option>
-          <option value="0">动画：关</option>
-        </select>
-        <AudioMenu />
-        <button class={`btn ghost ${prefs.value.tutorial !== false ? 'on' : ''}`} title="新手引导：按局面弹出提示" onClick={() => setPrefs({ tutorial: prefs.value.tutorial === false })}>💡 引导{prefs.value.tutorial !== false ? '开' : '关'}</button>
-        <button class="btn ghost" title="规则手册（随时可查）" onClick={() => setManual('goal')}>📖 手册</button>
-      </header>
+    <div class={`game ${sideClosed ? 'side-closed' : ''}`}>
       <aside class="g-left">
+        <div class="g-left-head">
+          <button class="back-btn" title="回到首页（单机对局会自动存档）" onClick={() => go('/')}>←</button>
+          <span class="g-round">第 <b>{view.round}</b> 轮</span>
+          {view.crownReached && <span class="flag bad" title="有人登上了王冠：现在死了就直接出局">👑 王冠已被占领</span>}
+        </div>
         {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
       </aside>
       <main class="g-center">
@@ -241,10 +224,10 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             {cityOn && <button class={boardTab === 'city' ? 'on' : ''} onClick={() => setBoardTab('city')}>城市（{view.players.filter((p) => alive(p) && boardOf(p.space) === 'city').length} 人）</button>}
           </>}
         </div>}
-        <div class="board-wrap" style={{ maxWidth: `calc((100vh - 200px) * ${(geo.w / geo.h).toFixed(3)})` }}>
+        <div class="board-wrap" style={{ maxWidth: `calc((100vh - 130px) * ${(geo.w / geo.h).toFixed(3)})` }}>
           {active && view.phase === 'play' && (
-            <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''}`} style={{ borderColor: SEAT_COLORS[active.seat] }}>
-              {myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
+            <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''}`}>
+              <i class="tb-dot" style={{ background: SEAT_COLORS[active.seat], color: SEAT_COLORS[active.seat] }} />{myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
             </div>
           )}
           {tip && (
@@ -259,35 +242,46 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
               </div>
             </div>
           )}
-          {ROTATABLE.includes(shownBoard) && <button class="rot-btn" title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}
-          <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} />
-          {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
-            // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
-            const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
-            const r = p ? geo.rects[p.space] : undefined;
-            return r ? [((r[0] + r[2]) / 2 / geo.w) * 100, ((r[1] + r[3]) / 2 / geo.h) * 100] as [number, number] : [50, 92] as [number, number];
-          })()} />}
-          {docked && (
-            <div class={`dock ${dockMin ? 'min' : ''}`}>
+          <CamView geo={geo} focus={focus} camKey={`${shownBoard}:${rot}`} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}>
+            {(cam, setLock) => <>
+              <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} />
+            {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
+              // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
+              const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
+              const r = p ? geo.rects[p.space] : undefined;
+              if (!r) return [50, 92] as [number, number];
+              const x = (((r[0] + r[2]) / 2 - cam.x) / cam.w) * 100, y = (((r[1] + r[3]) / 2 - cam.y) / cam.h) * 100;
+              return x < 0 || x > 100 || y < 0 || y > 100 ? [50, 92] as [number, number] : [x, y] as [number, number];
+            })()} />}
+            </>}
+          </CamView>
+          {view.options.packs.includes('blood_moon') && <SkyLayer night={!!view.ext.night} />}
+          {docked && (d!.options.length <= 12
+            ? <DecisionWheel key={d!.prompt + view.seq} view={view} choose={(v) => session.choose(v)} onHoverOpt={setMark} hoverSpace={hover} open={!dockMin} setOpen={(v) => setDockMin(!v)} onCard={(id) => setPeek({ card: id })} />
+            : <div class={`dock ${dockMin ? 'min' : ''}`}>
               <button class="dock-toggle" title={dockMin ? '展开操作面板' : '收起操作面板，看清版图'} onClick={() => setDockMin(!dockMin)}>{dockMin ? '▲ 展开' : '▼ 收起'}</button>
               {dockMin
                 ? <div class="dock-mini" onClick={() => setDockMin(false)}>{d!.prompt}</div>
                 : <DecisionPanel view={view} choose={(v) => session.choose(v)} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
-            </div>
-          )}
+            </div>)}
         </div>
       </main>
       <aside class="g-right">
+        {extra && <div class="g-extra">{extra}</div>}
         {!docked && <DecisionPanel view={view} choose={(v) => session.choose(v)} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
-        <div class="tabs mobile-only">
-          <button class={tab === 'log' ? 'on' : ''} onClick={() => setTab('log')}>日志</button>
-          <button class={tab === 'players' ? 'on' : ''} onClick={() => setTab('players')}>角色</button>
+        <div class="side-tabs">
+          <button class={sideTab === 'log' ? 'on' : ''} title="冒险日志" onClick={() => { setSideTab('log'); setPrefs({ logClosed: false }); }}>📜<span> 日志</span></button>
+          <button class={sideTab === 'state' ? 'on' : ''} title="牌堆、昼夜、预兆、巨龙等全局状态" onClick={() => { setSideTab('state'); setPrefs({ logClosed: false }); }}>🧭<span> 局势</span></button>
+          <button class={`mobile-only ${sideTab === 'players' ? 'on' : ''}`} onClick={() => setSideTab('players')}>👥<span> 角色</span></button>
+          <button class="side-fold" title={sideClosed ? '展开右栏' : '收起右栏，给版图更多空间'} onClick={() => setPrefs({ logClosed: !prefs.value.logClosed })}>{sideClosed ? '⟨' : '⟩'}</button>
         </div>
-        <div class={`mobile-players ${tab === 'players' ? 'show' : ''}`}>
+        {!sideClosed && sideTab === 'log' && <LogPanel log={log} onCard={(id) => setPeek({ card: id })} />}
+        {!sideClosed && sideTab === 'state' && <StatePanel view={view} onCard={(id) => setPeek({ card: id })} />}
+        {!sideClosed && sideTab === 'players' && <div class="mobile-players show">
           {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
-        </div>
-        <LogPanel log={log} onCard={(id) => setPeek({ card: id })} />
+        </div>}
       </aside>
+      <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} />
       {peek && (
         <div class="modal" onClick={() => setPeek(null)}>
           <div class="modal-card" onClick={(e) => e.stopPropagation()}>
@@ -370,4 +364,159 @@ function HoverCard() {
   const left = h.x + 18 + w > window.innerWidth ? h.x - w - 14 : h.x + 18;
   const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - (h.char ? 640 : 420)));
   return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${left}px`, top: `${top}px` }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
+}
+
+type Geo = ReturnType<typeof boardGeometry>;
+/** 版图镜头：跟随正在操作的角色，或锁定在玩家自己调好的位置（滚轮缩放、拖动平移） */
+function CamView({ geo, focus, camKey, extra, children }: {
+  geo: Geo;
+  focus: [number, number, number, number][];
+  camKey: string;
+  extra?: preact.ComponentChildren;
+  children: (cam: Cam, setLock: (l: CamLock) => void) => preact.ComponentChildren;
+}) {
+  const userCam = useRef(false);
+  const camMode = prefs.value.camMode ?? 'follow';
+  const lock = prefs.value.cams?.[camKey];
+  const target = camMode === 'lock'
+    ? (lock ? camFrom(geo.w, geo.h, lock.z, lock.cx, lock.cy) : { x: 0, y: 0, w: geo.w, h: geo.h })
+    : camFollow(geo.w, geo.h, focus);
+  const instant = userCam.current;
+  userCam.current = false;
+  const cam = useAnimatedCam(target, instant);
+  const setLock = (l: CamLock, fromUser = true) => {
+    userCam.current = fromUser;
+    setPrefs({ camMode: 'lock', cams: { ...prefs.value.cams, [camKey]: l } });
+  };
+  const cur = (): CamLock => ({ z: geo.w / cam.w, cx: cam.x + cam.w / 2, cy: cam.y + cam.h / 2 });
+  return (
+    <>
+      <div class="cam-bar">
+        <button class={`cam-mode ${camMode}`} title={camMode === 'follow' ? '跟随：自动对准正在操作的角色。点一下锁定当前视角' : '锁定：视角固定，滚轮缩放、拖动平移。点一下改回跟随'}
+          onClick={() => (camMode === 'follow' ? setLock(cur(), false) : setPrefs({ camMode: 'follow' }))}>
+          {camMode === 'follow' ? '🎯 跟随' : '🔒 锁定'}
+        </button>
+        <button title="放大（也可以用滚轮）" onClick={() => setLock({ ...cur(), z: cur().z * 1.3 }, false)}>＋</button>
+        <button title="缩小" onClick={() => setLock({ ...cur(), z: cur().z / 1.3 }, false)}>－</button>
+        <button title="看整张版图" onClick={() => setLock({ z: 1, cx: geo.w / 2, cy: geo.h / 2 }, false)}>⤢</button>
+        {extra}
+      </div>
+      {children(cam, setLock)}
+    </>
+  );
+}
+
+/** 右栏“局势”：牌堆剩余、昼夜、预兆、巨龙、结局等全局状态 */
+function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => void }) {
+  const packs = view.options.packs;
+  const decks: [string, number | undefined][] = [
+    ['冒险牌', view.advCount], ['法术', view.spellCount], ['护符', view.deckCounts.ctalisman ?? view.talismans],
+    ...(['city', 'dungeon', 'highland', 'woodland', 'harbinger', 'nether', 'denizen'] as const)
+      .filter((k) => view.deckCounts[k] !== undefined)
+      .map((k): [string, number] => [({ city: '城市牌', dungeon: '地下城牌', highland: '高地牌', woodland: '林地牌', harbinger: '先驱者牌', nether: '冥界牌', denizen: '居民牌' } as Record<string, string>)[k], view.deckCounts[k]]),
+  ];
+  const om = (view.ext.omens as string[] | undefined) ?? [];
+  const ls = (view.ext.lordScales as Record<string, number> | undefined) ?? {};
+  const lives = (view.ext.lordLives as Record<string, number> | undefined) ?? {};
+  const king = view.ext.dragonKing as string | undefined;
+  const lunar = (view.ext.lunar as string[] | undefined) ?? [];
+  return (
+    <div class="state-panel">
+      <section>
+        <h4>第 {view.round} 轮 · 牌堆还剩</h4>
+        <div class="deck-grid">{decks.map(([n, v]) => <div class="deck-tile"><b>{v ?? 0}</b><small>{n}</small></div>)}</div>
+      </section>
+      <section>
+        <h4>结局</h4>
+        <div class="st-row" title={REG.ending[view.ending]?.text}>
+          {view.ending === 'command' ? '标准：站上王冠，把其他人耗死' : view.ending === 'hidden' ? '随机结局，到王冠才翻开' : REG.ending[view.ending]?.name ?? view.ending}
+        </div>
+        {view.crownReached && <div class="st-row bad">👑 有人登上了王冠：现在死了就直接出局</div>}
+      </section>
+      {(packs.includes('blood_moon') || view.blizzard || view.destroyMagic !== null || lunar.length > 0) && (
+        <section>
+          <h4>天象</h4>
+          {packs.includes('blood_moon') && <div class={`st-row ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚：怪的攻击 +1' : '☀ 白天：怪的攻击 −1'}</div>}
+          {lunar.map((id) => <div class="st-row link" onClick={() => onCard(id)}>🌕 {CARD[id]?.name}</div>)}
+          {view.blizzard && <div class="st-row bad">❄ 暴风雪</div>}
+          {view.destroyMagic !== null && <div class="st-row bad">✖ 毁灭魔法</div>}
+        </section>
+      )}
+      {packs.includes('harbinger') && (
+        <section>
+          <h4>末日倒计时</h4>
+          <div class={`omen ${om.length <= 3 ? 'bad' : ''}`} onClick={() => om[0] && onCard(om[0])}>
+            <b>{om.length}</b>
+            <span>{om[0] ? <>当前预兆：<u>{CARD[om[0]]?.name}</u><small>{CARD[om[0]]?.text}</small></> : '预兆已经用光'}</span>
+          </div>
+        </section>
+      )}
+      {packs.includes('dragon') && (
+        <section>
+          <h4>三条巨龙</h4>
+          {DRACONIC_LORDS.map((l) => (
+            <div class={`lord ${l.id === king ? 'king' : ''}`} onClick={() => onCard(l.card)} title={`力量 ${l.str} · 技巧 ${l.craft} · 龙怒：${l.rage}`}>
+              <span class="lord-name">{l.id === king ? '👑 ' : ''}{l.name}</span>
+              <span class="lord-scales">{[0, 1, 2].map((i) => <i class={i < (ls[l.id] ?? 0) ? 'on' : ''} />)}</span>
+              {!!view.ext.dragonOverlay && <span class="lord-life">♥ {lives[l.id] ?? 5}</span>}
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+const SPEEDS: [number, string][] = [[1, '正常'], [0.5, '快'], [0, '关']];
+/** 右下角：悔一步 + 齿轮（点开是一圈轮盘：返回、手册、引导、动画、声音） */
+function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [audio, setAudio] = useState(false);
+  const sp = prefs.value.speed;
+  const tut = prefs.value.tutorial !== false;
+  const items: { icon: string; label: string; on?: boolean; act: () => void }[] = [
+    { icon: '←', label: '回首页', act: () => go('/') },
+    { icon: '📖', label: '手册', act: () => { onManual(); setOpen(false); } },
+    { icon: '💡', label: tut ? '引导：开' : '引导：关', on: tut, act: () => setPrefs({ tutorial: !tut }) },
+    { icon: '🎞', label: `动画：${SPEEDS.find((x) => x[0] === sp)?.[1] ?? '正常'}`, on: sp > 0, act: () => setPrefs({ speed: SPEEDS[(SPEEDS.findIndex((x) => x[0] === sp) + 1) % SPEEDS.length][0] }) },
+    { icon: audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇', label: '声音', on: audio, act: () => setAudio(!audio) },
+  ];
+  return (
+    <div class={`hud ${open ? 'open' : ''}`}>
+      {open && <div class="hud-scrim" onClick={() => { setOpen(false); setAudio(false); }} />}
+      {items.map((it, i) => {
+        // 从正左（180°）到正上（270°）铺成四分之一圈
+        const a = Math.PI * (1 + (i / (items.length - 1)) * 0.5);
+        return (
+          <button class={`hud-item ${it.on ? 'on' : ''}`} title={it.label} style={{ '--x': `${Math.cos(a) * 118}px`, '--y': `${Math.sin(a) * 118}px`, transitionDelay: open ? `${i * 30}ms` : '0ms' } as Record<string, string>} onClick={it.act} tabIndex={open ? 0 : -1}>
+            <span>{it.icon}</span><small>{it.label}</small>
+          </button>
+        );
+      })}
+      {open && audio && <div class="hud-audio"><AudioControls /></div>}
+      {undo && <button class="hud-undo" title="撤回你刚才的选择" onClick={undo}>↶<small>悔一步</small></button>}
+      <button class="hud-gear" title="设置" onClick={() => { setOpen(!open); setAudio(false); }}>⚙</button>
+    </div>
+  );
+}
+
+/** 血月：白天左上角挂太阳，夜里整张版图压暗、罩一层夜色，右上角升起月亮；昼夜切换时有过场 */
+function SkyLayer({ night }: { night: boolean }) {
+  const first = useRef(true);
+  const [flash, setFlash] = useState<null | 'dusk' | 'dawn'>(null);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    setFlash(night ? 'dusk' : 'dawn');
+    const t = setTimeout(() => setFlash(null), 2600);
+    return () => clearTimeout(t);
+  }, [night]);
+  return (
+    <div class={`sky ${night ? 'night' : 'day'}`}>
+      <div class="sky-shade" />
+      <div class="sky-sun"><i /></div>
+      <div class="sky-moon"><i /></div>
+      {night && <div class="sky-stars">{Array.from({ length: 18 }, (_, i) => <b style={{ left: `${(i * 53) % 97}%`, top: `${(i * 29) % 40}%`, animationDelay: `${(i % 6) * 0.5}s` }} />)}</div>}
+      {flash && <div class={`sky-banner ${flash}`}>{flash === 'dusk' ? '🌙 夜幕降临' : '☀ 天亮了'}<small>{flash === 'dusk' ? '怪物的攻击 +1' : '怪物的攻击 −1'}</small></div>}
+    </div>
+  );
 }

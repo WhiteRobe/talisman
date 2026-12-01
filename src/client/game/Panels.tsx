@@ -222,3 +222,60 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
     </div>
   );
 }
+
+/** 版图下沿的操作轮盘：中间是圆形的提示徽章，选项沿弧线一个接一个展开；点徽章收起 / 展开 */
+export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setOpen, onCard }: {
+  view: GameView;
+  choose: (v: string) => void;
+  onHoverOpt?: (space: string | null) => void;
+  hoverSpace?: string | null;
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  onCard: (id: string) => void;
+}) {
+  const d = view.decision!;
+  const card = d.card ?? view.focus;
+  const me = view.me !== null ? view.players[view.me] : null;
+  const here = me && spaceAt(view as unknown as GameState, me.space);
+  const n = d.options.length;
+  // 里圈最多 5 个，其余放外圈（最多 7 个）；相邻两个选项至少隔开一个牌子的宽度
+  const inner = n <= 5 ? n : Math.min(5, Math.ceil(n * 0.42));
+  const R1 = 235, R2 = 360;
+  const pos = d.options.map((_, i) => {
+    const ring = i < inner ? 0 : 1;
+    const m = ring ? n - inner : inner;
+    const k = ring ? i - inner : i;
+    const r = ring ? R2 : R1;
+    const minStep = (2 * Math.asin(168 / (2 * r)) * 180) / Math.PI;
+    const step = m > 1 ? Math.max(minStep, Math.min(48, 170 / (m - 1))) : 0;
+    const a = ((270 + (k - (m - 1) / 2) * step) * Math.PI) / 180;
+    return [Math.cos(a) * r, Math.sin(a) * r * 0.72] as const;
+  });
+  const height = (n > inner ? R2 : R1) * 0.72 + 150;
+  return (
+    <div class={`wheel ${open ? 'open' : 'closed'}`} style={{ height: `${height}px` }}>
+      {open && d.options.map((o, i) => {
+        const sp = optSpace(o.v);
+        return (
+          <button key={`${d.prompt}-${i}`} class={`w-opt ${sp && sp === hoverSpace ? 'hot' : ''}`} title={o.hint}
+            style={{ '--x': `${pos[i][0]}px`, '--y': `${pos[i][1]}px`, animationDelay: `${i * 70}ms` } as Record<string, string>}
+            onClick={() => choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
+            {i < 9 && <kbd>{i + 1}</kbd>}
+            <span class="w-label">{o.label}</span>
+            {o.hint && <small>{o.hint}</small>}
+          </button>
+        );
+      })}
+      {card && CARD[card] && (
+        <div class="w-card" onClick={() => onCard(card)} {...hoverCardProps(card)}>
+          <CardView id={card} size="sm" />
+        </div>
+      )}
+      <button class="w-hub" title={open ? '收起选项，看清版图' : '展开选项'} onClick={() => setOpen(!open)}>
+        <span class="w-prompt">{d.prompt}</span>
+        <small>{open ? '▾ 收起' : `▴ ${n} 个选项`}</small>
+      </button>
+      {here && CONTEXT_TAGS.has(d.tag) && !card && <div class="w-here" title={here.text}>📍 {here.name}<small>（鼠标停这里看规则）</small></div>}
+    </div>
+  );
+}

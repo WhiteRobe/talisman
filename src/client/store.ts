@@ -49,6 +49,12 @@ export interface Prefs {
   rot?: Record<string, number>;
   /** 新手引导（默认开启） */
   tutorial?: boolean;
+  /** 版图镜头：follow 跟随正在操作的角色；lock 固定在玩家自己调好的位置 */
+  camMode?: 'follow' | 'lock';
+  /** 锁定时各块版图（含旋转方向）的镜头 */
+  cams?: Record<string, { z: number; cx: number; cy: number }>;
+  /** 右侧日志栏是否收起 */
+  logClosed?: boolean;
 }
 const PREF_KEY = 'tl.prefs.v1';
 export const prefs = signal<Prefs>({ speed: 1, sound: true, ...(JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as Partial<Prefs>) });

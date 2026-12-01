@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CARD, CHARACTER, SPACE } from '../../data';
 import { prefs } from '../store';
+import type { Cam, CamLock } from './camera';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import type { GameState } from '../../engine/types';
@@ -144,8 +145,12 @@ export function boardGeometry(board: BoardId, rot: number, packs: string[] = [])
 /** 全景模式下，角落版图上的格子也画在主版图（全景）里 */
 export const panoOf = (b: BoardId | null, packs: string[]): BoardId | null => (b && (CORNERS as string[]).includes(b) && packs.includes(b) ? 'main' : b);
 
-export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0, onBoard }: {
+export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam }: {
   view: GameView;
+  /** 镜头（版图坐标的视口）；不给就看整张 */
+  cam?: Cam;
+  /** 玩家用滚轮缩放、拖动版图时回调（会切到锁定视角） */
+  onUserCam?: (l: CamLock) => void;
   /** 点版图上的区域徽章，切到那块版图 */
   onBoard?: (b: BoardId) => void;
   /** 显示主版图、地下城还是城市 */
@@ -162,6 +167,52 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   const RECTS = geo.rects;
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
+  const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
+  // 版图坐标 → 视口里的百分比（给浮在版图上的 HTML 元素定位）
+  const pctX = (x: number) => ((x - cam.x) / cam.w) * 100;
+  const pctY = (y: number) => ((y - cam.y) / cam.h) * 100;
+  const mapRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; cam: Cam; moved: boolean } | null>(null);
+  const toBoard = (clientX: number, clientY: number): [number, number] => {
+    const b = mapRef.current!.getBoundingClientRect();
+    return [cam.x + ((clientX - b.left) / b.width) * cam.w, cam.y + ((clientY - b.top) / b.height) * cam.h];
+  };
+  const onWheel = (e: WheelEvent) => {
+    if (!onUserCam) return;
+    e.preventDefault();
+    // 以鼠标所在点为中心缩放
+    const [mx, my] = toBoard(e.clientX, e.clientY);
+    const z0 = BOARD_W / cam.w;
+    const z = Math.max(1, Math.min(4, z0 * Math.exp(-e.deltaY * 0.0015)));
+    const w = BOARD_W / z, h = BOARD_H / z;
+    const fx = (mx - cam.x) / cam.w, fy = (my - cam.y) / cam.h;
+    onUserCam({ z, cx: mx - fx * w + w / 2, cy: my - fy * h + h / 2 });
+  };
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el) return;
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  });
+  const onDown = (e: PointerEvent) => {
+    if (!onUserCam || e.button !== 0) return;
+    drag.current = { x: e.clientX, y: e.clientY, cam, moved: false };
+  };
+  const onMove = (e: PointerEvent) => {
+    const g = drag.current;
+    if (!g || !onUserCam) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.moved && Math.hypot(dx, dy) < 6) return;
+    if (!g.moved) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    g.moved = true;
+    const b = mapRef.current!.getBoundingClientRect();
+    onUserCam({ z: BOARD_W / g.cam.w, cx: g.cam.x + g.cam.w / 2 - (dx / b.width) * g.cam.w, cy: g.cam.y + g.cam.h / 2 - (dy / b.height) * g.cam.h });
+  };
+  const onUp = () => {
+    // 拖动过就吞掉这次点击，免得误点格子
+    if (drag.current?.moved) setTimeout(() => (drag.current = null));
+    else drag.current = null;
+  };
   const center = (id: string): [number, number] => {
     const r = RECTS[id];
     return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
@@ -186,8 +237,10 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
     bySpace.set(p.space, list);
   }
   return (
-    <div class="map" style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}>
-      <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} preserveAspectRatio="xMidYMid meet">
+    <div class={`map ${drag.current?.moved ? 'dragging' : ''}`} ref={mapRef} style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
+      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+      onClickCapture={(e) => { if (drag.current?.moved) { e.stopPropagation(); e.preventDefault(); drag.current = null; } }}>
+      <svg viewBox={`${cam.x} ${cam.y} ${cam.w} ${cam.h}`} preserveAspectRatio="xMidYMid meet">
         <defs>
           <clipPath id="tok"><circle r="55" /></clipPath>
           {SEAT_COLORS.map((c, i) => <radialGradient id={`tokbg${i}`} cx="40%" cy="30%" r="80%"><stop offset="0" stop-color={c} /><stop offset="1" stop-color="#1b130c" /></radialGradient>)}
@@ -454,21 +507,21 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           const p = view.players[f.seat];
           const r = p && RECTS[p.space];
           if (!r) return null;
-          return <span key={f.id} class={`float ${f.good ? 'good' : 'bad'}`} style={{ left: `${(((r[0] + r[2]) / 2) / BOARD_W) * 100}%`, top: `${(((r[1] + r[3]) / 2) / BOARD_H) * 100}%`, animationDelay: `${f.k * 160}ms`, color: f.color }}>{f.text}</span>;
+          return <span key={f.id} class={`float ${f.good ? 'good' : 'bad'}`} style={{ left: `${pctX((r[0] + r[2]) / 2)}%`, top: `${pctY((r[1] + r[3]) / 2)}%`, animationDelay: `${f.k * 160}ms`, color: f.color }}>{f.text}</span>;
         })}
       </div>
-      {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} w={BOARD_W} h={BOARD_H} />}
+      {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} pctX={pctX} pctY={pctY} />}
     </div>
   );
 }
 
-function SpaceTip({ id, view, rect: r, w: BOARD_W, h: BOARD_H }: { id: string; view: GameView; rect: [number, number, number, number]; w: number; h: number }) {
+function SpaceTip({ id, view, rect: r, pctX, pctY }: { id: string; view: GameView; rect: [number, number, number, number]; pctX: (x: number) => number; pctY: (y: number) => number }) {
   const sp = spaceAt(view as unknown as GameState, id);
   const st = view.spaces[id];
-  const left = ((r[0] + r[2]) / 2 / BOARD_W) * 100;
+  const left = pctX((r[0] + r[2]) / 2);
   // 下半张版图的格子把说明弹到格子上方，免得被底部操作面板和屏幕下沿挡住
-  const up = (r[1] + r[3]) / 2 > BOARD_H / 2;
-  const pos = up ? { bottom: `${100 - (r[1] / BOARD_H) * 100}%` } : { top: `${(r[3] / BOARD_H) * 100}%` };
+  const up = pctY((r[1] + r[3]) / 2) > 50;
+  const pos = up ? { bottom: `${100 - pctY(r[1])}%` } : { top: `${pctY(r[3])}%` };
   return (
     <div class={`sp-tip ${up ? 'up' : ''}`} style={{ left: `${Math.min(80, Math.max(20, left))}%`, ...pos }}>
       <b>{sp.name}</b>
