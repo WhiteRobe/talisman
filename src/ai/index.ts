@@ -2,11 +2,14 @@
 import { REG } from '../engine/registry';
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
-import { craft, hasTalisman, lifeValue, mayNotRoll, strength } from '../engine/stats';
+import { craft, hasTalisman, kindOf, lifeValue, mayNotRoll, strength } from '../engine/stats';
 import { itemValue } from '../engine/encounter';
 import type { Choice, Decision, Option, Player } from '../engine/types';
 
 export type AiLevel = 'novice' | 'adventurer';
+
+/** 每回合最多主动找一次炼金术士（防止反复进出菜单） */
+const alchemistTurn = new Map<number, number>();
 
 export function aiChoose(g: Game, d: Decision, level: AiLevel = 'adventurer'): Choice {
   const p = g.p(d.seat);
@@ -27,6 +30,12 @@ export function aiChoose(g: Game, d: Decision, level: AiLevel = 'adventurer'): C
     }
   }
   if (d.tag === 'turnMenu') {
+    // 交金币的任务差钱：让炼金术士把物品换成金币
+    const needGold = p.quest?.id === 'q_gold3' ? 3 : p.quest?.id === 'q_gold2' ? 2 : 0;
+    if (needGold && p.gold < needGold && d.options.some((o) => o.v === 'alchemist') && alchemistTurn.get(p.seat) !== g.s.turn) {
+      alchemistTurn.set(p.seat, g.s.turn);
+      return 'alchemist';
+    }
     // 生命低时优先治疗
     const heal = d.options.find((o) => o.label.includes('治疗') && p.lives <= 2);
     if (heal) return heal.v;
@@ -54,6 +63,8 @@ const CHAR_PREF: Record<string, number> = { troll: 0.5, warrior: 0.5, wizard: 0.
 
 /** 角色强度：用于决定何时冲内域（开威能之门用不带武器的力量或技巧） */
 const power = (g: Game, p: Player) => Math.max(strength(g.s, p), craft(g.s, p));
+/** 闯内域的门槛：开门（2 骰 ≤ 属性）和矿坑 / 地穴（3 骰 − 属性 ≤ 0）都要属性够高，太早进去只会被送回来 */
+const GO_INNER = 10;
 
 function ringDist(a: string, b: string): number {
   const ring = a.startsWith('o') ? OUTER : MIDDLE;
@@ -64,19 +75,33 @@ function ringDist(a: string, b: string): number {
   return Math.min(d, ring.length - d);
 }
 
+/** 别人占着谕令王冠（自己不在王冠上） */
+const rivalOnCrown = (g: Game, p: Player) => g.s.crownReached && p.space !== 'crown' && g.others(p).some((q) => q.space === 'crown');
+
 /** 当前的长期目标格 */
 function goal(g: Game, p: Player): string | null {
   const pw = power(g, p);
   const bstr = strength(g.s, p, { battle: true });
   const inMid = p.space.startsWith('m');
-  if (p.lives <= 2 && p.gold >= 1) return inMid ? 'm15' : p.align === 'good' ? 'o6' : 'o0';
+  // 有人占着王冠时回血只是拖延（谕令术迟早磨死自己），不再优先回血
+  if (p.lives <= 2 && p.gold >= 1 && !rivalOnCrown(g, p)) return inMid ? 'm15' : p.align === 'good' ? 'o6' : 'o0';
+  // 没有护符：同一区域的格子上躺着护符（阵亡角色留下的）就去捡
+  if (!hasTalisman(p)) {
+    const ring = p.space.startsWith('o') ? OUTER : p.space.startsWith('m') ? MIDDLE : [];
+    let best: string | null = null;
+    // 格上有敌人挡着就拿不到（打不过的话会一直白跑），这种不算
+    for (const x of ring) if (g.s.spaces[x]?.cards.some((c) => kindOf(c.id) === 'talisman') && !g.s.spaces[x].cards.some((c) => CARD[c.id]?.type === 'enemy') && (!best || ringDist(p.space, x) < ringDist(p.space, best))) best = x;
+    if (best) return best;
+  }
+  // 有人占着王冠：谕令术迟早磨死自己，有护符就赶紧去抢
+  const rival = g.s.crownReached && g.others(p).some((q) => q.space === 'crown');
   if (inMid) {
-    if (hasTalisman(p) && pw >= 7 && !p.quest) return 'm0';
+    if (hasTalisman(p) && ((pw >= GO_INNER && p.lives >= 3) || rival) && !p.quest) return 'm0';
     if (!hasTalisman(p) && !p.quest) return 'm8';
     return null;
   }
-  // 外域：够强就去哨兵桥过河
-  if (bstr >= 8 || (pw >= 8 && hasTalisman(p) && bstr >= 7)) return 'o4';
+  // 外域：够强就去哨兵桥过河；有人占着王冠时不能再磨蹭（谕令术会把人慢慢磨死，原地回血只会拖死整局）
+  if (bstr >= 8 || (pw >= 8 && hasTalisman(p) && bstr >= 7) || rival) return 'o4';
   return null;
 }
 
@@ -94,8 +119,10 @@ function spaceValue(g: Game, p: Player, id: string): number {
       if (d.type === 'enemy') {
         const mine = d.sub === 'spirit' ? craft(g.s, p) : strength(g.s, p, { battle: true });
         const diff = mine - (d.str ?? d.craft ?? 0);
-        v += diff >= 2 ? 0.3 : diff >= 0 ? 0 : diff >= -2 ? -0.4 : -1;
-      } else if (d.type === 'object' || d.type === 'magic' || d.type === 'follower') v += 0.4;
+        // 有人占着王冠时不能再绕路躲怪（绕来绕去只会把整局拖死）
+        v += diff >= 2 ? 0.3 : diff >= 0 ? 0 : rivalOnCrown(g, p) ? -0.2 : diff >= -2 ? -0.4 : -1;
+      // 物品按对自己的价值算（背包满了的东西不再吸引人，否则会围着一堆丢下的装备打转）
+      } else if (d.type === 'object' || d.type === 'magic' || d.type === 'follower') v += Math.min(0.4, Math.max(0, itemValue(g, p, c)));
       else if (d.type === 'place' || d.type === 'stranger') v += 0.15;
     }
   } else {
@@ -128,7 +155,9 @@ function spaceValue(g: Game, p: Player, id: string): number {
   const tgt = goal(g, p);
   if (tgt) {
     const d = ringDist(id, tgt);
-    v += d === 0 ? 0.8 : d < 99 ? 0.5 - d * 0.06 : 0;
+    // 目标的引力要压过路边格子的诱惑，否则一步一格时会来回打转
+    const w = rivalOnCrown(g, p) ? 2.5 : 1;
+    v += w * (d === 0 ? 1.6 : d < 99 ? 1.3 - d * 0.2 : 0);
   }
   return v;
 }
@@ -142,7 +171,8 @@ function moveValue(g: Game, p: Player, o: Option): number {
   }
   if (o.v === 'portal') {
     const pw = power(g, p);
-    return hasTalisman(p) && pw >= 7 ? 2 : -1;
+    const rival = g.s.crownReached && g.others(p).some((q) => q.space === 'crown');
+    return hasTalisman(p) && ((pw >= GO_INNER && p.lives >= 3) || rival) ? 6 : -1;
   }
   if (o.v === 'stay') return 1;
   if (o.v === 'reroll') return 0.02;
@@ -156,7 +186,11 @@ function moveValue(g: Game, p: Player, o: Option): number {
     return 1;
   }
   let v = SPACE[o.v] ? spaceValue(g, p, o.v) : 0;
-  if (o.hint?.includes('经哨兵桥过河')) v += strength(g.s, p, { battle: true }) >= 8 ? 0.1 : -0.9;
+  // 有人占着王冠时硬着头皮过桥（在外域回血只会把整局拖死）
+  const rival = g.s.crownReached && g.others(p).some((q) => q.space === 'crown');
+  if (o.hint?.includes('经哨兵桥过河')) v += strength(g.s, p, { battle: true }) >= 8 || rival ? 0.1 : -0.9;
+  // 目标是过桥：真正过到中域的落点比停在哨兵格更好
+  if (p.space.startsWith('o') && o.v.startsWith('m') && goal(g, p) === 'o4') v += 5;
   return v;
 }
 

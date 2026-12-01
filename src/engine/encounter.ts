@@ -526,10 +526,13 @@ export function itemValue(g: Game, p: Player, c: CardInst): number {
     armour: 0.6, shield: 0.5, helmet: 0.4, sword: 0.5, axe: 0.5, wand: 0.5, orb_of_knowledge: 0.4, cross: 0.4, amulet: 0.1, potion_of_strength: 0.4,
     mule: 0.4, gnome: 0.4, guide: 0.4, pixie: 0.3, prince: 0.5, princess: 0.5, alchemist: 0.2, mercenary: 0.3, water_bottle: 0.2, raft: 0.1,
   };
+  // 金币袋拿到就变成金币，不占位置
+  if (k === 'bag_of_gold' || k === 'two_bags_of_gold' || k === 'three_bags_of_gold') return 0.5;
   let v = base[k] ?? 0.2;
   if (['sword', 'axe', 'holy_lance', 'runesword'].includes(k) && (isChar(p, 'monk') || isChar(p, 'priest'))) v = 0.05;
   if (['armour', 'shield', 'helmet'].includes(k) && isChar(p, 'monk')) v = 0.05;
-  if (k === 'talisman' && p.objects.some((o) => kindOf(o.id) === 'talisman')) v = 0.1;
+  // 已经有另一张护符时，多出的这张才不值钱（不能把手上唯一的那张也算进去）
+  if (k === 'talisman' && p.objects.some((o) => o !== c && o.uid !== c.uid && kindOf(o.id) === 'talisman')) v = 0.1;
   return full ? v - 0.4 : v;
 }
 

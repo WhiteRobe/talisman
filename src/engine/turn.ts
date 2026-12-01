@@ -8,7 +8,7 @@ import {
   alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, trophyPoints,
 } from './stats';
 import type { Option, Player } from './types';
-import { encounterPhase, markVisit, questCheck } from './encounter';
+import { encounterPhase, itemValue, markVisit, questCheck } from './encounter';
 import { fightCreature } from './combat';
 import { spellMenu, castFromMenu, immobilityWindow } from './spells';
 import { REG } from './registry';
@@ -333,7 +333,9 @@ export function* sellObjects(g: Game, p: Player, who: string, atLeastOne = false
     if (!p.objects.length) break;
     // 城市的炼金术士按宝石标明的价格收购（高地宝石）
     const price = (c: { id: string }) => (who === '炼金师' ? HIGHLAND_GEMS[kindOf(c.id)] ?? 1 : 1);
-    const opts: Option[] = p.objects.map((c) => ({ v: String(c.uid), label: `卖掉【${cardName(c.id)}】${price(c) > 1 ? `（${price(c)} 金币）` : ''}`, rate: kindOf(c.id) === 'talisman' ? -1 : HIGHLAND_GEMS[kindOf(c.id)] ? 0.5 : -0.3 }));
+    // 交金币的任务还差钱时，便宜的东西值得卖
+    const short = (p.quest?.id === 'q_gold3' ? 3 : p.quest?.id === 'q_gold2' ? 2 : 0) > p.gold;
+    const opts: Option[] = p.objects.map((c) => ({ v: String(c.uid), label: `卖掉【${cardName(c.id)}】${price(c) > 1 ? `（${price(c)} 金币）` : ''}`, rate: kindOf(c.id) === 'talisman' ? -1 : HIGHLAND_GEMS[kindOf(c.id)] ? 0.5 : short ? 0.4 - itemValue(g, p, c) : -0.3 }));
     if (!atLeastOne || sold > 0) opts.push({ v: 'done', label: '完成', rate: 0 });
     const v = yield* g.ask(p.seat, 'choice', `${who}：每件物品换 1 金币`, opts);
     if (v === 'done') break;

@@ -897,7 +897,8 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
     yield* g.give(win, statue);
     return;
   }
-  const opts: Option[] = [{ v: 'life', label: `让 ${lose.name} 失去 1 条生命`, rate: lose.lives <= 1 ? 1 : 0.4 }];
+  // 谕令王冠上的对决只看谁先倒下：抢东西没有意义（两边来回抢护符会让对局永远结束不了）
+  const opts: Option[] = [{ v: 'life', label: `让 ${lose.name} 失去 1 条生命`, rate: lose.lives <= 1 || win.space === 'crown' ? 2 : 0.4 }];
   const jester = win.followers.find((f) => f.id === 'jester' || f.id === 'spirit_of_vengeance');
   if (jester) opts.push({ v: 'jester', label: `把${cardName(jester.id)}塞给 ${lose.name}`, rate: 0.6 });
   // 角斗士战败：胜者还可以杀死一名参战的随从
