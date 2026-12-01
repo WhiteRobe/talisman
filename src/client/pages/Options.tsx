@@ -5,36 +5,36 @@ import '../../engine/packs';
 
 /** 扩展分组与一句话简介（完整说明放在悬停提示里） */
 const GROUPS: { title: string; hint: string; ids: string[] }[] = [
-  { title: '新版图', hint: '加入新的区域或改动版图', ids: ['dungeon', 'city', 'highland', 'woodland', 'dragon', 'cataclysm', 'deep_realms'] },
-  { title: '新牌与新机制', hint: '加入新的冒险牌、角色和小规则', ids: ['reaper', 'frostmarch', 'sacred_pool', 'blood_moon', 'firelands', 'harbinger', 'nether_realm', 'promo'] },
+  { title: '新地图', hint: '多出新的区域可以去', ids: ['dungeon', 'city', 'highland', 'woodland', 'dragon', 'cataclysm', 'deep_realms'] },
+  { title: '新牌和新玩法', hint: '多出新的牌、角色和规则', ids: ['reaper', 'frostmarch', 'sacred_pool', 'blood_moon', 'firelands', 'harbinger', 'nether_realm', 'promo'] },
 ];
 const SHORT: Record<string, string> = {
-  reaper: '死神棋子 · 术士任务卡',
-  dungeon: '左下角的地牢，深处有宝藏',
-  frostmarch: '冰雪女王等 3 张结局',
-  city: '商店、通缉令与监狱',
-  highland: '鹰王之巢与圣物',
-  woodland: '光明 / 黑暗命运与路途',
-  sacred_pool: '任务奖励与马厩',
-  blood_moon: '昼夜交替、狼人与狼化',
-  firelands: '火域、焚毁与地形牌',
-  harbinger: '预兆倒计时，末日将至',
-  dragon: '三龙争霸，龙鳞与龙王',
-  cataclysm: '整块换成废土版图',
-  nether_realm: '三张冥界结局',
-  deep_realms: '城市与地下城之间的深渊',
-  promo: '教官、二重身与 2 张结局',
+  reaper: '更多牌，可加入游荡的死神',
+  dungeon: '一路往下打，最深处有宝藏',
+  frostmarch: '更多牌，冰雪女王等新结局',
+  city: '逛商店买装备，抓通缉犯',
+  highland: '爬上山顶打鹰王拿圣物',
+  woodland: '命运分光明黑暗，走到底得天命',
+  sacred_pool: '更多牌，有坐骑可骑',
+  blood_moon: '分白天黑夜，狼人会咬人',
+  firelands: '版图会着火，格子会变样',
+  harbinger: '末日倒计时，数到零全员输',
+  dragon: '三条龙争霸，最后要屠龙王',
+  cataclysm: '整张版图换成末日废土',
+  nether_realm: '三个更凶险的新结局',
+  deep_realms: '城市和地下城底下的深渊',
+  promo: '两张特别的牌和两个新结局',
 };
 /** 依赖：开启前必须先开的扩展 */
 const NEEDS: Record<string, string[]> = { deep_realms: ['city', 'dungeon'] };
 const RECOMMENDED = ['reaper', 'dungeon', 'city', 'highland', 'woodland'];
 
 const VARIANTS = [
-  { id: 'reaper', name: '死神', desc: '掷出 1 的玩家回合结束后移动死神，死神找上谁谁就要查死神表' },
-  { id: 'quests', name: '术士任务卡', desc: '在术士洞穴从任务卡里挑选，代替掷骰' },
-  { id: 'rewards', name: '任务奖励', desc: '完成术士任务时可以改拿 1 张任务奖励' },
-  { id: 'dragonTower', name: '龙之塔', desc: '覆盖板用龙之塔一面，代替龙之国度' },
-  { id: 'dragonNoOverlay', name: '不用覆盖板', desc: '保留原版内域，结局照常（可用龙的替代结局）' },
+  { id: 'reaper', name: '死神', desc: '谁移动时掷出 1 谁就要挪死神，死神停在谁那里谁就倒霉' },
+  { id: 'quests', name: '术士任务卡', desc: '在术士洞穴自己挑任务，不用掷骰碰运气' },
+  { id: 'rewards', name: '任务奖励', desc: '完成术士任务时，可以不要护符改拿别的奖励' },
+  { id: 'dragonTower', name: '龙之塔', desc: '中间换成龙之塔，而不是龙之国度' },
+  { id: 'dragonNoOverlay', name: '不换内圈', desc: '中间保持原样，只加龙的牌和机制' },
 ];
 const VARIANT_PACK: Record<string, string> = { reaper: 'reaper', quests: 'reaper', rewards: 'sacred_pool', dragonTower: 'dragon', dragonNoOverlay: 'dragon' };
 /** 互斥的可选规则 */
@@ -115,7 +115,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
             <button type="button" class={o.charPick === 'choose3' ? 'on' : ''} onClick={() => set({ ...o, charPick: 'choose3' })}>三选一</button>
             <button type="button" class={o.charPick === 'random' ? 'on' : ''} onClick={() => set({ ...o, charPick: 'random' })}>随机</button>
           </div>
-          <label title="几点战利品换 1 点力量或技巧">战利品兑换</label>
+          <label title="打怪攒的战利品，几点换 1 点力量或技巧">战利品换属性</label>
           <div class="seg">
             {([7, 6, 5, 3] as const).map((k) => (
               <button type="button" class={o.trophy === k ? 'on' : ''} onClick={() => set({ ...o, trophy: k })}>{k} 点{k === 7 ? '（标准）' : ''}</button>
@@ -126,15 +126,15 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
             const x = (e.target as HTMLSelectElement).value;
             set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' });
           }}>
-            <option value="command">标准：谕令术</option>
-            {ends.length > 0 && <option value="random">随机替代结局（明置）</option>}
-            {ends.length > 0 && <option value="random-hidden">随机替代结局（暗置，到王冠才揭晓）</option>}
+            <option value="command">标准：站上王冠，把其他人耗死</option>
+            {ends.length > 0 && <option value="random">随机一个新结局（开局就告诉你）</option>}
+            {ends.length > 0 && <option value="random-hidden">随机一个新结局（到王冠才揭晓）</option>}
             {ends.map((e) => <option value={e.id} title={e.text}>{NAME[e.pack] ?? ''}：{e.name}</option>)}
           </select>
           <label>加速</label>
           <div class="chips">
-            <button type="button" class={`chip ${o.bonusStat ? 'on' : ''}`} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局 +1 力量或技巧</button>
-            <button type="button" class={`chip ${o.raceToCrown ? 'on' : ''}`} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>速战：先到王冠者胜</button>
+            <button type="button" class={`chip ${o.bonusStat ? 'on' : ''}`} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</button>
+            <button type="button" class={`chip ${o.raceToCrown ? 'on' : ''}`} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>快速局：谁先到王冠谁赢</button>
           </div>
         </div>
       </div>

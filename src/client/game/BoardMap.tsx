@@ -11,6 +11,7 @@ import { WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
+import { MANUAL } from '../manual';
 
 const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -35,14 +36,54 @@ type Rect = [number, number, number, number];
 export const ROTATABLE: BoardId[] = ['main', 'dungeon', 'city', 'highland', 'woodland'];
 const LAYOUTS = { main: [MAIN_RECTS, MAIN_W, MAIN_H], dungeon: [DUNGEON_RECTS, DUNGEON_W, DUNGEON_H], city: [CITY_RECTS, CITY_W, CITY_H], highland: [HIGHLAND_RECTS, HIGHLAND_W, HIGHLAND_H], woodland: [WOODLAND_RECTS, WOODLAND_W, WOODLAND_H], tower: [TOWER_RECTS, TOWER_W, TOWER_H], deep: [DEEP_RECTS, DEEP_W, DEEP_H] } as const;
 /** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图本身用 imgTransform 转 */
-export function boardGeometry(board: BoardId, rot: number): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string } {
+/** 扩展版图是 L 形的，图上空着的那一角（实物里压在主版图下面）。坐标同版图图片 */
+const HOLES: Partial<Record<BoardId, Rect>> = {
+  highland: [640, 0, 1540, 770],
+  woodland: [0, 0, 920, 760],
+  dungeon: [620, 0, 1550, 800],
+  city: [0, 0, 970, 790],
+};
+
+export function boardGeometry(board: BoardId, rot: number): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; hole?: Rect } {
   const [R, W, H] = LAYOUTS[board] as unknown as [Record<string, Rect>, number, number];
   const k = ROTATABLE.includes(board) ? ((rot % 4) + 4) % 4 : 0;
-  if (!k) return { rects: R, w: W, h: H, imgTransform: '' };
+  const hole = HOLES[board];
+  if (!k) return { rects: R, w: W, h: H, imgTransform: '', hole };
   const f = (r: Rect): Rect => (k === 1 ? [H - r[3], r[0], H - r[1], r[2]] : k === 2 ? [W - r[2], H - r[3], W - r[0], H - r[1]] : [r[1], W - r[2], r[3], W - r[0]]);
   const rects = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, f(r)]));
   const t = k === 1 ? `translate(${H},0) rotate(90)` : k === 2 ? `translate(${W},${H}) rotate(180)` : `translate(0,${W}) rotate(270)`;
-  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t };
+  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, hole: hole && f(hole) };
+}
+
+const REGION_ICON: Partial<Record<BoardId, string>> = { dungeon: '🗝', city: '🏰', highland: '🦅', woodland: '🌲' };
+
+/** 填在 L 形版图空角里的区域说明牌：简介、牌堆、谁在这里 */
+function RegionPlaque({ board, view, r }: { board: BoardId; view: GameView; r: Rect }) {
+  const m = MANUAL.find((x) => x.pack === board);
+  const here = view.players.filter((p) => alive(p) && boardOf(p.space) === board);
+  const left = view.deckCounts[board];
+  const pad = 34;
+  return (
+    <foreignObject x={r[0] + pad} y={r[1] + pad} width={r[2] - r[0] - pad * 2} height={r[3] - r[1] - pad * 2}>
+      <div class="plaque">
+        <div class="plq-icon">{REGION_ICON[board]}</div>
+        <div class="plq-title">{m?.title ?? board}</div>
+        <div class="plq-rule" />
+        <p class="plq-brief">{m?.plaque ?? m?.brief}</p>
+        {left !== undefined && <div class="plq-deck">{m?.title}牌还剩 <b>{left}</b> 张</div>}
+        <div class="plq-here">
+          {here.length
+            ? here.map((p) => (
+              <span class="plq-p" style={{ '--seat': SEAT_COLORS[p.seat] } as Record<string, string>}>
+                {p.char && <img src={charArt(p.char, true)} alt="" />}
+                <b>{p.name}</b><small>{SPACE[p.space]?.name}</small>
+              </span>
+            ))
+            : <span class="plq-none">这里暂时没人</span>}
+        </div>
+      </div>
+    </foreignObject>
+  );
 }
 
 export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0 }: {
@@ -95,7 +136,10 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             ))}
           </g>
           : board !== 'main'
-          ? <g transform={geo.imgTransform}><image href={`/art/board/${board}.webp`} width={IMG_W} height={IMG_H} /></g>
+          ? <>
+            <g transform={geo.imgTransform}><image href={`/art/board/${board}.webp`} width={IMG_W} height={IMG_H} /></g>
+            {geo.hole && <RegionPlaque board={board} view={view} r={geo.hole} />}
+          </>
           : <g transform={geo.imgTransform}><image href={small ? '/art/board/board-s.webp' : '/art/board/board.webp'} width={IMG_W} height={IMG_H} clip-path="url(#frame)" /></g>}
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
@@ -219,7 +263,10 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
                 <rect x="-100" y="-26" width="200" height="40" rx="10" fill="#2a2a40dd" stroke="#c0c0ff" stroke-width="2" />
                 <text y="4" class="badge-n small">{nm}</text>
               </>}
-              {rem > 0 && <text y="60" class="badge-n small">遗物 ×{rem}</text>}
+              {rem > 0 && <>
+                <rect x="-70" y="32" width="140" height="40" rx="10" fill="#1b130cdd" stroke="#e8b830" stroke-width="2" />
+                <text y="61" class="badge-n small">遗物 ×{rem}</text>
+              </>}
             </g>
           );
         })}
@@ -295,9 +342,11 @@ function SpaceTip({ id, view, rect: r, w: BOARD_W, h: BOARD_H }: { id: string; v
   const sp = spaceAt(view as unknown as GameState, id);
   const st = view.spaces[id];
   const left = ((r[0] + r[2]) / 2 / BOARD_W) * 100;
-  const top = (r[3] / BOARD_H) * 100;
+  // 下半张版图的格子把说明弹到格子上方，免得被底部操作面板和屏幕下沿挡住
+  const up = (r[1] + r[3]) / 2 > BOARD_H / 2;
+  const pos = up ? { bottom: `${100 - (r[1] / BOARD_H) * 100}%` } : { top: `${(r[3] / BOARD_H) * 100}%` };
   return (
-    <div class="sp-tip" style={{ left: `${Math.min(80, Math.max(20, left))}%`, top: `${Math.min(88, top)}%` }}>
+    <div class={`sp-tip ${up ? 'up' : ''}`} style={{ left: `${Math.min(80, Math.max(20, left))}%`, ...pos }}>
       <b>{sp.name}</b>
       <div class="sp-tip-text">{sp.text}</div>
       {st.cards.length > 0 && <div class="sp-tip-cards">格上：{st.cards.map((c) => (c.id === 'hex' ? '妖咒' : CARD[c.id]?.name)).join('、')}</div>}

@@ -67,9 +67,9 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
       {c && (
         <>
           <div class="pc-stats2">
-            <div class="stat s-str" title={`力量：印刷 ${c.str} + 标记 ${p.toad ? p.tStr : p.str}（含物品加成）`}><i>⚔</i><b>{st.str}</b><small>力量</small></div>
-            <div class="stat s-craft" title={`技巧：印刷 ${c.craft} + 标记 ${p.toad ? p.tCraft : p.craft}（含物品加成）`}><i>✦</i><b>{st.craft}</b><small>技巧</small></div>
-            <div class="stat s-fate" title={`命运值 ${c.fate}`}>
+            <div class="stat s-str" title={`力量：角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，再加上物品、随从的加成`}><i>⚔</i><b>{st.str}</b><small>力量</small></div>
+            <div class="stat s-craft" title={`技巧：角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，再加上物品、随从的加成`}><i>✦</i><b>{st.craft}</b><small>技巧</small></div>
+            <div class="stat s-fate" title={`命运：花 1 点可以重掷一次骰子，开局 ${c.fate} 点`}>
               <i>★</i>
               {view.options.packs.includes('woodland')
                 ? <b><span title="光明命运">☀{p.fate - Math.min(p.dark ?? 0, p.fate)}</span><span title="黑暗命运"> ☾{Math.min(p.dark ?? 0, p.fate)}</span></b>
@@ -77,7 +77,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
               <small>命运</small>
             </div>
             <div class="stat s-gold" title="金币"><i>●</i><b>{p.gold}</b><small>金币</small></div>
-            <div class="stat s-life" title={`生命 ${p.lives} / 生命值 ${c.life}`}>
+            <div class="stat s-life" title={`还剩 ${p.lives} 条命，正常上限 ${c.life} 条`}>
               <i>♥</i><b>{p.lives}<span class="of">/{c.life}</span></b>
               <span class="hp">{Array.from({ length: Math.max(p.lives, c.life) }, (_, i) => <span class={i < p.lives ? (i < c.life ? 'on' : 'extra') : ''} />)}</span>
             </div>
@@ -100,9 +100,9 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {p.next === 'wharf' && <span class="flag">码头坐船</span>}
             {!!view.ext[`bounty${p.seat}`] && <span class="flag">已领赏通缉令 {String(view.ext[`bounty${p.seat}`])}</span>}
             {p.char === 'elementalist' && !!view.ext[`elem${p.seat}`] && <span class="flag">元素之力：{view.ext[`elem${p.seat}`] === 'str' ? '力量' : '技巧'} +4</span>}
-            {!!view.ext[`sage${p.seat}`] && <span class="flag" title={view.ext[`sage${p.seat}`] !== '?' ? CARD[view.ext[`sage${p.seat}`] as string]?.name : undefined}>暗置城市牌</span>}
+            {!!view.ext[`sage${p.seat}`] && <span class="flag" title={view.ext[`sage${p.seat}`] !== '?' ? CARD[view.ext[`sage${p.seat}`] as string]?.name : undefined}>扣着一张城市牌</span>}
             {Array.isArray(view.ext[`gifts${p.seat}`]) && (view.ext[`gifts${p.seat}`] as { id: string }[]).length > 0 && <span class="flag" title={(view.ext[`gifts${p.seat}`] as { id: string }[]).map((c) => CARD[c.id]?.name ?? '？').join('、')}>神赐 {(view.ext[`gifts${p.seat}`] as unknown[]).length}</span>}
-            {view.ext.harbinger === p.space && <span class="flag bad">与先驱者同格</span>}
+            {view.ext.harbinger === p.space && <span class="flag bad">和先驱者在同一格</span>}
             {(trophyStr > 0 || trophyCraft > 0) && <span class="flag">战利品 力{trophyStr} 技{trophyCraft}</span>}
           </div>
           <div class="pc-items">
@@ -215,7 +215,7 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
       )}
       {here && CONTEXT_TAGS.has(d.tag) && !card && (
         <details class="d-here">
-          <summary>所在格：{here.name}</summary>
+          <summary>你现在在：{here.name}（点开看这一格的规则）</summary>
           <p>{here.text}</p>
         </details>
       )}

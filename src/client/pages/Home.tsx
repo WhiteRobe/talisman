@@ -41,7 +41,7 @@ export function Home() {
         <section class="panel newgame">
           <div class="ng-head">
             <h2>新的冒险</h2>
-            <span class="muted">单机 / 同屏热座：多名真人轮流在这台设备上操作</span>
+            <span class="muted">自己和 AI 玩，或者几个人轮流用这台设备玩</span>
           </div>
 
           <div class="opt-sec">
@@ -86,10 +86,10 @@ export function Home() {
         <aside class="home-side">
           <section class="panel">
             <div class="nav-tiles">
-              <button type="button" class="nav-tile primary" onClick={() => go('/online')}><b>在线对局</b><small>开房间，和朋友一起玩</small></button>
-              <button type="button" class="nav-tile" onClick={() => go('/cards')}><b>卡牌图鉴</b><small>所有扩展的牌与角色</small></button>
-              <button type="button" class="nav-tile" onClick={() => go('/stats')}><b>战绩与复盘</b><small>回看已结束的对局</small></button>
-              <button type="button" class="nav-tile" onClick={() => go('/rules')}><b>规则速查</b><small>回合流程与常见问题</small></button>
+              <button type="button" class="nav-tile primary" onClick={() => go('/online')}><b>在线对局</b><small>开个房间，叫朋友各用各的设备玩</small></button>
+              <button type="button" class="nav-tile" onClick={() => go('/cards')}><b>卡牌图鉴</b><small>翻看所有的牌和角色</small></button>
+              <button type="button" class="nav-tile" onClick={() => go('/stats')}><b>战绩与复盘</b><small>看打完的局，一步步回放</small></button>
+              <button type="button" class="nav-tile" onClick={() => go('/rules')}><b>规则说明</b><small>不会玩？从这里看起</small></button>
             </div>
           </section>
           <section class="panel">
@@ -104,7 +104,7 @@ export function Home() {
                         <span class="save-p" style={{ color: SEAT_COLORS[i] }}>{s.summary.chars[i] ? CHARACTER[s.summary.chars[i]!]?.name : x.name}</span>
                       ))}
                     </span>
-                    <small>{s.summary.over ? `已结束 · ${s.summary.winner ?? ''}获胜 · 点击复盘` : `进行到第 ${s.summary.round} 轮`} · {new Date(s.updatedAt).toLocaleString()}</small>
+                    <small>{s.summary.over ? `已结束 · ${s.summary.winner ?? ''}赢了 · 点开看回放` : `打到第 ${s.summary.round} 轮`} · {new Date(s.updatedAt).toLocaleString()}</small>
                   </button>
                   <button type="button" class="save-del" title="删除存档" onClick={() => { if (confirm('删除这个存档？')) { deleteSave(s.id); setSaves(listSaves()); } }}>✕</button>
                 </div>

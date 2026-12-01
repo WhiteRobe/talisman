@@ -196,26 +196,26 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     <div class="game">
       <header class="g-top">
         <button class="btn ghost" onClick={() => go('/')}>← 返回</button>
-        <span class="g-round">第 {view.round} 轮 · 冒险牌 {view.advCount} · 法术 {view.spellCount} · 护符 {view.deckCounts.ctalisman ?? view.talismans}{cityOn ? ` · 城市牌 ${view.deckCounts.city ?? 0}` : ''}</span>
+        <span class="g-round">第 {view.round} 轮 · 剩余：冒险牌 {view.advCount} · 法术 {view.spellCount} · 护符 {view.deckCounts.ctalisman ?? view.talismans}{cityOn ? ` · 城市牌 ${view.deckCounts.city ?? 0}` : ''}</span>
         {view.blizzard && <span class="flag bad">暴风雪</span>}
         {view.options.packs.includes('blood_moon') && <span class={`flag ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚' : '☀ 白天'}</span>}
         {((view.ext.lunar as string[] | undefined) ?? []).map((id) => <span class="flag" title={CARD[id]?.text} onClick={() => setPeek({ card: id })}>{CARD[id]?.name}</span>)}
         {view.options.packs.includes('harbinger') && (() => {
           const om = (view.ext.omens as string[] | undefined) ?? [];
-          return <span class={`flag ${om.length <= 3 ? 'bad' : ''}`} title={om[0] ? `${CARD[om[0]]?.name}：${CARD[om[0]]?.text}` : ''} onClick={() => om[0] && setPeek({ card: om[0] })}>预兆 {om.length}：{om[0] ? CARD[om[0]]?.name : '—'}</span>;
+          return <span class={`flag ${om.length <= 3 ? 'bad' : ''}`} title={om[0] ? `${CARD[om[0]]?.name}：${CARD[om[0]]?.text}` : ''} onClick={() => om[0] && setPeek({ card: om[0] })}>末日倒计时 {om.length}：{om[0] ? CARD[om[0]]?.name : '—'}</span>;
         })()}
         {view.options.packs.includes('dragon') && (() => {
           const ls = (view.ext.lordScales as Record<string, number> | undefined) ?? {};
           const lives = (view.ext.lordLives as Record<string, number> | undefined) ?? {};
           const k = view.ext.dragonKing as string | undefined;
-          return DRACONIC_LORDS.map((l) => <span class={`flag ${l.id === k ? 'bad' : ''}`} title={`力量 ${l.str} · 技巧 ${l.craft} · 龙怒：${l.rage}`} onClick={() => setPeek({ card: l.card })}>{l.id === k ? '👑 ' : ''}{l.name} 鳞{ls[l.id] ?? 0}/3{view.ext.dragonOverlay ? ` 命${lives[l.id] ?? 5}` : ''}</span>);
+          return DRACONIC_LORDS.map((l) => <span class={`flag ${l.id === k ? 'bad' : ''}`} title={`力量 ${l.str} · 技巧 ${l.craft} · 龙怒：${l.rage}`} onClick={() => setPeek({ card: l.card })}>{l.id === k ? '👑 ' : ''}{l.name} 龙鳞 {ls[l.id] ?? 0}/3{view.ext.dragonOverlay ? ` · ${lives[l.id] ?? 5} 命` : ''}</span>);
         })()}
         {view.destroyMagic !== null && <span class="flag bad">毁灭魔法</span>}
-        {view.crownReached && <span class="flag bad">王冠已被占领：阵亡即出局</span>}
-        {view.ending !== 'command' && <span class="flag" title={REG.ending[view.ending]?.text}>结局：{view.ending === 'hidden' ? '暗置' : REG.ending[view.ending]?.name ?? view.ending}</span>}
+        {view.crownReached && <span class="flag bad">有人登上了王冠：现在死了就直接出局</span>}
+        {view.ending !== 'command' && <span class="flag" title={REG.ending[view.ending]?.text}>结局：{view.ending === 'hidden' ? '还没翻开' : REG.ending[view.ending]?.name ?? view.ending}</span>}
         <span class="spacer" />
         {extra}
-        {session.undo && view.phase === 'play' && <button class="btn ghost" title="退回到你上一次选择之前" onClick={() => session.undo!()}>↶ 悔一步</button>}
+        {session.undo && view.phase === 'play' && <button class="btn ghost" title="撤回你刚才的选择" onClick={() => session.undo!()}>↶ 悔一步</button>}
         <select value={String(prefs.value.speed)} onChange={(e) => setPrefs({ speed: Number((e.target as HTMLSelectElement).value) })} title="动画速度">
           <option value="1">动画：正常</option>
           <option value="0.5">动画：快</option>
