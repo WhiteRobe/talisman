@@ -6,7 +6,7 @@ import { camBase, type Cam, type CamLock } from './camera';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import type { GameState } from '../../engine/types';
-import { SEAT_COLORS, TYPE_ICON, cardArt, charArt, hasCardArt, hasCharArt } from '../art';
+import { SEAT_COLORS, cardArt, charArt, hasCardArt, hasCharArt } from '../art';
 import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
 import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 import { CITY_EXTRA, CITY_H, CITY_RECTS, CITY_W } from './city-layout';
@@ -17,9 +17,10 @@ import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { VfxLayer } from './vfx/VfxLayer';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
+import { SvgIcon, TYPE_ICON_NAME } from '../icons';
+import { Standee, tokenSlot, useStandee } from './Standee';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
-const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
 
 export type BoardId = 'main' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'tower' | 'deep';
@@ -270,6 +271,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   };
   // 同一格的棋子错开
   const bySpace = new Map<string, number[]>();
+  const standee = useStandee();
   for (const p of view.players) if (alive(p) && RECTS[p.space]) {
     const list = bySpace.get(p.space) ?? [];
     list.push(p.seat);
@@ -359,7 +361,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
                 <>
                   {st.cards.length > 1 && <rect x="8" y="-6" width="70" height="70" rx="10" fill="#2b1d10" stroke="#e8d7a8" stroke-width="3" />}
                   <rect x="0" y="0" width="70" height="70" rx="10" fill={top.id === 'hex' ? '#5a1f6b' : '#3a2814'} stroke={CARD[top.id]?.type === 'enemy' ? '#ff5a3c' : '#f3e2b0'} stroke-width="4" />
-                  {top.id === 'hex' ? <text x="35" y="50" class="badge-ic">☠</text> : hasCardArt(top.id) ? <image href={cardArt(top.id, true)} width="70" height="70" clip-path="url(#badge)" preserveAspectRatio="xMidYMid slice" /> : <><rect x="4" y="4" width="62" height="62" rx="8" fill="#e3cd96" /><text x="35" y="48" class="badge-ph">{TYPE_ICON[CARD[top.id]?.type ?? ''] ?? '✦'}</text></>}
+                  {top.id === 'hex' ? <SvgIcon name="hex" x={35} y={35} size={52} /> : hasCardArt(top.id) ? <image href={cardArt(top.id, true)} width="70" height="70" clip-path="url(#badge)" preserveAspectRatio="xMidYMid slice" /> : <><rect x="4" y="4" width="62" height="62" rx="8" fill="#e3cd96" /><SvgIcon name={TYPE_ICON_NAME[CARD[top.id]?.type ?? ''] ?? 'misc'} x={35} y={35} size={48} cls="badge-ph" /></>}
                   <circle cx="66" cy="66" r="20" fill="#1c130a" stroke="#f3e2b0" stroke-width="3" />
                   <text x="66" y="75" class="badge-n">{st.cards.length}</text>
                 </>
@@ -383,7 +385,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             <g key={'lm' + l.at} class={`landmark ${go ? 'lm-go' : ''}`} transform={`translate(${r[0] + 44},${r[1] + 44})`} pointer-events={go ? 'auto' : 'none'} onClick={go}>
               <title>{l.tip}</title>
               <circle r="36" class="lm-disc" />
-              <text y="14" class="lm-ic">{l.icon}</text>
+              <SvgIcon name={l.icon} size={50} cls="lm-ic" />
               <g transform="translate(0,40)">
                 <rect x={-l.label.length * 13 - 14 - (n ? 22 : 0)} y="0" width={l.label.length * 26 + 28 + (n ? 44 : 0)} height="34" rx="17" class="lm-ribbon" />
                 <text x={n ? -22 : 0} y="25" class="lm-label">{l.label}</text>
@@ -405,18 +407,6 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             </g>
           );
         })()}
-        {view.reaper && RECTS[view.reaper] && (() => {
-          const cy = center(view.reaper)[1];
-          const r = RECTS[view.reaper];
-          return (
-            <g class="token reaper-tok" style={{ transform: `translate(${r[0] + 70}px, ${cy + 40}px)` }}>
-              <circle r="52" fill="#120a0a" stroke="#9a2a2a" stroke-width="8" />
-              <text y="24" class="reaper-ic">💀</text>
-              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#9a2a2a" />
-              <text y="62" class="tok-name">死神</text>
-            </g>
-          );
-        })()}
         {/* 火焰之地：地形牌和火域标记 */}
         {Object.entries((view.ext.terrain as Record<string, string> | undefined) ?? {}).map(([id, t]) => {
           const r = RECTS[id];
@@ -433,24 +423,11 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           if (!r || !n) return null;
           return (
             <g key={'f' + id} transform={`translate(${r[0] + 40},${r[3] - 44})`} pointer-events="none">
-              <text y="0" class="reaper-ic">🔥</text>
+              <SvgIcon name="fire_token" y={-20} size={64} />
               {n > 1 && <text x="30" y="0" class="badge-n">{n}</text>}
             </g>
           );
         })}
-        {typeof view.ext.werewolf === 'string' && RECTS[view.ext.werewolf as string] && (() => {
-          const ww = view.ext.werewolf as string;
-          const r = RECTS[ww];
-          const cy = center(ww)[1];
-          return (
-            <g class="token reaper-tok" style={{ transform: `translate(${r[2] - 70}px, ${cy + 40}px)` }}>
-              <circle r="52" fill="#1a1208" stroke="#b5651d" stroke-width="8" />
-              <text y="24" class="reaper-ic">🐺</text>
-              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#b5651d" />
-              <text y="62" class="tok-name">狼人</text>
-            </g>
-          );
-        })()}
         {/* 大灾变：与基础版图不同的格子名、面朝下的遗物 */}
         {board === 'main' && view.options.packs.includes('cataclysm') && Object.keys(RECTS).map((id) => {
           const r = RECTS[id];
@@ -488,23 +465,11 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           return (
             <g key={'ds' + id} transform={`translate(${r[0] + 36},${r[1] + 40})`} pointer-events="none">
               <title>{LORD_NAME[l]}的龙鳞</title>
-              <polygon points="0,-26 22,0 0,26 -22,0" fill={LORD_COLOR[l]} stroke={view.ext.dragonKing === l ? '#fff' : '#1b130c'} stroke-width="5" />
+              {view.ext.dragonKing === l && <circle r="30" fill="#fff6" stroke="#fff" stroke-width="3" />}
+              <SvgIcon name={`scale_${l}`} size={58} />
             </g>
           );
         })}
-        {typeof view.ext.harbinger === 'string' && RECTS[view.ext.harbinger as string] && (() => {
-          const hb = view.ext.harbinger as string;
-          const r = RECTS[hb];
-          const cy = center(hb)[1];
-          return (
-            <g class="token reaper-tok" style={{ transform: `translate(${r[0] + 70}px, ${cy + 40}px)` }}>
-              <circle r="52" fill="#120a1a" stroke="#8a4ad0" stroke-width="8" />
-              <text y="24" class="reaper-ic">👁</text>
-              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#6a2aa0" />
-              <text y="62" class="tok-name">先驱者</text>
-            </g>
-          );
-        })()}
         {[...targetNo.entries()].map(([id, no]) => {
           const r = RECTS[id];
           if (!r) return null;
@@ -534,18 +499,13 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
         {[...bySpace.entries()].flatMap(([id, seats]) => seats.map((seat, k) => ({ id, seats, seat, k }))).sort((a, b) => a.seat - b.seat).map(({ id, seats, seat, k }) => {
           const p = view.players[seat];
           const [cx, cy] = center(id);
-          const n = seats.length;
-          // 1 个居中；2 个并排；3–6 个两行
-          const sc = n <= 2 ? 1.15 : 0.85;
-          const cols = n <= 2 ? n : Math.ceil(n / 2);
-          const row = n <= 2 ? 0 : Math.floor(k / cols);
-          const col = n <= 2 ? k : k % cols;
-          const ox = (col - (cols - 1) / 2) * 150 * sc;
-          const oy = n <= 2 ? 0 : (row - 0.5) * 150 * sc;
+          // 同格错开：圆形 1 个居中、2 个并排、3–6 个两行；立牌 3 个以内一排、再多前后两排
+          const { sc, ox, oy } = tokenSlot(seats.length, k, standee);
           const name = CHARACTER[p.char!]?.name ?? '';
           const color = SEAT_COLORS[seat];
           return (
             <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p seat-${seat} tok-s${seat} ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
+              {standee ? <Standee seat={seat} char={p.char} name={name} color={color} active={view.active === seat} toad={p.toad > 0} /> : <>
               <ellipse cx="0" cy="70" rx="62" ry="16" class="tok-shadow" />
               {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
               <circle r="66" fill={color} />
@@ -555,13 +515,53 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
                   ? <image href={charArt(p.char!, true)} x="-80" y="-60" width="160" height="214" preserveAspectRatio="xMidYMin slice" />
                   : <><circle r="57" fill={`url(#tokbg${seat})`} /><text y="16" class="tok-initial">{name.slice(0, 1)}</text></>}
               </g>
-              {p.toad > 0 && <text y="24" class="toad">🐸</text>}
-              <TokenForm p={p} view={view} />
+              {p.toad > 0 && <SvgIcon name="toad" y={4} size={80} />}
               <rect x="-62" y="44" width="124" height="38" rx="10" fill={color} stroke="#1b130c" stroke-width="3" />
               <text y="73" class="tok-name">{name}</text>
+              </>}
+              <TokenForm p={p} view={view} />
             </Token>
           );
         })}
+        {/* 死神 / 狼人 / 先驱者的人偶画在角色棋子之后，立牌不会把它们挡住 */}
+        {view.reaper && RECTS[view.reaper] && (() => {
+          const cy = center(view.reaper)[1];
+          const r = RECTS[view.reaper];
+          return (
+            <g class="token reaper-tok" style={{ transform: `translate(${r[0] + 70}px, ${cy + 40}px)` }}>
+              <circle r="52" fill="#120a0a" stroke="#9a2a2a" stroke-width="8" />
+              <SvgIcon name="reaper" y={-4} size={74} />
+              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#9a2a2a" />
+              <text y="62" class="tok-name">死神</text>
+            </g>
+          );
+        })()}
+        {typeof view.ext.werewolf === 'string' && RECTS[view.ext.werewolf as string] && (() => {
+          const ww = view.ext.werewolf as string;
+          const r = RECTS[ww];
+          const cy = center(ww)[1];
+          return (
+            <g class="token reaper-tok" style={{ transform: `translate(${r[2] - 70}px, ${cy + 40}px)` }}>
+              <circle r="52" fill="#1a1208" stroke="#b5651d" stroke-width="8" />
+              <SvgIcon name="werewolf" y={-4} size={74} />
+              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#b5651d" />
+              <text y="62" class="tok-name">狼人</text>
+            </g>
+          );
+        })()}
+        {typeof view.ext.harbinger === 'string' && RECTS[view.ext.harbinger as string] && (() => {
+          const hb = view.ext.harbinger as string;
+          const r = RECTS[hb];
+          const cy = center(hb)[1];
+          return (
+            <g class="token reaper-tok" style={{ transform: `translate(${r[0] + 70}px, ${cy + 40}px)` }}>
+              <circle r="52" fill="#120a1a" stroke="#8a4ad0" stroke-width="8" />
+              <SvgIcon name="harbinger" y={-4} size={74} />
+              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#6a2aa0" />
+              <text y="62" class="tok-name">先驱者</text>
+            </g>
+          );
+        })()}
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
       {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} pctX={pctX} pctY={pctY} />}
@@ -583,15 +583,15 @@ function SpaceTip({ id, view, rect: r, pctX, pctY }: { id: string; view: GameVie
 
 /** 主版图上常驻的指引徽章：区域入口、过河的桥、威能之门、烈焰谷 */
 const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: string; board?: BoardId; ext?: string }[] = [
-  { at: 'o20', icon: '🗝', label: '地下城', tip: '从这里下到地下城（点击查看地下城版图）', pack: 'dungeon', board: 'dungeon' },
-  { at: 'o12', icon: '🏰', label: '城市', tip: '从这里走进城市（点击查看城市版图）', pack: 'city', board: 'city' },
-  { at: 'o8', icon: '🦅', label: '高地', tip: '从这里上高地（点击查看高地版图）', pack: 'highland', board: 'highland' },
-  { at: 'o22', icon: '🌲', label: '林地', tip: '从这里进林地（点击查看林地版图）', pack: 'woodland', board: 'woodland' },
-  { at: 'o4', icon: '⚔', label: '过河', tip: '打赢守桥的哨兵就能过河到中圈' },
-  { at: 'm0', icon: '⛩', label: '内圈入口', tip: '威能之门：掷骰开门进入内圈' },
-  { at: 'i4', icon: '🔥', label: '要护符', tip: '烈焰谷：没有护符进不去' },
+  { at: 'o20', icon: 'key', label: '地下城', tip: '从这里下到地下城（点击查看地下城版图）', pack: 'dungeon', board: 'dungeon' },
+  { at: 'o12', icon: 'castle', label: '城市', tip: '从这里走进城市（点击查看城市版图）', pack: 'city', board: 'city' },
+  { at: 'o8', icon: 'mountain', label: '高地', tip: '从这里上高地（点击查看高地版图）', pack: 'highland', board: 'highland' },
+  { at: 'o22', icon: 'tree', label: '林地', tip: '从这里进林地（点击查看林地版图）', pack: 'woodland', board: 'woodland' },
+  { at: 'o4', icon: 'bridge', label: '过河', tip: '打赢守桥的哨兵就能过河到中圈' },
+  { at: 'm0', icon: 'gate', label: '内圈入口', tip: '威能之门：掷骰开门进入内圈' },
+  { at: 'i4', icon: 'talisman', label: '要护符', tip: '烈焰谷：没有护符进不去' },
   // 王冠挑战：龙之塔放在主版图旁，从谕令王冠上去
-  { at: 'crown', icon: '🐉', label: '龙之塔', tip: '王冠挑战：走到谕令王冠会被召唤到龙之塔底层，爬到塔顶才能挑战龙王（点击查看龙之塔）', pack: 'dragon', board: 'tower', ext: 'dragonChallenge' },
+  { at: 'crown', icon: 'dragon', label: '龙之塔', tip: '王冠挑战：走到谕令王冠会被召唤到龙之塔底层，爬到塔顶才能挑战龙王（点击查看龙之塔）', pack: 'dragon', board: 'tower', ext: 'dragonChallenge' },
 ];
 
 /** 棋子：换格子时先“拿起来”再落下，而不是平移过去 */

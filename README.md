@@ -46,6 +46,7 @@ npm run local:dev                # 开发：vite 热更新 + 服务端改动自�
 
 ## 插画
 `scripts/artgen/` 用 Workers AI（flux-2-klein）按 `prompts.json` 生成插画，原图放 `art-src/`，压缩后放 `public/art/`，两者都不进 git。免费额度每天大约能生成 40–140 张。
+也可以用 Codex 生图（`scripts/artgen/codex-gen.ts`）；界面素材（图标、标记物、卡背、立牌）的清单是 `scripts/artgen/ui-assets.json`，运行方法见 `docs/ART.md`。
 
 ## 文档
 - `docs/PLAN.md` 计划；`docs/research-*.md` 规则与卡牌调研；`docs/rulings.md` 裁定记录。

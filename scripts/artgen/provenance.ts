@@ -48,6 +48,15 @@ if (process.argv[1]?.endsWith('provenance.ts')) {
   }
   // 深渊国度版图格子是 Codex 画的
   for (const x of ['x1', 'x2', 'x3', 'x4', 'x5', 'x6']) if (existsSync(`public/art/board/deep/${x}.webp`) && !p[`board/deep/${x}`]) p[`board/deep/${x}`] = { by: 'codex', at: statSync(`public/art/board/deep/${x}.webp`).mtime.toISOString() };
+  // 界面素材（public/art/ui/<kind>/）只有 Codex 画（ui-gen.ts 画完会直接登记，这里补登漏掉的）
+  if (existsSync('public/art/ui')) for (const kind of readdirSync('public/art/ui')) {
+    if (!statSync(`public/art/ui/${kind}`).isDirectory()) continue;
+    for (const f of readdirSync(`public/art/ui/${kind}`)) {
+      if (!f.endsWith('.webp') || f.endsWith('.t.webp')) continue;
+      const key = `ui/${kind}/${f.slice(0, -5)}`;
+      if (!p[key]) p[key] = { by: 'codex', at: statSync(`public/art/ui/${kind}/${f}`).mtime.toISOString() };
+    }
+  }
   saveProv(p);
   const li = process.argv.indexOf('--list');
   if (li > 0) {

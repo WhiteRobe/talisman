@@ -62,6 +62,10 @@ export interface Prefs {
   ambient?: 'full' | 'lite' | 'off';
   /** 响应类询问的自动跳过：全局档位 + 按来源（卡牌 / 能力）单独设置；缺省“有意义时询问” */
   ask?: AskPrefs;
+  /** 版图棋子：立牌（默认）或圆形头像 */
+  tokenStyle?: 'standee' | 'disc';
+  /** 版图左上角的牌堆架是否展开（默认展开） */
+  deckRail?: boolean;
 }
 const PREF_KEY = 'tl.prefs.v1';
 export const prefs = signal<Prefs>({ speed: 1, sound: true, ...(JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as Partial<Prefs>) });

@@ -1,5 +1,6 @@
 // 动画层的公共部分：倍速、动画队列的忙闲、飞行物的全屏图层（只用 transform / opacity）、屏幕上的锚点
 import { prefs } from '../../store';
+import { deckAnchor } from '../pieces';
 
 /** 当前倍速（0 = 关动画） */
 export const fxK = () => prefs.value.speed;
@@ -218,6 +219,12 @@ export function spacePt(id: string | undefined): Pt | null {
 
 /** 牌堆在版图上的位置：冒险类牌堆在右上边缘，法术在左上，购买 / 护符在上沿中间；弃牌在右下 */
 export function deckPt(deck: string | 'discard'): Pt {
+  // 牌堆架展开时，从架上那一摞飞出
+  if (deck !== 'discard') {
+    const el = deckAnchor(deck);
+    const r = el?.getBoundingClientRect();
+    if (el && r && r.width > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('.deck-rail.shut, .deck-rail.closed')) return centerOf(r);
+  }
   const b = boardRect() ?? new DOMRect(innerWidth * 0.3, innerHeight * 0.2, innerWidth * 0.4, innerHeight * 0.6);
   const at = (fx: number, fy: number): Pt => ({ x: b.left + b.width * fx, y: b.top + b.height * fy });
   if (deck === 'discard') return at(0.93, 0.88);

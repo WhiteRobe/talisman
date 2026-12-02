@@ -11,6 +11,7 @@ import type { Player } from '../../engine/types';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError, hasCharArt } from '../art';
 import { questText } from '../../engine/encounter';
 import { CardView } from './CardView';
+import { ALIGN_ICON, DieFace, Icon, TAG_ICON_NAME, optIconName } from '../icons';
 
 /** 只用视图数据估算力量 / 技巧（不含战斗时的武器加成） */
 function stats(p: PlayerView, view: GameView) {
@@ -115,28 +116,28 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
   return (
     <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <div class="pc-top">
-        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
+        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}</div>
         <div class="pc-name">
           <b>{p.name}{view.me === p.seat && <span class="you">（你）</span>}</b>
           <span class="muted">{p.out ? '已出局' : c ? <>{c.name} <AlignBadge a={p.align} small /></> : view.phase === 'setup' ? '正在选择角色' : '阵亡，等待新角色'}</span>
-          {c && <span class="muted pc-where">📍{spaceAt(view as unknown as GameState, p.space)?.name}</span>}
+          {c && <span class="muted pc-where"><Icon name="location" />{spaceAt(view as unknown as GameState, p.space)?.name}</span>}
         </div>
       </div>
       {c && (
         <>
           <div class="pc-stats2">
-            <div class="stat s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从的加成。\n普通战斗时掷骰加上力量。`)}><i>⚔</i><b>{st.str}</b><small>力量</small></div>
-            <div class="stat s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比技巧；技巧越高能带的法术越多。`)}><i>✦</i><b>{st.craft}</b><small>技巧</small></div>
+            <div class="stat s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从的加成。\n普通战斗时掷骰加上力量。`)}><i><Icon name="str" /></i><b>{st.str}</b><small>力量</small></div>
+            <div class="stat s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比技巧；技巧越高能带的法术越多。`)}><i><Icon name="craft" /></i><b>{st.craft}</b><small>技巧</small></div>
             <div class="stat s-fate" data-stat="fate" data-seat={p.seat} {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate}\n花 1 点可以重掷一次自己的骰子。开局 ${c.fate} 点。${view.options.packs.includes('woodland') ? '\n林地扩展：☀ 光明命运和 ☾ 黑暗命运分开计，有的效果只能花其中一种。' : ''}`)}>
-              <i>★</i>
+              <i><Icon name="fate" /></i>
               {view.options.packs.includes('woodland')
-                ? <b><span title="光明命运">☀{p.fate - Math.min(p.dark ?? 0, p.fate)}</span><span title="黑暗命运"> ☾{Math.min(p.dark ?? 0, p.fate)}</span></b>
+                ? <b><span title="光明命运"><Icon name="fate_light" />{p.fate - Math.min(p.dark ?? 0, p.fate)}</span><span title="黑暗命运"> <Icon name="fate_dark" />{Math.min(p.dark ?? 0, p.fate)}</span></b>
                 : <b>{p.fate}</b>}
               <small>命运</small>
             </div>
-            <div class="stat s-gold" data-stat="gold" data-seat={p.seat} {...hoverTipProps(`gold${p.seat}`, `● 金币 ${p.gold}\n在村庄、城市、商店里买东西、治伤用。`)}><i>●</i><b>{p.gold}</b><small>金币</small></div>
+            <div class="stat s-gold" data-stat="gold" data-seat={p.seat} {...hoverTipProps(`gold${p.seat}`, `● 金币 ${p.gold}\n在村庄、城市、商店里买东西、治伤用。`)}><i><Icon name="gold" /></i><b>{p.gold}</b><small>金币</small></div>
             <div class="stat s-life" data-stat="lives" data-seat={p.seat} {...hoverTipProps(`life${p.seat}`, `♥ 生命 ${p.lives} / ${c.life}\n掉到 0 就死。“治疗”最多补满到 ${c.life}，“获得生命”可以超过。`)}>
-              <i>♥</i><b>{p.lives}<span class="of">/{c.life}</span></b>
+              <i><Icon name="life" /></i><b>{p.lives}<span class="of">/{c.life}</span></b>
               <span class="hp">{Array.from({ length: Math.max(p.lives, c.life) }, (_, i) => <span class={i < p.lives ? (i < c.life ? 'on' : 'extra') : ''} />)}</span>
             </div>
           </div>
@@ -180,9 +181,9 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
               </button>
             ))}
             {p.spells.map((o) => (
-              <button class="chip chip-s" {...hoverCardProps(o.id)} onClick={() => onCard(o.id)}><span>✦ {CARD[o.id]?.name}</span></button>
+              <button class="chip chip-s" {...hoverCardProps(o.id)} onClick={() => onCard(o.id)}><span><Icon name="spell" /> {CARD[o.id]?.name}</span></button>
             ))}
-            {p.spellCount > p.spells.length && <span class="chip chip-s"><span>✦ 法术 ×{p.spellCount - p.spells.length}</span></span>}
+            {p.spellCount > p.spells.length && <span class="chip chip-s"><span><Icon name="spell" /> 法术 ×{p.spellCount - p.spells.length}</span></span>}
           </div>
         </>
       )}
@@ -221,12 +222,12 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
     <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <div class="pm-ava" data-anchor="avatar" data-seat={p.seat} {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>
         {c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
-        {p.toad > 0 && <span class="pc-toad">🐸</span>}
+        {p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}
       </div>
       <div class="pm-body">
         <div class="pm-name">
           <b>{p.name}</b>
-          {c && <i class={`pm-al al-${p.align}`} title={{ good: '善良', neutral: '中立', evil: '邪恶' }[p.align as string]}>{{ good: '✦', neutral: '⚖', evil: '☠' }[p.align as string]}</i>}
+          {c && <i class={`pm-al al-${p.align}`} title={{ good: '善良', neutral: '中立', evil: '邪恶' }[p.align as string]}><Icon name={ALIGN_ICON[p.align as string] ?? 'neutral'} /></i>}
         </div>
         {c ? (
           <>
@@ -245,11 +246,11 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
             </div>
             <div class="pm-icons">
               <span class={`pm-ic pm-bag ${bag.length ? '' : 'empty'} ${lim.load > lim.cap ? 'over' : ''}`} data-stat="objects" data-seat={p.seat} title={`携带物品 ${lim.load} / ${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? `，随从 ${p.followers.length}` : ''}`} {...hoverListProps(`bag${p.seat}`, `🎒 ${p.name}的背包：物品 ${lim.load}/${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? ` · 随从 ${p.followers.length}` : ''}`, bag)} onClick={() => bag[0] && onCard(bag[0])}>
-                🎒{lim.cap > 12 ? <b>{lim.load}</b> : <Pips n={lim.load} max={lim.cap} kind="bag" />}{p.followers.length > 0 && <b class="pm-fol">♞{p.followers.length}</b>}
+                <Icon name="bag" />{lim.cap > 12 ? <b>{lim.load}</b> : <Pips n={lim.load} max={lim.cap} kind="bag" />}{p.followers.length > 0 && <b class="pm-fol">♞{p.followers.length}</b>}
               </span>
-              <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} data-stat="spells" data-seat={p.seat} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术是暗置的，看不到内容。' : '还没有法术。'}`))}>📜<b>{p.spellCount}<small>/{lim.spells}</small></b></span>
-              {flags.length > 0 && <span class={`pm-ic ${bad ? 'bad' : ''}`} {...hoverTipProps(`fl${p.seat}`, `⚑ 状态\n${flags.join('\n')}`)}>⚑<b>{flags.length}</b></span>}
-              <span class="pm-where" title={where}>📍{where}</span>
+              <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} data-stat="spells" data-seat={p.seat} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术是暗置的，看不到内容。' : '还没有法术。'}`))}><Icon name="spell" /><b>{p.spellCount}<small>/{lim.spells}</small></b></span>
+              {flags.length > 0 && <span class={`pm-ic ${bad ? 'bad' : ''}`} {...hoverTipProps(`fl${p.seat}`, `⚑ 状态\n${flags.join('\n')}`)}><Icon name="turn" /><b>{flags.length}</b></span>}
+              <span class="pm-where" title={where}><Icon name="location" />{where}</span>
             </div>
           </>
         ) : <div class="pm-where">{p.out ? '已出局' : view.phase === 'setup' ? '正在选角色' : '阵亡，等待新角色'}</div>}
@@ -403,7 +404,7 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
     <div key={i} class={`le le-${e.kind ?? 'info'} ${e.to !== undefined ? 'le-private' : ''}`}>
       {e.kind === 'turn' ? e.t : richLog(e.t, ents)}
       {e.card && e.kind === 'card' && !e.t.includes('【') && <a class="ent ent-card" {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}> 【{CARD[e.card]?.name}】</a>}
-      {e.dice && <span class="le-dice">{e.dice.map((d) => DIE[d]).join('')}</span>}
+      {e.dice && <span class="le-dice">{e.dice.map((d) => <DieFace n={d} />)}</span>}
       {hits[i] && <span class="le-hit" title="掷骰表里命中的这一条">→ {hits[i]}</span>}
       {e.src && CARD[e.src] && <a class="le-src" title="来源：点开看卡" {...hoverCardProps(e.src)} onClick={() => onCard(e.src!)}>← {CARD[e.src].name}</a>}
       {e.fight && <button class={`le-why ${detail[i] ? 'on' : ''}`} {...hoverTipProps(`fight${i}`, fightTip(e.fight))} onClick={() => setDetail({ ...detail, [i]: !detail[i] })}>为什么</button>}
@@ -539,30 +540,11 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
   );
 }
 
-/** 按选项文字猜一个图标（行动托盘上用） */
-function optIcon(label: string, v: string, tag: string): string {
-  if (SPACE[v] || v === 'portal') return '📍';
-  const t = label;
-  if (/重掷/.test(t)) return '↻';
-  if (/掷骰|移动/.test(t)) return '🎲';
-  if (/施放|法术/.test(t)) return '✦';
-  if (/攻击|战斗|开打|迎战/.test(t)) return '⚔';
-  if (/回避|躲开|逃/.test(t)) return '💨';
-  if (/拿|捡|收下|获得/.test(t)) return '✋';
-  if (/买|购/.test(t)) return '●';
-  if (/卖|出售/.test(t)) return '⚖';
-  if (/丢|弃/.test(t)) return '🗑';
-  if (/祈祷|祷/.test(t)) return '🙏';
-  if (/治疗|疗伤/.test(t)) return '♥';
-  if (/接受|确定|是|好/.test(t) && t.length <= 6) return '✓';
-  if (/不|算了|跳过|放弃|够了|否|结束/.test(t)) return '✕';
-  if (/遭遇|拜访/.test(t)) return '👁';
-  if (tag === 'reward') return '🎁';
-  return '◆';
-}
+/** 按选项文字猜一个图标（行动托盘上用）：图标名见 ../icons */
+const optIcon = (label: string, v: string, tag: string) => optIconName(label, !!SPACE[v] || v === 'portal', tag);
 
 /** 决策类型的图标（提示牌上用） */
-const TAG_ICON: Record<string, string> = { turnMenu: '⚑', move: '🧭', fight: '⚔', pvp: '⚔', reroll: '🎲', take: '✋', drop: '🎒', buy: '●', encounter: '👁', reward: '🎁', target: '🎯', spell: '✦', yesno: '❓', choice: '❖' };
+const TAG_ICON = TAG_ICON_NAME;
 
 /** 版图底边的行动托盘：左边提示牌，右边一排行动牌，鼠标在选项之间移动不会经过版图 */
 export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setOpen, onCard, peek, who, color, extra }: {
@@ -589,11 +571,11 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
   return (
     <div class={`tray ${shown ? 'open' : 'closed'} ${peek ? 'ai' : ''}`} style={color ? { '--who': color } as Record<string, string> : undefined}>
       <div class="tray-plaque" onClick={() => !peek && setOpen(!open)} title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起托盘，看清版图' : '展开选项'}>
-        <i class="tray-tag">{peek ? '🤖' : TAG_ICON[d.tag] ?? '❖'}</i>
+        <i class="tray-tag"><Icon name={peek ? 'ai' : TAG_ICON[d.tag] ?? 'choice'} /></i>
         <div class="tray-text">
           {who && <small class="tray-who">{who}</small>}
           <b>{d.prompt}</b>
-          {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}>📍 {here.name}（悬停看规则）</small>}
+          {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}><Icon name="location" /> {here.name}（悬停看规则）</small>}
         </div>
         {card && CARD[card] && <div class="tray-card" onClick={(e) => { e.stopPropagation(); onCard(card); }} {...hoverCardProps(card)}><CardView id={card} size="sm" /></div>}
       </div>
@@ -607,7 +589,7 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
                 style={{ animationDelay: `${i * 60}ms` }} title={o.hint ? `${o.label}：${o.hint}` : o.label}
                 onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
                 {i < 9 && <kbd>{i + 1}</kbd>}
-                <i class="tile-ic">{optIcon(o.label, String(o.v), d.tag)}</i>
+                <i class="tile-ic"><Icon name={optIcon(o.label, String(o.v), d.tag)} /></i>
                 <span class="tile-label">{o.label}</span>
                 {o.hint && <small class="tile-hint">{o.hint}</small>}
               </button>
