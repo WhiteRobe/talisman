@@ -173,8 +173,9 @@ const fateValueRaw = (p: Player, fate: number) => {
 export const darkFate = (p: Player) => Math.min(p.dark ?? 0, p.fate);
 export const lightFate = (p: Player) => p.fate - darkFate(p);
 /** 此刻能花费的光明 / 黑暗命运（焦枯荒原上不能花） */
-export const spendLight = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' || p.noFate || hasFol(p, 'false_prophet') ? 0 : lightFate(p));
-export const spendDark = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' || p.noFate || hasFol(p, 'false_prophet') ? 0 : darkFate(p));
+// 天选者（天命）：光明、黑暗命运可以互相当作对方花费
+export const spendLight = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' || p.noFate || hasFol(p, 'false_prophet') ? 0 : destiniesOf(p).includes('the_fated') ? p.fate : lightFate(p));
+export const spendDark = (p: Player) => (SPACE[p.space]?.kind === 'blasted_heath' || p.noFate || hasFol(p, 'false_prophet') ? 0 : destiniesOf(p).includes('the_fated') ? p.fate : darkFate(p));
 export type Bound = 'light' | 'dark' | 'unbound' | 'fateless';
 export function bound(p: Player): Bound {
   if (p.fate <= 0) return 'fateless';

@@ -158,6 +158,29 @@ export interface Hooks {
   noTrophy?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 战斗中掷完攻击骰（鲜血连枷：改掷 2 颗相加，对子自动落败）：返回 true 表示自动落败 */
   attackDice?: (g: Game, p: Player, dice: number[], psychic: boolean) => boolean;
+  /** 获得 / 恢复命运之后（天选者） */
+  afterGainFate?: (g: Game, p: Player, n: number) => void;
+  /** 经 gainGold 获得金币之后（富有者） */
+  afterGainGold?: (g: Game, p: Player, n: number) => void;
+  /** 抛弃物品或随从之后（高贵者） */
+  afterDitch?: (g: Game, p: Player, c: CardInst) => void;
+  /** 经 give 获得物品或随从之后（离间者） */
+  afterGain?: (g: Game, p: Player, c: CardInst) => Gen;
+  /**
+   * 有人花命运重掷骰子、命运已经付掉之后（受诅者、断线术）：返回 true 表示这次重掷被取消。
+   * spender 花命运的人；owner 骰子的主人（敌人的骰子为 null）
+   */
+  fateReroll?: (g: Game, spender: Player, side: 'light' | 'dark', owner: Player | null) => Gen<boolean>;
+  /** 花命运重掷出新点数之后（小精灵伙伴）：返回最终点数。rate 估计点数对 owner 的好坏 */
+  afterReroll?: (g: Game, spender: Player, side: 'light' | 'dark', owner: Player | null, die: number, rate?: (d: number) => number) => Gen<number>;
+  /** 角色掷完骰（含重掷）之后可以改点数（蛛后的爬蛛）：直接改 dice。rate 估计结果对掷骰者的好坏 */
+  adjustRoll?: (g: Game, p: Player, dice: number[], why: string, rate?: (dice: number[]) => number) => Gen;
+  /** 与生物战斗时，敌人的攻击骰掷出后（玛布的护身符）：返回新的攻击骰点数，null 表示不变 */
+  foeRoll?: (g: Game, p: Player, foe: Foe, roll: number, mine: number, foeBase: number) => Gen<number | null>;
+  /** 一场战斗分出结果之后（厄运者、勇者）：dice 是 p 本人的攻击骰（代打时为空） */
+  fightOver?: (g: Game, p: Player, result: FightResult, psychic: boolean, dice: number[]) => Gen;
+  /** 法术施放后、反制窗口之前（虚无者）：返回 true 表示法术被抵消 */
+  counter?: (g: Game, caster: Player, what: string, target?: Player) => Gen<boolean>;
 }
 
 /** 扩展的战斗前行动的效果 */

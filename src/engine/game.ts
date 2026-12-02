@@ -38,7 +38,9 @@ export interface HistoryEntry {
 export const cardName = (id: string) => CARD[id]?.name ?? id;
 /** 城市牌堆和商店牌堆（state.decks 里的） */
 export const SHOP_DECKS: string[] = ['city', 'armoury', 'pet', 'emporium', 'potion', 'stables', 'wanted'];
-export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger' | 'varthrax' | 'cadorus' | 'grilipus' | 'nether' | 'bridge' | 'tunnel' | 'denizen';
+export type AdvDeck = 'adventure' | 'dungeon' | 'city' | 'highland' | 'woodland' | 'harbinger' | 'varthrax' | 'cadorus' | 'grilipus' | 'nether' | 'bridge' | 'tunnel' | 'denizen'
+  // 私人牌摞（斯库尔德）：`own:<state.decks 的键>:<抽完后改抽的牌堆>`
+  | `own:${string}`;
 /** 扩展的冒险类牌堆（存在 state.decks，弃牌在 `<牌堆>_discard`）；圣物弃置时移出游戏 */
 const EXP_DECKS = ['highland', 'relic', 'woodland', 'path', 'destiny', 'terrain', 'reward', 'harbinger', 'varthrax', 'cadorus', 'grilipus', 'nether', 'bridge', 'tunnel', 'remnant', 'denizen'];
 /** 弃牌放在 `<牌堆>_discard`、用完洗回的牌堆 */
@@ -259,10 +261,14 @@ export class Game {
       if (v !== 'keep') {
         const i = Number(v);
         p.fate--;
-        dice[i] = yield* rerollDie(this, p);
-        this.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
+        if (!(yield* fateRerollGate(this, p, 'light', p))) {
+          dice[i] = yield* rerollDie(this, p);
+          dice[i] = yield* afterFateReroll(this, p, 'light', p, dice[i], rate && ((d) => rate(dice.map((x, j) => (j === i ? d : x)))));
+          this.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
+        }
       }
     }
+    for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(this, p, dice, why, opts.rate);
     return dice;
   }
 
@@ -275,6 +281,17 @@ export class Game {
   /** 抽冒险牌；deck='dungeon' 抽地下城牌，'city' 抽城市牌 */
   drawAdventure(deck: AdvDeck = 'adventure'): CardInst | null {
     const s = this.s;
+    // 私人牌摞：抽完了就照常从原牌堆抽
+    if (deck.startsWith('own:')) {
+      const [, key, from] = deck.split(':');
+      const d = s.decks[key];
+      if (d?.length) {
+        const id = d.pop()!;
+        if (!d.length) delete s.decks[key];
+        return this.inst(id);
+      }
+      return this.drawAdventure(from as AdvDeck);
+    }
     if (deck === 'city') {
       const d = (s.decks.city ??= []);
       if (!d.length) {
@@ -436,6 +453,7 @@ export class Game {
   gainGold(p: Player, n = 1) {
     p.gold += n;
     this.log(`${p.name} 获得 ${n} 金币`, { kind: 'gain', seat: p.seat });
+    if (n > 0) for (const h of REG.hooks) h.afterGainGold?.(this, p, n);
   }
 
   loseGold(p: Player, n = 1) {
@@ -457,6 +475,7 @@ export class Game {
     p.dark = darkFate(p) + (side === 'dark' ? n : 0);
     p.fate += n;
     this.log(`${p.name} 获得 ${n} 点${side === 'dark' && this.s.options.packs.includes('woodland') ? '黑暗' : this.s.options.packs.includes('woodland') ? '光明' : ''}命运`, { kind: 'gain', seat: p.seat });
+    if (n > 0) for (const h of REG.hooks) h.afterGainFate?.(this, p, n);
   }
 
   /** 恢复命运到命运值 */
@@ -467,6 +486,7 @@ export class Game {
       p.dark = darkFate(p) + (this.fateSide(p, kind) === 'dark' ? k : 0);
       p.fate += k;
       this.log(`${p.name} 恢复 ${k} 点命运`, { kind: 'gain', seat: p.seat });
+      for (const h of REG.hooks) h.afterGainFate?.(this, p, k);
     }
     return k;
   }
@@ -559,7 +579,8 @@ export class Game {
       if (destiniesOf(p).includes('the_immortal') && spendDark(p) > 0 && this.s.ext[`immortal${p.seat}`] !== this.s.round
         && (yield* this.yesNo(p.seat, '不朽者：花 1 点黑暗命运，防止失去这条生命？', '花命运', '不用', [p.lives <= 2 ? 1 : 0.4, 0]))) {
         this.s.ext[`immortal${p.seat}`] = this.s.round;
-        p.dark = darkFate(p) - 1;
+        // 天选者没有黑暗命运时花光明命运
+        p.dark = Math.max(0, darkFate(p) - 1);
         p.fate--;
         continue;
       }
@@ -727,6 +748,7 @@ export class Game {
     this.s.spaces[p.space].cards.push(c);
     p.ditched.push(c.uid);
     this.log(`${p.name} 把【${cardName(c.id)}】留在了${spaceName(p.space)}`, { seat: p.seat, card: c.id });
+    for (const h of REG.hooks) h.afterDitch?.(this, p, c);
   }
 
   /** 获得一件物品或随从（检查能否拥有、上限、特殊卡）。拿不了的放在所在格。 */
@@ -757,6 +779,7 @@ export class Game {
     } else p.objects.push(c);
     this.log(`${p.name} 获得【${d.name}】`, { kind: 'gain', seat: p.seat, card: c.id });
     if (REG.onGain[c.id]) yield* REG.onGain[c.id](this, p, c);
+    for (const h of REG.hooks) if (h.afterGain) yield* h.afterGain(this, p, c);
     yield* this.fixObjects(p);
     yield* this.fixSpells(p);
     return true;
@@ -1057,6 +1080,8 @@ function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
 export function* counterWindow(g: Game, caster: Player, what: string, target?: Player): Gen<boolean> {
   // 反制法术：抵消；反射：只对有目标的法术，把效果转回施法者身上
   // 驱散术（先驱者）：抵消，除非施法者弃掉 1 件魔法物品
+  // 扩展的抵消（虚无者）
+  for (const h of REG.hooks) if (h.counter && (yield* h.counter(g, caster, what, target))) return true;
   const counterOf = (q: Player) => q.spells.find((c) => c.id === 'counterspell') ?? q.spells.find((c) => c.id === 'dispellation');
   const reflectOf = (q: Player) => (target && target !== caster ? q.spells.find((c) => c.id === 'reflection') : undefined);
   const holders = g.others(caster).filter((q) => (counterOf(q) || reflectOf(q)) && canCastNow(g, q));
@@ -1095,6 +1120,18 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
   }
   g.log(`${q.name} 施放【${cardName(c.id)}】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: c.id });
   return true;
+}
+
+/** 花命运重掷：命运已经付掉，问扩展是否取消这次重掷（受诅者、断线术）。返回 true 表示取消 */
+export function* fateRerollGate(g: Game, spender: Player, side: 'light' | 'dark', owner: Player | null): Gen<boolean> {
+  for (const h of REG.hooks) if (h.fateReroll && (yield* h.fateReroll(g, spender, side, owner))) return true;
+  return false;
+}
+
+/** 花命运重掷出新点数之后：扩展可以改最终点数（小精灵伙伴） */
+export function* afterFateReroll(g: Game, spender: Player, side: 'light' | 'dark', owner: Player | null, die: number, rate?: (d: number) => number): Gen<number> {
+  for (const h of REG.hooks) if (h.afterReroll) die = yield* h.afterReroll(g, spender, side, owner, die, rate);
+  return die;
 }
 
 /** 刚施放的法术是否被反射了（调用方据此把目标换成施法者） */

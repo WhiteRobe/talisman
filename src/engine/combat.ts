@@ -1,6 +1,6 @@
 // 战斗与灵能战斗：角色对生物、角色对角色。
 import { CARD, SPACE } from '../data';
-import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, counterWindow } from './game';
+import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, counterWindow, fateRerollGate } from './game';
 import {
   alive, darkFate, lightFate, spendDark, spendLight, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, strength, weaponBonus,
 } from './stats';
@@ -439,6 +439,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   if (prep === 'auto') return 'win';
   if (prep.result) {
     g.s.ext.lastFight = { me: 0, foe: 0 };
+    for (const h of REG.hooks) if (h.fightOver) yield* h.fightOver(g, p, prep.result, foe.psychic, []);
     return yield* settle(g, p, foe, ctx, prep.result);
   }
   // 召唤物代打：用它的数值，输了不掉血
@@ -500,10 +501,24 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       const again = yield* g.yesNo(p.seat, `你 ${total} 对 ${foe.name} ${foeTotal}，花 1 点命运重掷攻击骰？`, '重掷', '接受', [pWin - 0.25 + (total === foeTotal ? 0 : 0.2), 0]);
       if (again) {
         p.fate--;
-        dice[lowI] = yield* rerollDie(g, p);
-        total = base + myRoll();
-        g.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
+        if (!(yield* fateRerollGate(g, p, 'light', p))) {
+          dice[lowI] = yield* rerollDie(g, p);
+          dice[lowI] = yield* afterFateReroll(g, p, 'light', p, dice[lowI], (d) => d);
+          total = base + myRoll();
+          g.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
+        }
       }
+    }
+    // 扩展：改攻击骰点数（蛛后的爬蛛）、重掷敌人的攻击骰（玛布的护身符）
+    if (dice[0] && prep.proxy === undefined) {
+      for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(g, p, dice, '攻击骰', (x) => best(x));
+      total = base + myRoll();
+    }
+    if (foeRoll.length) for (const h of REG.hooks) if (h.foeRoll) {
+      const r = yield* h.foeRoll(g, p, foe, foeRoll[0], total, foeBase);
+      if (r === null) continue;
+      foeRoll = [r];
+      foeTotal = Math.max(1, foeBase + r);
     }
     // 先驱者的使者们：看角色的攻击骰结算
     for (const c of foe.cards ?? []) {
@@ -578,6 +593,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     } else g.log('召唤物落败，你的回合结束', { seat: p.seat });
     return 'tie';
   }
+  for (const h of REG.hooks) if (h.fightOver) yield* h.fightOver(g, p, result, foe.psychic, prep.proxy === undefined && dice[0] ? dice : []);
   return yield* settle(g, p, foe, ctx, result);
 }
 
@@ -814,9 +830,12 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
     const again = yield* g.yesNo(who.seat, `你 ${mine} 对 ${theirs}，花 1 点命运重掷攻击骰？`, '重掷', '接受', [Math.max(0, 7 - need) / 6 - 0.2, 0]);
     if (again) {
       who.fate--;
-      const i = dice.indexOf(Math.min(...dice));
-      (dice as number[])[i] = yield* rerollDie(g, who);
-      g.log(`${who.name} 花 1 点命运重掷：${dice.join('、')}`, { seat: who.seat });
+      if (!(yield* fateRerollGate(g, who, 'light', who))) {
+        const i = dice.indexOf(Math.min(...dice));
+        (dice as number[])[i] = yield* rerollDie(g, who);
+        (dice as number[])[i] = yield* afterFateReroll(g, who, 'light', who, dice[i], (d) => d);
+        g.log(`${who.name} 花 1 点命运重掷：${dice.join('、')}`, { seat: who.seat });
+      }
     }
   }
   // 林地：落后的一方可以花 1 点黑暗命运，迫使领先方重掷攻击骰
@@ -824,12 +843,21 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   if (ta !== tb) {
     const [lead, trail, dice] = ta > tb ? [a, b, da] : [b, a, db];
     if (dice.length && dice[0] && spendDark(trail) > 0 && !(g.s.active === lead.seat && hasObj(lead, 'lucky_coin')) && (yield* g.yesNo(trail.seat, `花 1 点黑暗命运，迫使 ${lead.name} 重掷攻击骰？`, '迫使重掷', '不用', [0.4, 0]))) {
-      trail.dark = darkFate(trail) - 1;
+      // 天选者没有黑暗命运时花光明命运
+      trail.dark = Math.max(0, darkFate(trail) - 1);
       trail.fate--;
-      const i = dice.indexOf(Math.max(...dice));
-      (dice as number[])[i] = g.d6();
-      g.log(`${trail.name} 用黑暗命运迫使 ${lead.name} 重掷：${dice.join('、')}`, { seat: trail.seat });
+      if (!(yield* fateRerollGate(g, trail, 'dark', lead))) {
+        const i = dice.indexOf(Math.max(...dice));
+        (dice as number[])[i] = g.d6();
+        (dice as number[])[i] = yield* afterFateReroll(g, trail, 'dark', lead, dice[i], (d) => d);
+        g.log(`${trail.name} 用黑暗命运迫使 ${lead.name} 重掷：${dice.join('、')}`, { seat: trail.seat });
+      }
     }
+  }
+  // 扩展：改攻击骰点数（蛛后的爬蛛）
+  for (const [who, dice, pr] of [[a, da, pa], [b, db, pb]] as const) {
+    if (!dice.length || !dice[0] || pr.proxy !== undefined) continue;
+    for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(g, who, dice as number[], '攻击骰', (x) => best(x));
   }
   [ta, tb] = tot();
   // 全身板甲、赏金猎人等改写结果
@@ -852,15 +880,26 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
     b: { name: b.name, base: baseB, roll: db, total: tb, ...(b.char ? { char: b.char } : {}) },
     result: res === 'evade' ? 'tie' : res,
   };
+  // 扩展：战斗分出结果之后（厄运者、勇者）
+  const over = function* (r: FightResult): Gen {
+    const flip = (x: FightResult): FightResult => (x === 'win' ? 'lose' : x === 'lose' ? 'win' : x);
+    for (const h of REG.hooks) if (h.fightOver) {
+      yield* h.fightOver(g, a, r, psychic, pa.proxy === undefined && da[0] ? da : []);
+      yield* h.fightOver(g, b, flip(r), psychic, pb.proxy === undefined && db[0] ? db : []);
+    }
+  };
   if (res !== 'win' && res !== 'lose') {
     g.log(`${a.name} 与 ${b.name} 打成平手`, { kind: 'fight', seat: a.seat, fight: info });
+    yield* over('tie');
     return;
   }
   const [win, lose] = res === 'win' ? [a, b] : [b, a];
   if ((lose === a ? pa : pb).proxy === undefined && (yield* rescueLoss(g, lose))) {
     g.log(`${a.name} 与 ${b.name} 打成平手`, { kind: 'fight', seat: a.seat, fight: { ...info, result: 'tie' } });
+    yield* over('tie');
     return;
   }
+  yield* over(res);
   g.log(`${win.name} 战胜了 ${lose.name}`, { kind: 'fight', seat: win.seat, fight: info });
   if (!psychic) yield* swashbuckle(g, win);
   if (win === a && avenger) {

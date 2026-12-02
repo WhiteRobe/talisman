@@ -3,7 +3,7 @@ import {
   BRIDGE, CARD, CITY_ENTRANCE, CITY_GATE, CITY_JAIL, CITY_NEXT, CITY_SHOP_STREET, CITY_SHOPS, CITY_STREET_SHOPS, CITY_STREETS, DUNGEON, DUNGEON_GATE,
   EYRIE, HIGHLAND, HIGHLAND_GATE, HIGHLAND_GEMS, MEETING_WITH_DESTINY, WOODLAND, WOODLAND_GATE, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, TREASURE_CHAMBER, VALLEY,
 } from '../data';
-import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
+import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, charName, counterWindow, fateRerollGate, spaceName } from './game';
 import {
   alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, trophyPoints,
 } from './stats';
@@ -541,7 +541,8 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     if (v !== 'reroll') break;
     rerolled = true;
     p.fate--;
-    steps = g.d6();
+    if (yield* fateRerollGate(g, p, 'light', p)) continue;
+    steps = yield* afterFateReroll(g, p, 'light', p, g.d6());
     g.log(`${p.name} 花 1 点命运重掷移动骰：${steps}`, { kind: 'roll', seat: p.seat, dice: [steps] });
     p.rolledOne = steps === 1;
     for (const h of REG.hooks) if (h.moveRoll) {
