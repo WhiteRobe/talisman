@@ -6,7 +6,7 @@ import {
   DEEP_REALMS_TUNNEL_STACK, OUTER, SPACE, TRAP, isRatEnemy,
 } from '../../data';
 import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from '../game';
-import { alive, craft, hasFol, hasObj, regionOf, strength } from '../stats';
+import { alive, craft, hasFol, hasObj, magicUsable, regionOf, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
 import { fightCreature, type Foe } from '../combat';
@@ -130,6 +130,9 @@ function* rulerFight(g: Game, p: Player): Gen {
   throw new EndTurn(r.name);
 }
 
+/** 恐惧号角的结果好坏（AI 用） */
+const hornRate = (s: number) => (s === 2 ? -1 : s <= 5 ? -0.5 : s <= 11 ? 0.5 : 1);
+
 register({
   event: {
     *falling_slab(g, p) {
@@ -182,7 +185,8 @@ register({
       },
     },
     rage_demon: { bonusDie: () => true },
-    dragon_wraith: { noFate: true },
+    // 龙亡灵：不能使用盔甲或武器、施放法术或花费命运
+    dragon_wraith: { noFate: true, noSpells: true, noWeapons: true, noArmour: true },
     zombie_knight: {
       *onKill(g, p, c) {
         if (yield* g.yesNo(p.seat, '收僵尸骑士为随从（一场战斗中加上他的力量），还是留作战利品？', '随从', '战利品', [0.4, 0.3])) {
@@ -289,6 +293,13 @@ register({
         return n;
       },
       *turnEnd(g, p) {
+        // 万古之书：每轮一次，在谕令王冠上可以连续进行 2 个回合
+        if (alive(p) && p.space === 'crown' && g.s.active === p.seat && hasObj(p, 'tome_of_ages') && magicUsable(g.s) && g.s.ext[`tome${p.seat}`] !== g.s.round
+          && (yield* g.yesNo(p.seat, '万古之书：紧接着再进行一个回合？', '再来一回合', '不用', [0.8, 0]))) {
+          g.s.ext[`tome${p.seat}`] = g.s.round;
+          g.s.extraTurns++;
+          g.log(`${p.name} 翻开万古之书，将连续进行两个回合`, { kind: 'warn', seat: p.seat });
+        }
         if (!on(g)) return;
         // 桥格：回合结束把格上的牌洗回桥牌堆
         for (const sp of ['x1', 'x4']) for (const c of [...(g.s.spaces[sp]?.cards ?? [])]) {
@@ -302,6 +313,38 @@ register({
       },
       *onDeath(g, p) {
         dropStack(g, p);
+      },
+      // 冥河护符：持有者在谕令王冠上时，其他角色不能恢复或获得生命
+      noHealing(g, p) {
+        return g.living().some((q) => q !== p && q.space === 'crown' && hasObj(q, 'stygian_talisman') && magicUsable(g.s));
+      },
+      // 恐惧号角：遭遇另一名角色或被另一名角色遭遇时，可以掷 2 颗骰吹响
+      *beforePvp(g, a, b) {
+        for (const q of [a, b]) {
+          const o = q === a ? b : a;
+          if (!alive(q) || !alive(o) || !hasObj(q, 'horn_of_dread') || !magicUsable(g.s)) continue;
+          if (!(yield* g.yesNo(q.seat, `恐惧号角：吹响号角？（2 你被杀死；3–5 你失去 1 条生命；6–11 ${o.name} 失去 1 条生命；12 ${o.name} 被杀死）`, '吹响', '不吹', [q.lives >= 3 ? 0.4 : 0, 0]))) continue;
+          const d = yield* g.roll(q, 2, '恐惧号角', { rate: (x) => hornRate(x[0] + x[1]) });
+          const s = d[0] + d[1];
+          if (s === 2) yield* g.loseLife(q, q.lives, '恐惧号角反噬');
+          else if (s <= 5) yield* g.loseLife(q, 1, '恐惧号角反噬');
+          else if (s <= 11) yield* g.loseLife(o, 1, '恐惧号角');
+          else yield* g.loseLife(o, o.lives, '恐惧号角');
+        }
+      },
+      // 扫把星：花命运重掷又掷出相同的点数，你被杀死
+      *afterReroll(g, p, before, after) {
+        if (before !== after || !hasFol(p, 'jinx') || !alive(p)) return;
+        g.log(`扫把星：${p.name} 重掷又掷出了 ${after}`, { kind: 'warn', seat: p.seat });
+        yield* g.loseLife(p, p.lives, '扫把星');
+      },
+      // 扫把星：拜访占卜师时可以弃掉她
+      *spaceVisit(g, p, kind) {
+        const jinx = p.followers.find((f) => f.id === 'jinx');
+        if (kind !== 'soothsayer' || !jinx || !(yield* g.yesNo(p.seat, '占卜师：弃掉扫把星？', '弃掉', '留着', [1, -1]))) return;
+        p.followers = p.followers.filter((f) => f !== jinx);
+        g.discard(jinx);
+        g.log(`${p.name} 送走了扫把星`, { seat: p.seat });
       },
       *skipTurn(g, p) {
         // 万古之书：花 1 点命运取消失去回合

@@ -2,7 +2,7 @@
 // 战斗中的法术（心灵冲击、隐身、定身生物）在 combat.ts，守护和反制在 game.ts。
 import { CARD, SPACES } from '../data';
 import { type Game, type Gen, canCastNow, castSpell, cardName, spaceName, takeReflected } from './game';
-import { alive, craft, hasAmulet, lifeValue, protectedObj, strength } from './stats';
+import { alive, craft, spellImmune, lifeValue, protectedObj, strength } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { sellObjects } from './turn';
 import { REG } from './registry';
@@ -15,7 +15,7 @@ const AFTER = ['destruction', 'healing'];
 const takeableFollower = (f: CardInst) => !f.raised && !f.charmed && f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist';
 
 /** 可作为法术目标的其他角色（护身符免疫） */
-const targets = (g: Game, p: Player, filter: (q: Player) => boolean) => g.others(p).filter((q) => !hasAmulet(g.s, q) && filter(q));
+const targets = (g: Game, p: Player, filter: (q: Player) => boolean) => g.others(p).filter((q) => !spellImmune(g.s, q) && filter(q));
 
 function faceUpAdventure(g: Game): { space: string; c: CardInst }[] {
   const out: { space: string; c: CardInst }[] = [];
@@ -34,7 +34,7 @@ function usable(g: Game, p: Player, id: string): boolean {
     case 'hex': return true;
     case 'mesmerism': return targets(g, p, (q) => q.followers.some(takeableFollower)).length > 0;
     case 'temporal_warp': return true;
-    case 'healing': return g.living().some((q) => q.lives < lifeValue(q) && (q === p || !hasAmulet(s, q)));
+    case 'healing': return g.living().some((q) => q.lives < lifeValue(q) && (q === p || !spellImmune(s, q)));
     case 'nullify': return targets(g, p, (q) => q.spells.length > 0).length > 0;
     case 'random': return true;
   }
@@ -94,7 +94,7 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       target = yield* pickTarget(targets(g, p, (q) => q.followers.some(takeableFollower)), '催眠：选择目标');
       break;
     case 'healing':
-      target = yield* pickTarget(g.living().filter((q) => q.lives < lifeValue(q) && (q === p || !hasAmulet(s, q))), '治疗：选择目标', (q) => (q === p ? 1 : -1));
+      target = yield* pickTarget(g.living().filter((q) => q.lives < lifeValue(q) && (q === p || !spellImmune(s, q))), '治疗：选择目标', (q) => (q === p ? 1 : -1));
       break;
     case 'nullify':
       target = yield* pickTarget(targets(g, p, (q) => q.spells.length > 0), '无效化：选择目标', (q) => q.spells.length * 0.3);
@@ -204,7 +204,7 @@ function* hydraWindow(g: Game, id: string, first: Player, apply: (t: Player) => 
   if (!(yield* castSpell(g, h, h.spells.find((c) => c.id === 'hydra_spell')!))) return;
   const done = new Set<number>([first.seat]);
   for (;;) {
-    const left = g.living().filter((q) => !done.has(q.seat) && !hasAmulet(g.s, q));
+    const left = g.living().filter((q) => !done.has(q.seat) && !spellImmune(g.s, q));
     if (!left.length) break;
     const v = yield* g.ask(h.seat, 'target', `九头蛇咒：【${cardName(id)}】还要作用于谁？`, [{ v: 'done', label: '就这些', rate: 0 }, ...left.map((q) => ({ v: String(q.seat), label: q === h ? '自己' : q.name, rate: q === h ? -1 : 0.2 }))]);
     if (v === 'done') break;
@@ -241,8 +241,8 @@ export function* randomEffect(g: Game, q: Player): Gen {
 /** “任何时候”都能施放的基础法术，在别人回合开始时可以用：无效化、随机（对当前角色）、治疗（对自己） */
 const ANY_TIME = ['nullify', 'random', 'healing'];
 function anyTimeOk(g: Game, q: Player, target: Player, id: string) {
-  if (id === 'nullify') return target.spells.length > 0 && !hasAmulet(g.s, target);
-  if (id === 'random') return !hasAmulet(g.s, target);
+  if (id === 'nullify') return target.spells.length > 0 && !spellImmune(g.s, target);
+  if (id === 'random') return !spellImmune(g.s, target);
   if (id === 'healing') return q.lives < lifeValue(q);
   return false;
 }
@@ -255,7 +255,7 @@ function otherSpells(g: Game, q: Player, target: Player) {
 
 /** 角色回合开始时，其他人可以对他施放法术（定身、沉睡、粉碎……）。返回 true 表示他本回合结束。 */
 export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
-  if (hasAmulet(g.s, p)) return false;
+  if (spellImmune(g.s, p)) return false;
   const holders = g.others(p).filter((q) => canCastNow(g, q) && otherSpells(g, q, p).length > 0);
   if (!holders.length) return false;
   const lead = (q: Player) => (q.space === 'crown' ? 1 : q.space.startsWith('i') ? 0.5 : -0.4);

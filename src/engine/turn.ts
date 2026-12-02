@@ -251,6 +251,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
         const dest = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '渡河到');
         crossRiver(g, p);
         g.moveTo(p, dest, '乘木筏渡河');
+        yield* afterCross(g, p);
         return true;
       }
       case 'tavern': {
@@ -263,6 +264,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
         p.next = null;
         crossRiver(g, p);
         g.moveTo(p, 'm12', '乘船夫的船');
+        yield* afterCross(g, p);
         return true;
       case 'teleport': {
         const c = p.spells.find((x) => x.id === 'teleport')!;
@@ -352,6 +354,11 @@ export function* sellObjects(g: Game, p: Player, who: string, atLeastOne = false
 export function* pickSpace(g: Game, p: Player, spaces: string[], prompt: string): Gen<string> {
   if (spaces.length === 1) return spaces[0];
   return yield* g.ask(p.seat, 'target', prompt, spaces.map((x) => ({ v: x, label: spaceName(x) })), { spaces });
+}
+
+/** 渡河之后的扩展效果（咸水镇潜水者） */
+function* afterCross(g: Game, p: Player): Gen {
+  for (const h of REG.hooks) if (h.afterCross && alive(p)) yield* h.afterCross(g, p);
 }
 
 /** 渡过风暴河：甩掉骚灵 */
@@ -503,7 +510,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     const cx = g.s.options.packs.includes('cataclysm');
     const portalOk = (cx || (!p.quest && !p.moreQuests?.length)) && !g.s.spaces[PORTAL].cards.some((c) => c.id === 'cerberus') && !g.s.ext.noInner && !(g.s.ending === 'end_demon_lord' && g.living().some((q) => q.space === 'crown'));
     // 驼背人、发条猫头鹰：可以走 1 到掷出的点数之间任意格
-    const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl');
+    const upTo = hasFol(p, 'hunchback') || hasObj(p, 'clockwork_owl') || REG.hooks.some((h) => h.moveUpTo?.(g, p));
     if (upTo) {
       const all = new Map<string, Dest>();
       for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!all.has(d.v)) all.set(d.v, d);
@@ -541,8 +548,10 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     if (v !== 'reroll') break;
     rerolled = true;
     p.fate--;
+    const before = steps;
     steps = g.d6();
     g.log(`${p.name} 花 1 点命运重掷移动骰：${steps}`, { kind: 'roll', seat: p.seat, dice: [steps] });
+    for (const h of REG.hooks) if (h.afterReroll) yield* h.afterReroll(g, p, before, steps);
     p.rolledOne = steps === 1;
     for (const h of REG.hooks) if (h.moveRoll) {
       const r = yield* h.moveRoll(g, p, steps, false);
@@ -558,6 +567,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
   // 火焰之地：哨兵格盖了地形牌时可以自由过河
   if (dest.via === 'out' && (g.s.ext.terrain as Record<string, string> | undefined)?.[BRIDGE.outer]) {
     crossRiver(g, p);
+    yield* afterCross(g, p);
   } else if (dest.via === 'out') {
     g.moveTo(p, BRIDGE.outer, '走');
     // 大灾变的哨兵：力量 8 或技巧 8，由角色选择
@@ -569,8 +579,12 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     }
     if (r === 'win') markVisit(p, 'sentinel');
     crossRiver(g, p);
+    yield* afterCross(g, p);
   }
-  if (dest.via === 'in') crossRiver(g, p);
+  if (dest.via === 'in') {
+    crossRiver(g, p);
+    yield* afterCross(g, p);
+  }
   if (dest.portal) {
     g.moveTo(p, PORTAL, '来');
     return yield* openPortal(g, p);
@@ -642,22 +656,25 @@ function* openPortal(g: Game, p: Player): Gen<boolean> {
   const st = strength(g.s, p);
   const cr = craft(g.s, p);
   const oneDie = isChar(p, 'dwarf') || hasFol(p, 'gnome');
+  // 谴责护符（大灾变）：别人持有时多掷 2 颗
+  const more = REG.hooks.reduce((a, h) => a + (h.portalDice?.(g, p) ?? 0), 0);
+  // n 颗骰之和 ≤ attr 的概率
   const prob = (attr: number, n: number) => {
-    let ok = 0;
-    let all = 0;
-    for (let a = 1; a <= 6; a++) for (let b = 1; b <= (n === 2 ? 6 : 1); b++) {
-      all++;
-      if (a + (n === 2 ? b : 0) <= attr) ok++;
+    let dist = [1];
+    for (let i = 0; i < n; i++) {
+      const next = new Array(dist.length + 6).fill(0);
+      dist.forEach((w, s) => { for (let f = 1; f <= 6; f++) next[s + f] += w / 6; });
+      dist = next;
     }
-    return ok / all;
+    return dist.reduce((a, w, s) => a + (s <= attr ? w : 0), 0);
   };
   const v = yield* g.ask(p.seat, 'choice', '威能之门：选择用力量破门还是用技巧撬锁（掷骰总和 ≤ 属性则成功，失败则该属性 −1）', [
-    { v: 'str', label: `力量破门（${st}，2 颗骰）`, rate: prob(st, 2) },
-    { v: 'craft', label: `技巧撬锁（${cr}，${oneDie ? 1 : 2} 颗骰）`, rate: prob(cr, oneDie ? 1 : 2) },
+    { v: 'str', label: `力量破门（${st}，${2 + more} 颗骰）`, rate: prob(st, 2 + more) },
+    { v: 'craft', label: `技巧撬锁（${cr}，${(oneDie ? 1 : 2) + more} 颗骰）`, rate: prob(cr, (oneDie ? 1 : 2) + more) },
   ], { spaces: [PORTAL] });
   const attr = v === 'str' ? st : cr;
   // 骨钥匙（深渊国度）：不论力量还是技巧都只掷 1 颗
-  const n = (v === 'craft' && oneDie) || hasObj(p, 'skeleton_key') ? 1 : 2;
+  const n = ((v === 'craft' && oneDie) || hasObj(p, 'skeleton_key') ? 1 : 2) + more;
   const dice = yield* g.roll(p, n, '威能之门', { rate: (d) => (d.reduce((a, b) => a + b, 0) <= attr ? 1 : -1) });
   // 大灾变：有未完成的术士任务时点数 +2
   const sum = dice.reduce((a, b) => a + b, 0) + (g.s.options.packs.includes('cataclysm') && p.quest ? 2 : 0);

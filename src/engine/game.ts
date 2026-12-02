@@ -259,10 +259,12 @@ export class Game {
       if (v !== 'keep') {
         const i = Number(v);
         p.fate--;
-        dice[i] = yield* rerollDie(this, p);
+        dice[i] = yield* rerollDie(this, p, dice[i]);
         this.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
       }
     }
+    // 扩展：掷骰后调整点数（奥术后裔 ±1）
+    for (const h of REG.hooks) if (h.adjustRoll && alive(p)) yield* h.adjustRoll(this, p, dice, why, opts.rate);
     return dice;
   }
 
@@ -422,6 +424,7 @@ export class Game {
     if (p.toad > 0) p.tCraft += n;
     else p.craft += n;
     this.log(`${p.name} 获得 ${n} 点技巧`, { kind: 'gain', seat: p.seat });
+    for (const h of REG.hooks) if (h.afterGainCraft) yield* h.afterGainCraft(this, p, n);
   }
 
   *loseCraft(p: Player, n = 1): Gen {
@@ -473,7 +476,7 @@ export class Game {
 
   gainLife(p: Player, n = 1) {
     if (p.path === 'vile_path') return void this.log('污秽之途：不能获得生命', { seat: p.seat });
-    if (REG.ending[this.s.ending]?.noHealing?.(this)) {
+    if (REG.ending[this.s.ending]?.noHealing?.(this) || REG.hooks.some((h) => h.noHealing?.(this, p))) {
       this.log('王冠已被占领，无法获得生命', { seat: p.seat });
       return;
     }
@@ -485,7 +488,7 @@ export class Game {
   /** 治疗：不超过生命值 */
   heal(p: Player, n = 99): number {
     if (p.path === 'vile_path') return 0;
-    if (REG.ending[this.s.ending]?.noHealing?.(this)) return 0;
+    if (REG.ending[this.s.ending]?.noHealing?.(this) || REG.hooks.some((h) => h.noHealing?.(this, p))) return 0;
     const k = Math.min(n, Math.max(0, lifeValue(p) - p.lives));
     if (k > 0) {
       p.lives += k;
@@ -501,6 +504,8 @@ export class Game {
    */
   *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean; fight?: boolean; psychic?: boolean } = {}): Gen<number> {
     let lost = 0;
+    // 扩展：死亡契约（转嫁）、守护护符（内域每回合至多 1 条）、医疗包（掷 6 防止）
+    for (const h of REG.hooks) if (h.beforeLoseLife && n > 0 && alive(p)) n = yield* h.beforeLoseLife(this, p, n, why);
     for (let i = 0; i < n && alive(p); i++) {
       // 每次失去生命只能用一件盔甲掷骰
       let armourTried = false;
@@ -949,7 +954,8 @@ function charHint(id: string) {
 }
 
 // 魔法盾 4–6、魔法头盔 5–6（战斗中失去生命时）
-const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6, magic_shield: 4, magic_helmet: 5, armour_of_humility: 3 };
+// 尖刺盾（大灾变）：战斗落败要失去生命时 5–6 免伤
+const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6, magic_shield: 4, magic_helmet: 5, armour_of_humility: 3, spiked_shield: 5 };
 export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 
 function bestArmour(p: Player): CardInst | null {
