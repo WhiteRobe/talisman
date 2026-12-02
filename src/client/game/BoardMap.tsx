@@ -14,6 +14,8 @@ import { HIGHLAND_EXTRA, HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highla
 import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { CHALLENGE_TOWER_RECTS, TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
+import { VfxLayer } from './vfx/VfxLayer';
+import { TokenForm } from './vfx/TokenForm';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
 const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
@@ -542,7 +544,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           const name = CHARACTER[p.char!]?.name ?? '';
           const color = SEAT_COLORS[seat];
           return (
-            <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
+            <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p seat-${seat} ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
               <ellipse cx="0" cy="70" rx="62" ry="16" class="tok-shadow" />
               {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
               <circle r="66" fill={color} />
@@ -553,12 +555,14 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
                   : <><circle r="57" fill={`url(#tokbg${seat})`} /><text y="16" class="tok-initial">{name.slice(0, 1)}</text></>}
               </g>
               {p.toad > 0 && <text y="24" class="toad">🐸</text>}
+              <TokenForm p={p} view={view} />
               <rect x="-62" y="44" width="124" height="38" rx="10" fill={color} stroke="#1b130c" stroke-width="3" />
               <text y="73" class="tok-name">{name}</text>
             </Token>
           );
         })}
       </svg>
+      <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
       <div class="floats">
         {floats.map((f) => {
           const p = view.players[f.seat];

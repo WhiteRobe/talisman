@@ -58,6 +58,8 @@ export interface Prefs {
   compactPlayers?: boolean;
   /** 右侧日志栏是否收起 */
   logClosed?: boolean;
+  /** 版图环境特效（氛围粒子、血月夜色）：开 / 简 / 关，缺省开 */
+  ambient?: 'full' | 'lite' | 'off';
   /** 响应类询问的自动跳过：全局档位 + 按来源（卡牌 / 能力）单独设置；缺省“有意义时询问” */
   ask?: AskPrefs;
 }

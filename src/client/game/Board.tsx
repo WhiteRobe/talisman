@@ -20,6 +20,7 @@ import { ManualModal } from './Manual';
 import { nextTip } from '../tutorial';
 import { Summary } from './Summary';
 import { heraldFor, type Herald } from './explain';
+import { pushVfx } from './vfx/bus';
 import { AskSettings, RespBar, SkipNote, answered, askOpen, useAutoResponder } from './respond';
 
 /** 动画队列里的一项 */
@@ -144,6 +145,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     }
     const fresh = log.slice(seen.current);
     seen.current = log.length;
+    pushVfx(fresh);
     for (const s of soundsFor(fresh, view?.me ?? null)) sfx(s);
     const names = view?.players.map((p) => p.name) ?? [];
     for (const e of fresh) {
@@ -627,6 +629,7 @@ if (typeof document !== 'undefined') {
     }
   }, true);
 }
+const AMBIENT_LABEL = { full: '开', lite: '简', off: '关' } as const;
 /** 右下角：悔一步 + 齿轮（点开是一圈轮盘：返回、手册、引导、动画、声音） */
 function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
   const [open, setOpen] = useState(false);
@@ -636,14 +639,18 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
   const setAsk = (v: boolean) => (askOpen.value = v);
   const sp = prefs.value.speed;
   const tut = prefs.value.tutorial !== false;
+  const amb = prefs.value.ambient ?? 'full';
   const items: { icon: string; label: string; on?: boolean; act: () => void }[] = [
     { icon: '←', label: '回首页', act: () => go('/') },
     { icon: '📖', label: '手册', act: () => { onManual(); setOpen(false); } },
     { icon: '💡', label: tut ? '引导：开' : '引导：关', on: tut, act: () => setPrefs({ tutorial: !tut }) },
+    { icon: '✨', label: `环境特效：${AMBIENT_LABEL[amb]}`, on: amb !== 'off', act: () => setPrefs({ ambient: amb === 'full' ? 'lite' : amb === 'lite' ? 'off' : 'full' }) },
     { icon: '⏩', label: `倍速 ${speedLabel(sp)}`, on: sp > 0 && sp < 1, act: () => setPrefs({ speed: nextSpeed(sp) }) },
     { icon: audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇', label: '声音', on: audio, act: () => { setAudio(!audio); setAsk(false); } },
     { icon: '🔔', label: '询问', on: ask, act: () => { setAsk(!ask); setAudio(false); } },
   ];
+  // 按钮多了就把那一圈放大，免得挤在一起
+  const hudR = Math.round(118 * Math.max(1, (items.length - 1) / 5));
   return (
     <div class={`hud ${open || ask ? 'open' : ''}`}>
       {(open || ask) && <div class="hud-scrim" onClick={() => { setOpen(false); setAudio(false); setAsk(false); }} />}
@@ -651,7 +658,7 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
         // 从正左（180°）到正上（270°）铺成四分之一圈
         const a = Math.PI * (1 + (i / (items.length - 1)) * 0.5);
         return (
-          <button class={`hud-item ${it.on ? 'on' : ''}`} title={it.label} style={{ '--x': `${Math.cos(a) * 118}px`, '--y': `${Math.sin(a) * 118}px`, transitionDelay: open ? `${i * 30}ms` : '0ms' } as Record<string, string>} onClick={it.act} tabIndex={open ? 0 : -1}>
+          <button class={`hud-item ${it.on ? 'on' : ''}`} title={it.label} style={{ '--x': `${Math.cos(a) * hudR}px`, '--y': `${Math.sin(a) * hudR}px`, transitionDelay: open ? `${i * 30}ms` : '0ms' } as Record<string, string>} onClick={it.act} tabIndex={open ? 0 : -1}>
             <span>{it.icon}</span><small>{it.label}</small>
           </button>
         );

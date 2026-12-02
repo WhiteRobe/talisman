@@ -1,0 +1,222 @@
+// 版图特效层：盖在版图 SVG 上的一张画布（不接收鼠标），画环境氛围、血月夜色、法术光效和稀有时刻。
+// 所有东西用版图坐标算，每帧按镜头（viewBox）换算到屏幕，所以缩放、拖动、旋转都对得上。
+// 性能：一张画布、最多 30 帧、预渲染光点贴图、粒子数有上限；没有东西要动时循环自己停下。
+import { useEffect, useRef } from 'preact/hooks';
+import type { GameView } from '../../../engine/view';
+import { alive } from '../../../engine/stats';
+import { prefs } from '../../store';
+import type { Cam } from '../camera';
+import { Ambient, sprite, type AmbientLevel, type Rect } from './Ambient';
+import { live, onVfx } from './bus';
+import { drawVfx, type FxCtx } from './SpellFx';
+
+type Pt = [number, number];
+
+/** 当前的环境特效档位（缺省“开”） */
+export const ambientLevel = (): AmbientLevel => prefs.value.ambient ?? 'full';
+
+/** 棋子在格子里的实际位置（和 BoardMap 里棋子的排布一致：1 个居中、2 个并排、3–6 个两行） */
+function tokenSpots(view: GameView, rects: Record<string, Rect>): Map<number, Pt> {
+  const by = new Map<string, number[]>();
+  for (const p of view.players) if (alive(p) && rects[p.space]) {
+    const l = by.get(p.space) ?? [];
+    l.push(p.seat);
+    by.set(p.space, l);
+  }
+  const out = new Map<number, Pt>();
+  for (const [id, seats] of by) {
+    const r = rects[id];
+    const cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
+    const n = seats.length;
+    const sc = n <= 2 ? 1.15 : 0.85;
+    const cols = n <= 2 ? n : Math.ceil(n / 2);
+    seats.forEach((seat, k) => {
+      const row = n <= 2 ? 0 : Math.floor(k / cols);
+      const col = n <= 2 ? k : k % cols;
+      out.set(seat, [cx + (col - (cols - 1) / 2) * 150 * sc, cy + (n <= 2 ? 0 : (row - 0.5) * 150 * sc) - 6]);
+    });
+  }
+  return out;
+}
+
+interface S {
+  view: GameView;
+  rects: Record<string, Rect>;
+  cam: Cam;
+  board: string;
+  amb: Ambient;
+  ambKey: string;
+  /** 平滑跟着棋子的位置（夜色光圈、法术起点） */
+  pos: Map<number, Pt>;
+  spots: Map<number, Pt>;
+  lastSpace: Map<number, string>;
+  moves: Map<number, { from: Pt; to: Pt; at: number }>;
+  nightA: number;
+  raf: number;
+  last: number;
+  size: { w: number; h: number; dpr: number };
+}
+
+export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: Record<string, Rect>; cam: Cam; board: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const sRef = useRef<S | null>(null);
+  if (!sRef.current) sRef.current = { view, rects, cam, board, amb: new Ambient(), ambKey: '', pos: new Map(), spots: new Map(), lastSpace: new Map(), moves: new Map(), nightA: view.ext.night ? 1 : 0, raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 } };
+  const S = sRef.current;
+  S.view = view;
+  S.rects = rects;
+  S.cam = cam;
+  S.board = board;
+  const level = ambientLevel();
+
+  // 局面 / 版图变了：重建发射器，记下棋子换格（传送特效用）
+  const firstR = Object.values(rects)[0];
+  const ambKey = `${board}|${view.seq}|${firstR?.join(',')}|${JSON.stringify(view.ext.fire ?? null)}|${JSON.stringify(view.ext.terrain ?? null)}`;
+  useEffect(() => {
+    if (S.ambKey !== ambKey) {
+      if (!S.ambKey.startsWith(board + '|') || S.ambKey.split('|')[2] !== String(firstR?.join(','))) S.amb.clear();
+      S.ambKey = ambKey;
+      S.amb.setup(view, rects, board);
+    }
+    S.spots = tokenSpots(view, rects);
+    const now = performance.now();
+    for (const p of view.players) {
+      const old = S.lastSpace.get(p.seat);
+      if (old && old !== p.space && rects[old] && rects[p.space]) {
+        const c = (r: Rect): Pt => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+        S.moves.set(p.seat, { from: S.pos.get(p.seat) ?? c(rects[old]), to: S.spots.get(p.seat) ?? c(rects[p.space]), at: now });
+      }
+      S.lastSpace.set(p.seat, p.space);
+    }
+  });
+
+  // 画布贴住 SVG（版图外框有内边距），尺寸变化时重设分辨率
+  useEffect(() => {
+    const cv = ref.current;
+    const map = cv?.parentElement;
+    const svg = map?.querySelector(':scope > svg');
+    if (!cv || !map || !svg) return;
+    const fit = () => {
+      const a = map.getBoundingClientRect(), b = svg.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, ambientLevel() === 'lite' ? 1 : 1.5);
+      Object.assign(cv.style, { left: `${b.left - a.left}px`, top: `${b.top - a.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+      cv.width = Math.max(1, Math.round(b.width * dpr));
+      cv.height = Math.max(1, Math.round(b.height * dpr));
+      S.size = { w: b.width, h: b.height, dpr };
+      kick();
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(svg);
+    fit();
+    const off = onVfx(kick);
+    return () => { ro.disconnect(); off(); cancelAnimationFrame(S.raf); S.raf = 0; };
+  }, []);
+
+  function kick() {
+    if (!S.raf) S.raf = requestAnimationFrame(frame);
+  }
+
+  function frame(ts: number) {
+    S.raf = 0;
+    const cv = ref.current;
+    if (!cv) return;
+    const lvl = ambientLevel();
+    const k = prefs.value.speed;
+    const moving = lvl !== 'off' && k > 0 && !document.hidden;
+    // 最多 30 帧
+    if (S.last && ts - S.last < 31 && (moving || live.length)) { S.raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(0.06, S.last ? (ts - S.last) / 1000 : 0.016);
+    S.last = ts;
+    const g = cv.getContext('2d');
+    if (!g) return;
+    const { w: cw, h: ch, dpr } = S.size;
+    const cam = S.cam;
+    const s = Math.min(cw / cam.w, ch / cam.h);
+    const ox = (cw - cam.w * s) / 2 - cam.x * s, oy = (ch - cam.h * s) / 2 - cam.y * s;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'source-over';
+
+    // 棋子位置平滑跟随（棋子换格时有一段跳跃动画）
+    let lerping = false;
+    const f = 1 - Math.exp(-dt * 7);
+    for (const [seat, t] of S.spots) {
+      const p = S.pos.get(seat);
+      if (!p) { S.pos.set(seat, [t[0], t[1]]); continue; }
+      if (Math.abs(p[0] - t[0]) + Math.abs(p[1] - t[1]) > 2) { lerping = true; p[0] += (t[0] - p[0]) * f; p[1] += (t[1] - p[1]) * f; } else { p[0] = t[0]; p[1] = t[1]; }
+    }
+    for (const seat of [...S.pos.keys()]) if (!S.spots.has(seat)) S.pos.delete(seat);
+
+    // 血月夜色：整体压暗，棋子周围留一圈暖光
+    const v = S.view;
+    const nightT = lvl !== 'off' && v.options.packs.includes('blood_moon') && v.ext.night ? 1 : 0;
+    const fading = Math.abs(S.nightA - nightT) > 0.01;
+    S.nightA = fading ? S.nightA + Math.sign(nightT - S.nightA) * Math.min(Math.abs(nightT - S.nightA), dt / 1.6) : nightT;
+    cv.classList.toggle('night', S.nightA > 0.5);
+    if (S.nightA > 0.01) {
+      g.globalAlpha = 0.62 * S.nightA;
+      g.fillStyle = '#05071a';
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'destination-out';
+      const R = 260 * s * dpr;
+      for (const p of S.pos.values()) {
+        const x = (p[0] * s + ox) * dpr, y = (p[1] * s + oy) * dpr;
+        g.drawImage(sprite('rgba(0,0,0,1)', 0.35), x - R, y - R, R * 2, R * 2);
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+
+    // 版图坐标
+    g.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, oy * dpr);
+    if (S.nightA > 0.01) {
+      for (const p of S.pos.values()) {
+        g.globalAlpha = 0.32 * S.nightA;
+        g.drawImage(sprite('rgba(255,160,70,0.7)', 0.05), p[0] - 210, p[1] - 200, 420, 420);
+      }
+      g.globalAlpha = 1;
+    }
+    const vis: [number, number, number, number] = [cam.x - 100, cam.y - 100, cam.x + cam.w + 100, cam.y + cam.h + 100];
+    if (lvl !== 'off') {
+      if (moving) S.amb.step(dt, lvl, vis);
+      S.amb.draw(g, ts / 1000);
+    }
+
+    // 法术与稀有时刻
+    if (live.length) {
+      const ctx: FxCtx = {
+        g, now: performance.now(), vis,
+        seatPos: (seat) => S.pos.get(seat) ?? null,
+        spacePos: (id, badge) => {
+          const r = S.rects[id];
+          if (!r) return null;
+          return badge ? [r[2] - 57, r[1] + 49] : [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+        },
+        recentMove: (seat) => S.moves.get(seat) ?? null,
+        fadeToken: (seat, ms) => {
+          const el = cv.parentElement?.querySelector(`.tok-p.seat-${seat}`);
+          el?.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: ms });
+        },
+        shake: () => {
+          const svg = cv.parentElement?.querySelector(':scope > svg');
+          const a = 7;
+          svg?.animate([0, 1, 2, 3, 4, 5, 6].map((i) => ({ transform: i === 6 ? 'none' : `translate(${(i % 2 ? -1 : 1) * a * (1 - i / 6)}px, ${(i % 3 - 1) * a * 0.6 * (1 - i / 6)}px)` })), { duration: 480 * (prefs.value.speed || 1) });
+        },
+      };
+      for (let i = 0; i < live.length; i++) {
+        const e = live[i];
+        // 光效用叠加混合更亮；诅咒的黑雾要正常混合才压得暗
+        g.globalCompositeOperation = e.k === 'spell' && e.kind === 'curse' ? 'source-over' : 'lighter';
+        if (!drawVfx(ctx, e)) live.splice(i--, 1);
+      }
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (moving || live.length || fading || lerping) S.raf = requestAnimationFrame(frame);
+    else S.last = 0;
+  }
+
+  // 每次重绘（镜头移动、局面变化、设置变化）都补画一帧
+  useEffect(() => kick());
+  void level;
+  return <canvas ref={ref} class="vfx-canvas" aria-hidden="true" />;
+}
