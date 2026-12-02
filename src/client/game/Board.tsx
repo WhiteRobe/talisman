@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS, SPACE, TOWER_TOP } from '../../data';
 import type { LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
@@ -7,19 +7,19 @@ import { SEAT_COLORS } from '../art';
 import { go, prefs, setPrefs } from '../store';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
-import { DeckRail } from './DeckRail';
+import { DeckShelf } from './DeckRail';
 import { DIE, DecisionPanel, DecisionWheel, FIGURES, LogPanel, PlayerCard, PlayerMini, hoverCard } from './Panels';
-import { camBase, camFollow, camFrom, useAnimatedCam, type Cam, type CamLock } from './camera';
+import { camFit, camFollow, camFrom, camLockOf, useAnimatedCam, type Cam, type CamLock } from './camera';
 import { FightFx } from './FightFx';
 import { DiceRoll } from './fx/Dice';
 import { CardDraw } from './fx/CardDraw';
 import { TableFx } from './fx/TableFx';
-import { setQueueBusy } from './fx/core';
+import { setQueueBusy, turbo } from './fx/core';
 import { fightTimes, planFx, type Fx } from './fx/timing';
 import type { GameSession } from './session';
 import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { AudioControls } from './AudioMenu';
-import { audioPrefs } from '../audio';
+import { audioPrefs, setAudioPrefs } from '../audio';
 import { REG } from '../../engine/registry';
 import { ManualModal } from './Manual';
 import { nextTip } from '../tutorial';
@@ -84,6 +84,8 @@ function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
 }
 
 const TIPS_KEY = 'tl.tips.v1';
+/** 托盘还没出现过时预留的高度（一般的行动托盘差不多这么高） */
+const TRAY_GUESS = 100;
 
 /** extra：右栏顶部的附加内容；top：中间一栏顶部的状态条（在线对局的连接状态、倒计时） */
 export function Board({ session, extra, top }: { session: GameSession; extra?: preact.ComponentChildren; top?: preact.ComponentChildren }) {
@@ -113,13 +115,43 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   // 版图区域的实际宽高比：镜头按它取景，版图铺满中间一栏
   const wrapRef = useRef<HTMLDivElement>(null);
   const [aspect, setAspect] = useState(1.5);
+  // 底部行动托盘挡住的高度：镜头只用托盘上方的部分取景。
+  // 只增不减（托盘时有时无、大小不一，跟着变镜头会上下晃），最多占版图区域的 30%
+  const [trayH, setTrayH] = useState(TRAY_GUESS);
+  const [wrapH, setWrapH] = useState(600);
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => { const b = el.getBoundingClientRect(); if (b.width && b.height) setAspect(b.width / b.height); });
+    const ro = new ResizeObserver(() => { const b = el.getBoundingClientRect(); if (b.width && b.height) { setAspect(b.width / b.height); setWrapH(b.height); } });
     ro.observe(el);
     return () => ro.disconnect();
   }, [!!view]);
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const measure = () => {
+      let top = wrap.clientHeight;
+      for (const t of wrap.querySelectorAll<HTMLElement>(':scope > .tray')) {
+        // 只量托盘本身：上方的响应说明条是临时的，算进来会让预留一直偏大
+        if (t.classList.contains('closed')) continue;
+        top = Math.min(top, t.offsetTop);
+      }
+      const h = wrap.clientHeight - top;
+      setTrayH((old) => (h > old + 2 ? h : old));
+    };
+    measure();
+    let raf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    });
+    for (const t of wrap.querySelectorAll(':scope > .tray')) ro.observe(t);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  });
+  const inset = Math.min(0.3, trayH / Math.max(1, wrapH));
   // 响应类询问按设置自动应答（这一步不渲染托盘）
   const auto = useAutoResponder(session, view);
   const ahead = session.ahead?.value ?? null;
@@ -148,8 +180,12 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
       seen.current = log.length;
       return;
     }
-    const fresh = log.slice(seen.current);
+    const from = seen.current;
+    const all = log.slice(from);
     seen.current = log.length;
+    // 超级快进：AI 行动引起的日志只进日志，不播动画、特效、音效和醒目提示（终局除外）
+    const skip = turbo() && session.aiDriven ? (e: LogEntry) => e.kind !== 'end' && session.aiDriven!(e) : undefined;
+    const fresh = skip ? all.filter((e) => !skip(e)) : all;
     pushVfx(fresh);
     for (const s of soundsFor(fresh, view?.me ?? null)) sfx(s);
     const names = view?.players.map((p) => p.name) ?? [];
@@ -164,8 +200,8 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
       return;
     }
     // 掷骰 / 抽牌 / 战斗排队播放（时长与单机 AI 的等待 fxTime 同出 fx/timing）
-    queue.current.push(...planFx(log, log.length - fresh.length));
-    if (queue.current.length > 6) queue.current = queue.current.slice(-6);
+    // 不丢、不合并、不压缩：积压时一项项按倍速播完（单机 AI 和自动应答都会等队列放完再走）
+    queue.current.push(...planFx(log, from, skip));
     if (!fx) next();
     if (!herald && heralds.current.length) nextHerald();
   }, [log.length]);
@@ -284,11 +320,15 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   const sideClosed = !!prefs.value.logClosed && !(d && !docked && !picking);
   const compact = prefs.value.compactPlayers !== false;
   const active = view.players[view.active];
-  const shownBoard: BoardId = anyBoard ? boardTab : 'main';
+  const tab: BoardId = anyBoard ? boardTab : 'main';
+  const pano = CORNERS.some((b) => view.options.packs.includes(b));
+  // 全景下点扩展版图的书签：仍画整张全景（拼好的位置、旋转都和全景一致），镜头框住这块版图
+  const inPano = pano && tab !== 'main' && panoOf(tab, view.options.packs) === 'main';
+  const shownBoard: BoardId = inPano ? 'main' : tab;
   const rot = ((prefs.value.rot?.[shownBoard] ?? 0) % 4 + 4) % 4;
   const setRot = (r: number) => setPrefs({ rot: { ...prefs.value.rot, [shownBoard]: ((r % 4) + 4) % 4 } });
   const geo = boardGeometry(shownBoard, rot, view.options.packs, !!view.ext.dragonChallenge);
-  const pano = CORNERS.some((b) => view.options.packs.includes(b));
+  const frame = inPano ? boardFrame(geo, tab) : undefined;
 
   // 镜头对准正在操作的角色，连同他能选的格子
   const aiPeek = session.ai?.value ?? null;
@@ -319,9 +359,13 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
           <button class="pm-toggle" title="快捷键与日志说明（?）" onClick={() => setManual('keys')}>?</button>
           <button class="pm-toggle" title={compact ? '展开成完整角色卡' : '收成紧凑角色条，给版图更多空间'} onClick={() => setPrefs({ compactPlayers: !compact })}>{compact ? '▦' : '▤'}</button>
         </div>
-        {view.players.map((p) => compact
-          ? <PlayerMini key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />
-          : <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
+        <div class="g-players">
+          {view.players.map((p) => compact
+            ? <PlayerMini key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />
+            : <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
+        </div>
+        {/* 手牌放在左栏玩家列表下面：常驻可见，不挡版图 */}
+        <Hand view={view} pick={pick} onCard={(id) => setPeek({ card: id })} />
       </aside>
       <main class="g-center">
         {top && <div class="g-top">{top}</div>}
@@ -375,9 +419,9 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
               </div>
             </div>
           )}
-          <CamView geo={geo} focus={focus} aspect={aspect} camKey={`${shownBoard}:${rot}`} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}>
+          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}>
             {(cam, setLock) => <>
-              <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} />
+              <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
             {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
               // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
               const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
@@ -389,9 +433,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
             </>}
           </CamView>
           {view.options.packs.includes('blood_moon') && <SkyLayer night={!!view.ext.night} />}
-          <DeckRail view={view} />
           <SkipNote onOpen={() => (askOpen.value = true)} />
-          <Hand view={view} pick={pick} onCard={(id) => setPeek({ card: id })} />
           {!d && aiPeek && aiPeek.options.length <= 24 && view.phase === 'play' && (
             <DecisionWheel key={'ai' + aiPeek.prompt + aiPeek.seat} view={view} choose={() => {}} open setOpen={() => {}} onCard={(id) => setPeek({ card: id })}
               peek={aiPeek} who={view.players[aiPeek.seat]?.name} color={SEAT_COLORS[aiPeek.seat]} />
@@ -499,10 +541,25 @@ function HoverCard({ view }: { view: GameView }) {
 }
 
 type Geo = ReturnType<typeof boardGeometry>;
+type Rect = [number, number, number, number];
+/** 全景里某块扩展版图实际摆放后的外接矩形（含拐角格的附加区、深渊的国度卡；已经按旋转换算过） */
+function boardFrame(geo: Geo, b: BoardId): Rect | undefined {
+  const rs: Rect[] = [
+    ...Object.entries(geo.rects).filter(([id]) => boardOf(id) === b).map(([, r]) => r),
+    ...geo.extra.filter(([id]) => boardOf(id) === b).map(([, r]) => r),
+    ...(b === 'deep' ? geo.cards?.map((c) => c.rect) ?? [] : []),
+  ];
+  if (!rs.length) return undefined;
+  return [Math.min(...rs.map((r) => r[0])), Math.min(...rs.map((r) => r[1])), Math.max(...rs.map((r) => r[2])), Math.max(...rs.map((r) => r[3]))];
+}
 /** 版图镜头：跟随正在操作的角色，或锁定在玩家自己调好的位置（滚轮缩放、拖动平移） */
-function CamView({ geo, focus, aspect, camKey, extra, children }: {
+function CamView({ geo, focus, frame, aspect, inset, camKey, extra, children }: {
   geo: Geo;
+  /** 全景里单看一块扩展版图：跟随时整块框住；锁定时没调过就从整块开始 */
+  frame?: Rect;
   aspect: number;
+  /** 视口底部被行动托盘挡住的比例：全景、锁定、跟随都只用托盘上方的部分取景 */
+  inset: number;
   focus: [number, number, number, number][];
   camKey: string;
   extra?: preact.ComponentChildren;
@@ -511,9 +568,13 @@ function CamView({ geo, focus, aspect, camKey, extra, children }: {
   const userCam = useRef(false);
   const camMode = prefs.value.camMode ?? 'follow';
   const lock = prefs.value.cams?.[camKey];
-  const target = camMode === 'lock'
-    ? camFrom(geo.w, geo.h, lock?.z ?? 1, lock?.cx ?? geo.w / 2, lock?.cy ?? geo.h / 2, aspect)
-    : camFollow(geo.w, geo.h, focus, aspect);
+  const target = camMode === 'lock' && lock
+    ? camFrom(geo.w, geo.h, lock.z, lock.cx, lock.cy, aspect, inset)
+    : frame
+      ? camFit(geo.w, geo.h, frame, aspect, inset)
+      : camMode === 'lock'
+        ? camFrom(geo.w, geo.h, 1, geo.w / 2, geo.h / 2, aspect, inset)
+        : camFollow(geo.w, geo.h, focus, aspect, inset);
   const instant = userCam.current;
   userCam.current = false;
   const cam = useAnimatedCam(target, instant);
@@ -521,7 +582,7 @@ function CamView({ geo, focus, aspect, camKey, extra, children }: {
     userCam.current = fromUser;
     setPrefs({ camMode: 'lock', cams: { ...prefs.value.cams, [camKey]: l } });
   };
-  const cur = (): CamLock => ({ z: camBase(geo.w, geo.h, cam.w / cam.h)[0] / cam.w, cx: cam.x + cam.w / 2, cy: cam.y + cam.h / 2 });
+  const cur = (): CamLock => camLockOf(geo.w, geo.h, cam, inset);
   return (
     <>
       <div class="cam-bar">
@@ -542,12 +603,6 @@ function CamView({ geo, focus, aspect, camKey, extra, children }: {
 /** 右栏“局势”：牌堆剩余、昼夜、预兆、巨龙、结局等全局状态 */
 function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => void }) {
   const packs = view.options.packs;
-  const decks: [string, number | undefined][] = [
-    ['冒险牌', view.advCount], ['法术', view.spellCount], ['护符', view.deckCounts.ctalisman ?? view.talismans],
-    ...(['city', 'dungeon', 'highland', 'woodland', 'harbinger', 'nether', 'denizen'] as const)
-      .filter((k) => view.deckCounts[k] !== undefined)
-      .map((k): [string, number] => [({ city: '城市牌', dungeon: '地下城牌', highland: '高地牌', woodland: '林地牌', harbinger: '先驱者牌', nether: '冥界牌', denizen: '居民牌' } as Record<string, string>)[k], view.deckCounts[k]]),
-  ];
   const om = (view.ext.omens as string[] | undefined) ?? [];
   const ls = (view.ext.lordScales as Record<string, number> | undefined) ?? {};
   const lives = (view.ext.lordLives as Record<string, number> | undefined) ?? {};
@@ -557,7 +612,7 @@ function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => 
     <div class="state-panel">
       <section>
         <h4>第 {view.round} 轮 · 牌堆还剩</h4>
-        <div class="deck-grid">{decks.map(([n, v]) => <div class="deck-tile"><b>{v ?? 0}</b><small>{n}</small></div>)}</div>
+        <DeckShelf view={view} />
       </section>
       <section>
         <h4>结局</h4>
@@ -600,10 +655,19 @@ function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => 
   );
 }
 
-/** 倍速：prefs.speed 是动画 / AI 等待时间的倍数，越小越快，0 = 关闭动画 */
-const SPEEDS: [number, string][] = [[1, '×1'], [0.67, '×1.5'], [0.5, '×2'], [0.33, '×3'], [0, '关']];
-const nextSpeed = (sp: number) => SPEEDS[(SPEEDS.findIndex((x) => Math.abs(x[0] - sp) < 0.01) + 1) % SPEEDS.length][0];
-const speedLabel = (sp: number) => SPEEDS.find((x) => Math.abs(x[0] - sp) < 0.01)?.[1] ?? '×1';
+/** 倍速：prefs.speed 是动画 / AI 等待时间的倍数，越小越快，0 = 关闭动画；
+ *  超级快进 ♾️ 用单独的 prefs.turbo 表示（speed 固定为 ×3 的 0.33，真人自己的动画按它播，AI 行动一路快进） */
+const SPEEDS: { sp: number; turbo?: boolean; label: string }[] = [
+  { sp: 1, label: '×1' }, { sp: 0.67, label: '×1.5' }, { sp: 0.5, label: '×2' }, { sp: 0.33, label: '×3' }, { sp: 0.33, turbo: true, label: '♾️' }, { sp: 0, label: '关' },
+];
+const speedIdx = () => {
+  const { speed, turbo } = prefs.value;
+  const i = SPEEDS.findIndex((x) => Math.abs(x.sp - speed) < 0.01 && !!x.turbo === (!!turbo && speed > 0));
+  return i < 0 ? 0 : i;
+};
+const setSpeed = (i: number) => setPrefs({ speed: SPEEDS[i].sp, turbo: !!SPEEDS[i].turbo });
+const nextSpeed = () => setSpeed((speedIdx() + 1) % SPEEDS.length);
+const speedLabel = () => SPEEDS[speedIdx()].label;
 
 // 倍速作用到所有有限次数的 CSS 动画上（呼吸、扫描这类循环动画不变）
 if (typeof document !== 'undefined') {
@@ -615,46 +679,75 @@ if (typeof document !== 'undefined') {
     }
   }, true);
 }
-const AMBIENT_LABEL = { full: '开', lite: '简', off: '关' } as const;
-/** 右下角：悔一步 + 齿轮（点开是一圈轮盘：返回、手册、引导、动画、声音） */
+/** 设置面板里的一行：图标 + 名称，右边是分段选项或开关 */
+function SetRow({ icon, label, hint, children }: { icon: string; label: string; hint?: string; children: preact.ComponentChildren }) {
+  return (
+    <div class="hs-row" title={hint}>
+      <i class="hs-ic">{icon}</i>
+      <span class="hs-name">{label}</span>
+      <span class="hs-ctl">{children}</span>
+    </div>
+  );
+}
+function Seg<T extends string | number>({ value, list, set }: { value: T; list: [T, string, string?][]; set: (v: T) => void }) {
+  return <span class="hs-seg">{list.map(([v, l, t]) => <button class={v === value ? 'on' : ''} title={t} onClick={() => set(v)}>{l}</button>)}</span>;
+}
+
+/** 右下角：悔一步 + 倍速 + 齿轮。齿轮点开是向上展开的快捷面板（倍速、声音、悔棋、手册、回首页），
+ *  其余开关放在“⚙ 设置”里（以后换成分页的完整设置面板，这里先是占位面板，功能不丢） */
 function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
   const [open, setOpen] = useState(false);
-  const [audio, setAudio] = useState(false);
+  const [more, setMore] = useState(false);
   // 询问设置：也能从“已自动跳过”的提示直接打开
   const ask = askOpen.value;
   const setAsk = (v: boolean) => (askOpen.value = v);
-  const sp = prefs.value.speed;
   const tut = prefs.value.tutorial !== false;
   const amb = prefs.value.ambient ?? 'full';
-  const items: { icon: string; label: string; on?: boolean; act: () => void }[] = [
-    { icon: '←', label: '回首页', act: () => go('/') },
-    { icon: '📖', label: '手册', act: () => { onManual(); setOpen(false); } },
-    { icon: '💡', label: tut ? '引导：开' : '引导：关', on: tut, act: () => setPrefs({ tutorial: !tut }) },
-    { icon: '✨', label: `环境特效：${AMBIENT_LABEL[amb]}`, on: amb !== 'off', act: () => setPrefs({ ambient: amb === 'full' ? 'lite' : amb === 'lite' ? 'off' : 'full' }) },
-    { icon: '⏩', label: `倍速 ${speedLabel(sp)}`, on: sp > 0 && sp < 1, act: () => setPrefs({ speed: nextSpeed(sp) }) },
-    { icon: audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇', label: '声音', on: audio, act: () => { setAudio(!audio); setAsk(false); } },
-    { icon: '🔔', label: '询问', on: ask, act: () => { setAsk(!ask); setAudio(false); } },
-    { icon: '♟', label: prefs.value.tokenStyle === 'disc' ? '棋子：圆形' : '棋子：立牌', act: () => setPrefs({ tokenStyle: prefs.value.tokenStyle === 'disc' ? 'standee' : 'disc' }) },
-  ];
-  // 按钮多了就把那一圈放大，免得挤在一起
-  const hudR = Math.round(118 * Math.max(1, (items.length - 1) / 5));
+  const tok = prefs.value.tokenStyle === 'disc' ? 'disc' : 'standee';
+  const snd = audioPrefs.value.music || audioPrefs.value.sfx;
+  const shown = open || ask;
+  const close = () => { setOpen(false); setMore(false); setAsk(false); };
   return (
-    <div class={`hud ${open || ask ? 'open' : ''}`}>
-      {(open || ask) && <div class="hud-scrim" onClick={() => { setOpen(false); setAudio(false); setAsk(false); }} />}
-      {items.map((it, i) => {
-        // 从正左（180°）到正上（270°）铺成四分之一圈
-        const a = Math.PI * (1 + (i / (items.length - 1)) * 0.5);
-        return (
-          <button class={`hud-item ${it.on ? 'on' : ''}`} title={it.label} style={{ '--x': `${Math.cos(a) * hudR}px`, '--y': `${Math.sin(a) * hudR}px`, transitionDelay: open ? `${i * 30}ms` : '0ms' } as Record<string, string>} onClick={it.act} tabIndex={open ? 0 : -1}>
-            <span>{it.icon}</span><small>{it.label}</small>
-          </button>
-        );
-      })}
-      {open && audio && <div class="hud-audio"><AudioControls /></div>}
+    <div class={`hud ${shown ? 'open' : ''}`}>
+      {shown && <div class="hud-scrim" onClick={close} />}
+      {shown && (
+        <div class="hud-panel" role="menu">
+          <h4 class="hs-title">快捷</h4>
+          <SetRow icon="⏩" label="倍速" hint="动画和 AI 的节奏。♾️ 超级快进：AI 一路快进到需要你决定为止，你自己的动画按 ×3 播放">
+            <Seg value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, x.turbo ? '超级快进：跳过 AI 的动画，直到需要你决定' : x.sp ? `动画 ${x.label}` : '关闭动画'])} set={setSpeed} />
+          </SetRow>
+          <SetRow icon={snd ? '🔊' : '🔇'} label="声音" hint="背景音乐和音效（音量在“⚙ 设置”里调）">
+            <Seg value={snd ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setAudioPrefs({ music: !!v, sfx: !!v })} />
+          </SetRow>
+          <div class="hs-sep" />
+          {undo && <button class="hs-link" onClick={() => { undo(); close(); }}><i class="hs-ic">↶</i><span>悔一步</span><small>撤回你刚才的选择</small></button>}
+          <button class="hs-link" onClick={() => { onManual(); close(); }}><i class="hs-ic">📖</i><span>手册</span></button>
+          <button class="hs-link" onClick={() => go('/')}><i class="hs-ic">←</i><span>回首页</span><small>单机会自动存档</small></button>
+          <button class={`hs-main ${more ? 'on' : ''}`} onClick={() => { setMore(!more); setAsk(false); setOpen(true); }}>⚙ 设置<em>{more ? '‹' : '›'}</em></button>
+        </div>
+      )}
+      {shown && more && (
+        <div class="hud-panel hud-more">
+          <h4 class="hs-title">设置</h4>
+          <SetRow icon="✨" label="环境特效" hint="版图上的天气、光影等环境特效">
+            <Seg value={amb} list={[['full', '开'], ['lite', '简'], ['off', '关']]} set={(v) => setPrefs({ ambient: v })} />
+          </SetRow>
+          <SetRow icon="♟" label="棋子" hint="版图上的棋子样式">
+            <Seg value={tok} list={[['standee', '立牌'], ['disc', '圆形']]} set={(v) => setPrefs({ tokenStyle: v })} />
+          </SetRow>
+          <SetRow icon="💡" label="新手引导">
+            <Seg value={tut ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setPrefs({ tutorial: !!v })} />
+          </SetRow>
+          <div class="hs-sep" />
+          <div class="hs-audio"><AudioControls /></div>
+          <div class="hs-sep" />
+          <button class="hs-link" onClick={() => { setAsk(true); setMore(false); }}><i class="hs-ic">🔔</i><span>询问设置</span><small>什么时候停下来问我</small><em>›</em></button>
+        </div>
+      )}
       {ask && <div class="hud-audio hud-ask"><AskSettings /></div>}
       {undo && <button class="hud-undo" title="撤回你刚才的选择" onClick={undo}>↶<small>悔一步</small></button>}
-      <button class={`hud-speed ${undo ? '' : 'solo'}`} title="倍速：加快动画和 AI 的动作（点一下切换）" onClick={() => setPrefs({ speed: nextSpeed(sp) })}>⏩<small>{speedLabel(sp)}</small></button>
-      <button class="hud-gear" title="设置" onClick={() => { setOpen(!(open || ask)); setAudio(false); setAsk(false); }}>⚙</button>
+      <button class={`hud-speed ${undo ? '' : 'solo'} ${prefs.value.turbo && prefs.value.speed ? 'turbo' : ''}`} title="倍速：加快动画和 AI 的动作（点一下切换；♾️ 超级快进）" onClick={nextSpeed}>⏩<small>{speedLabel()}</small></button>
+      <button class="hud-gear" title="快捷与设置" onClick={() => (shown ? close() : setOpen(true))}>⚙</button>
     </div>
   );
 }

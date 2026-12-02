@@ -17,8 +17,6 @@ export const FLY_MS = 760;
 export const FLY_GAP = 110;
 /** 棋子走格（粗略） */
 export const MOVE_MS = 800;
-/** 动画队列最多排几项（太多就只留最后几项） */
-export const MAX_QUEUE = 6;
 
 /** 动画队列里的一项；ms 是这一项按 ×1 倍速要播多久 */
 export type Fx =
@@ -58,11 +56,12 @@ function rollPrev(log: LogEntry[], i: number): number[] | undefined {
   return undefined;
 }
 
-/** log[from..] 这批新日志要排进动画队列的项 */
-export function planFx(log: LogEntry[], from: number): Fx[] {
+/** log[from..] 这批新日志要排进动画队列的项；skip：不播的日志（超级快进时 AI 行动引起的） */
+export function planFx(log: LogEntry[], from: number, skip?: (e: LogEntry) => boolean): Fx[] {
   const out: Fx[] = [];
   for (let i = Math.max(0, from); i < log.length; i++) {
     const e = log[i];
+    if (skip?.(e)) continue;
     if (e.fight) {
       const pre = fightPre(log, i);
       out.push({ kind: 'fight', e, pre, ms: FIGHT_T.end + (pre ? REROLL_MS : 0) });
@@ -76,7 +75,7 @@ export function planFx(log: LogEntry[], from: number): Fx[] {
       out.push({ kind: 'card', e, ms: CARD_MS });
     }
   }
-  return out.length > MAX_QUEUE ? out.slice(-MAX_QUEUE) : out;
+  return out;
 }
 
 /** 战斗时间线：有命运重掷时，掷骰之后的每一步都往后推 */
@@ -94,5 +93,6 @@ export function fxTime(log: LogEntry[], from: number): number {
   if (fresh.some((e) => e.kind === 'move')) t += MOVE_MS;
   // 属性、卡牌飞进左侧角色卡（队列放完之后才飞）
   if (fresh.some((e) => e.kind === 'gain' || e.kind === 'loss')) t += FLY_MS + 2 * FLY_GAP;
-  return Math.min(t, 9000) * sp;
+  // 只是预估：单机 AI 等完这段时间还会再等动画队列真正放完（fx/core 的 whenIdle）
+  return Math.min(t, 20000) * sp;
 }

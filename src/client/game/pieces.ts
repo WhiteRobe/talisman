@@ -16,9 +16,9 @@ export function pileOf(cardOrDeck: string): string | null {
   return (PILE_KEYS as readonly string[]).includes(deck) ? deck : null;
 }
 
-/** 牌堆架上某一摞的 DOM 元素（不在架上 / 架子收起时为 null） */
+/** 牌堆架（右栏“局势”页）上某一摞的 DOM 元素（不在架上 / 局势页没打开时为 null） */
 export const deckAnchor = (key: string): HTMLElement | null =>
-  typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(`.deck-rail [data-deck="${pileOf(key) ?? key}"]`);
+  typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(`.deck-shelf [data-deck="${pileOf(key) ?? key}"]`);
 
 /** 当前对局里要显示的牌堆及剩余张数 */
 export function piles(view: GameView): Pile[] {

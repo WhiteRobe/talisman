@@ -787,10 +787,6 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
 .state-panel { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 80px; border-radius: 0 0 10px 10px;
   background: linear-gradient(#efe0bb, #e3cf9f); border: 2px solid #8a6a3a; box-shadow: inset 0 0 18px #a07a3a55, 0 6px 18px #000a; color: #3a2a18; }
 .state-panel h4 { margin: 0 0 6px; font-family: var(--serif); color: #6a3a10; font-size: 14px; border-bottom: 1px solid #b8862a66; padding-bottom: 3px; }
-.deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.deck-tile { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 8px; background: #fff8e6aa; border: 1px solid #c9a868; }
-.deck-tile b { font: 700 20px var(--serif); color: #5a2a08; line-height: 1.1; }
-.deck-tile small { font-size: 11px; color: #7a5a30; }
 .st-row { padding: 5px 8px; border-radius: 6px; background: #fff8e688; margin-bottom: 4px; font-size: 13px; }
 .st-row.bad { background: #f5c9b8; color: #8a2010; font-weight: 600; }
 .st-row.link { cursor: pointer; }
@@ -826,15 +822,9 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
   background: radial-gradient(circle at 35% 30%, #ffe9a0, #c9962e 70%, #7a5418); border: 2px solid #fff0b0; transition: transform 0.4s; }
 .hud.open .hud-gear { transform: rotate(120deg); }
 .hud-undo { right: 72px; bottom: 6px; width: 48px; height: 48px; padding: 0; font-size: 22px; line-height: 1; background: #2a1a0ce8; border: 2px solid #c8a868; color: var(--parch); }
-.hud-undo small, .hud-item small { position: absolute; top: 100%; margin-top: 2px; font-size: 11px; white-space: nowrap; color: var(--parch); text-shadow: 0 1px 2px #000; }
+.hud-undo small { position: absolute; top: 100%; margin-top: 2px; font-size: 11px; white-space: nowrap; color: var(--parch); text-shadow: 0 1px 2px #000; }
 .hud-undo:hover { border-color: var(--gold); color: var(--gold); }
 .hud.open .hud-undo { opacity: 0; pointer-events: none; }
-.hud-item { position: absolute; right: 6px; bottom: 6px; width: 48px; height: 48px; padding: 0; border-radius: 50%; z-index: 1;
-  display: grid; place-items: center; font-size: 20px; background: #2a1a0cf0; border: 2px solid #8a6a3a; color: var(--parch);
-  transform: translate(0, 0) scale(0.3); opacity: 0; pointer-events: none; transition: transform 0.3s cubic-bezier(.3,1.5,.5,1), opacity 0.2s; }
-.hud.open .hud-item { transform: translate(var(--x), var(--y)) scale(1); opacity: 1; pointer-events: auto; }
-.hud-item.on { border-color: var(--gold); box-shadow: 0 0 10px #e8b83088; }
-.hud-item:hover { background: #4a3018; }
 .hud-scrim { position: fixed; inset: 0; z-index: 0; }
 .hud-audio { position: absolute; right: 150px; bottom: 120px; width: 200px; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px;
   background: #1b130cf2; border: 1px solid var(--gold2); box-shadow: 0 8px 24px #000c; z-index: 3; }
@@ -1891,13 +1881,9 @@ select option { background: #241710; color: var(--parch); }
 
 /* ---------- 卡背与牌堆架 ---------- */
 .card-back { display: block; aspect-ratio: 5 / 7; background: center / 100% 100% no-repeat; border-radius: 6px; font-style: normal; }
-.deck-rail { position: absolute; left: 12px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
-.deck-rail > * { pointer-events: auto; }
-.deck-rail-tog { font: 700 11px var(--serif); padding: 1px 8px; border-radius: 8px; background: #1b130cd8; border: 1px solid #8a6a3a; color: var(--parch2); letter-spacing: 1px; }
-.deck-rail-tog:hover { border-color: var(--gold); color: var(--gold); }
-.deck-rail-piles { display: grid; grid-template-columns: repeat(6, 46px); gap: 6px; padding: 6px 8px 4px 6px; border-radius: 10px;
-  background: linear-gradient(#1b130cc8, #120c07b0); border: 1px solid #6a4a2888; box-shadow: 0 4px 14px #0008; }
-.deck-rail.closed .deck-rail-piles { visibility: hidden; height: 0; padding: 0; border: 0; overflow: hidden; }
+/* 牌堆架：右栏“局势”页顶部，深色木托里一排排卡背牌堆 */
+.deck-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px 4px; justify-items: center; padding: 10px 8px 6px; border-radius: 10px;
+  background: linear-gradient(#2a1b0f, #1b120a); border: 1px solid #6a4a22; box-shadow: inset 0 2px 8px #000c, 0 1px 0 #fff8; }
 .pile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: help; }
 .pile-stack { position: relative; width: 38px; height: 53px; margin: 0 6px 6px 0; }
 .pile-stack > * { position: absolute; left: 0; top: 0; width: 38px; height: 53px; }
@@ -1911,7 +1897,6 @@ select option { background: #241710; color: var(--parch); }
   display: grid; place-items: center; font: 700 11px var(--sans); color: #2a1a00; background: radial-gradient(circle at 40% 30%, #fff4c0, #e8b830 60%, #a06a12); box-shadow: 0 0 0 1.5px #2a1a08, 0 2px 3px #0008; z-index: 2; }
 .pile.empty .pile-n { background: #3a2a1a; color: var(--muted); }
 .pile small { font: 600 10px var(--serif); color: var(--parch2); white-space: nowrap; text-shadow: 0 1px 2px #000; }
-@media (max-width: 900px) { .deck-rail-piles { grid-template-columns: repeat(4, 40px); } .pile-stack, .pile-stack > * { width: 30px; height: 42px; } }
 
 /* ---------- 立牌棋子 ---------- */
 .std-cast { fill: #000; opacity: 0.22; filter: blur(6px); }
@@ -1922,3 +1907,58 @@ select option { background: #241710; color: var(--parch); }
 .std-inner { stroke: #f3e2b0; stroke-width: 2.5; }
 .std-glow { stroke-width: 8; animation: std-pulse 0.9s ease-in-out infinite alternate; }
 @keyframes std-pulse { from { opacity: 0.95; } to { opacity: 0.25; } }
+
+/* =================== 齿轮设置面板：向上展开的羊皮纸竖排面板（取代径向轮盘，按钮再多也不重叠） =================== */
+.hud-panel { position: absolute; right: 0; bottom: 74px; z-index: 3; width: 300px; max-height: calc(100vh - 110px); overflow-y: auto; padding: 10px 12px 10px;
+  border-radius: 14px; color: #3a2412; font-family: var(--serif);
+  background: radial-gradient(ellipse at 20% 0%, #fff8e0 0%, transparent 60%), linear-gradient(#f3e4c0, #e0c992);
+  border: 2px solid #b8862a; box-shadow: inset 0 0 0 3px #f8ecc8, inset 0 0 0 4px #b8862a88, 0 12px 30px #000d;
+  transform-origin: 100% 100%; animation: hud-up 0.22s cubic-bezier(.2,1,.3,1) both; }
+@keyframes hud-up { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+.hs-title { margin: 0 0 6px; padding-bottom: 5px; font: 700 15px var(--serif); color: #6a3a10; border-bottom: 1px dashed #b8862a88; letter-spacing: 2px; }
+.hs-row { display: grid; grid-template-columns: 24px auto minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 5px 2px; }
+.hs-ic { font-style: normal; font-size: 16px; width: 24px; text-align: center; line-height: 1; }
+.hs-name { font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+.hs-ctl { justify-self: end; min-width: 0; }
+.hs-seg { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0; border: 1px solid #b8862a; border-radius: 8px; overflow: hidden; background: #fff8e6aa; }
+.hs-seg button { padding: 3px 7px; min-width: 30px; border: 0; border-left: 1px solid #c9a86888; border-radius: 0; background: transparent; color: #5a3a18; font: 700 12px var(--serif); white-space: nowrap; }
+.hs-seg button:first-child { border-left: 0; }
+.hs-seg button:hover { background: #ffe9b0; }
+.hs-seg button.on { background: linear-gradient(#ffe28a, #e8b830); color: #2a1608; box-shadow: inset 0 0 0 1px #fff0b0; }
+.hs-sep { height: 1px; margin: 6px 0; background: linear-gradient(90deg, transparent, #b8862a, transparent); }
+.hs-link { width: 100%; display: grid; grid-template-columns: 24px 1fr auto auto; align-items: center; column-gap: 8px; padding: 6px 4px; border: 0; border-radius: 8px; background: transparent;
+  color: #3a2412; font: 700 13.5px var(--serif); text-align: left; }
+.hs-link:hover, .hs-link.on { background: #fff3d0; box-shadow: inset 0 0 0 1px #c9a868; }
+.hs-link em { font-style: normal; color: #8a6a3a; }
+.hs-link small { font: 400 11px var(--sans); color: #8a6a3a; }
+.hud-audio { right: 312px; bottom: 74px; }
+.hud-ask { right: 312px; bottom: 74px; }
+.hud-speed.turbo { border-color: var(--gold); box-shadow: 0 0 12px #e8b830aa, 0 6px 18px #000c; }
+@media (max-width: 760px) { .hud-panel { width: min(300px, calc(100vw - 30px)); } .hud-audio, .hud-ask { right: 0; bottom: 74px; z-index: 4; } }
+
+/* =================== 左栏：玩家列表（可滚动）+ 下方常驻的手牌栏（不再盖在版图上） =================== */
+.g-left { overflow: visible; }
+.g-players { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.g-left .hand { position: relative; left: auto; bottom: auto; flex: none; max-width: none; width: 100%; z-index: 15; }
+.g-left .hand-tab { width: 100%; }
+.g-left .hand.min .hand-tab { border-radius: 10px; }
+.g-left .hand-row { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; overflow: visible; padding: 8px 8px 6px; border-radius: 0 0 12px 12px; }
+.g-left .hand-grp + .hand-grp { padding-left: 0; border-left: 0; }
+.g-left .hand-grp { max-width: 100%; }
+.g-left .hand-cards { flex-wrap: wrap; row-gap: 6px; }
+/* 左栏里卡牌靠左，菜单往右展开（可以伸到版图上方），不被左栏边缘裁掉 */
+.g-left .hand-menu { left: 0; transform: none; bottom: calc(100% + 6px); }
+
+
+/* 日志：最新回合在最上面。滚动位置由 LogPanel 自己补偿，关掉浏览器的滚动锚定免得补两次 */
+.log.newest-first { overflow-anchor: none; }
+.log-fresh.up { top: 40px; bottom: auto; }
+.hs-main { width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 10px; border-radius: 10px;
+  font: 700 14px var(--serif); letter-spacing: 2px; color: #2a1608; background: linear-gradient(#ffe28a, #e8b830); border: 1px solid #8a5a10; box-shadow: inset 0 1px 0 #fff6c8, 0 2px 6px #6a401866; }
+.hs-main:hover, .hs-main.on { background: linear-gradient(#fff0b0, #f0c848); }
+.hs-main em { font-style: normal; }
+.hud-panel.hud-more { right: 312px; width: 290px; }
+.hs-audio { display: flex; flex-direction: column; gap: 4px; padding: 2px 4px; font-size: 13px; color: #3a2412; }
+.hs-audio .check { color: #3a2412; font-weight: 700; }
+.hs-audio input[type=range] { width: 100%; accent-color: #b8862a; }
+@media (max-width: 760px) { .hud-panel.hud-more { right: 0; bottom: 74px; z-index: 4; } }

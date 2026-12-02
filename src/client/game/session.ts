@@ -14,6 +14,8 @@ export interface GameSession {
   choose(v: Choice, meta?: { auto?: boolean }): void;
   /** 单机：当前响应询问选“不发动”之后，紧接着还会弹出的响应询问（预演算出；在线没有） */
   ahead?: Signal<RespAhead | null>;
+  /** 这条日志是不是 AI 行动引起的（超级快进时不播它的动画）；单机按 AI 提交记下，在线按座位判断 */
+  aiDriven?(e: LogEntry): boolean;
   /** 悔一步（只有单机有） */
   undo?(): void;
   /** AI 正在做的选择（单机）：先摆出选项，再亮出它选了哪个，然后才执行 */

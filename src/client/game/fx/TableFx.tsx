@@ -7,7 +7,7 @@ import type { GameView, PlayerView } from '../../../engine/view';
 import { TYPE_ICON, cardArt, hasCardArt } from '../../art';
 import type { GameSession } from '../session';
 import {
-  bagEl, bump, centerOf, clearLayer, deckPt, floatAt, fly, fxK, mapRect, miniCard, onFightHit, seatPanel, spacePt, statEl, tokenPt, whenIdle,
+  bagEl, bump, centerOf, clearLayer, deckPt, floatAt, fly, fxK, mapRect, miniCard, onFightHit, seatPanel, spacePt, statEl, tokenPt, turbo, whenIdle,
   type Pt, type StatKey,
 } from './core';
 import { FLY_GAP, FLY_MS, planFx } from './timing';
@@ -114,9 +114,11 @@ export function TableFx({ session, view }: { session: GameSession; view: GameVie
     const k = fxK();
     // 首次加载、复盘往回跳、在线重连补发、关动画：只记下局面，不播
     const silent = !!session.silent && log.length <= session.silent.peek();
-    if (!before || from < 0 || log.length < from || silent || !k) {
+    // 超级快进：这次变化全是 AI 行动引起的，也只记下局面
+    const fast = turbo() && !!session.aiDriven && from >= 0 && log.length > from && log.slice(from).every((e) => session.aiDriven!(e));
+    if (!before || from < 0 || log.length < from || silent || fast || !k) {
       lastActive.current = view.active;
-      if (!k) releaseAll();
+      if (!k || fast) releaseAll();
       return;
     }
 

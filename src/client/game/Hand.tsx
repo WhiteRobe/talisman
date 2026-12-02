@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { CARD } from '../../data';
 import type { CardInst, Option } from '../../engine/types';
 import type { GameView, PlayerView } from '../../engine/view';
@@ -82,41 +82,10 @@ export function cardOptions(p: PlayerView, opts: Option[]): Map<number, Option[]
 
 const MIN_KEY = 'tl.hand.min';
 
-/** 版图左下角：我手里的物品 / 随从 / 法术 / 战利品，一排可直接点的小卡（在行动托盘上方，可收起） */
+/** 左栏玩家列表下面：我手里的物品 / 随从 / 法术 / 战利品，可直接点的小卡（可收起；不盖在版图上） */
 export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string) => void; onCard: (id: string) => void }) {
   const [min, setMin] = useState(() => localStorage.getItem(MIN_KEY) === '1');
   const [menu, setMenu] = useState<number | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-  const [bottom, setBottom] = useState(8);
-  // 跟着行动托盘（和它上方的响应说明条）往上让：每次渲染后量一下，托盘尺寸变化时也量
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const wrap = el?.parentElement;
-    if (!el || !wrap) return;
-    const measure = () => {
-      let top = wrap.clientHeight;
-      for (const t of wrap.querySelectorAll<HTMLElement>(':scope > .tray, :scope > .dock')) {
-        let y = t.offsetTop;
-        for (const r of t.querySelectorAll<HTMLElement>('.resp-bar')) y = Math.min(y, t.offsetTop + r.offsetTop);
-        top = Math.min(top, y);
-      }
-      const b = Math.max(8, wrap.clientHeight - top + 6);
-      setBottom((old) => (Math.abs(old - b) > 1 ? b : old));
-    };
-    measure();
-    // 观察回调里改状态会触发“ResizeObserver loop”警告：推到下一帧
-    let raf = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(measure);
-    });
-    ro.observe(wrap);
-    for (const t of wrap.querySelectorAll(':scope > .tray, :scope > .dock')) ro.observe(t);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  });
   const me = view.me !== null ? view.players[view.me] : null;
   if (!me || !me.char || me.out || view.phase === 'over') return null;
   const d = view.decision && view.decision.seat === me.seat ? view.decision : null;
@@ -152,7 +121,7 @@ export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string)
   // 一组牌多了就叠起来（扇形错开），悬停的那张抬起来
   const fan = total > 9;
   return (
-    <div class={`hand ${min ? 'min' : ''} ${fan ? 'fan' : ''}`} ref={ref} style={{ bottom: `${bottom}px` }} onClick={() => setMenu(null)}>
+    <div class={`hand ${min ? 'min' : ''} ${fan ? 'fan' : ''}`} onClick={() => setMenu(null)}>
       <button type="button" class={`hand-tab ${hotN ? 'has-hot' : ''} ${total ? '' : 'empty'}`} title={min ? '展开我的手牌' : '收起手牌，看清版图'} onClick={(e) => { e.stopPropagation(); toggle(); }}>
         <span>🎒 手牌</span><b>{total || '空'}</b>{hotN > 0 && <i class="hand-hot-n" title="当前可以直接用的牌">{hotN}</i>}{total > 0 && <em>{min ? '▴' : '▾'}</em>}
       </button>

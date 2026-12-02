@@ -7,6 +7,7 @@ import { go, prefs } from '../store';
 import { autoAnswer, respName } from './autoskip';
 import { askPrefs } from './respond';
 import { fxTime } from './fx/timing';
+import { queueBusy, turbo, whenIdle } from './fx/core';
 import type { AiPeek, GameSession, OfflineSave, RespAhead } from './session';
 
 const KEY = 'tl.saves.v1';
@@ -135,19 +136,69 @@ export function offlineSession(save: OfflineSave): GameSession {
     }, 0);
   };
 
-  const step = () => {
+  /** AI 行动引起的日志（超级快进时 Board 不播它们的动画）；按对象记，和 viewFor 过滤后的日志对得上 */
+  const aiEntries = new WeakSet<LogEntry>();
+  const aiSubmit = (seat: number, v: Choice, fallback: Choice) => {
+    const n = g.s.log.length;
+    if (g.submit(seat, v)) g.submit(seat, fallback);
+    for (let i = n; i < g.s.log.length; i++) aiEntries.add(g.s.log[i]);
+  };
+
+  /**
+   * 超级快进：先等真人自己的动画（×3）放完，然后 AI 的决定一口气执行到需要真人决定为止。
+   * 每批最多跑几十毫秒就发布一次局面、让出主线程，免得页面卡住；中间不演示、不等动画
+   */
+  const fastForward = () => {
+    idleCancel = whenIdle(() => {
+      idleCancel = undefined;
+      if (closed) return;
+      const t0 = performance.now();
+      let n = 0;
+      while (!g.over && performance.now() - t0 < 40) {
+        const d = g.waiting.find((x, i) => g.answers[i] === undefined && save.seats[x.seat].ai);
+        if (!d) break;
+        let v: Choice;
+        try {
+          v = aiChoose(g, d);
+        } catch (e) {
+          console.error(e);
+          v = d.options[0].v;
+        }
+        aiSubmit(d.seat, v, d.options[0].v);
+        n++;
+      }
+      ai.value = null;
+      lastLog = g.s.log.length;
+      if (n) publish();
+      // 还没轮到真人：下一批
+      timer = setTimeout(step, 0);
+    });
+  };
+
+  /** 正在等动画队列放完的那一步（悔棋、关闭时取消） */
+  let idleCancel: (() => void) | undefined;
+  const stop = () => {
     clearTimeout(timer);
+    idleCancel?.();
+    idleCancel = undefined;
+  };
+
+  const step = () => {
+    stop();
     if (closed || g.over) return;
     const d = g.waiting.find((x, i) => g.answers[i] === undefined && save.seats[x.seat].ai);
     if (!d) return;
+    if (turbo()) return fastForward();
     const from = lastLog;
     lastLog = g.s.log.length;
-    const humanWaiting = g.waiting.some((x, i) => g.answers[i] === undefined && !save.seats[x.seat].ai);
+    // 真人同时在做主决策（不是响应询问）时，不必在托盘上演示 AI 的选项；但照样等动画播完
+    const humanMain = g.waiting.some((x, i) => g.answers[i] === undefined && !save.seats[x.seat].ai && !x.resp);
     const sp = prefs.value.speed;
     // AI 一步一步来：先等动画播完，摆出它面前的选项，过一会儿亮出选择，再执行
-    const think = humanWaiting || !sp ? 30 : 700 * sp;
-    const show = humanWaiting || !sp ? 0 : 650 * sp;
-    timer = setTimeout(() => {
+    const demo = !!sp && !humanMain && d.options.length >= 2;
+    const think = demo ? 700 * sp : 30;
+    const show = demo ? 650 * sp : 0;
+    const run = () => {
       if (closed) return;
       let v: Choice;
       try {
@@ -160,18 +211,29 @@ export function offlineSession(save: OfflineSave): GameSession {
       const commit = () => {
         if (closed) return;
         ai.value = null;
-        if (g.submit(d.seat, v)) g.submit(d.seat, d.options[0].v);
+        aiSubmit(d.seat, v, d.options[0].v);
         publish();
         step();
       };
-      // 只有一个选项、或者有人类同时在等时，不必演示
-      if (!show || d.options.length < 2) return commit();
+      // 只有一个选项、或者真人正在做主决策时，不必演示
+      if (!demo) return commit();
       ai.value = peek(null);
       timer = setTimeout(() => {
         ai.value = peek(Math.max(0, d.options.findIndex((o) => o.v === v)));
         timer = setTimeout(commit, show);
       }, think);
-    }, (humanWaiting ? 30 : 250 * (sp || 0)) + fxTime(g.s.log, from));
+    };
+    // 先按时间表预估等一段（基础停顿 + 这批日志的动画），再等 Board 的动画队列真正放完（积压时会更久）；
+    // 真的等过队列的话，再留一点给属性飞行、镜头移动
+    timer = setTimeout(() => {
+      if (closed) return;
+      const waited = queueBusy();
+      idleCancel = whenIdle(() => {
+        idleCancel = undefined;
+        if (waited && sp) timer = setTimeout(run, 350 * sp);
+        else run();
+      });
+    }, 250 * sp + fxTime(g.s.log, from));
   };
 
   publish();
@@ -179,6 +241,7 @@ export function offlineSession(save: OfflineSave): GameSession {
 
   return {
     kind: 'offline',
+    aiDriven: (e: LogEntry) => aiEntries.has(e) || (e.seat !== undefined && !!save.seats[e.seat]?.ai),
     view,
     log,
     ai,
@@ -203,7 +266,8 @@ export function offlineSession(save: OfflineSave): GameSession {
       while (i >= 0 && (!humans.includes(h[i].seat) || autoSteps.has(i))) i--;
       if (i < 0) return;
       for (const k of [...autoSteps]) if (k >= i) autoSteps.delete(k);
-      clearTimeout(timer);
+      stop();
+      ai.value = null;
       g = Game.replay(setup, h.slice(0, i));
       lastLog = g.s.log.length;
       publish();
@@ -213,7 +277,7 @@ export function offlineSession(save: OfflineSave): GameSession {
     rematch: () => go(`/offline/${newSave(save.seats, save.options).id}`),
     close: () => {
       closed = true;
-      clearTimeout(timer);
+      stop();
       clearTimeout(aheadTimer);
     },
   };

@@ -45,6 +45,8 @@ export function toast(msg: string) {
 export interface Prefs {
   /** 动画速度：1 正常，0.5 快，0 关闭 */
   speed: number;
+  /** 超级快进（♾️）：开着时 speed 固定为 0.33（×3，真人自己的动画按它播），AI 行动一路快进、不播动画 */
+  turbo?: boolean;
   sound: boolean;
   /** 各块版图的旋转（顺时针 90° 的次数） */
   rot?: Record<string, number>;
@@ -64,8 +66,6 @@ export interface Prefs {
   ask?: AskPrefs;
   /** 版图棋子：立牌（默认）或圆形头像 */
   tokenStyle?: 'standee' | 'disc';
-  /** 版图左上角的牌堆架是否展开（默认展开） */
-  deckRail?: boolean;
 }
 const PREF_KEY = 'tl.prefs.v1';
 export const prefs = signal<Prefs>({ speed: 1, sound: true, ...(JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as Partial<Prefs>) });

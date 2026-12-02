@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS, SPACE } from '../../data';
 import type { GameView, PlayerView } from '../../engine/view';
 import type { AiPeek } from './session';
@@ -344,12 +344,14 @@ function groupDigest(g: LogGroup): string {
 
 export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEntry[]; onCard: (id: string) => void; players?: PlayerView[]; me?: number | null }) {
   const ref = useRef<HTMLDivElement>(null);
-  // 用户往上翻看旧日志时不强制滚到底，改为提示有几条新日志
+  // 最新的在最上面：停在顶部时自动显示最新；用户往下翻看旧日志时不跳动，改为提示有几条新日志
   const stick = useRef(true);
-  // 程序自己滚到底时触发的 scroll 事件不算“用户往上翻”（事件是异步的，到达时内容可能又变长了）
+  // 程序自己滚回顶部 / 补偿位置时触发的 scroll 事件不算“用户往下翻”（事件是异步的）
   const autoAt = useRef(0);
   const lastTop = useRef(0);
   const seenLen = useRef(log.length);
+  // 上一次渲染时的内容高度：新日志插在上面时，按高度差把位置补回去，正在看的内容不动
+  const lastH = useRef(0);
   const [fresh, setFresh] = useState(0);
   const [filter, setFilter] = useState<LogFilter>('all');
   const [open, setOpen] = useState<Record<number, boolean>>({});
@@ -365,35 +367,52 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
     return out.filter((g) => g.head || g.items.length);
   }, [log.length, log[0]]);
   const hits = useMemo(() => rollHits(log), [log.length, log[0]]);
-  const toBottom = () => {
+  const toTop = () => {
     const el = ref.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el) {
+      el.scrollTop = 0;
+      lastH.current = el.scrollHeight;
+    }
     autoAt.current = performance.now();
+    lastTop.current = 0;
     stick.current = true;
     setFresh(0);
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     const added = log.length - seenLen.current;
     seenLen.current = log.length;
-    if (stick.current) toBottom();
-    else if (added > 0) setFresh((n) => n + added);
+    const el = ref.current;
+    if (stick.current) return toTop();
+    if (el) {
+      // 上面多出来的高度补到 scrollTop 上（浏览器自带的滚动锚定已关掉，免得补两次）
+      const dh = el.scrollHeight - lastH.current;
+      if (dh) {
+        el.scrollTop += dh;
+        lastTop.current = el.scrollTop;
+        autoAt.current = performance.now();
+      }
+      lastH.current = el.scrollHeight;
+    }
+    if (added > 0) setFresh((n) => n + added);
   }, [log.length]);
-  useEffect(toBottom, [filter]);
+  useEffect(toTop, [filter]);
   // 日志条目被重绘或面板关掉时收不到 mouseleave：离开时把悬停卡片一起收掉
   useEffect(() => () => { hoverCard.value = null; }, []);
   const onScroll = () => {
     const el = ref.current;
     if (!el) return;
+    lastH.current = el.scrollHeight;
     if (performance.now() - autoAt.current < 200) {
-      if (stick.current) el.scrollTop = el.scrollHeight;
+      if (stick.current) el.scrollTop = 0;
+      lastTop.current = el.scrollTop;
       return;
     }
-    // 只有真的往上翻了才算离开底部：AI 连走很快时滚动事件可能晚到，那时内容又变长了，不能据此判定
-    const near = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
+    // 只有真的往下翻了才算离开顶部：AI 连走很快时滚动事件可能晚到，不能据此判定
+    const near = el.scrollTop <= 24;
     if (near) stick.current = true;
-    else if (el.scrollTop < lastTop.current - 2) stick.current = false;
+    else if (el.scrollTop > lastTop.current + 2) stick.current = false;
     lastTop.current = el.scrollTop;
-    if (stick.current && !near) el.scrollTop = el.scrollHeight;
+    if (stick.current && !near) el.scrollTop = 0;
     if (stick.current && fresh) setFresh(0);
   };
   const keep = (e: LogEntry) => filter === 'all' || (filter === 'me' ? e.seat === me || e.to === me : !!e.fight);
@@ -420,9 +439,9 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
         <span class="lb-gap" />
         <button title="收起除最近 3 个回合外的全部回合" onClick={() => setOpen({})}>折叠旧回合</button>
       </div>
-      <div class="log" ref={ref} onScroll={onScroll}>
-        {groups.length > limit && <button class="log-more" onClick={() => setLimit(limit + 30)}>显示更早的 {Math.min(30, groups.length - limit)} 个回合</button>}
-        {shown.map((g, k0) => {
+      <div class="log newest-first" ref={ref} onScroll={onScroll}>
+        {/* 回合分组倒序：最新回合在最上面，“开局”在最下面；组内仍按时间正序 */}
+        {shown.map((g, k0) => [g, k0] as const).reverse().map(([g, k0]) => {
           const k = groups.length - shown.length + k0;
           const items = g.items.filter((x) => keep(x.e));
           if (filter !== 'all' && !items.length) return null;
@@ -436,8 +455,9 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
             </div>
           );
         })}
+        {groups.length > limit && <button class="log-more" onClick={() => setLimit(limit + 30)}>显示更早的 {Math.min(30, groups.length - limit)} 个回合</button>}
       </div>
-      {fresh > 0 && <button class="log-fresh" onClick={toBottom}>↓ {fresh} 条新日志</button>}
+      {fresh > 0 && <button class="log-fresh up" onClick={toTop}>↑ {fresh} 条新日志</button>}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodla
 import { CHALLENGE_TOWER_RECTS, TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { VfxLayer } from './vfx/VfxLayer';
+import { unionPath } from './outline';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
@@ -176,7 +177,7 @@ export function boardGeometry(board: BoardId, rot: number, packs: string[] = [],
 export const panoOf = (b: BoardId | null, packs: string[]): BoardId | null =>
   (b && (((CORNERS as string[]).includes(b) && packs.includes(b)) || (b === 'deep' && packs.includes('dungeon') && packs.includes('city'))) ? 'main' : b);
 
-export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam }: {
+export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam, inset = 0 }: {
   view: GameView;
   /** 镜头（版图坐标的视口）；不给就看整张 */
   cam?: Cam;
@@ -193,6 +194,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   mark?: string | null;
   /** 版图旋转（顺时针 90° 的次数） */
   rot?: number;
+  /** 视口底部被行动托盘挡住的比例（和镜头的计算一致） */
+  inset?: number;
 }) {
   const geo = boardGeometry(board, rot, view.options.packs, !!view.ext.dragonChallenge);
   const RECTS = geo.rects;
@@ -200,7 +203,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   const BOARD_H = geo.h;
   const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
   // 放大倍数以“整张版图刚好装下”为 1
-  const baseW = camBase(BOARD_W, BOARD_H, cam.w / cam.h)[0];
+  const baseW = camBase(BOARD_W, BOARD_H, cam.w / cam.h, inset)[0];
   // 版图坐标 → 视口里的百分比（给浮在版图上的 HTML 元素定位）
   const pctX = (x: number) => ((x - cam.x) / cam.w) * 100;
   const pctY = (y: number) => ((y - cam.y) / cam.h) * 100;
@@ -250,6 +253,9 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
     const r = RECTS[id];
     return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
   };
+  // 拐角格的附加点击区，按格子归在一起
+  const extraOf = new Map<string, Rect[]>();
+  for (const [id, r] of geo.extra) if (RECTS[id]) extraOf.set(id, [...(extraOf.get(id) ?? []), r]);
   const d = view.decision;
   const targets = new Set(d && (d.tag === 'move' || d.tag === 'target') ? d.spaces ?? [] : []);
   // 目标格对应的选项序号（和数字快捷键一致）
@@ -332,24 +338,19 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
           const cur = view.players[view.active]?.space === id;
-          return (
-            <rect
-              key={id}
-              class={`sp ${on ? 'sp-target' : ''} ${hover === id ? 'sp-hover' : ''} ${cur ? 'sp-cur' : ''} ${mark === id ? 'sp-mark' : ''}`}
-              data-sp={id}
-              x={r[0] + 4} y={r[1] + 4} width={r[2] - r[0] - 8} height={r[3] - r[1] - 8} rx="14"
-              onClick={() => onSpace(id)}
-              onMouseEnter={() => setHover(id)}
-              onMouseLeave={() => setHover(null)}
-            />
-          );
+          const ev = {
+            class: `sp ${on ? 'sp-target' : ''} ${hover === id ? 'sp-hover' : ''} ${cur ? 'sp-cur' : ''} ${mark === id ? 'sp-mark' : ''}`,
+            'data-sp': id,
+            onClick: () => onSpace(id),
+            onMouseEnter: () => setHover(id),
+            onMouseLeave: () => setHover(null),
+          };
+          // 拐角格（带附加点击区）：主矩形和附加区画成一条并集轮廓，高亮 / 悬停 / 目的地 / 选中都只有一个框
+          const xs = extraOf.get(id);
+          return xs
+            ? <path key={id} {...ev} d={unionPath([r, ...xs])} />
+            : <rect key={id} {...ev} x={r[0] + 4} y={r[1] + 4} width={r[2] - r[0] - 8} height={r[3] - r[1] - 8} rx="14" />;
         })}
-        {geo.extra.map(([id, r], j) => (
-          <rect key={'x' + id + j}
-            class={`sp ${targets.has(id) ? 'sp-target' : ''} ${hover === id ? 'sp-hover' : ''} ${mark === id ? 'sp-mark' : ''}`}
-            x={r[0]} y={r[1]} width={r[2] - r[0]} height={r[3] - r[1]}
-            onClick={() => onSpace(id)} onMouseEnter={() => setHover(id)} onMouseLeave={() => setHover(null)} />
-        ))}
         {Object.entries(view.spaces).map(([id, st]) => {
           if (!st.cards.length && !st.gold) return null;
           const r = RECTS[id];

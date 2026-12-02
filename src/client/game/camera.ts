@@ -11,31 +11,48 @@ type Rect = [number, number, number, number];
 /** 最多放大几倍：版图越大越能放大（单块角落版图本来就不大，基本不放大） */
 export const maxZoom = (W: number) => Math.max(1, Math.min(2.8, W / 1300));
 
-/** 视口宽高比为 A 时，放大倍数 1 对应的视口：整张版图刚好装下 */
-export function camBase(W: number, H: number, A: number): [number, number] {
-  return A > W / H ? [H * A, H] : [W, W / A];
+/**
+ * 视口宽高比为 A 时，放大倍数 1 对应的视口：整张版图刚好装下。
+ * f：视口底部被行动托盘挡住的比例（0–0.5），版图要装进没被挡住的上面那部分；返回的是整个视口（含被挡住的部分）
+ */
+export function camBase(W: number, H: number, A: number, f = 0): [number, number] {
+  const Av = A / (1 - f);
+  const [w, hv] = Av > W / H ? [H * Av, H] : [W, W / Av];
+  return [w, hv / (1 - f)];
 }
 
 /** 一个轴上的位置：视口比版图宽就居中，否则不让移出版图 */
 const clampAxis = (c: number, size: number, total: number) => (size >= total ? (total - size) / 2 : Math.max(0, Math.min(total - size, c - size / 2)));
 
-export function camFrom(W: number, H: number, z: number, cx: number, cy: number, A = W / H): Cam {
+/** cx / cy 是整个视口的中心；纵向按没被托盘挡住的那部分来限位：放大后能把版图下沿拖到托盘上方 */
+export function camFrom(W: number, H: number, z: number, cx: number, cy: number, A = W / H, f = 0): Cam {
   const zz = Math.max(1, Math.min(maxZoom(W) * 1.5, z));
-  const [w0, h0] = camBase(W, H, A);
+  const [w0, h0] = camBase(W, H, A, f);
   const w = w0 / zz, h = h0 / zz;
-  return { x: clampAxis(cx, w, W), y: clampAxis(cy, h, H), w, h };
+  const hv = h * (1 - f);
+  return { x: clampAxis(cx, w, W), y: clampAxis(cy - h / 2 + hv / 2, hv, H), w, h };
 }
 
+/** 当前镜头对应的锁定参数（放大倍数以“整张版图刚好装进没被挡住的部分”为 1） */
+export const camLockOf = (W: number, H: number, cam: Cam, f = 0): CamLock => ({ z: camBase(W, H, cam.w / cam.h, f)[0] / cam.w, cx: cam.x + cam.w / 2, cy: cam.y + cam.h / 2 });
+
 /** 跟随：把这些格子都框进来，留点边，最多放大到 maxZoom */
-export function camFollow(W: number, H: number, rects: Rect[], A = W / H): Cam {
-  if (!rects.length) return camFrom(W, H, 1, W / 2, H / 2, A);
+export function camFollow(W: number, H: number, rects: Rect[], A = W / H, f = 0): Cam {
+  if (!rects.length) return camFrom(W, H, 1, W / 2, H / 2, A, f);
   const x0 = Math.min(...rects.map((r) => r[0])), y0 = Math.min(...rects.map((r) => r[1]));
   const x1 = Math.max(...rects.map((r) => r[2])), y1 = Math.max(...rects.map((r) => r[3]));
   const pad = 1.35;
-  const [w0, h0] = camBase(W, H, A);
-  const z = Math.max(1, Math.min(maxZoom(W), w0 / ((x1 - x0) * pad), h0 / ((y1 - y0) * pad)));
-  // 底部有操作轮盘挡着，焦点稍微往上放（视口中心往下挪）
-  return camFrom(W, H, z, (x0 + x1) / 2, (y0 + y1) / 2 + (h0 / z) * 0.1, A);
+  const [w0, h0] = camBase(W, H, A, f);
+  const z = Math.max(1, Math.min(maxZoom(W), w0 / ((x1 - x0) * pad), (h0 * (1 - f)) / ((y1 - y0) * pad)));
+  // 焦点放在没被托盘挡住的那部分的中间（整个视口的中心往下挪被挡住的一半）
+  return camFrom(W, H, z, (x0 + x1) / 2, (y0 + y1) / 2 + ((h0 / z) * f) / 2, A, f);
+}
+
+/** 把一块区域（全景里的一块扩展版图）完整放进没被托盘挡住的部分，居中、留一点边 */
+export function camFit(W: number, H: number, r: Rect, A = W / H, f = 0, pad = 1.06): Cam {
+  const [w0, h0] = camBase(W, H, A, f);
+  const z = Math.max(1, Math.min(w0 / ((r[2] - r[0]) * pad), (h0 * (1 - f)) / ((r[3] - r[1]) * pad)));
+  return camFrom(W, H, z, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + ((h0 / z) * f) / 2, A, f);
 }
 
 /** 镜头平滑移动；instant 时直接跳过去（拖动、滚轮时） */
@@ -49,7 +66,9 @@ export function useAnimatedCam(target: Cam, instant: boolean): Cam {
     const same = Math.abs(from.x - target.x) + Math.abs(from.y - target.y) + Math.abs(from.w - target.w) < 1;
     // 镜头移动也跟着倍速走；关动画时直接跳过去
     const k = prefs.value.speed;
-    if (instant || same || !k) {
+    // 超级快进：长距离（移出半个视口、或缩放变化很大）直接跳过去
+    const far = !!prefs.value.turbo && (Math.abs(from.x + from.w / 2 - target.x - target.w / 2) > from.w / 2 || Math.abs(from.y + from.h / 2 - target.y - target.h / 2) > from.h / 2 || Math.abs(Math.log(from.w / target.w)) > 0.3);
+    if (instant || same || !k || far) {
       cur.current = target;
       setCam(target);
       return;

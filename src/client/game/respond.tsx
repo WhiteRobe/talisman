@@ -9,6 +9,7 @@ import { prefs, setPrefs } from '../store';
 import { DEFAULT_ASK, LEVEL_HINT, LEVEL_NAME, WHY_TEXT, autoAnswer, autoSingle, burstSkippable, respCard, respEffect, respName, type AskLevel, type AskPrefs, type AutoPick, type SrcRule } from './autoskip';
 import { hoverCard, hoverCardProps } from './Panels';
 import type { GameSession, RespAhead } from './session';
+import { whenIdle } from './fx/core';
 
 export const askPrefs = (): AskPrefs => ({ ...DEFAULT_ASK, ...prefs.value.ask, src: { ...prefs.value.ask?.src } });
 
@@ -77,11 +78,31 @@ export function useAutoResponder(session: GameSession, view: GameView | null) {
     const key = `${view.seq}:${d.seat}:${d.prompt}`;
     if (done.current === key) return;
     done.current = key;
-    // 唯一选项的代选不提示（日志和动画里看得到结果）
-    if (auto.why !== 'single') noteSkip(auto, d);
-    // 自动应答也算“紧接着”的一步：响应询问让计划顺延，主决策（唯一选项代选）结束计划
-    if (plan && plan.seat === d.seat) answered(view, d);
-    session.choose(auto.v, { auto: true });
+    const v = auto.v;
+    // 等这一步引起的掷骰 / 抽牌 / 战斗动画放完再提交，不在动画中途推进局面。
+    // 推到下一轮事件循环：Board 的动画队列在同一次渲染的后面才排进去
+    let cancel: (() => void) | undefined;
+    const t = setTimeout(() => {
+      cancel = whenIdle(() => {
+        // 等的时候局面变了（悔棋、在线别人先动）：作废，交给新的这一步重新判断
+        const cur = session.view.peek();
+        if (!cur || cur.seq !== view.seq || cur.decision?.prompt !== d.prompt) {
+          if (done.current === key) done.current = '';
+          return;
+        }
+        // 唯一选项的代选不提示（日志和动画里看得到结果）
+        if (auto.why !== 'single') noteSkip(auto, d);
+        // 自动应答也算“紧接着”的一步：响应询问让计划顺延，主决策（唯一选项代选）结束计划
+        if (plan && plan.seat === d.seat) answered(view, d);
+        session.choose(v, { auto: true });
+      });
+    }, 0);
+    return () => {
+      clearTimeout(t);
+      cancel?.();
+      // 还没提交就被打断（组件卸载、依赖变化）：允许重新安排
+      if (done.current === key && session.view.peek()?.seq === view.seq) done.current = '';
+    };
   }, [view?.seq, view?.decision?.prompt, auto?.v]);
   return auto;
 }

@@ -1,26 +1,38 @@
 // 动画层的公共部分：倍速、动画队列的忙闲、飞行物的全屏图层（只用 transform / opacity）、屏幕上的锚点
+import { signal } from '@preact/signals';
 import { prefs } from '../../store';
 import { deckAnchor } from '../pieces';
 
+/** 超级快进（♾️）：AI 行动引起的动画全部跳过，真人自己的按 ×3（prefs.speed 此时就是 ×3 的 0.33） */
+export const turbo = () => !!prefs.value.turbo && !!prefs.value.speed;
 /** 当前倍速（0 = 关动画） */
 export const fxK = () => prefs.value.speed;
 
 // ---------- 动画队列的忙闲（Board 的掷骰 / 抽牌 / 战斗队列） ----------
-let busy = false;
+/** 共享信号：Board 的动画队列在播时为 true。单机 AI、自动应答、属性飞行都等它放完再走 */
+export const fxBusy = signal(false);
 let waiters: (() => void)[] = [];
 /** Board 的动画队列开始 / 放完时调用 */
 export function setQueueBusy(b: boolean) {
-  busy = b;
+  fxBusy.value = b;
   if (b) return;
   const w = waiters;
   waiters = [];
   for (const f of w) f();
 }
-export const queueBusy = () => busy;
-/** 队列空了再执行；expectBusy：这批日志里有要排队的动画（队列马上会忙起来），等它放完 */
-export function whenIdle(fn: () => void, expectBusy = false) {
-  if (!busy && !expectBusy) return fn();
+export const queueBusy = () => fxBusy.peek();
+/**
+ * 队列空了再执行；expectBusy：这批日志里有要排队的动画（队列马上会忙起来），等它放完。
+ * 返回取消函数（单机会话悔棋、关闭时用）
+ */
+export function whenIdle(fn: () => void, expectBusy = false): () => void {
   let done = false;
+  if (!fxBusy.peek() && !expectBusy) {
+    fn();
+    return () => {};
+  }
+  const t0 = Date.now();
+  let t: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     if (done) return;
     done = true;
@@ -28,8 +40,13 @@ export function whenIdle(fn: () => void, expectBusy = false) {
     fn();
   };
   waiters.push(run);
-  // 兜底：队列出了意外（被点掉、卸载）也不要一直挂着
-  const t = setTimeout(run, 12000);
+  // 兜底：隔一会儿看一眼，队列根本没忙起来（日志没排进队列）或出了意外（卸载）就不再等；队列在播就一直等（最多 2 分钟，只防卡死）
+  const check = () => (!fxBusy.peek() || Date.now() - t0 > 120000 ? run() : (t = setTimeout(check, 1200)));
+  t = setTimeout(check, 1200);
+  return () => {
+    done = true;
+    clearTimeout(t);
+  };
 }
 
 // ---------- 战斗里分出胜负的那一刻（掉的心从立绘飞向生命值） ----------
@@ -210,20 +227,24 @@ export function tokenPt(seat: number): Pt | null {
 /** 格子中心 */
 export function spacePt(id: string | undefined): Pt | null {
   if (!id) return null;
-  const el = document.querySelector(`.board-wrap .map rect.sp[data-sp="${id}"]`);
+  const el = document.querySelector(`.board-wrap .map .sp[data-sp="${id}"]`);
   const m = mapRect();
   if (!el || !m) return null;
   const c = centerOf(el.getBoundingClientRect());
   return c.x > m.left && c.x < m.right && c.y > m.top && c.y < m.bottom ? c : null;
 }
 
-/** 牌堆在版图上的位置：冒险类牌堆在右上边缘，法术在左上，购买 / 护符在上沿中间；弃牌在右下 */
+/** 抽牌的起点：局势页的牌堆；不可见时用版图上的位置：冒险类牌堆在右上边缘，法术在左上，购买 / 护符在上沿中间；弃牌在右下 */
 export function deckPt(deck: string | 'discard'): Pt {
-  // 牌堆架展开时，从架上那一摞飞出
+  // 右栏“局势”页开着、那一摞在可见范围里（没被滚出面板）时，从局势页的牌堆飞出；否则退回版图边缘
   if (deck !== 'discard') {
     const el = deckAnchor(deck);
-    const r = el?.getBoundingClientRect();
-    if (el && r && r.width > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('.deck-rail.shut, .deck-rail.closed')) return centerOf(r);
+    if (shown(el)) {
+      const r = el.getBoundingClientRect();
+      const box = el.closest('.state-panel')?.getBoundingClientRect();
+      const cy = r.top + r.height / 2;
+      if (!box || (cy > box.top && cy < box.bottom)) return centerOf(r);
+    }
   }
   const b = boardRect() ?? new DOMRect(innerWidth * 0.3, innerHeight * 0.2, innerWidth * 0.4, innerHeight * 0.6);
   const at = (fx: number, fy: number): Pt => ({ x: b.left + b.width * fx, y: b.top + b.height * fy });
