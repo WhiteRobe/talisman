@@ -66,6 +66,8 @@ export interface Prefs {
   ask?: AskPrefs;
   /** 版图棋子：立牌（默认）或圆形头像 */
   tokenStyle?: 'standee' | 'disc';
+  /** 动画 / 特效的开关与强度（见 fxlevel.ts；缺省为标准预设） */
+  fx?: import('./fxlevel').FxPrefs;
 }
 const PREF_KEY = 'tl.prefs.v1';
 export const prefs = signal<Prefs>({ speed: 1, sound: true, ...(JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as Partial<Prefs>) });
