@@ -35,6 +35,10 @@
   "by": "codex",
   "at": "2026-12-01T17:03:41.628Z"
  },
+ "cards/aegis_of_daylight": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:24.955Z"
+ },
  "cards/air_elemental": {
   "by": "codex",
   "at": "2026-12-01T18:01:53.244Z"
@@ -46,6 +50,10 @@
  "cards/alchemy": {
   "by": "codex",
   "at": "2026-12-01T16:22:41.620Z"
+ },
+ "cards/all_hallows_eve": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:25.222Z"
  },
  "cards/altar": {
   "by": "codex",
@@ -175,6 +183,10 @@
   "by": "codex",
   "at": "2026-12-01T17:03:41.929Z"
  },
+ "cards/balefire_dragon": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:11.793Z"
+ },
  "cards/baleful_eye": {
   "by": "codex",
   "at": "2026-12-01T19:04:25.766Z"
@@ -231,6 +243,10 @@
   "by": "codex",
   "at": "2026-12-01T18:39:07.193Z"
  },
+ "cards/black_cat": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:32.066Z"
+ },
  "cards/black_elf": {
   "by": "codex",
   "at": "2026-12-01T16:50:45.306Z"
@@ -259,6 +275,10 @@
   "by": "codex",
   "at": "2026-12-01T16:54:41.788Z"
  },
+ "cards/blinding_radiance": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:25.485Z"
+ },
  "cards/blizzard": {
   "by": "workers-ai",
   "at": "2026-11-28T03:17:56.987Z"
@@ -279,6 +299,10 @@
   "by": "codex",
   "at": "2026-12-01T17:20:02.928Z"
  },
+ "cards/boneyard": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:40.535Z"
+ },
  "cards/book_of_binding": {
   "by": "codex",
   "at": "2026-12-01T18:45:09.268Z"
@@ -294,6 +318,10 @@
  "cards/book_of_spells": {
   "by": "workers-ai",
   "at": "2026-11-28T03:18:04.647Z"
+ },
+ "cards/book_of_the_dead": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:40.400Z"
  },
  "cards/book_of_wizardry": {
   "by": "codex",
@@ -339,6 +367,10 @@
   "by": "codex",
   "at": "2026-12-01T17:02:34.471Z"
  },
+ "cards/cairn_caretaker": {
+  "by": "codex",
+  "at": "2026-12-01T23:18:57.336Z"
+ },
  "cards/carnival": {
   "by": "codex",
   "at": "2026-12-01T16:43:23.142Z"
@@ -350,6 +382,10 @@
  "cards/casket": {
   "by": "codex",
   "at": "2026-12-01T16:36:50.228Z"
+ },
+ "cards/cathedral": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:55.735Z"
  },
  "cards/cauldron_crone": {
   "by": "codex",
@@ -395,13 +431,25 @@
   "by": "codex",
   "at": "2026-12-01T17:16:46.278Z"
  },
+ "cards/champion_of_light": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:32.313Z"
+ },
  "cards/charity": {
   "by": "codex",
   "at": "2026-12-01T17:24:55.980Z"
  },
+ "cards/cheat_fate": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:42.521Z"
+ },
  "cards/chest": {
   "by": "codex",
   "at": "2026-12-01T16:58:37.766Z"
+ },
+ "cards/children_of_the_night": {
+  "by": "codex",
+  "at": "2026-12-01T23:13:01.620Z"
  },
  "cards/chill_wraith": {
   "by": "codex",
@@ -414,6 +462,10 @@
  "cards/chimera": {
   "by": "codex",
   "at": "2026-12-01T16:32:46.297Z"
+ },
+ "cards/city_of_the_shadows": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:40.779Z"
  },
  "cards/city_patrol": {
   "by": "codex",
@@ -479,6 +531,10 @@
   "by": "codex",
   "at": "2026-12-01T16:36:50.595Z"
  },
+ "cards/corpse_collector": {
+  "by": "codex",
+  "at": "2026-12-01T23:18:57.594Z"
+ },
  "cards/corrupt_sheriff": {
   "by": "codex",
   "at": "2026-12-01T17:26:11.455Z"
@@ -494,6 +550,10 @@
  "cards/crag_growler": {
   "by": "codex",
   "at": "2026-12-01T18:17:11.426Z"
+ },
+ "cards/crawling_hand": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:12.286Z"
  },
  "cards/crawling_slime": {
   "by": "codex",
@@ -522,6 +582,10 @@
  "cards/crypt_keeper": {
   "by": "codex",
   "at": "2026-12-01T16:35:17.286Z"
+ },
+ "cards/crypt_wyvern": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:42.698Z"
  },
  "cards/crystal_of_power": {
   "by": "codex",
@@ -579,6 +643,10 @@
   "by": "codex",
   "at": "2026-12-01T19:02:21.913Z"
  },
+ "cards/dawn_bringer": {
+  "by": "codex",
+  "at": "2026-12-01T23:19:42.858Z"
+ },
  "cards/dawnstone": {
   "by": "codex",
   "at": "2026-12-01T18:27:59.487Z"
@@ -611,6 +679,10 @@
   "by": "codex",
   "at": "2026-12-01T18:06:30.160Z"
  },
+ "cards/deranged_alchemist": {
+  "by": "codex",
+  "at": "2026-12-01T23:19:43.131Z"
+ },
  "cards/destroy_magic": {
   "by": "codex",
   "at": "2026-12-01T16:22:42.336Z"
@@ -626,6 +698,14 @@
  "cards/diamond": {
   "by": "codex",
   "at": "2026-12-01T18:27:14.231Z"
+ },
+ "cards/direwolf": {
+  "by": "codex",
+  "at": "2026-12-01T23:14:59.312Z"
+ },
+ "cards/disciple_of_darkness": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:32.564Z"
  },
  "cards/discordant_dirge": {
   "by": "codex",
@@ -651,9 +731,17 @@
   "by": "codex",
   "at": "2026-12-01T17:07:33.192Z"
  },
+ "cards/divine_retribution": {
+  "by": "codex",
+  "at": "2026-12-01T23:13:01.904Z"
+ },
  "cards/dominate": {
   "by": "codex",
   "at": "2026-12-01T16:44:35.096Z"
+ },
+ "cards/doomsword": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:35.663Z"
  },
  "cards/dragon": {
   "by": "workers-ai",
@@ -702,6 +790,10 @@
  "cards/dungeon_nightmare": {
   "by": "codex",
   "at": "2026-12-01T16:55:05.690Z"
+ },
+ "cards/duskwood_wraith": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:43.458Z"
  },
  "cards/dwarf_smith": {
   "by": "codex",
@@ -799,6 +891,10 @@
   "by": "codex",
   "at": "2026-12-01T18:57:47.620Z"
  },
+ "cards/eventide_invoker": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:56.180Z"
+ },
  "cards/everfull_purse": {
   "by": "codex",
   "at": "2026-12-01T18:07:31.059Z"
@@ -871,6 +967,10 @@
   "by": "codex",
   "at": "2026-12-01T18:20:54.985Z"
  },
+ "cards/fallen_adventurer": {
+  "by": "codex",
+  "at": "2026-12-01T23:19:43.379Z"
+ },
  "cards/fallen_angel": {
   "by": "codex",
   "at": "2026-12-01T18:57:47.890Z"
@@ -898,6 +998,10 @@
  "cards/fate_stealer": {
   "by": "codex",
   "at": "2026-12-01T16:39:16.655Z"
+ },
+ "cards/feeble_mind": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:42.799Z"
  },
  "cards/fel_steed": {
   "by": "codex",
@@ -939,6 +1043,14 @@
   "by": "codex",
   "at": "2026-12-01T17:28:48.915Z"
  },
+ "cards/fire_giant": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:54.908Z"
+ },
+ "cards/fire_salamander": {
+  "by": "codex",
+  "at": "2026-12-01T23:14:59.557Z"
+ },
  "cards/fireball": {
   "by": "codex",
   "at": "2026-12-01T16:44:36.135Z"
@@ -950,6 +1062,10 @@
  "cards/flail": {
   "by": "codex",
   "at": "2026-12-01T18:11:09.640Z"
+ },
+ "cards/flesh_golem": {
+  "by": "codex",
+  "at": "2026-12-01T23:14:59.809Z"
  },
  "cards/flight_potion": {
   "by": "codex",
@@ -975,6 +1091,10 @@
   "by": "codex",
   "at": "2026-12-01T18:49:37.675Z"
  },
+ "cards/fortune_teller": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:50.508Z"
+ },
  "cards/fortunes_fool": {
   "by": "codex",
   "at": "2026-12-01T18:57:48.178Z"
@@ -994,6 +1114,10 @@
  "cards/friendly_giant": {
   "by": "codex",
   "at": "2026-12-01T18:25:36.646Z"
+ },
+ "cards/fright_night": {
+  "by": "codex",
+  "at": "2026-12-01T23:13:02.153Z"
  },
  "cards/frost_drake": {
   "by": "codex",
@@ -1031,6 +1155,10 @@
   "by": "codex",
   "at": "2026-12-01T16:59:48.405Z"
  },
+ "cards/generosity": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:43.058Z"
+ },
  "cards/genie": {
   "by": "codex",
   "at": "2026-12-01T16:41:43.283Z"
@@ -1038,6 +1166,14 @@
  "cards/ghost": {
   "by": "workers-ai",
   "at": "2026-11-28T03:21:28.334Z"
+ },
+ "cards/ghostwood_ent": {
+  "by": "codex",
+  "at": "2026-12-01T23:19:43.618Z"
+ },
+ "cards/ghostwood_wand": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:35.914Z"
  },
  "cards/giant": {
   "by": "workers-ai",
@@ -1070,6 +1206,10 @@
  "cards/glitter": {
   "by": "codex",
   "at": "2026-12-01T18:10:00.638Z"
+ },
+ "cards/glittering_gorge": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:55.991Z"
  },
  "cards/glorious_hymn": {
   "by": "codex",
@@ -1167,6 +1307,10 @@
   "by": "codex",
   "at": "2026-12-01T16:50:44.713Z"
  },
+ "cards/growing_suspicions": {
+  "by": "codex",
+  "at": "2026-12-01T23:14:58.817Z"
+ },
  "cards/grumpy_wizard": {
   "by": "codex",
   "at": "2026-12-01T17:24:59.276Z"
@@ -1179,6 +1323,10 @@
   "by": "codex",
   "at": "2026-12-01T16:22:55.282Z"
  },
+ "cards/guiding_light": {
+  "by": "codex",
+  "at": "2026-12-01T23:13:02.403Z"
+ },
  "cards/guru": {
   "by": "codex",
   "at": "2026-12-01T18:24:25.458Z"
@@ -1187,13 +1335,25 @@
   "by": "codex",
   "at": "2026-12-01T16:45:12.829Z"
  },
+ "cards/gypsy_caravan": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:41.018Z"
+ },
  "cards/haggler": {
   "by": "codex",
   "at": "2026-12-01T18:01:20.791Z"
  },
+ "cards/hammer_of_light": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:36.154Z"
+ },
  "cards/harpy": {
   "by": "codex",
   "at": "2026-12-01T18:20:47.440Z"
+ },
+ "cards/harvest_horror": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:43.203Z"
  },
  "cards/hatchling": {
   "by": "codex",
@@ -1206,6 +1366,14 @@
  "cards/haunt": {
   "by": "codex",
   "at": "2026-12-01T16:35:17.633Z"
+ },
+ "cards/haunted_hamlet": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:41.275Z"
+ },
+ "cards/headless_horseman": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:43.703Z"
  },
  "cards/healer": {
   "by": "workers-ai",
@@ -1234,6 +1402,10 @@
  "cards/helmet": {
   "by": "workers-ai",
   "at": "2026-11-30T03:39:44.911Z"
+ },
+ "cards/herald_of_the_dawn": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:11.018Z"
  },
  "cards/herbalist": {
   "by": "codex",
@@ -1279,6 +1451,10 @@
   "by": "codex",
   "at": "2026-12-01T16:56:46.245Z"
  },
+ "cards/holy_day": {
+  "by": "codex",
+  "at": "2026-12-01T23:13:02.659Z"
+ },
  "cards/holy_grail": {
   "by": "workers-ai",
   "at": "2026-11-30T03:41:20.102Z"
@@ -1290,6 +1466,10 @@
  "cards/holy_relic": {
   "by": "codex",
   "at": "2026-12-01T19:04:26.024Z"
+ },
+ "cards/holy_water": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:45.160Z"
  },
  "cards/homunculus": {
   "by": "codex",
@@ -1330,6 +1510,10 @@
  "cards/hunchback": {
   "by": "codex",
   "at": "2026-12-01T16:56:46.567Z"
+ },
+ "cards/hungering_artefact": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:45.440Z"
  },
  "cards/hydra": {
   "by": "codex",
@@ -1395,6 +1579,10 @@
   "by": "codex",
   "at": "2026-12-01T18:13:32.432Z"
  },
+ "cards/invoke_favour": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:43.317Z"
+ },
  "cards/ivory_sentinel": {
   "by": "codex",
   "at": "2026-12-01T19:01:48.596Z"
@@ -1406,6 +1594,10 @@
  "cards/jester": {
   "by": "codex",
   "at": "2026-12-01T16:41:44.332Z"
+ },
+ "cards/keeper_of_the_vigil": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:50.761Z"
  },
  "cards/kelpie": {
   "by": "codex",
@@ -1427,6 +1619,10 @@
   "by": "codex",
   "at": "2026-12-01T19:03:50.720Z"
  },
+ "cards/laboratory": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:58.500Z"
+ },
  "cards/lake_of_visions": {
   "by": "codex",
   "at": "2026-12-01T17:20:26.954Z"
@@ -1434,6 +1630,10 @@
  "cards/landslide": {
   "by": "codex",
   "at": "2026-12-01T18:32:05.258Z"
+ },
+ "cards/lantern_sprite": {
+  "by": "codex",
+  "at": "2026-12-01T23:19:43.865Z"
  },
  "cards/lawbringer": {
   "by": "codex",
@@ -1463,6 +1663,10 @@
   "by": "codex",
   "at": "2026-12-01T17:12:40.268Z"
  },
+ "cards/life_tap": {
+  "by": "codex",
+  "at": "2026-12-01T23:06:46.013Z"
+ },
  "cards/lightning_bolt": {
   "by": "codex",
   "at": "2026-12-01T18:32:23.517Z"
@@ -1478,6 +1682,14 @@
  "cards/lion": {
   "by": "workers-ai",
   "at": "2026-11-28T03:19:57.501Z"
+ },
+ "cards/livery_stable": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:56.230Z"
+ },
+ "cards/living_doll": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:45.686Z"
  },
  "cards/living_statue": {
   "by": "codex",
@@ -1502,6 +1714,10 @@
  "cards/lost": {
   "by": "codex",
   "at": "2026-12-01T17:24:59.691Z"
+ },
+ "cards/lost_soul": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:51.009Z"
  },
  "cards/lottery": {
   "by": "codex",
@@ -1539,9 +1755,21 @@
   "by": "codex",
   "at": "2026-12-01T18:45:16.066Z"
  },
+ "cards/luminous_blessing": {
+  "by": "codex",
+  "at": "2026-12-01T23:13:02.919Z"
+ },
  "cards/luna": {
   "by": "codex",
   "at": "2026-12-01T18:10:23.055Z"
+ },
+ "cards/lunar_witch": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:42.417Z"
+ },
+ "cards/lurking_horror": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:55.184Z"
  },
  "cards/mabs_charm": {
   "by": "codex",
@@ -1691,6 +1919,10 @@
   "by": "codex",
   "at": "2026-12-01T17:20:28.930Z"
  },
+ "cards/midnight_howl": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:55.431Z"
+ },
  "cards/mimic": {
   "by": "codex",
   "at": "2026-12-01T16:53:07.844Z"
@@ -1703,9 +1935,17 @@
   "by": "codex",
   "at": "2026-12-01T16:58:36.716Z"
  },
+ "cards/mini_vortex": {
+  "by": "codex",
+  "at": "2026-12-01T23:06:46.305Z"
+ },
  "cards/mirror_shield": {
   "by": "codex",
   "at": "2026-12-01T17:15:16.169Z"
+ },
+ "cards/mischievous_devil": {
+  "by": "codex",
+  "at": "2026-12-01T23:19:44.127Z"
  },
  "cards/misdirection": {
   "by": "codex",
@@ -1714,6 +1954,18 @@
  "cards/miser_dragon": {
   "by": "codex",
   "at": "2026-12-01T16:31:41.895Z"
+ },
+ "cards/misfortune": {
+  "by": "codex",
+  "at": "2026-12-01T23:06:46.550Z"
+ },
+ "cards/moon_mist": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:55.722Z"
+ },
+ "cards/morning_song": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:55.974Z"
  },
  "cards/mountain_dragon": {
   "by": "codex",
@@ -1739,6 +1991,10 @@
   "by": "codex",
   "at": "2026-12-01T16:35:18.328Z"
  },
+ "cards/mummy_king": {
+  "by": "codex",
+  "at": "2026-12-01T23:18:56.322Z"
+ },
  "cards/mysterious_mist": {
   "by": "codex",
   "at": "2026-12-01T18:36:06.701Z"
@@ -1759,17 +2015,41 @@
   "by": "codex",
   "at": "2026-12-01T18:30:59.131Z"
  },
+ "cards/necropolis": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:41.357Z"
+ },
+ "cards/night_carriage": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:39.618Z"
+ },
  "cards/night_gaunt": {
   "by": "codex",
   "at": "2026-12-01T18:21:47.274Z"
+ },
+ "cards/night_gaunt_blood_moon": {
+  "by": "codex",
+  "at": "2026-12-01T23:18:56.604Z"
  },
  "cards/night_guard": {
   "by": "codex",
   "at": "2026-12-01T18:01:51.883Z"
  },
+ "cards/night_of_the_pumpkin_king": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:56.234Z"
+ },
+ "cards/night_stalker": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:11.558Z"
+ },
  "cards/nightmare": {
   "by": "codex",
   "at": "2026-12-01T16:35:18.678Z"
+ },
+ "cards/nightshroud": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:40.663Z"
  },
  "cards/nuadus_torc": {
   "by": "codex",
@@ -1911,6 +2191,10 @@
   "by": "codex",
   "at": "2026-12-01T18:06:31.378Z"
  },
+ "cards/peasant_mob": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:39.875Z"
+ },
  "cards/pedlar": {
   "by": "codex",
   "at": "2026-12-01T17:16:29.211Z"
@@ -1939,6 +2223,10 @@
   "by": "codex",
   "at": "2026-12-01T16:55:05.983Z"
  },
+ "cards/pharaohs_crown": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:45.942Z"
+ },
  "cards/philosopher_c": {
   "by": "codex",
   "at": "2026-12-01T18:01:02.759Z"
@@ -1962,6 +2250,10 @@
  "cards/pit_fiend": {
   "by": "codex",
   "at": "2026-12-01T18:58:03.121Z"
+ },
+ "cards/pit_fiend_shirker": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:55.430Z"
  },
  "cards/pixie": {
   "by": "codex",
@@ -2003,6 +2295,10 @@
   "by": "workers-ai",
   "at": "2026-11-30T03:41:55.723Z"
  },
+ "cards/prayer_book": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:40.913Z"
+ },
  "cards/preservation": {
   "by": "codex",
   "at": "2026-12-01T16:27:01.011Z"
@@ -2043,6 +2339,102 @@
   "by": "codex",
   "at": "2026-12-01T18:41:58.142Z"
  },
+ "cards/qr_a_familiar_prize": {
+  "by": "codex",
+  "at": "2026-12-01T23:05:10.461Z"
+ },
+ "cards/qr_a_favour_owed": {
+  "by": "codex",
+  "at": "2026-12-01T23:05:10.726Z"
+ },
+ "cards/qr_ancient_names": {
+  "by": "codex",
+  "at": "2026-12-01T23:05:10.982Z"
+ },
+ "cards/qr_auspice": {
+  "by": "codex",
+  "at": "2026-12-01T23:05:11.239Z"
+ },
+ "cards/qr_book_of_magic": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:56.500Z"
+ },
+ "cards/qr_chant_of_wisdom": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:56.771Z"
+ },
+ "cards/qr_dream_prize": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:57.022Z"
+ },
+ "cards/qr_gift_of_the_wild": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:57.282Z"
+ },
+ "cards/qr_glass_guardians": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:57.533Z"
+ },
+ "cards/qr_good_luck_knot": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:57.785Z"
+ },
+ "cards/qr_ironskin_charm": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:54.989Z"
+ },
+ "cards/qr_lightning_trap": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:55.263Z"
+ },
+ "cards/qr_luck_of_the_dead": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:55.505Z"
+ },
+ "cards/qr_might_of_giants": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:55.753Z"
+ },
+ "cards/qr_moon_charm": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:55.993Z"
+ },
+ "cards/qr_pastoral_tune": {
+  "by": "codex",
+  "at": "2026-12-01T23:08:56.245Z"
+ },
+ "cards/qr_prolific_pockets": {
+  "by": "codex",
+  "at": "2026-12-01T23:09:45.284Z"
+ },
+ "cards/qr_rite_of_passage": {
+  "by": "codex",
+  "at": "2026-12-01T23:09:45.563Z"
+ },
+ "cards/qr_self_portrait": {
+  "by": "codex",
+  "at": "2026-12-01T23:09:45.820Z"
+ },
+ "cards/qr_the_magic_door": {
+  "by": "codex",
+  "at": "2026-12-01T23:09:46.071Z"
+ },
+ "cards/qr_the_whispers": {
+  "by": "codex",
+  "at": "2026-12-01T23:09:46.316Z"
+ },
+ "cards/qr_vast_wealth": {
+  "by": "codex",
+  "at": "2026-12-01T23:09:46.562Z"
+ },
+ "cards/qr_vengeance_hex": {
+  "by": "codex",
+  "at": "2026-12-01T23:10:46.431Z"
+ },
+ "cards/qr_weavers_mark": {
+  "by": "codex",
+  "at": "2026-12-01T23:10:46.710Z"
+ },
  "cards/queen_mab": {
   "by": "codex",
   "at": "2026-12-01T18:43:34.019Z"
@@ -2079,6 +2471,10 @@
   "by": "codex",
   "at": "2026-12-01T18:37:19.291Z"
  },
+ "cards/red_riding_hood": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:51.268Z"
+ },
  "cards/redeemer": {
   "by": "codex",
   "at": "2026-12-01T19:01:49.770Z"
@@ -2091,6 +2487,10 @@
   "by": "codex",
   "at": "2026-12-01T18:49:19.607Z"
  },
+ "cards/reliquary": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:42.175Z"
+ },
  "cards/renegade": {
   "by": "codex",
   "at": "2026-12-01T19:01:50.033Z"
@@ -2098,6 +2498,10 @@
  "cards/renewal_potion": {
   "by": "codex",
   "at": "2026-12-01T18:13:33.019Z"
+ },
+ "cards/restless_dead": {
+  "by": "codex",
+  "at": "2026-12-01T23:14:59.070Z"
  },
  "cards/restoration": {
   "by": "codex",
@@ -2107,9 +2511,17 @@
   "by": "codex",
   "at": "2026-12-01T16:45:13.923Z"
  },
+ "cards/retribution": {
+  "by": "codex",
+  "at": "2026-12-01T23:06:46.790Z"
+ },
  "cards/revenant": {
   "by": "codex",
   "at": "2026-12-01T18:21:47.848Z"
+ },
+ "cards/reverence": {
+  "by": "codex",
+  "at": "2026-12-01T23:06:47.042Z"
  },
  "cards/riddle_stone": {
   "by": "codex",
@@ -2207,6 +2619,10 @@
   "by": "codex",
   "at": "2026-12-01T18:47:46.436Z"
  },
+ "cards/scarecrow": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:11.314Z"
+ },
  "cards/scribe": {
   "by": "codex",
   "at": "2026-12-01T18:01:22.697Z"
@@ -2231,9 +2647,17 @@
   "by": "codex",
   "at": "2026-12-01T18:52:44.019Z"
  },
+ "cards/self_portrait": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:46.197Z"
+ },
  "cards/sellsword": {
   "by": "codex",
   "at": "2026-12-01T18:06:24.740Z"
+ },
+ "cards/sepulchre_spectre": {
+  "by": "codex",
+  "at": "2026-12-01T23:18:56.850Z"
  },
  "cards/serpent": {
   "by": "workers-ai",
@@ -2250,6 +2674,10 @@
  "cards/shadow": {
   "by": "workers-ai",
   "at": "2026-11-30T03:37:26.527Z"
+ },
+ "cards/shadow_dagger": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:46.456Z"
  },
  "cards/shadow_stalker": {
   "by": "codex",
@@ -2455,9 +2883,17 @@
   "by": "codex",
   "at": "2026-12-01T16:41:45.047Z"
  },
+ "cards/staff_of_balance": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:54.960Z"
+ },
  "cards/staff_of_mastery": {
   "by": "codex",
   "at": "2026-12-01T16:41:08.539Z"
+ },
+ "cards/stasis": {
+  "by": "codex",
+  "at": "2026-12-01T23:06:47.292Z"
  },
  "cards/stiletto": {
   "by": "codex",
@@ -2531,6 +2967,14 @@
   "by": "codex",
   "at": "2026-12-01T16:46:46.638Z"
  },
+ "cards/sun_shield": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:31.302Z"
+ },
+ "cards/swamp_creature": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:55.680Z"
+ },
  "cards/swamp_siren": {
   "by": "codex",
   "at": "2026-12-01T19:00:38.471Z"
@@ -2547,9 +2991,17 @@
   "by": "codex",
   "at": "2026-12-01T16:41:08.885Z"
  },
+ "cards/sword_of_truth": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:55.236Z"
+ },
  "cards/syphon_strength": {
   "by": "codex",
   "at": "2026-12-01T17:21:22.487Z"
+ },
+ "cards/syphoning_sceptre": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:31.572Z"
  },
  "cards/talisman": {
   "by": "workers-ai",
@@ -2591,6 +3043,10 @@
   "by": "codex",
   "at": "2026-12-01T16:27:02.397Z"
  },
+ "cards/temporary_change": {
+  "by": "codex",
+  "at": "2026-12-01T23:05:09.938Z"
+ },
  "cards/terrance": {
   "by": "codex",
   "at": "2026-12-01T18:12:32.443Z"
@@ -2602,6 +3058,10 @@
  "cards/the_boatman": {
   "by": "codex",
   "at": "2026-12-01T16:32:35.813Z"
+ },
+ "cards/the_bride": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:51.522Z"
  },
  "cards/the_champion": {
   "by": "codex",
@@ -2642,6 +3102,10 @@
  "cards/the_noble": {
   "by": "codex",
   "at": "2026-12-01T18:53:35.648Z"
+ },
+ "cards/the_phantom": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:40.138Z"
  },
  "cards/the_vagabond": {
   "by": "codex",
@@ -2803,9 +3267,17 @@
   "by": "codex",
   "at": "2026-12-01T19:04:25.495Z"
  },
+ "cards/tricks_and_treats": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:34.895Z"
+ },
  "cards/trickster": {
   "by": "codex",
   "at": "2026-12-01T17:12:11.259Z"
+ },
+ "cards/triumphant_daybreak": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:56.495Z"
  },
  "cards/trophy_hunter": {
   "by": "codex",
@@ -2834,6 +3306,10 @@
  "cards/umbra_spider": {
   "by": "codex",
   "at": "2026-12-01T16:49:47.618Z"
+ },
+ "cards/umbral_drake": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:12.038Z"
  },
  "cards/undine": {
   "by": "codex",
@@ -2871,6 +3347,14 @@
   "by": "codex",
   "at": "2026-12-01T16:56:01.363Z"
  },
+ "cards/vampire_prince_blood_moon": {
+  "by": "codex",
+  "at": "2026-12-01T23:18:57.092Z"
+ },
+ "cards/vampiric_thirst": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:56.753Z"
+ },
  "cards/vassal_of_darkness": {
   "by": "codex",
   "at": "2026-12-01T16:54:41.486Z"
@@ -2894,6 +3378,10 @@
  "cards/vile_path": {
   "by": "codex",
   "at": "2026-12-01T18:53:28.883Z"
+ },
+ "cards/vindication": {
+  "by": "codex",
+  "at": "2026-12-01T23:05:10.211Z"
  },
  "cards/vindicator": {
   "by": "codex",
@@ -3095,6 +3583,18 @@
   "by": "workers-ai",
   "at": "2026-11-30T03:39:02.898Z"
  },
+ "cards/witch_finder": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:40.015Z"
+ },
+ "cards/witching_hour": {
+  "by": "codex",
+  "at": "2026-12-01T23:14:58.535Z"
+ },
+ "cards/witchs_broom": {
+  "by": "codex",
+  "at": "2026-12-01T23:23:31.827Z"
+ },
  "cards/wizards_chess": {
   "by": "codex",
   "at": "2026-12-01T18:06:28.912Z"
@@ -3102,6 +3602,26 @@
  "cards/wolf": {
   "by": "workers-ai",
   "at": "2026-11-28T03:20:18.258Z"
+ },
+ "cards/wolf_slayer": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:40.290Z"
+ },
+ "cards/wolfen": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:55.933Z"
+ },
+ "cards/wolfsbane": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:35.179Z"
+ },
+ "cards/wolfwood": {
+  "by": "codex",
+  "at": "2026-12-01T23:24:43.784Z"
+ },
+ "cards/wooden_stake": {
+  "by": "codex",
+  "at": "2026-12-01T23:20:35.425Z"
  },
  "cards/woodland_drake": {
   "by": "codex",
@@ -3118,6 +3638,10 @@
  "cards/wrathborn_knight": {
   "by": "codex",
   "at": "2026-12-01T18:59:36.808Z"
+ },
+ "cards/wrathborn_wand": {
+  "by": "codex",
+  "at": "2026-12-01T23:04:55.495Z"
  },
  "cards/wrathborn_warrior": {
   "by": "codex",
@@ -3155,6 +3679,10 @@
   "by": "codex",
   "at": "2026-12-01T17:08:10.934Z"
  },
+ "cards/zombie_dragon": {
+  "by": "codex",
+  "at": "2026-12-01T23:16:42.953Z"
+ },
  "characters/alchemist_char": {
   "by": "codex",
   "at": "2026-12-01T18:33:45.683Z"
@@ -3179,9 +3707,25 @@
   "by": "codex",
   "at": "2026-12-01T17:21:23.929Z"
  },
+ "characters/chivalric_knight": {
+  "by": "codex",
+  "at": "2026-12-01T23:10:46.955Z"
+ },
+ "characters/cleric": {
+  "by": "codex",
+  "at": "2026-12-01T23:10:47.216Z"
+ },
  "characters/dark_cultist": {
   "by": "codex",
   "at": "2026-12-01T16:32:33.960Z"
+ },
+ "characters/doomsayer": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:24.131Z"
+ },
+ "characters/dread_knight": {
+  "by": "codex",
+  "at": "2026-12-01T23:10:47.476Z"
  },
  "characters/druid": {
   "by": "workers-ai",
@@ -3207,6 +3751,10 @@
   "by": "codex",
   "at": "2026-12-01T16:47:19.464Z"
  },
+ "characters/grave_robber": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:24.430Z"
+ },
  "characters/gypsy": {
   "by": "codex",
   "at": "2026-12-01T16:47:19.783Z"
@@ -3226,6 +3774,10 @@
  "characters/leywalker": {
   "by": "codex",
   "at": "2026-12-01T18:56:39.679Z"
+ },
+ "characters/magus": {
+  "by": "codex",
+  "at": "2026-12-01T23:10:47.737Z"
  },
  "characters/merchant": {
   "by": "codex",
@@ -3314,6 +3866,10 @@
  "characters/valkyrie": {
   "by": "codex",
   "at": "2026-12-01T18:35:12.281Z"
+ },
+ "characters/vampire_hunter": {
+  "by": "codex",
+  "at": "2026-12-01T23:12:24.695Z"
  },
  "characters/vampiress": {
   "by": "codex",
