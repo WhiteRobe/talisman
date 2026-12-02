@@ -5,7 +5,7 @@ import {
 } from '../data';
 import { EndTurn, type Game, type Gen, canCastNow, castSpell, cardName, charName, counterWindow, spaceName } from './game';
 import {
-  alive, darkFate, lightFate, spendLight, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, trophyPoints,
+  alive, darkFate, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, trophyPoints,
 } from './stats';
 import type { Option, Player } from './types';
 import { encounterPhase, itemValue, markVisit, questCheck } from './encounter';
@@ -467,8 +467,11 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
 function* rollMove(g: Game, p: Player): Gen<boolean> {
   g.s.ext.hopFrom = p.space;
   let steps = 1;
+  let locked = false;
   if (!oneStep(g, p) || p.enslaved) {
     const [d] = yield* g.roll(p, 1, p.enslaved ? '挣脱奴役' : '移动', p.enslaved ? { rate: (x) => (x[0] >= 4 ? 1 : -1) } : { fate: false });
+    // 厄运术定死的移动骰不能再花命运重掷
+    if (g.lastRollForced) locked = true;
     steps = d;
     if (!p.enslaved) {
       for (const h of REG.hooks) if (h.moveRoll) {
@@ -495,7 +498,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       if (oneStep(g, p)) steps = 1;
     }
   }
-  let rerolled = steps === 1 && oneStep(g, p);
+  let rerolled = (steps === 1 && oneStep(g, p)) || locked;
   let dests: Dest[];
   let v: string;
   for (;;) {
@@ -509,6 +512,8 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       for (let k = 1; k <= steps; k++) for (const d of destinations(p.space, k, portalOk, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!all.has(d.v)) all.set(d.v, d);
       dests = [...all.values()];
     } else dests = destinations(p.space, steps, portalOk, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p));
+    // 扩展：额外可停的格子（寻宝人）
+    for (const h of REG.hooks) if (h.moreDests) for (const d of h.moreDests(g, p, steps)) if (!dests.some((x) => x.v === d.v)) dests.push(d);
     // 扩展：龙鳞挡住哨兵 / 威能之门
     dests = dests.filter((d) => REG.hooks.every((h) => h.moveFilter?.(g, p, d) ?? true));
     // 误导术：施法者决定往哪个方向走，目标在这个方向上选落点
@@ -532,7 +537,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
       label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
       hint: [d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : '', d.portal ? '' : spaceHint(g, p, d.space)].filter(Boolean).join(' · ') || undefined,
     }));
-    if (!rerolled && spendLight(p) > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${lightFate(p)} 点）`, rate: -0.2 });
+    if (!rerolled && g.fateToSpend(p) > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${g.fateToSpend(p)} 点）`, rate: -0.2 });
     if (!opts.length) {
       g.log(`${p.name} 被屏障挡住，无处可走`, { seat: p.seat });
       throw new EndTurn('无路可走');
@@ -540,7 +545,7 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
     v = yield* g.ask(p.seat, 'move', `移动 ${steps} 格：选择目的地`, opts, { spaces: dests.map((d) => d.space) });
     if (v !== 'reroll') break;
     rerolled = true;
-    p.fate--;
+    g.payFate(p);
     steps = g.d6();
     g.log(`${p.name} 花 1 点命运重掷移动骰：${steps}`, { kind: 'roll', seat: p.seat, dice: [steps] });
     p.rolledOne = steps === 1;

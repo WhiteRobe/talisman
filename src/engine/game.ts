@@ -3,7 +3,7 @@
 import { CARD, CARDS, CATACLYSM_FROM_BASE, CATACLYSM_SPACES, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, bound, canOwn, capacity, charDef, darkFate, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
+  alive, bound, canOwn, capacity, charDef, darkFate, fateBlocked, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -117,6 +117,8 @@ export class Game {
   history: HistoryEntry[] = [];
   waiting: Decision[] = [];
   answers: (Choice | undefined)[] = [];
+  /** 上一次 roll 的第一颗骰被厄运术定死（调用方据此不再提供重掷） */
+  lastRollForced = false;
   private gen: Gen;
 
   constructor(public setup: GameSetup) {
@@ -239,17 +241,24 @@ export class Game {
   *roll(p: Player, n: number, why: string, opts: { rate?: (dice: number[]) => number; fate?: boolean } = {}): Gen<number[]> {
     // 林地：泥沼、愚行之途每颗骰 -1（最低 1）
     const minus = spaceAt(this.s, p.space).kind === 'bog' || p.path === 'path_of_folly' ? 1 : 0;
-    const dice = Array.from({ length: n }, () => Math.max(1, this.d6() - minus));
+    // 厄运术：第一颗骰直接取指定点数，且不能重掷
+    let forced: number | undefined;
+    for (const h of REG.hooks) if (forced === undefined && h.beforeRoll) {
+      const r = yield* h.beforeRoll(this, p, n, why, opts.rate);
+      if (r !== undefined) forced = r;
+    }
+    const dice = Array.from({ length: n }, (_, i) => (i === 0 && forced !== undefined ? forced : Math.max(1, this.d6() - minus)));
+    this.lastRollForced = forced !== undefined;
     this.log(`${p.name} 掷骰（${why}）：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
     // 结果已经是最好的就不问了
-    const best = opts.rate && dice.every((_, i) => [1, 2, 3, 4, 5, 6].every((f) => opts.rate!(dice.map((x, j) => (j === i ? f : x))) <= opts.rate!(dice)));
-    if (opts.fate !== false && spendLight(p) > 0 && alive(p) && !best) {
+    const best = opts.rate && dice.every((_, i) => (i === 0 && forced !== undefined) || [1, 2, 3, 4, 5, 6].every((f) => opts.rate!(dice.map((x, j) => (j === i ? f : x))) <= opts.rate!(dice)));
+    if (opts.fate !== false && this.fateToSpend(p) > 0 && alive(p) && !best && !(n === 1 && forced !== undefined)) {
       const rate = opts.rate;
       const cur = rate ? rate(dice) : 0;
       const options: Option[] = [{ v: 'keep', label: '接受结果', rate: cur }];
       const seen = new Set<number>();
       dice.forEach((d, i) => {
-        if (seen.has(d)) return;
+        if (seen.has(d) || (i === 0 && forced !== undefined)) return;
         seen.add(d);
         let avg = 0;
         if (rate) for (let f = 1; f <= 6; f++) avg += rate(dice.map((x, j) => (j === i ? f : x))) / 6;
@@ -258,12 +267,34 @@ export class Game {
       const v = yield* this.ask(p.seat, 'reroll', `${why}：掷出 ${dice.join('、')}`, options);
       if (v !== 'keep') {
         const i = Number(v);
-        p.fate--;
+        this.payFate(p);
         dice[i] = yield* rerollDie(this, p);
         this.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
       }
     }
+    // 月之咒、荒野之赐：掷完之后改点数
+    if (alive(p)) for (const h of REG.hooks) if (h.rolled) yield* h.rolled(this, p, dice, why, opts.rate);
     return dice;
+  }
+
+  /** 此刻能花来重掷的命运点数（含亡者之运、幸运石等牌上的命运） */
+  fateToSpend(p: Player): number {
+    if (fateBlocked(p)) return 0;
+    return spendLight(p) + REG.hooks.reduce((a, h) => a + (h.spareFate?.(this, p) ?? 0), 0);
+  }
+
+  /** 支付 1 点命运：先用牌上的命运（亡者之运、幸运石），没有再用自己的 */
+  payFate(p: Player) {
+    for (const h of REG.hooks) if (h.paySpareFate?.(this, p)) return;
+    p.fate--;
+  }
+
+  /** 随从被杀死：扩展可以阻止（牧师）或让它复活（女武神）。返回 true 表示随从留了下来 */
+  *killFollower(p: Player, f: CardInst): Gen<boolean> {
+    for (const h of REG.hooks) if (h.followerKilled && (yield* h.followerKilled(this, p, f))) return true;
+    p.followers = p.followers.filter((x) => x !== f);
+    this.discard(f);
+    return false;
   }
 
   // ---------- 卡牌 ----------
@@ -595,6 +626,10 @@ export class Game {
         }
         continue;
       }
+      // 扩展：牧师弃 1 点命运防止失去生命
+      let saved = false;
+      for (const h of REG.hooks) if (!saved && h.saveLife) saved = yield* h.saveLife(this, p, why);
+      if (saved) continue;
       if (yield* preserve(this, p, why)) continue;
       // 凤凰药水：失去最后一条生命时恢复全部生命
       const phoenix = p.lives === 1 ? p.objects.find((o) => o.id === 'phoenix_potion') : undefined;

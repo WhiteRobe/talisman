@@ -187,7 +187,7 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
 }
 
 /** AI 用：这张牌有多想弃掉（越大越想弃） */
-function cardThreat(g: Game, p: Player, c: CardInst): number {
+export function cardThreat(g: Game, p: Player, c: CardInst): number {
   const d = CARD[c.id];
   if (d.type === 'enemy') {
     const mine = d.sub === 'spirit' ? craft(g.s, p) : strength(g.s, p, { battle: true });
@@ -666,11 +666,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       for (const f of [...p.followers]) {
         const fd = g.d6();
         g.log(`为${cardName(f.id)}掷骰：${fd}`, { kind: 'roll', seat: p.seat, dice: [fd] });
-        if (fd <= 2) {
-          p.followers = p.followers.filter((x) => x !== f);
-          g.discard(f);
-          g.log(`${cardName(f.id)}跌入深渊`, { seat: p.seat });
-        }
+        if (fd <= 2 && !(yield* g.killFollower(p, f))) g.log(`${cardName(f.id)}跌入深渊`, { seat: p.seat });
       }
       yield* g.fixObjects(p);
       yield* g.fixSpells(p);
@@ -722,11 +718,18 @@ export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'templ
     if (where !== 'temple') return sum >= 5 ? 0.8 : 0;
     return ({ 2: -1, 3: -0.7, 4: -0.4, 5: -0.8, 6: 0.5, 7: 0.5, 8: 0.5, 9: 0.5, 10: 0.7, 11: 0.6, 12: 0.8 } as Record<number, number>)[Math.min(12, sum)] ?? 0.8;
   };
-  const dice = yield* g.roll(p, n, '祈祷', { rate: (d) => val(d.reduce((a, b) => a + b, 0) + (bonus ? 1 : 0)) });
+  const rate = (d: number[]) => val(d.reduce((a, b) => a + b, 0) + (bonus ? 1 : 0));
+  // 扩展：即将祈祷（牧师恢复 1 点命运、虔敬术直接选结果）
+  let chosen: number[] | undefined;
+  for (const h of REG.hooks) if (h.beforePray) {
+    const r = yield* h.beforePray(g, p, where, n, rate);
+    if (r && !chosen) chosen = r;
+  }
+  const dice = chosen ?? (yield* g.roll(p, n, '祈祷', { rate }));
   let sum = dice.reduce((a, b) => a + b, 0);
-  // 天界使者（放弃结果改恢复命运）、被逐教士（+0–2）
+  // 天界使者（放弃结果改恢复命运）、被逐教士（+0–2）、托钵僧（付金币加点）
   for (const h of REG.hooks) if (h.prayRoll) {
-    const r = yield* h.prayRoll(g, p, sum);
+    const r = yield* h.prayRoll(g, p, sum, where);
     if (r === 'skip') return;
     sum = r;
   }

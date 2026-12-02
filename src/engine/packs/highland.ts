@@ -12,7 +12,7 @@ import { register } from '../registry';
 import { characterBattle, enemyValue, fightCreature, type Foe } from '../combat';
 import { drawCards, itemValue, keepTrophy, resolveCards } from '../encounter';
 import { missTurn } from '../effects';
-import { destinations, pickSpace, regionSpaces } from '../turn';
+import { barriers, destinations, mustStop, pickSpace, regionSpaces, type Dest } from '../turn';
 import { castFromMenu } from '../spells';
 
 const inHighland = (sp: string) => SPACE[sp]?.region === 'highland';
@@ -35,6 +35,12 @@ const GLACIER = HIGHLAND.find((x) => SPACE[x].kind === 'glacier')!;
 const RUINED_MINE = HIGHLAND.find((x) => SPACE[x].kind === 'ruined_mine')!;
 const WATERFALL = HIGHLAND.find((x) => SPACE[x].kind === 'waterfall')!;
 const MOUNTS = ['horse_and_cart', 'mule', 'riding_horse', 'warhorse'];
+/** 不值得留下的随从（女武神不复活它们） */
+const NUISANCE = ['vagabond', 'deathstalker', 'false_prophet', 'jester', 'haunt', 'spirit_of_vengeance', 'cursed_by_a_hag', 'poltergeist'];
+/** 对敌人施放的法术（鞭风者不受它们影响）；对自己、武器施放和召唤类的法术不算 */
+const ON_FOE = ['freeze', 'immobility', 'destruction', 'resurrection', 'preservation', 'drain_life', 'toadify', 'metamorph', 'finger_of_death', 'weakness', 'soul_shatter', 'fireball', 'dominate', 'feeble_mind'];
+/** 格上有物品（寻宝人） */
+const hasObjects = (g: Game, sp: string) => g.s.spaces[sp]?.cards.some((c) => (CARD[c.id]?.type === 'object' || CARD[c.id]?.type === 'magic') && !c.jailed);
 
 /** 顺时针（高地里 = 顺箭头）走 1 格；逆时针 = 逆箭头 */
 function step1(sp: string, dir: 1 | -1): string {
@@ -369,11 +375,9 @@ register({
       g.log(`法术石封存了 ${c.held.length} 个法术`, { seat: p.seat });
     },
     *luckstone(g, p, c) {
-      // 简化：拿到时把 2 点命运加到角色身上（可超过命运值），石头随即耗尽（见 rulings H 条目）
-      p.objects = p.objects.filter((x) => x !== c);
-      g.discard(c);
-      g.gainFate(p, 2);
-      g.log('幸运石里的 2 点命运归你所有，石头碎了', { seat: p.seat });
+      // 第一次拿到时放 2 点命运；转手的幸运石带着剩下的命运（支付见 paySpareFate）
+      if (c.n === undefined) c.n = 2;
+      g.log(`幸运石上有 ${c.n} 点命运`, { seat: p.seat });
     },
   },
 
@@ -543,8 +547,7 @@ register({
         const list = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
         if (list.length) {
           const f = list[g.rand(list.length)];
-          dropCard(g, p, f);
-          g.log(`独眼巨人杀死了${cardName(f.id)}`, { kind: 'loss', seat: p.seat });
+          if (!(yield* g.killFollower(p, f))) g.log(`独眼巨人杀死了${cardName(f.id)}`, { kind: 'loss', seat: p.seat });
           yield* g.fixObjects(p);
         }
       } else if (d <= 4) {
@@ -690,10 +693,7 @@ register({
       const [d] = yield* g.roll(p, 1, '狭窄小径', { rate: (x) => (x[0] >= 3 ? 1 : -1) });
       for (const f of [...p.followers]) {
         const x = g.d6();
-        if (x <= 2) {
-          dropCard(g, p, f);
-          g.log(`${cardName(f.id)}跌下了小径（${x}）`, { kind: 'loss', seat: p.seat });
-        }
+        if (x <= 2 && !(yield* g.killFollower(p, f))) g.log(`${cardName(f.id)}跌下了小径（${x}）`, { kind: 'loss', seat: p.seat });
       }
       yield* g.fixObjects(p);
       if (d <= 2) yield* g.loseLife(p, 1, '跌落');
@@ -1066,7 +1066,6 @@ register({
           case 'hl:giant': {
             tags.push('giant');
             const f = p.followers.find((x) => x.id === 'friendly_giant')!;
-            g.s.ext.giantFight = f.uid;
             return { proxy: psychic ? 3 : 6, proxyCard: f };
           }
         }
@@ -1079,21 +1078,30 @@ register({
         if (!psychic && hasObj(p, 'lightning_hammer') && vs && !('seat' in vs) && ((vs as Foe).cards?.length ?? 0) > 1) n += 2;
         return n;
       },
-      *fightResult(g, p, result) {
+      *fightResult(g, p, result, psychic) {
+        // 法术剑：用它在灵能战斗中获胜，随后让对方失去生命（杀死敌人）时得 1 个法术
+        if (result === 'win' && psychic && hasObj(p, 'spellsword') && magicUsable(g.s)) g.s.ext[`spellsword${p.seat}`] = g.s.turn;
+        else delete g.s.ext[`spellsword${p.seat}`];
         if (result === 'lose' && g.s.ext[`simulacrum${p.seat}`] === g.s.turn) {
           delete g.s.ext[`simulacrum${p.seat}`];
           g.log('幻身替你挡下了这次失败，改为平手', { seat: p.seat });
           return 'tie';
         }
+        // 寻宝人：战斗或灵能战斗落败就离开
+        const th = result === 'lose' ? p.followers.find((f) => kindOf(f.id) === 'treasure_hunter') : undefined;
+        if (th) {
+          dropCard(g, p, th);
+          g.log('寻宝人见你落败，离开了', { seat: p.seat });
+        }
         return result;
       },
       *afterVictory(g, p, loser) {
-        // 友善巨人替你赢了：把他抛弃在这一格
-        const gid = g.s.ext.giantFight;
-        if (gid !== undefined) {
-          delete g.s.ext.giantFight;
-          const f = p.followers.find((x) => x.uid === gid);
-          if (f) g.ditch(p, f);
+        if (g.s.ext[`spellsword${p.seat}`] === g.s.turn) {
+          delete g.s.ext[`spellsword${p.seat}`];
+          if (p.spells.length < spellLimit(g.s, p)) {
+            g.log('法术剑汲取了败者的力量', { seat: p.seat });
+            yield* g.gainSpell(p, 1);
+          }
         }
         if (loser && alive(loser) && hasObj(p, 'ice_sceptre') && magicUsable(g.s)) {
           loser.miss++;
@@ -1154,6 +1162,59 @@ register({
       *onDeath(g, p) {
         delete g.s.ext[`lost${p.seat}`];
         delete g.s.ext[`pass${p.seat}`];
+      },
+      // 友善巨人：赢了要抛弃在所在格；打平就被杀死，回合立即结束
+      *proxyResult(g, p, card, result) {
+        if (kindOf(card.id) !== 'friendly_giant' || !p.followers.includes(card)) return;
+        if (result === 'win') {
+          g.log('友善巨人完成了任务', { seat: p.seat });
+          g.ditch(p, card);
+          return;
+        }
+        if (!(yield* g.killFollower(p, card))) g.log('友善巨人与对手打成平手，倒下了', { seat: p.seat });
+        if (p.seat === g.s.active) throw new EndTurn('友善巨人倒下');
+      },
+      // 女武神：随从被杀死时可以让它复活（每名随从每回合一次）
+      *followerKilled(g, p, f) {
+        if (!isChar(p, 'valkyrie')) return false;
+        const k = `valkyrie${p.seat}`;
+        const used = g.s.ext[k] as { turn: number; uids: number[] } | undefined;
+        if (used?.turn === g.s.turn && used.uids.includes(f.uid)) return false;
+        if (!(yield* g.yesNo(p.seat, `女武神：让${cardName(f.id)}复活，继续做你的随从？`, '复活', '让它离去', [NUISANCE.includes(kindOf(f.id)) ? -1 : 0.8, 0]))) return false;
+        g.s.ext[k] = { turn: g.s.turn, uids: [...(used?.turn === g.s.turn ? used.uids : []), f.uid] };
+        g.log(`${cardName(f.id)}被女武神复活了`, { kind: 'gain', seat: p.seat, card: f.id });
+        return true;
+      },
+      // 寻宝人：途经有物品的格子可以提前停下
+      moreDests(g, p, steps) {
+        if (!hasFol(p, 'treasure_hunter') || steps <= 1) return [];
+        const out: Dest[] = [];
+        for (let k = 1; k < steps; k++) {
+          for (const d of destinations(p.space, k, false, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!d.portal && hasObjects(g, d.space)) out.push(d);
+        }
+        return out;
+      },
+      // 鞭风者：不能成为法术的目标
+      spellBlocked(g, spell, t) {
+        if (!ON_FOE.includes(kindOf(spell))) return false;
+        const ids = 'uid' in t ? [t.id] : 'seat' in t ? [] : (t.cards ?? []).map((c) => c.id);
+        return ids.some((id) => kindOf(id) === 'windlasher');
+      },
+      // 幸运石：牌上的命运可以代替支付
+      spareFate(g, p) {
+        if (!magicUsable(g.s)) return 0;
+        return p.objects.filter((o) => kindOf(o.id) === 'luckstone').reduce((a, o) => a + (o.n ?? 2), 0);
+      },
+      paySpareFate(g, p) {
+        const o = magicUsable(g.s) ? p.objects.find((x) => kindOf(x.id) === 'luckstone' && (x.n ?? 2) > 0) : undefined;
+        if (!o) return false;
+        o.n = (o.n ?? 2) - 1;
+        g.log(`${p.name} 改从幸运石上弃掉 1 点命运（还剩 ${o.n}）`, { seat: p.seat });
+        if (o.n <= 0) {
+          dropCard(g, p, o);
+          g.log('幸运石碎裂了', { seat: p.seat });
+        }
+        return true;
       },
     },
   ],
