@@ -136,7 +136,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
   // 回合结束时可以施放毁灭魔法
   const dm = p.spells.find((c) => c.id === 'destroy_magic');
   if (dm && canCastNow(g, p) && s.destroyMagic === null) {
-    const ok = yield* g.yesNo(p.seat, '回合结束：施放【毁灭魔法】？（直到你下回合开始，所有人都不能施法或使用魔法物品）', '施放', '不施放', [-0.3, 0]);
+    const ok = yield* g.yesNo(p.seat, '回合结束：施放【毁灭魔法】？（直到你下回合开始，所有人都不能施法或使用魔法物品）', '施放', '不施放', [-0.3, 0], { resp: { src: 'destroy_magic' } });
     if (ok && (yield* castSpell(g, p, dm))) s.destroyMagic = p.seat;
   }
   // 蟾蜍倒数
@@ -515,7 +515,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
       if (steps === 1) p.rolledOne = true;
     }
     if (isChar(p, 'troll') && d === 6 && !p.enslaved) {
-      const regen = yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2]);
+      const regen = yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2], { resp: { src: 'char:troll' } });
       if (regen) {
         g.heal(p, 1);
         throw new EndTurn('再生');
@@ -599,7 +599,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
       if (r === 'land') return true;
       steps = r;
     }
-    if (isChar(p, 'troll') && steps === 6 && (yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2]))) {
+    if (isChar(p, 'troll') && steps === 6 && (yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2], { resp: { src: 'char:troll' } }))) {
       g.heal(p, 1);
       throw new EndTurn('再生');
     }
@@ -649,7 +649,7 @@ function* hop(g: Game, p: Player): Gen {
     const i = r.indexOf(p.space);
     next = from && r.includes(from) && (r.indexOf(from) - i + r.length) % r.length <= r.length / 2 ? r[(i - 1 + r.length) % r.length] : r[(i + 1) % r.length];
   }
-  if (!next || !(yield* g.yesNo(p.seat, `跳跳：跳到下一格（${spaceName(next)}）？`, '跳过去', '留下', [-0.1, 0]))) return;
+  if (!next || !(yield* g.yesNo(p.seat, `跳跳：跳到下一格（${spaceName(next)}）？`, '跳过去', '留下', [-0.1, 0], { resp: { src: 'hopper', stakes: 'blind' } }))) return;
   g.moveTo(p, next, '跳跳带着你跳');
 }
 

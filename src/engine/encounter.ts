@@ -1,6 +1,6 @@
 // 遭遇：格子上的角色、抽牌、按遭遇编号结算卡牌、格子本身的效果。
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, charName as charNameOf, spaceName } from './game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, lifeStakes, castSpell, cardName, charName as charNameOf, spaceName } from './game';
 import {
   spaceAt, alive, canOwn, capacity, isCursed, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
 } from './stats';
@@ -108,7 +108,7 @@ export function* encounterSpace(g: Game, p: Player): Gen {
   const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' || sp.kind === 'terrain_outpost' };
   if (ctx.glade) yield* g.fixSpells(p, true);
   if (sp.kind === 'woods' && isChar(p, 'druid') && p.spells.length < spellLimit(g.s, p)) {
-    if (yield* g.yesNo(p.seat, '德鲁伊在树林中：补满法术？', '补满', '不用', [1, 0])) yield* g.fillSpells(p);
+    if (yield* g.yesNo(p.seat, '德鲁伊在树林中：补满法术？', '补满', '不用', [1, 0], { resp: { src: 'char:druid' } })) yield* g.fillSpells(p);
   }
   if (sp.kind === 'desert') {
     const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'magic_tankard') && magicUsable(g.s, ctx)) || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx))
@@ -172,7 +172,7 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
     const v = yield* g.ask(p.seat, 'choice', `可以弃掉一张不想遭遇的牌，再抽一张（必须遭遇）${!isChar(p, 'prophetess') && !hasObj(p, 'orb_of_knowledge') ? '：施放【改易】' : ''}`, [
       { v: 'keep', label: '都保留', rate: 0 },
       ...drawn.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: cardThreat(g, p, c) })),
-    ]);
+    ], { resp: { def: 'keep', src: isChar(p, 'prophetess') ? 'char:prophetess' : hasObj(p, 'orb_of_knowledge') && magicUsable(g.s) ? 'orb_of_knowledge' : 'alteration' } });
     const viaSpell = v !== 'keep' && !isChar(p, 'prophetess') && !(hasObj(p, 'orb_of_knowledge') && magicUsable(g.s));
     if (v !== 'keep' && (!viaSpell || (yield* castSpell(g, p, alteration!)))) {
       const c = drawn.find((x) => String(x.uid) === v)!;
@@ -222,7 +222,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
       const v = yield* g.ask(p.seat, 'choice', '哲学家：可以弃掉格上一张不想遭遇的牌，再抽一张替换（必须遭遇）', [
         { v: 'keep', label: '不换', rate: 0 },
         ...face.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: cardThreat(g, p, c) })),
-      ]);
+      ], { resp: { def: 'keep', src: 'char:philosopher' } });
       const c = face.find((x) => String(x.uid) === v);
       if (c) {
         st.cards = st.cards.filter((x) => x !== c);
@@ -279,7 +279,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   const decree = p.objects.find((o) => o.id === 'royal_decree');
   const banishable = vis().filter((x) => type(x) === 'stranger' || type(x) === 'place');
   if (decree && banishable.length) {
-    const v = yield* g.ask(p.seat, 'choice', '王室敕令：要放逐一个陌生人或地点吗？', [{ v: 'no', label: '不用', rate: 0 }, ...banishable.map((c) => ({ v: String(c.uid), label: `放逐【${cardName(c.id)}】`, rate: -0.2 }))]);
+    const v = yield* g.ask(p.seat, 'choice', '王室敕令：要放逐一个陌生人或地点吗？', [{ v: 'no', label: '不用', rate: 0 }, ...banishable.map((c) => ({ v: String(c.uid), label: `放逐【${cardName(c.id)}】`, rate: -0.2 }))], { resp: { def: 'no', src: 'royal_decree' } });
     const c = banishable.find((x) => String(x.uid) === v);
     if (c) {
       st.cards = st.cards.filter((x) => x !== c);
@@ -360,7 +360,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   }
   // 牧师 / 十字架：直接消灭灵体
   if (psychic && (isChar(p, 'priest') || isChar(p, 'cleric') || (hasObj(p, 'cross') && magicUsable(g.s, ctx)))) {
-    const ok = yield* g.yesNo(p.seat, `直接消灭${fighters.map((c) => cardName(c.id)).join('、')}（不进行灵能战斗，不能留作战利品）？`, '消灭', '正常战斗', [0.8, 0]);
+    const ok = yield* g.yesNo(p.seat, `直接消灭${fighters.map((c) => cardName(c.id)).join('、')}（不进行灵能战斗，不能留作战利品）？`, '消灭', '正常战斗', [0.8, 0], { resp: { src: isChar(p, 'priest') ? 'char:priest' : isChar(p, 'cleric') ? 'char:cleric' : 'cross' } });
     if (ok) {
       for (const c of fighters) {
         st.cards = st.cards.filter((x) => x !== c);
@@ -378,7 +378,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   }
   // 半人马：替你赶走一个即将遭遇的敌人（一次）
   if (g.s.ext[`centaur${p.seat}`] && fighters.length) {
-    const v = yield* g.ask(p.seat, 'choice', '半人马：要赶走一个敌人吗？', [{ v: 'no', label: '留着下次', rate: 0 }, ...fighters.map((c) => ({ v: String(c.uid), label: `赶走${cardName(c.id)}`, rate: (enemyValue(c) - (psychic ? craft(g.s, p) : strength(g.s, p, { battle: true }))) / 4 }))]);
+    const v = yield* g.ask(p.seat, 'choice', '半人马：要赶走一个敌人吗？', [{ v: 'no', label: '留着下次', rate: 0 }, ...fighters.map((c) => ({ v: String(c.uid), label: `赶走${cardName(c.id)}`, rate: (enemyValue(c) - (psychic ? craft(g.s, p) : strength(g.s, p, { battle: true }))) / 4 }))], { resp: { def: 'no', src: 'centaur' } });
     const c = fighters.find((x) => String(x.uid) === v);
     if (c) {
       fighters = fighters.filter((x) => x !== c);
@@ -394,7 +394,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     const v = yield* g.ask(p.seat, 'choice', '放逐卷轴：要放逐一个敌人吗？', [
       { v: 'no', label: '不用', rate: 0 },
       ...fighters.map((c) => ({ v: String(c.uid), label: `放逐${cardName(c.id)}`, rate: (enemyValue(c) - (psychic ? craft(g.s, p) : strength(g.s, p, { battle: true }))) / 4 })),
-    ]);
+    ], { resp: { def: 'no', src: 'scroll_of_exile' } });
     const c = fighters.find((x) => String(x.uid) === v);
     if (c) {
       fighters = fighters.filter((x) => x !== c);
@@ -485,7 +485,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
 export function* keepTrophy(g: Game, p: Player, c: CardInst, psychic: boolean): Gen {
   p.trophies.push(c);
   if (!psychic && isChar(p, 'ogre_chieftain') && CARD[c.id].sub === 'monster'
-    && (yield* g.yesNo(p.seat, `收服${cardName(c.id)}当随从（一次战斗中 +${enemyValue(c)}），还是留作战利品？`, '收服', '战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2]))) {
+    && (yield* g.yesNo(p.seat, `收服${cardName(c.id)}当随从（一次战斗中 +${enemyValue(c)}），还是留作战利品？`, '收服', '战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2], { resp: { src: 'char:ogre_chieftain' } }))) {
     p.trophies = p.trophies.filter((x) => x !== c);
     c.bound = 'str';
     p.followers.push(c);
@@ -493,7 +493,7 @@ export function* keepTrophy(g: Game, p: Player, c: CardInst, psychic: boolean): 
     return;
   }
   if (!psychic && isChar(p, 'ghoul')) {
-    const raise = yield* g.yesNo(p.seat, `把${cardName(c.id)}复活成随从（之后可为一场战斗 +${enemyValue(c)}），还是留作战利品？`, '复活为随从', '留作战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2]);
+    const raise = yield* g.yesNo(p.seat, `把${cardName(c.id)}复活成随从（之后可为一场战斗 +${enemyValue(c)}），还是留作战利品？`, '复活为随从', '留作战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2], { resp: { src: 'char:ghoul' } });
     if (raise) {
       c.raised = true;
       p.trophies = p.trophies.filter((x) => x !== c);
@@ -601,12 +601,12 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
     case 'city': return yield* city(g, p);
     case 'graveyard': {
       // 女吸血鬼：可以把生命回满
-      if (isChar(p, 'vampiress') && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '女吸血鬼：在墓地把生命回满？', '回满生命', '照常遭遇', [1, 0]))) {
+      if (isChar(p, 'vampiress') && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '女吸血鬼：在墓地把生命回满？', '回满生命', '照常遭遇', [1, 0], { resp: { src: 'char:vampiress' } }))) {
         g.heal(p);
         return;
       }
       // 女武神：可以像邪恶角色一样拜访墓地
-      const asEvil = p.align === 'evil' || (isChar(p, 'valkyrie') && (yield* g.yesNo(p.seat, '女武神：像邪恶角色一样拜访墓地？', '按邪恶', `按${p.align === 'good' ? '善良' : '中立'}`, [0.8, 0])));
+      const asEvil = p.align === 'evil' || (isChar(p, 'valkyrie') && (yield* g.yesNo(p.seat, '女武神：像邪恶角色一样拜访墓地？', '按邪恶', `按${p.align === 'good' ? '善良' : '中立'}`, [0.8, 0], { resp: { src: 'char:valkyrie' } })));
       if (asEvil) {
         const v = yield* g.ask(p.seat, 'choice', '墓地（邪恶）', [
           { v: 'fate', label: '免费恢复命运至命运值', rate: (fateValue(p) - p.fate) / 3 },
@@ -681,7 +681,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       let [d] = isChar(p, 'tavern_maid')
         ? [Number(yield* g.ask(p.seat, 'choice', '酒馆女侍：选择酒馆的结果', [['4', '赢 1 金币', 0.4], ['5', '巫师：下回合传送', 0.3], ['6', '船夫：下回合去神殿', 0.2], ['3', '输 1 金币', -0.3], ['2', '和农夫打架', -0.3], ['1', '烂醉，失去一回合', -0.8]].map(([v, label, rate]) => ({ v: v as string, label: label as string, rate: rate as number }))))]
         : [yield* rogueRoll(g, p, '酒馆', (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][x])];
-      if (isChar(p, 'swashbuckler') && d < 6 && (yield* g.yesNo(p.seat, `酒馆掷出 ${d}，剑客可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [[0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d + 1], [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d]]))) d++;
+      if (isChar(p, 'swashbuckler') && d < 6 && (yield* g.yesNo(p.seat, `酒馆掷出 ${d}，剑客可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [[0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d + 1], [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.2][d]], { resp: { src: 'char:swashbuckler' } }))) d++;
       if (d === 1) {
         g.log(`${p.name} 喝得烂醉，失去一回合`, { seat: p.seat });
         p.miss++;
@@ -735,7 +735,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       if (royal && p.lives < lifeValue(p)) g.heal(p, 2);
       if (p.lives < lifeValue(p)) yield* payRestore(g, p, 'life');
       for (const f of p.followers.filter((x) => kindOf(x.id) === 'prince' || kindOf(x.id) === 'princess')) {
-        if (yield* g.yesNo(p.seat, `把${cardName(f.id)}送回城堡换 3 金币？`, '换 3 金币', '留着', [0.1, 0])) {
+        if (yield* g.yesNo(p.seat, `把${cardName(f.id)}送回城堡换 3 金币？`, '换 3 金币', '留着', [0.1, 0], { resp: { src: f.id } })) {
           yield* g.loseFollower(p, f, '送回城堡');
           g.gainGold(p, 3);
         }
@@ -787,14 +787,14 @@ export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'templ
     sum = r;
   }
   if (bonus) {
-    const plus = where !== 'temple' || (yield* g.yesNo(p.seat, `祈祷结果 ${sum}，要 +1 吗？`, `+1（${sum + 1}）`, `保持 ${sum}`, [val(sum + 1), val(sum)]));
+    const plus = where !== 'temple' || (yield* g.yesNo(p.seat, `祈祷结果 ${sum}，要 +1 吗？`, `+1（${sum + 1}）`, `保持 ${sum}`, [val(sum + 1), val(sum)], { resp: { src: isChar(p, 'monk') ? 'char:monk' : isChar(p, 'priest') ? 'char:priest' : 'anointed_robe' } }));
     if (plus && sum < 12) {
       sum++;
       g.log(`虔诚的信仰让结果 +1：${sum}`, { seat: p.seat });
     }
   }
   if (knight) {
-    const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${sum}，骑士可以加 0–2`, [0, 1, 2].map((k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, sum + k)}）` : `保持 ${sum}`, rate: val(Math.min(12, sum + k)) }))));
+    const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${sum}，骑士可以加 0–2`, [0, 1, 2].map((k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, sum + k)}）` : `保持 ${sum}`, rate: val(Math.min(12, sum + k)) })), { resp: { def: '0', src: 'char:knight' } }));
     if (add) {
       sum = Math.min(12, sum + add);
       g.log(`骑士的信仰让结果 +${add}：${sum}`, { seat: p.seat });
@@ -868,7 +868,7 @@ function* village(g: Game, p: Player): Gen {
     else if (d === 5) yield* g.gainCraft(p, 1);
     else if (d === 6) yield* g.gainSpell(p, 1);
     else g.log('神秘人没有理你');
-    if (hag && p.followers.includes(hag) && (yield* g.yesNo(p.seat, '拜访过神秘人，可以甩掉老妖婆了', '甩掉老妖婆', '留着', [1, -1]))) {
+    if (hag && p.followers.includes(hag) && (yield* g.yesNo(p.seat, '拜访过神秘人，可以甩掉老妖婆了', '甩掉老妖婆', '留着', [1, -1], { resp: { src: 'cursed_by_a_hag' } }))) {
       yield* g.loseFollower(p, hag, '神秘人');
       g.log(`${p.name} 甩掉了老妖婆`, { seat: p.seat });
     }
@@ -1228,7 +1228,7 @@ function* innerSpace(g: Game, p: Player, kind: string): Gen {
         const v = yield* g.ask(p.seat, 'drop', `还要失去 ${n} 条生命：可以弃掉随从抵消，每名抵 1 条`, [
           { v: 'no', label: '不再弃随从', rate: p.lives > n ? 0.2 : -1 },
           ...fols.map((f) => ({ v: String(f.uid), label: `弃掉${cardName(f.id)}`, rate: p.lives > n ? -0.2 : 0.8 })),
-        ]);
+        ], { resp: { def: 'no', src: 'rule:vampire', name: '吸血鬼', stakes: lifeStakes(p, n) } });
         if (v === 'no') break;
         const f = fols.find((x) => String(x.uid) === v)!;
         yield* g.loseFollower(p, f, '吸血鬼');

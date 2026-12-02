@@ -1007,19 +1007,19 @@ register({
         if (first && hasFol(p, 'trailblazer') && inHighland(p.space)) {
           const d2 = g.d6();
           g.log(`开路者：另一颗骰 ${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
-          if (d2 !== steps) steps = Number(yield* g.ask(p.seat, 'choice', '开路者：选一个点数', [steps, d2].map((n) => ({ v: String(n), label: `${n} 格` }))));
+          if (d2 !== steps) steps = Number(yield* g.ask(p.seat, 'choice', '开路者：选一个点数', [steps, d2].map((n) => ({ v: String(n), label: `${n} 格` })), { resp: { def: String(steps), src: 'trailblazer', stakes: 'blind' } }));
         }
         if (first && hasFol(p, 'dreadwing')) {
           const d2 = g.d6();
           g.log(`恐翼：再掷 ${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
-          if (d2 === steps && regionSpaces(p.space).length && (yield* g.yesNo(p.seat, '恐翼：掷出对子，改为传送到本区域任意一格？', '传送', `走 ${steps + d2} 格`, [0.2, 0]))) {
+          if (d2 === steps && regionSpaces(p.space).length && (yield* g.yesNo(p.seat, '恐翼：掷出对子，改为传送到本区域任意一格？', '传送', `走 ${steps + d2} 格`, [0.2, 0], { resp: { src: 'dreadwing' } }))) {
             const to = yield* pickSpace(g, p, regionSpaces(p.space).filter((s) => s !== p.space), '恐翼带你飞到');
             g.moveTo(p, to, '乘恐翼飞');
             return 'land';
           }
           steps += d2;
         }
-        if (first && hasObj(p, 'walking_stick') && steps < 6 && (yield* g.yesNo(p.seat, `手杖：移动点数 ${steps} +1？`, '+1', '不用', [0.1, 0]))) steps++;
+        if (first && hasObj(p, 'walking_stick') && steps < 6 && (yield* g.yesNo(p.seat, `手杖：移动点数 ${steps} +1？`, '+1', '不用', [0.1, 0], { resp: { src: 'walking_stick' } }))) steps++;
         // 流浪汉：掷出 1 回合结束
         if (steps === 1 && hasFol(p, 'vagabond')) {
           g.log('流浪汉拖住了你，回合结束', { seat: p.seat });
@@ -1125,7 +1125,7 @@ register({
         const sub = CARD[c.id]?.sub;
         // 驯兽师驯服动物 / 龙之眼奴役龙：下一场战斗助战一次
         const tamer = sub === 'animal' ? p.followers.find((f) => f.id === 'beastmaster') : sub === 'dragon' ? p.objects.find((o) => o.id === 'dragons_eye') : undefined;
-        if (tamer && (yield* g.yesNo(p.seat, `${sub === 'animal' ? '驯兽师：驯服' : '龙之眼：奴役'}${cardName(c.id)}（下一场战斗 +${enemyValue(c)}），而不攻击它？`, '收服', '攻击', [0.5, 0]))) {
+        if (tamer && (yield* g.yesNo(p.seat, `${sub === 'animal' ? '驯兽师：驯服' : '龙之眼：奴役'}${cardName(c.id)}（下一场战斗 +${enemyValue(c)}），而不攻击它？`, '收服', '攻击', [0.5, 0], { resp: { src: tamer.id } }))) {
           removeAt(g, p.space, c);
           c.bound = 'str';
           p.followers.push(c);
@@ -1140,14 +1140,14 @@ register({
         const st = g.s.spaces[p.space];
         const items = st.cards.filter((c) => (CARD[c.id]?.type === 'object' || CARD[c.id]?.type === 'magic') && !p.ditched.includes(c.uid));
         for (const c of items) {
-          if (!(yield* g.yesNo(p.seat, `喜鹊：先叼走【${cardName(c.id)}】？`, '拿', '不拿', [itemValue(g, p, c), 0]))) continue;
+          if (!(yield* g.yesNo(p.seat, `喜鹊：先叼走【${cardName(c.id)}】？`, '拿', '不拿', [itemValue(g, p, c), 0], { resp: { src: 'magpie' } }))) continue;
           st.cards = st.cards.filter((x) => x !== c);
           yield* g.give(p, c);
         }
       },
       *skipTurn(g, p) {
         const owl = p.followers.find((f) => f.id === 'horned_owl');
-        if (!owl || !(yield* g.yesNo(p.seat, '要失去回合了：弃掉角鸮取消？', '弃掉角鸮', '失去回合', [0.5, 0]))) return false;
+        if (!owl || !(yield* g.yesNo(p.seat, '要失去回合了：弃掉角鸮取消？', '弃掉角鸮', '失去回合', [0.5, 0], { resp: { src: 'horned_owl' } }))) return false;
         yield* g.loseFollower(p, owl, '角鸮');
         return true;
       },
@@ -1178,7 +1178,7 @@ register({
         const k = `valkyrie${p.seat}`;
         const used = g.s.ext[k] as { turn: number; uids: number[] } | undefined;
         if (used?.turn === g.s.turn && used.uids.includes(f.uid)) return false;
-        if (!(yield* g.yesNo(p.seat, `女武神：让${cardName(f.id)}复活，继续做你的随从？`, '复活', '让它离去', [NUISANCE.includes(kindOf(f.id)) ? -1 : 0.8, 0]))) return false;
+        if (!(yield* g.yesNo(p.seat, `女武神：让${cardName(f.id)}复活，继续做你的随从？`, '复活', '让它离去', [NUISANCE.includes(kindOf(f.id)) ? -1 : 0.8, 0], { resp: { src: 'char:valkyrie' } }))) return false;
         g.s.ext[k] = { turn: g.s.turn, uids: [...(used?.turn === g.s.turn ? used.uids : []), f.uid] };
         g.log(`${cardName(f.id)}被女武神复活了`, { kind: 'gain', seat: p.seat, card: f.id });
         return true;

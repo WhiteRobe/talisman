@@ -69,6 +69,30 @@ export type DecisionTag =
   | 'yesno'
   | 'choice';
 
+/**
+ * 响应类询问的标记：可以不发动的卡牌 / 能力（月之咒、守护之戒、停滞术……），带一个“不发动”的默认项。
+ * 只给界面和在线房间看（自动跳过、超时代答），引擎和 AI 不读它，决策序列不受影响。
+ */
+export interface Respond {
+  /** 不发动 / 不用 / 接受结果 对应的选项 v */
+  def: Choice;
+  /** 来源：卡牌 id（qr_moon_charm）、`char:角色 id`（角色能力）或 `rule:规则名`；按来源设置“总是问 / 从不问” */
+  src: string;
+  /** 来源显示名（缺省按卡名 / 角色名） */
+  name?: string;
+  /**
+   * 引擎对这次发动的判断（缺省时界面按选项 rate 判断）：
+   * 'none' 发动不可能让结果更好（骰子已经最好、怎么重掷都赢不了也打不平）；
+   * 'key' 关系到失去生命 / 战斗胜负、且发动有可能改变结果：“有意义时询问”档一定问，“尽量少问”档再看 rate；
+   * 'high' 生死关头（要失去最后的生命），界面任何档位、任何来源设置都不自动跳过；
+   * 'blind' 选项上的 rate 不是好坏估值（例如移动骰改点数：AI 不用，rate 只是让它别用），界面不能据此判断划不划算
+   */
+  stakes?: 'none' | 'key' | 'high' | 'blind';
+}
+
+/** ask / yesNo 的 extra 里传的响应标记：yesNo 的 def 缺省为 'no' */
+export type RespondIn = Omit<Respond, 'def'> & { def?: Choice };
+
 export interface Decision {
   seat: number;
   tag: DecisionTag;
@@ -78,6 +102,8 @@ export interface Decision {
   card?: string;
   /** 涉及的格子（界面高亮） */
   spaces?: string[];
+  /** 响应类询问（可不发动）：见 Respond。主决策没有这个字段 */
+  resp?: Respond;
 }
 
 export interface CardInst {

@@ -18,6 +18,7 @@ import { audioPrefs } from '../audio';
 import { REG } from '../../engine/registry';
 import { ManualModal } from './Manual';
 import { nextTip } from '../tutorial';
+import { AskSettings, RespBar, SkipNote, answered, askOpen, useAutoResponder } from './respond';
 
 /** 动画队列里的一项 */
 type Fx = { kind: 'dice'; e: LogEntry } | { kind: 'card'; e: LogEntry } | { kind: 'fight'; e: LogEntry };
@@ -102,6 +103,15 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     ro.observe(el);
     return () => ro.disconnect();
   }, [!!view]);
+  // 响应类询问按设置自动应答（这一步不渲染托盘）
+  const auto = useAutoResponder(session, view);
+  const ahead = session.ahead?.value ?? null;
+  /** 玩家亲手选择：先记下（延续或结束“全部跳过”），再提交 */
+  const pick = (v: string) => {
+    const cur = session.view.value;
+    if (cur?.decision) answered(cur, cur.decision);
+    session.choose(v);
+  };
   const dungeonOn = !!view?.options.packs.includes('dungeon');
   const cityOn = !!view?.options.packs.includes('city');
   const highlandOn = !!view?.options.packs.includes('highland');
@@ -186,7 +196,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
       const n = e.key === ' ' ? 1 : Number(e.key);
       if (n >= 1 && n <= d.options.length) {
         e.preventDefault();
-        session.choose(d.options[n - 1].v);
+        pick(d.options[n - 1].v);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -198,7 +208,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const d = view.decision;
 
   // 操作面板贴在版图下沿（选角色那种大面板仍放在右栏）
-  const docked = !!d && d.tag !== 'pickChar';
+  const docked = !!d && d.tag !== 'pickChar' && !auto;
   // 右栏收起时只留一条竖边；要在右栏做选择（选角色）时强制展开
   const sideClosed = !!prefs.value.logClosed && !(d && !docked);
   const compact = prefs.value.compactPlayers !== false;
@@ -216,7 +226,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const onSpace = (id: string) => {
     if (d && (d.tag === 'move' || d.tag === 'target')) {
       const o = d.options.find((x) => x.v === id) ?? (id === 'm0' ? d.options.find((x) => x.v === 'portal') : undefined);
-      if (o) return session.choose(o.v);
+      if (o) return pick(o.v);
     }
     setPeek({ space: id });
   };
@@ -270,7 +280,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           </nav>
           {active && view.phase === 'play' && (
             <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''}`}>
-              <i class="tb-dot" style={{ background: SEAT_COLORS[active.seat], color: SEAT_COLORS[active.seat] }} />{myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
+              {/* 别人回合里问到你（响应、被攻击时重掷……）：写清楚是谁的回合 */}
+              <i class="tb-dot" style={{ background: SEAT_COLORS[active.seat], color: SEAT_COLORS[active.seat] }} />{myTurn && active.seat === view.me ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合${myTurn ? ' · 等你回应' : ''}`}
             </div>
           )}
           {tip && (
@@ -299,23 +310,25 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
             </>}
           </CamView>
           {view.options.packs.includes('blood_moon') && <SkyLayer night={!!view.ext.night} />}
+          <SkipNote onOpen={() => (askOpen.value = true)} />
           {!d && aiPeek && aiPeek.options.length <= 24 && view.phase === 'play' && (
             <DecisionWheel key={'ai' + aiPeek.prompt + aiPeek.seat} view={view} choose={() => {}} open setOpen={() => {}} onCard={(id) => setPeek({ card: id })}
               peek={aiPeek} who={view.players[aiPeek.seat]?.name} color={SEAT_COLORS[aiPeek.seat]} />
           )}
           {docked && (d!.options.length <= 24
-            ? <DecisionWheel key={d!.prompt + view.seq} view={view} choose={(v) => session.choose(v)} onHoverOpt={setMark} hoverSpace={hover} open={!dockMin} setOpen={(v) => setDockMin(!v)} onCard={(id) => setPeek({ card: id })} />
+            ? <DecisionWheel key={d!.prompt + view.seq} view={view} choose={pick} onHoverOpt={setMark} hoverSpace={hover} open={!dockMin} setOpen={(v) => setDockMin(!v)} onCard={(id) => setPeek({ card: id })}
+              extra={d!.resp && <RespBar view={view} d={d!} ahead={session.kind === 'offline' ? ahead : undefined} choose={(v, m) => session.choose(v, m)} onCard={(id) => setPeek({ card: id })} />} />
             : <div class={`dock ${dockMin ? 'min' : ''}`}>
               <button class="dock-toggle" title={dockMin ? '展开操作面板' : '收起操作面板，看清版图'} onClick={() => setDockMin(!dockMin)}>{dockMin ? '▲ 展开' : '▼ 收起'}</button>
               {dockMin
                 ? <div class="dock-mini" onClick={() => setDockMin(false)}>{d!.prompt}</div>
-                : <DecisionPanel view={view} choose={(v) => session.choose(v)} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
+                : <DecisionPanel view={view} choose={pick} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
             </div>)}
         </div>
       </main>
       <aside class="g-right">
         {extra && <div class="g-extra">{extra}</div>}
-        {!docked && <DecisionPanel view={view} choose={(v) => session.choose(v)} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
+        {!docked && !auto && <DecisionPanel view={view} choose={pick} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
         <div class="side-tabs">
           <button class={sideTab === 'log' ? 'on' : ''} title="冒险日志" onClick={() => { setSideTab('log'); setPrefs({ logClosed: false }); }}>📜<span> 日志</span></button>
           <button class={sideTab === 'state' ? 'on' : ''} title="牌堆、昼夜、预兆、巨龙等全局状态" onClick={() => { setSideTab('state'); setPrefs({ logClosed: false }); }}>🧭<span> 局势</span></button>
@@ -552,6 +565,9 @@ if (typeof document !== 'undefined') {
 function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
   const [open, setOpen] = useState(false);
   const [audio, setAudio] = useState(false);
+  // 询问设置：也能从“已自动跳过”的提示直接打开
+  const ask = askOpen.value;
+  const setAsk = (v: boolean) => (askOpen.value = v);
   const sp = prefs.value.speed;
   const tut = prefs.value.tutorial !== false;
   const items: { icon: string; label: string; on?: boolean; act: () => void }[] = [
@@ -559,11 +575,12 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
     { icon: '📖', label: '手册', act: () => { onManual(); setOpen(false); } },
     { icon: '💡', label: tut ? '引导：开' : '引导：关', on: tut, act: () => setPrefs({ tutorial: !tut }) },
     { icon: '⏩', label: `倍速 ${speedLabel(sp)}`, on: sp > 0 && sp < 1, act: () => setPrefs({ speed: nextSpeed(sp) }) },
-    { icon: audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇', label: '声音', on: audio, act: () => setAudio(!audio) },
+    { icon: audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇', label: '声音', on: audio, act: () => { setAudio(!audio); setAsk(false); } },
+    { icon: '🔔', label: '询问', on: ask, act: () => { setAsk(!ask); setAudio(false); } },
   ];
   return (
-    <div class={`hud ${open ? 'open' : ''}`}>
-      {open && <div class="hud-scrim" onClick={() => { setOpen(false); setAudio(false); }} />}
+    <div class={`hud ${open || ask ? 'open' : ''}`}>
+      {(open || ask) && <div class="hud-scrim" onClick={() => { setOpen(false); setAudio(false); setAsk(false); }} />}
       {items.map((it, i) => {
         // 从正左（180°）到正上（270°）铺成四分之一圈
         const a = Math.PI * (1 + (i / (items.length - 1)) * 0.5);
@@ -574,9 +591,10 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
         );
       })}
       {open && audio && <div class="hud-audio"><AudioControls /></div>}
+      {ask && <div class="hud-audio hud-ask"><AskSettings /></div>}
       {undo && <button class="hud-undo" title="撤回你刚才的选择" onClick={undo}>↶<small>悔一步</small></button>}
       <button class={`hud-speed ${undo ? '' : 'solo'}`} title="倍速：加快动画和 AI 的动作（点一下切换）" onClick={() => setPrefs({ speed: nextSpeed(sp) })}>⏩<small>{speedLabel(sp)}</small></button>
-      <button class="hud-gear" title="设置" onClick={() => { setOpen(!open); setAudio(false); }}>⚙</button>
+      <button class="hud-gear" title="设置" onClick={() => { setOpen(!(open || ask)); setAudio(false); setAsk(false); }}>⚙</button>
     </div>
   );
 }

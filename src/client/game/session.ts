@@ -8,7 +8,10 @@ export interface GameSession {
   view: Signal<GameView | null>;
   /** 完整日志（增量合并） */
   log: Signal<LogEntry[]>;
-  choose(v: Choice): void;
+  /** meta.auto：自动应答（自动跳过 / 全部跳过 / 这类不再问），单机悔棋时跳过这些步 */
+  choose(v: Choice, meta?: { auto?: boolean }): void;
+  /** 单机：当前响应询问选“不发动”之后，紧接着还会弹出的响应询问（预演算出；在线没有） */
+  ahead?: Signal<RespAhead | null>;
   /** 悔一步（只有单机有） */
   undo?(): void;
   /** AI 正在做的选择（单机）：先摆出选项，再亮出它选了哪个，然后才执行 */
@@ -22,6 +25,8 @@ export interface OfflineSave {
   options: GameOptions;
   seats: { name: string; ai: boolean }[];
   history: { seat: number; v: Choice }[];
+  /** 自动应答的步（history 下标），悔棋时一并退回 */
+  auto?: number[];
   /** 开局时的引擎版本（旧存档没有，按 1 回放） */
   v?: number;
   createdAt: number;
@@ -37,4 +42,11 @@ export interface AiPeek {
   pick: number | null;
   spaces?: string[];
   card?: string;
+}
+
+/** 预演出来的后续响应询问 */
+export interface RespAhead {
+  /** 对应的 view.seq（过期就不显示） */
+  seq: number;
+  list: { src: string; name: string; prompt: string }[];
 }

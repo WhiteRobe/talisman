@@ -104,7 +104,7 @@ function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
   removeFrom(g, p, c);
   g.discard(c, p);
   g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
-  if ((isChar(p, 'gypsy') || hasObj(p, 'astrolabe') || hasObj(p, 'lughs_cloak')) && (yield* g.yesNo(p.seat, `${isChar(p, 'gypsy') ? '吉普赛人' : hasObj(p, 'lughs_cloak') ? '卢格的斗篷' : '星盘'}预知了【${d.name}】，要避开它吗？（只对你无效）`, '避开', '照常结算', [0.5, 0]))) {
+  if ((isChar(p, 'gypsy') || hasObj(p, 'astrolabe') || hasObj(p, 'lughs_cloak')) && (yield* g.yesNo(p.seat, `${isChar(p, 'gypsy') ? '吉普赛人' : hasObj(p, 'lughs_cloak') ? '卢格的斗篷' : '星盘'}预知了【${d.name}】，要避开它吗？（只对你无效）`, '避开', '照常结算', [0.5, 0], { resp: { src: isChar(p, 'gypsy') ? 'char:gypsy' : hasObj(p, 'lughs_cloak') ? 'lughs_cloak' : 'astrolabe', stakes: 'blind' } }))) {
     g.log(`${p.name} 预知了这个事件，没有受到影响`, { seat: p.seat });
     return;
   }
@@ -229,7 +229,7 @@ function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   yield* visitCard(g, p, c, 'stranger');
-  if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `卢格的斗篷：不受【${cardName(c.id)}】影响？`, '避开', '照常遭遇', [0, 0.1]))) return;
+  if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `卢格的斗篷：不受【${cardName(c.id)}】影响？`, '避开', '照常遭遇', [0, 0.1], { resp: { src: 'lughs_cloak', stakes: 'blind' } }))) return;
   if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);
   switch (kindOf(c.id)) {
     case 'enchanter':
@@ -318,7 +318,7 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
       const val = (x: number) => [0, -1, -0.2, -0.6, 0.5, 0.5, 0.8][Math.min(6, x)];
       const [d0] = yield* g.roll(p, 1, '洞穴', { rate: (x) => val(x[0] + (dwarf ? 1 : 0)) });
       let d = d0;
-      if (dwarf && d < 6 && (yield* g.yesNo(p.seat, `洞穴：掷出 ${d}，矮人可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [val(d + 1), val(d)]))) d++;
+      if (dwarf && d < 6 && (yield* g.yesNo(p.seat, `洞穴：掷出 ${d}，矮人可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [val(d + 1), val(d)], { resp: { src: 'char:dwarf' } }))) d++;
       if (d === 1 || d === 2) {
         const r = yield* fightCreature(g, p, d === 1 ? { name: '洞穴里的龙', value: 7, psychic: false, dragon: true } : { name: '洞穴里的哥布林', value: 2, psychic: false }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();

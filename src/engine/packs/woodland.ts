@@ -5,7 +5,7 @@ import {
   SPACE, SPACES, SWAMPLAND, WOODLAND, WOODLAND_GATE, CHARACTER, CHARACTERS,
 } from '../../data';
 import {
-  EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, fateRerollGate, spaceName, takeReflected,
+  EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, fateRerollGate, lifeStakes, spaceName, takeReflected,
 } from '../game';
 import {
   alive, bound, canOwn, craft, darkFate, destiniesOf, fateValue, hasFol, hasObj, hasTalisman, isChar, kindOf, lifeValue, lightFate, magicUsable,
@@ -383,7 +383,7 @@ function* cutThread(g: Game, spender: Player): Gen<boolean> {
     // AI：黑暗面看对方命运多少，光明面看自己缺多少命运
     const rate = s === 'dark' ? 0.1 * spender.fate - 0.1 : 0.15 * (fateValue(q) - q.fate) - 0.1;
     const what = s === 'dark' ? `${spender.name} 失去全部命运` : '你恢复全部命运';
-    if (!(yield* g.yesNo(q.seat, `${spender.name} 花了 1 点命运：施放【断线术】取消它的效果（并且${what}）？`, '施放', '不理会', [rate, 0]))) continue;
+    if (!(yield* g.yesNo(q.seat, `${spender.name} 花了 1 点命运：施放【断线术】取消它的效果（并且${what}）？`, '施放', '不理会', [rate, 0], { resp: { src: 'cut_the_thread' } }))) continue;
     if (!(yield* castSpell(g, q, c, false, spender))) continue;
     // 被反射：不取消，黑暗面的“失去全部命运”落到施法者身上
     const reflected = takeReflected(g);
@@ -486,7 +486,7 @@ function* settleReactions(g: Game): Gen {
     if (!alive(t) || t.lives <= 1) continue;
     for (const q of holders(g, 'the_doomed')) {
       if (q === t || spendDark(q) <= 0) continue;
-      if (!(yield* g.yesNo(q.seat, `厄运者：${t.name} 本回合恢复 / 获得了 ${e.n} 条生命，花 1 点黑暗命运让他少得 1 条？`, '花命运', '不理会', [t.lives <= 2 ? 0.5 : 0.2, 0]))) continue;
+      if (!(yield* g.yesNo(q.seat, `厄运者：${t.name} 本回合恢复 / 获得了 ${e.n} 条生命，花 1 点黑暗命运让他少得 1 条？`, '花命运', '不理会', [t.lives <= 2 ? 0.5 : 0.2, 0], { resp: { src: 'the_doomed' } }))) continue;
       if (!(yield* payFate(g, q, 'dark'))) continue;
       t.lives--;
       g.log(`厄运者：${t.name} 少得了 1 条生命`, { kind: 'loss', seat: t.seat });
@@ -502,7 +502,7 @@ function* settleReactions(g: Game): Gen {
     if (!c) continue;
     for (const q of holders(g, 'the_noble')) {
       if (q.seat === e.seat || spendLight(q) <= 0 || !canOwn(q, c.id) || hasFol(q, 'cursed_by_a_hag')) continue;
-      if (!(yield* g.yesNo(q.seat, `高贵者：花 1 点光明命运，拿走 ${g.p(e.seat).name} 抛弃的${cardName(c.id)}？`, '拿走', '不要', [0.4, 0]))) continue;
+      if (!(yield* g.yesNo(q.seat, `高贵者：花 1 点光明命运，拿走 ${g.p(e.seat).name} 抛弃的${cardName(c.id)}？`, '拿走', '不要', [0.4, 0], { resp: { src: 'the_noble' } }))) continue;
       if (!(yield* payFate(g, q, 'light'))) break;
       st.cards = st.cards.filter((x) => x !== c);
       yield* g.give(q, c);
@@ -1189,7 +1189,7 @@ register({
       if (craft(g.s, p) < 5) return;
       const deck = g.deckFor(p) === 'adventure' ? g.s.adventure : g.s.decks[g.deckFor(p)] ?? [];
       const top = deck.slice(-3);
-      if (top.length < 3 || !(yield* g.yesNo(p.seat, '智慧柳树：查看牌堆顶 3 张？', '查看', '不看', [0.3, 0]))) return;
+      if (top.length < 3 || !(yield* g.yesNo(p.seat, '智慧柳树：查看牌堆顶 3 张？', '查看', '不看', [0.3, 0], { resp: { src: 'wise_willow' } }))) return;
       const keep = yield* g.ask(p.seat, 'choice', '选 1 张放回牌堆顶', top.map((id, i) => ({ v: String(i), label: cardName(id), rate: 0 })));
       const rest = top.filter((_, i) => String(i) !== keep);
       const bottom = yield* g.ask(p.seat, 'choice', '选 1 张放到牌堆底（剩下那张立即遭遇）', rest.map((id, i) => ({ v: String(i), label: cardName(id), rate: CARD[id].type === 'enemy' ? 0.5 : -0.3 })));
@@ -1227,7 +1227,7 @@ register({
       const [d] = yield* g.roll(p, 1, '玛布之门', {});
       let r = d;
       if (p.fate > 0) {
-        const add = Number(yield* g.ask(p.seat, 'choice', `玛布之门：掷出 ${d}，你可以加上至多 ${p.fate}（你的命运数）`, Array.from({ length: p.fate + 1 }, (_, k) => ({ v: String(k), label: `+${k}（${d + k}）`, rate: d + k >= 11 ? 1 : d + k >= 9 ? -0.3 : d + k >= 7 ? 0 : -0.2 }))));
+        const add = Number(yield* g.ask(p.seat, 'choice', `玛布之门：掷出 ${d}，你可以加上至多 ${p.fate}（你的命运数）`, Array.from({ length: p.fate + 1 }, (_, k) => ({ v: String(k), label: `+${k}（${d + k}）`, rate: d + k >= 11 ? 1 : d + k >= 9 ? -0.3 : d + k >= 7 ? 0 : -0.2 })), { resp: { def: '0', src: 'mabs_gate' } }));
         r += add;
       }
       const table: [number, string | null][] = [[2, spacesOfKind('chasm')[0]], [4, spacesOfKind('black_knight')[0]], [6, FOREST], [8, null], [10, spacesOfKind('mabs_lair')[0]], [99, spacesOfKind('valley_of_fire')[0] ?? PLAIN]];
@@ -1277,7 +1277,7 @@ register({
     },
     *tranquil_glade(g, p) {
       if (p.lives >= lifeValue(p)) return;
-      if (yield* g.yesNo(p.seat, '宁静空地：放弃下一回合，把生命回满？', '休息', '不必', [p.lives <= 2 ? 0.8 : 0.1, 0])) {
+      if (yield* g.yesNo(p.seat, '宁静空地：放弃下一回合，把生命回满？', '休息', '不必', [p.lives <= 2 ? 0.8 : 0.1, 0], { resp: { src: 'tranquil_glade' } })) {
         p.miss++;
         g.heal(p);
       }
@@ -1285,7 +1285,7 @@ register({
     *urdarbrunnr(g, p, c) {
       for (const side of ['light', 'dark'] as Side[]) {
         const have = side === 'light' ? spendLight(p) : spendDark(p);
-        if (have >= 5 && (yield* g.yesNo(p.seat, `兀尔德之泉：花 5 点${ZH[side]}命运换 1 张天命？`, '换', '不必', [0.8, 0]))) {
+        if (have >= 5 && (yield* g.yesNo(p.seat, `兀尔德之泉：花 5 点${ZH[side]}命运换 1 张天命？`, '换', '不必', [0.8, 0], { resp: { src: 'urdarbrunnr' } }))) {
           for (let i = 0; i < 5; i++) spend(p, side);
           yield* gainDestiny(g, p);
           break;
@@ -1397,7 +1397,7 @@ register({
         const v = yield* g.ask(p.seat, 'target', '奥伯龙之弓：花 1 点黑暗命运射击一名角色？', [
           { v: 'no', label: '不射', rate: 0 },
           ...qs.map((q) => ({ v: String(q.seat), label: `${q.name}（${spaceName(q.space)}）`, rate: bowRate(q) })),
-        ]);
+        ], { resp: { def: 'no', src: 'oberons_bow' } });
         if (v === 'no') return;
         const t = g.p(Number(v));
         if (!(yield* payFate(g, p, 'dark'))) return;
@@ -1451,7 +1451,7 @@ register({
           }
           const want = kind === 'oberons_gate' ? 'enemy' : 'object';
           const spaces = Object.entries(g.s.spaces).filter(([id, st]) => !['inner', 'crown'].includes(regionOf(id)) && id !== p.space && st.cards.some((c) => (want === 'enemy' ? CARD[c.id]?.type === 'enemy' : ['object', 'magic'].includes(CARD[c.id]?.type)))).map(([id]) => id);
-          if (spaces.length && (yield* g.yesNo(p.seat, `${cardName(kind)}：传送到一处有${want === 'enemy' ? '敌人' : '物品'}的格子？`, '传送', '照常移动', [0.2, 0]))) {
+          if (spaces.length && (yield* g.yesNo(p.seat, `${cardName(kind)}：传送到一处有${want === 'enemy' ? '敌人' : '物品'}的格子？`, '传送', '照常移动', [0.2, 0], { resp: { src: kind } }))) {
             const to = yield* pickSpace(g, p, spaces, '传送到');
             g.moveTo(p, to, '穿过妖精之门');
             return true;
@@ -1473,7 +1473,7 @@ register({
           const v = yield* g.ask(q.seat, 'choice', `流浪者：花 1 点黑暗命运，替${q === p ? '自己' : ` ${p.name} `}选定移动点数（掷出的是 ${steps}）？`, [
             { v: 'no', label: '不用', rate: 0 },
             ...[1, 2, 3, 4, 5, 6].map((k) => ({ v: String(k), label: `定为 ${k}`, rate: foe && k === 1 ? 0.2 : -0.3 })),
-          ]);
+          ], { resp: { def: 'no', src: 'the_vagabond', stakes: 'blind' } });
           if (v === 'no' || !(yield* payFate(g, q, 'dark'))) continue;
           steps = Number(v);
           chosen = true;
@@ -1486,12 +1486,12 @@ register({
           g.log('芭芭雅嘎的小屋撒腿狂奔：移动 5 格', { seat: p.seat });
           return 5;
         }
-        if (first && (p.path === 'clear_path' || (hasFol(p, 'kelpie') && ownSide(p) === 'dark')) && (yield* g.yesNo(p.seat, `再掷一颗骰加到 ${steps} 上？`, '再掷', '不用', [0.2, 0]))) {
+        if (first && (p.path === 'clear_path' || (hasFol(p, 'kelpie') && ownSide(p) === 'dark')) && (yield* g.yesNo(p.seat, `再掷一颗骰加到 ${steps} 上？`, '再掷', '不用', [0.2, 0], { resp: { src: p.path === 'clear_path' ? 'clear_path' : 'kelpie', stakes: 'blind' } }))) {
           const d = g.d6();
           g.log(`再掷 ${d}`, { kind: 'roll', dice: [d], seat: p.seat });
           steps += d;
         }
-        if (first && isChar(p, 'scout') && (yield* g.yesNo(p.seat, `斥候：移动点数 ${steps} +1？`, '+1', '不用', [0, 0]))) steps++;
+        if (first && isChar(p, 'scout') && (yield* g.yesNo(p.seat, `斥候：移动点数 ${steps} +1？`, '+1', '不用', [0, 0], { resp: { src: 'char:scout', stakes: 'blind' } }))) steps++;
         if (first && p.path === 'path_of_fortune' && steps >= 4) g.gainGold(p, 1);
         return steps;
       },
@@ -1499,7 +1499,7 @@ register({
         if (!on(g)) return;
         // 富有者：在要花钱的格子先把光明命运换成金币
         if (hasDestiny(g, p, 'the_wealthy') && spendLight(p) > 0 && (SHOP_KINDS.includes(kind) || regionOf(p.space) === 'city')) {
-          const n = Number(yield* g.ask(p.seat, 'choice', '富有者：把几点光明命运当作金币用？', Array.from({ length: Math.min(3, spendLight(p)) + 1 }, (_, k) => ({ v: String(k), label: k ? `${k} 点（得 ${k} 金币）` : '不换', rate: -0.2 * k }))));
+          const n = Number(yield* g.ask(p.seat, 'choice', '富有者：把几点光明命运当作金币用？', Array.from({ length: Math.min(3, spendLight(p)) + 1 }, (_, k) => ({ v: String(k), label: k ? `${k} 点（得 ${k} 金币）` : '不换', rate: -0.2 * k })), { resp: { def: '0', src: 'the_wealthy', stakes: 'blind' } }));
           yield* wealthyPay(g, p, n);
         }
         if (inWoodland(p.space) && !p.path && g.s.ending !== 'end_wanderlust') yield* takePath(g, p);
@@ -1757,7 +1757,7 @@ register({
           g.log('精灵弓：差距不大，改为平手', { seat: p.seat });
           return 'tie';
         }
-        if (hasDestiny(g, p, 'the_blessed') && spendLight(p) > 0 && g.s.ext[`blessed${p.seat}`] !== g.s.round && (yield* g.yesNo(p.seat, '蒙福者：花 1 点光明命运，把这次落败改为平手？', '改为平手', '接受', [0.7, 0]))) {
+        if (hasDestiny(g, p, 'the_blessed') && spendLight(p) > 0 && g.s.ext[`blessed${p.seat}`] !== g.s.round && (yield* g.yesNo(p.seat, '蒙福者：花 1 点光明命运，把这次落败改为平手？', '改为平手', '接受', [0.7, 0], { resp: { src: 'the_blessed', stakes: lifeStakes(p) } }))) {
           g.s.ext[`blessed${p.seat}`] = g.s.round;
           if (yield* payFate(g, p, 'light')) return 'tie';
         }
@@ -1777,7 +1777,7 @@ register({
         // 缚灵之书：刚杀死的妖精可以封进书里
         const book = p.objects.find((o) => o.id === 'book_of_binding');
         const last = p.trophies[p.trophies.length - 1];
-        if (!loser && book && last && CARD[last.id]?.sub === 'fae' && (yield* g.yesNo(p.seat, `缚灵之书：把${cardName(last.id)}封进书里（放 1 点命运标记并获得 1 个法术），而不是留作战利品？`, '封印', '留作战利品', [0.5, 0]))) {
+        if (!loser && book && last && CARD[last.id]?.sub === 'fae' && (yield* g.yesNo(p.seat, `缚灵之书：把${cardName(last.id)}封进书里（放 1 点命运标记并获得 1 个法术），而不是留作战利品？`, '封印', '留作战利品', [0.5, 0], { resp: { src: 'book_of_binding' } }))) {
           p.trophies = p.trophies.filter((x) => x !== last);
           g.discard(last);
           const side = yield* fateSideChoice(g, p, p, '在书上放哪种命运？（黑暗：生命值、命运值 +1；光明：法术上限 +1）');
@@ -1797,7 +1797,7 @@ register({
             const first = yield* g.ask(p.seat, 'choice', '智者：花 1 点光明命运，弃掉抽到的牌再抽等量的牌（必须遭遇）？', [
               { v: 'no', label: '不用', rate: 0 },
               ...here.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: threat(g, p, c) - 0.3 })),
-            ]);
+            ], { resp: { def: 'no', src: 'the_wise' } });
             if (first !== 'no' && (yield* payFate(g, p, 'light'))) {
               const out = here.filter((c) => String(c.uid) === first);
               for (;;) {
@@ -1825,7 +1825,7 @@ register({
         if (!isChar(p, 'scout') || (p.tokens?.hidden ?? 0) <= 0) return;
         const cands = st.cards.filter((c) => c.hiddenBy === undefined && ['enemy', 'stranger', 'place'].includes(CARD[c.id]?.type));
         if (!cands.length) return;
-        const v = yield* g.ask(p.seat, 'choice', '斥候：在一张牌上放隐秘小径标记（不遭遇它，并多抽 1 张）？', [{ v: 'none', label: '不放', rate: 0 }, ...cands.map((c) => ({ v: String(c.uid), label: `标记【${cardName(c.id)}】`, rate: CARD[c.id].type === 'enemy' ? 0.5 : -0.2 }))]);
+        const v = yield* g.ask(p.seat, 'choice', '斥候：在一张牌上放隐秘小径标记（不遭遇它，并多抽 1 张）？', [{ v: 'none', label: '不放', rate: 0 }, ...cands.map((c) => ({ v: String(c.uid), label: `标记【${cardName(c.id)}】`, rate: CARD[c.id].type === 'enemy' ? 0.5 : -0.2 }))], { resp: { def: 'none', src: 'char:scout' } });
         const c = cands.find((x) => String(x.uid) === v);
         if (!c) return;
         c.hiddenBy = p.seat;
@@ -1847,7 +1847,7 @@ register({
           if (!isChar(q, 'leywalker') || (q.tokens?.portal ?? 0) <= 0 || ['inner', 'crown'].includes(regionOf(p.space))) continue;
           const list = (g.s.ext[`portals${q.seat}`] ??= []) as string[];
           if (list.includes(p.space)) continue;
-          if (yield* g.yesNo(q.seat, `地脉行者：在 ${spaceName(p.space)} 放一个传送门？`, '放', '不放', [0.5, 0])) {
+          if (yield* g.yesNo(q.seat, `地脉行者：在 ${spaceName(p.space)} 放一个传送门？`, '放', '不放', [0.5, 0], { resp: { src: 'char:leywalker' } })) {
             list.push(p.space);
             q.tokens!.portal--;
           }
@@ -1894,7 +1894,7 @@ register({
         if (!on(g) || !nobleable(f)) return false;
         for (const q of holders(g, 'the_noble')) {
           if (q === p || spendLight(q) <= 0 || !canOwn(q, f.id) || hasFol(q, 'cursed_by_a_hag')) continue;
-          if (!(yield* g.yesNo(q.seat, `高贵者：${p.name} 弃掉了${cardName(f.id)}（${why}），花 1 点光明命运拿走它？`, '拿走', '不要', [itemValue(g, q, f) > 0.1 ? 0.4 : -0.2, 0]))) continue;
+          if (!(yield* g.yesNo(q.seat, `高贵者：${p.name} 弃掉了${cardName(f.id)}（${why}），花 1 点光明命运拿走它？`, '拿走', '不要', [itemValue(g, q, f) > 0.1 ? 0.4 : -0.2, 0], { resp: { src: 'the_noble' } }))) continue;
           if (!(yield* payFate(g, q, 'light'))) break;
           g.log(`${q.name} 收留了 ${p.name} 弃掉的${cardName(f.id)}`, { seat: q.seat, card: f.id });
           yield* g.give(q, f);
@@ -1921,7 +1921,7 @@ register({
         // 受诅者：有角色花光明命运重掷时，可以花 1 点黑暗命运取消这次重掷（光明命运作废）
         if (side === 'light') for (const q of holders(g, 'the_cursed')) {
           if (q === spender || spendDark(q) <= 0) continue;
-          if (!(yield* g.yesNo(q.seat, `受诅者：${spender.name} 花光明命运重掷骰子，花 1 点黑暗命运取消这次重掷？`, '取消重掷', '不理会', [0.3, 0]))) continue;
+          if (!(yield* g.yesNo(q.seat, `受诅者：${spender.name} 花光明命运重掷骰子，花 1 点黑暗命运取消这次重掷？`, '取消重掷', '不理会', [0.3, 0], { resp: { src: 'the_cursed' } }))) continue;
           if (!(yield* payFate(g, q, 'dark'))) continue;
           g.log(`${q.name} 的厄运缠上了 ${spender.name}：这次重掷作废`, { kind: 'warn', seat: q.seat });
           return true;
@@ -1936,7 +1936,7 @@ register({
         const s = ownSide(owner);
         if (!((s === 'light' && side === 'light' && spender === owner) || (s === 'dark' && side === 'dark' && spender !== owner))) return die;
         const r: [number, number] = rate ? [rate(die + 1), rate(die)] : [0.1, 0];
-        if (!(yield* g.yesNo(owner.seat, `小精灵伙伴：重掷结果是 ${die}，要 +1 吗？`, `+1（${die + 1}）`, `保持 ${die}`, r))) return die;
+        if (!(yield* g.yesNo(owner.seat, `小精灵伙伴：重掷结果是 ${die}，要 +1 吗？`, `+1（${die + 1}）`, `保持 ${die}`, r, { resp: { src: 'piskie_companion' } }))) return die;
         g.log(`小精灵伙伴把 ${owner.name} 的重掷结果改为 ${die + 1}`, { seat: owner.seat });
         return die + 1;
       },
@@ -1962,7 +1962,7 @@ register({
             opts.push({ v: `${i}:${k}`, label: `把 ${d} 改为 ${nd}`, rate: rate ? score(after) - score(dice) - 0.1 : -0.2 });
           }
         });
-        const v = yield* g.ask(q.seat, 'choice', `蛛后：${q === p ? '你' : p.name}在爬蛛上掷骰（${why}：${dice.join('、')}），收回爬蛛改点数？`, opts);
+        const v = yield* g.ask(q.seat, 'choice', `蛛后：${q === p ? '你' : p.name}在爬蛛上掷骰（${why}：${dice.join('、')}），收回爬蛛改点数？`, opts, { resp: { def: 'no', src: 'char:spider_queen', stakes: rate ? undefined : 'blind' } });
         if (v === 'no') return;
         const [i, k] = v.split(':').map(Number);
         dice[i] = Math.min(top, Math.max(1, dice[i] + k));
@@ -1981,7 +1981,7 @@ register({
           if ((side === 'light' ? spendLight(q) : spendDark(q)) <= 0) continue;
           // AI：自己没赢时重掷高点数；别人赢着时重掷低点数
           const rate = q === p ? (mine <= total ? (roll - 3.5) / 3 - 0.1 : -1) : (mine > total ? (3.5 - roll) / 3 - 0.1 : -1);
-          if (!(yield* g.yesNo(q.seat, `玛布的护身符：${p.name} ${mine} 对 ${foe.name} ${total}（攻击骰 ${roll}），花 1 点${ZH[side]}命运重掷敌人的攻击骰？`, '重掷', '不用', [rate, 0]))) continue;
+          if (!(yield* g.yesNo(q.seat, `玛布的护身符：${p.name} ${mine} 对 ${foe.name} ${total}（攻击骰 ${roll}），花 1 点${ZH[side]}命运重掷敌人的攻击骰？`, '重掷', '不用', [rate, 0], { resp: { src: 'mabs_charm' } }))) continue;
           spend(q, side);
           if (yield* fateRerollGate(g, q, side, null)) return null;
           const r = foe.rule?.extraDie || foe.rule?.deadlyDoubles ? Math.max(g.d6(), g.d6()) : g.d6();
@@ -2003,7 +2003,7 @@ register({
         for (const q of holders(g, 'the_void')) {
           if (q === caster || spendDark(q) <= 0) continue;
           const prompt = `${caster.name} 施放了【${what}】${target ? `，目标是 ${target === q ? '你' : target.name}` : ''}：虚无者花 1 点黑暗命运使它无效？`;
-          if (!(yield* g.yesNo(q.seat, prompt, '使它无效', '不理会', [target === q ? 0.6 : -0.1, 0]))) continue;
+          if (!(yield* g.yesNo(q.seat, prompt, '使它无效', '不理会', [target === q ? 0.6 : -0.1, 0], { resp: { src: 'the_void' } }))) continue;
           if (!(yield* payFate(g, q, 'dark'))) continue;
           g.log(`${q.name} 化作魔法中的空洞：【${what}】无效`, { kind: 'card', seat: q.seat });
           return true;
