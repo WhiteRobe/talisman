@@ -69,7 +69,10 @@ export function offlineSession(save: OfflineSave): GameSession {
   const setup = { seed: save.seed, options: save.options, seats: save.seats, v: save.v ?? 1 };
   let g: Game;
   try {
-    g = Game.replay(setup, save.history);
+    // 旧版本引擎的存档：回放到对不上的那一步为止，从那里接着玩
+    const r = Game.replayPartial(setup, save.history);
+    g = r.game;
+    if (r.applied < save.history.length) console.warn(`存档回放到第 ${r.applied} / ${save.history.length} 步，之后的记录与当前规则对不上，已丢弃`);
   } catch (e) {
     console.error(e);
     g = new Game(setup);

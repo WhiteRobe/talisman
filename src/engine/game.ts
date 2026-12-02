@@ -144,6 +144,13 @@ export class Game {
     return g;
   }
 
+  /** 尽量回放：遇到对不上的一步（旧版本引擎录下的存档）就停在那里，返回已回放的步数 */
+  static replayPartial(setup: GameSetup, history: HistoryEntry[]): { game: Game; applied: number } {
+    const g = new Game(setup);
+    for (const h of history) if (g.submit(h.seat, h.v)) break;
+    return { game: g, applied: g.history.length };
+  }
+
   get over() {
     return this.s.phase === 'over';
   }

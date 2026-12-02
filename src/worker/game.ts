@@ -52,7 +52,10 @@ export class GameDO extends DurableObject<Env> {
     if (row) this.meta = JSON.parse(row.v);
     if (this.meta?.seed !== undefined) {
       const moves = ctx.storage.sql.exec<{ seat: number; v: string }>('SELECT seat, v FROM moves ORDER BY seq').toArray();
-      this.game = Game.replay(this.setup(), moves.map((m) => ({ seat: m.seat, v: m.v as Choice })));
+      // 旧版本引擎录下的对局：回放到对不上的那一步为止，丢掉之后的记录，从那里接着玩
+      const r = Game.replayPartial(this.setup(), moves.map((m) => ({ seat: m.seat, v: m.v as Choice })));
+      this.game = r.game;
+      if (r.applied < moves.length) ctx.storage.sql.exec('DELETE FROM moves WHERE seq >= ?', r.applied);
       this.sentLog = this.game.s.log.length;
     }
   }
