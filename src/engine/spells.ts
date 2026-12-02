@@ -132,11 +132,7 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
         p.gold++;
         g.log(`${p.name} 夺取了 ${q.name} 1 金币`, { seat: p.seat });
       } else {
-        const o = q.objects.find((x) => String(x.uid) === v)!;
-        q.objects = q.objects.filter((x) => x !== o);
-        yield* g.give(p, o);
-        yield* g.fixSpells(q);
-
+        yield* g.takeFrom(p, q, q.objects.find((x) => String(x.uid) === v)!, '夺取');
       }
       return;
     }
@@ -169,11 +165,7 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       const q = target!;
       const list = q.followers.filter(takeableFollower);
       const v = yield* g.ask(p.seat, 'target', `从 ${q.name} 那里带走哪名随从？`, list.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
-      const f = list.find((x) => String(x.uid) === v)!;
-      q.followers = q.followers.filter((x) => x !== f);
-      yield* g.give(p, f);
-      yield* g.fixObjects(q);
-      yield* g.fixSpells(q);
+      yield* g.takeFrom(p, q, list.find((x) => String(x.uid) === v)!, '带走');
       return;
     }
     case 'temporal_warp':

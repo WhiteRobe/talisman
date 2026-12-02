@@ -64,9 +64,8 @@ function* followerOrLife(g: Game, p: Player, why: string): Gen {
   if (v === 'life') yield* g.loseLife(p, 1, why);
   else {
     const f = fols.find((x) => String(x.uid) === v)!;
-    p.followers = p.followers.filter((x) => x !== f);
-    g.discard(f);
     g.log(`${p.name} 失去了${cardName(f.id)}`, { seat: p.seat });
+    yield* g.loseFollower(p, f, why);
     yield* g.fixObjects(p);
     yield* g.fixSpells(p);
   }
@@ -153,9 +152,8 @@ export function* reaperVisit(g: Game, q: Player, depth = 0): Gen {
         return;
       }
       const f = fols[g.rand(fols.length)];
-      q.followers = q.followers.filter((x) => x !== f);
-      g.discard(f);
       g.log(`死神带走了${cardName(f.id)}`, { seat: q.seat });
+      yield* g.loseFollower(q, f, '死神');
       yield* g.fixObjects(q);
       yield* g.fixSpells(q);
       return;
@@ -258,9 +256,8 @@ register({
     },
     *horse_thief(g, p) {
       for (const f of [...p.followers]) if (['horse_and_cart', 'mule', 'riding_horse', 'warhorse'].includes(kindOf(f.id))) {
-        p.followers = p.followers.filter((x) => x !== f);
-        g.discard(f);
         g.log(`偷马贼牵走了${cardName(f.id)}`, { seat: p.seat });
+        yield* g.loseFollower(p, f, '偷马贼');
       }
       yield* g.fixObjects(p);
     },
@@ -286,8 +283,7 @@ register({
         }
       }
       g.log(`${cardName(best!.id)}原来是狼人！`, { kind: 'warn', seat: p.seat });
-      p.followers = p.followers.filter((x) => x !== best);
-      g.discard(best!);
+      yield* g.loseFollower(p, best!, '狼人');
       yield* g.fixObjects(p);
       const r = yield* fightCreature(g, p, { name: '狼人', value: 3, psychic: false }, {});
       if (r === 'lose' || r === 'tie') throw new EndTurn();
@@ -684,6 +680,7 @@ register({
     bladesharp: { when: ['battle'], usable: (g, p) => p.objects.some((o) => CARD[o.id].sub === 'weapon'), rate: 0.3, *battle() { return { extra: 2 }; } },
     fireball: {
       when: ['battle'],
+      target: true,
       rate: 0.4,
       *battle(g, p, c, foe) {
         const d = g.d6();
@@ -740,10 +737,7 @@ register({
       *spaceVisit(g, p, kind) {
         for (const f of [...p.followers]) {
           const drop = (f.id === 'jester' && (kind === 'castle' || kind === 'tavern')) || (f.id === 'haunt' && (kind === 'chapel' || kind === 'graveyard'));
-          if (drop && (yield* g.yesNo(p.seat, `可以在这里甩掉${cardName(f.id)}`, '甩掉', '留着', [1, -1]))) {
-            p.followers = p.followers.filter((x) => x !== f);
-            g.discard(f);
-          }
+          if (drop && (yield* g.yesNo(p.seat, `可以在这里甩掉${cardName(f.id)}`, '甩掉', '留着', [1, -1]))) yield* g.loseFollower(p, f, `甩掉${cardName(f.id)}`);
         }
         const statue = p.objects.find((o) => o.id === 'golden_statue');
         if (statue && (kind === 'city' || kind === 'castle')) {
@@ -801,9 +795,8 @@ register({
           const f = p.followers.find((x) => String(x.uid) === uid)!;
           f.held!.splice(f.held!.indexOf(id), 1);
           if (!f.held!.length) {
-            p.followers = p.followers.filter((x) => x !== f);
-            g.discard(f);
             g.log('灯神完成了最后的法术，回到了灯里', { seat: p.seat });
+            yield* g.loseFollower(p, f, '灯神');
           }
           const c = g.inst(id);
           p.spells.push(c);
@@ -822,7 +815,7 @@ register({
         const drop = () => {
           p.objects = p.objects.filter((x) => x !== o);
           p.followers = p.followers.filter((x) => x !== o);
-          g.discard(o);
+          g.discard(o, p);
         };
         switch (kindOf(o.id)) {
           case 'casket': {

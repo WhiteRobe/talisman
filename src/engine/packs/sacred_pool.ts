@@ -2,12 +2,12 @@
 import { CARD, CHARACTER, SACRED_POOL_ALIGNMENT_STR, SACRED_POOL_LIVERY_PRICES, SPACE, SPACES } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName, takeReflected } from '../game';
 import {
-  alive, charDef, craft, craftValue, darkFate, fateValue, hasAmulet, hasFol, hasObj, isChar, kindOf, lifeValue, lightFate, magicUsable, regionOf, spaceAt, spellLimit, spendLight, strength,
+  alive, charDef, craft, craftValue, darkFate, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, lightFate, magicUsable, regionOf, spaceAt, spellImmune, spellLimit, spendLight, strength,
 } from '../stats';
 import type { Alignment, CardInst, Option, Player } from '../types';
 import { ALIGN_ZH } from '../types';
 import { REG, register } from '../registry';
-import { encounterCharacter, enemyValue, fightCreature, type Foe } from '../combat';
+import { banned, encounterCharacter, enemyValue, fightCreature, foeRule, type Foe } from '../combat';
 import { acceptQuest, cardThreat, itemValue, keepTrophy, pray, spaceEffect } from '../encounter';
 import { missTurn, relocate } from '../effects';
 import { pickSpace, regionSpaces } from '../turn';
@@ -21,12 +21,12 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 };
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
-  g.discard(c);
+  g.discard(c, p);
 };
 const dropCard = (g: Game, p: Player, o: CardInst) => {
   p.objects = p.objects.filter((x) => x !== o);
   p.followers = p.followers.filter((x) => x !== o);
-  g.discard(o);
+  g.discard(o, p);
 };
 
 // ---------- 任务奖励 ----------
@@ -148,7 +148,7 @@ function toDeckTop(g: Game, id: string) {
 
 /** 补抽 1 张冒险牌放到角色所在格（吉兆、停滞术、誓约神谕者） */
 function* redraw(g: Game, p: Player, drawn: CardInst[]): Gen {
-  const r = g.drawAdventure(g.deckFor(p));
+  const r = yield* g.drawCard(p);
   if (!r) return;
   g.log(`${p.name} 补抽到【${cardName(r.id)}】`, { kind: 'card', seat: p.seat, card: r.id, space: p.space });
   if (yield* relocate(g, p, r)) return;
@@ -177,7 +177,7 @@ const splitSum = (sum: number, n: number) => (n === 1 ? [sum] : [Math.min(6, sum
 /** 即将祈祷：牧师恢复 1 点命运；持有虔敬术的角色可以让祈祷者直接选结果 */
 function* beforePrayer(g: Game, p: Player, n: number, rate: (dice: number[]) => number): Gen<number[] | void> {
   if (isChar(p, 'cleric') && p.fate < fateValue(p) && g.replenishFate(p, 1)) g.log('牧师在祈祷前恢复了 1 点命运', { seat: p.seat });
-  const holders = g.living().filter((q) => q.spells.some((c) => c.id === 'reverence') && canCastNow(g, q) && (q === p || !hasAmulet(g.s, p)));
+  const holders = g.living().filter((q) => q.spells.some((c) => c.id === 'reverence') && canCastNow(g, q) && (q === p || !spellImmune(g.s, p)));
   if (!holders.length) return;
   const ans = yield* g.askAll(holders.map((q) => ({
     seat: q.seat,
@@ -223,7 +223,7 @@ function feeble(g: Game, t: Player) {
 /** 小漩涡：这一格能扫掉多少（别人的法术为正，自己的为负） */
 function vortexScore(g: Game, p: Player, sp: string): number {
   let n = 0;
-  for (const q of g.living()) if (q.space === sp && !hasAmulet(g.s, q)) n += q === p ? -(q.spells.length - 1) : q.spells.length;
+  for (const q of g.living()) if (q.space === sp && !spellImmune(g.s, q)) n += q === p ? -(q.spells.length - 1) : q.spells.length;
   for (const c of g.s.spaces[sp]?.cards ?? []) if (c.id === 'hex' || c.id === 'barrier') n += c.owner === p.seat ? -1 : 1;
   return n;
 }
@@ -466,7 +466,7 @@ register({
       const f = fol[g.rand(fol.length)];
       g.log(`${cardName(f.id)}受到煽动，向你发起攻击`, { kind: 'warn', seat: p.seat });
       yield* fightCreature(g, p, { name: cardName(f.id), value: 3, psychic: true }, { noEvade: true });
-      if (p.followers.includes(f)) dropCard(g, p, f);
+      if (p.followers.includes(f)) yield* g.loseFollower(p, f, '仇恨煽动者');
     },
     *portent(g) {
       for (const q of g.living()) if (!q.quest && (yield* g.yesNo(q.seat, '预兆：接受 1 个术士任务？', '接受', '不接', [0.4, 0]))) yield* acceptQuest(g, q, 'q_fm_roll');
@@ -719,7 +719,7 @@ register({
     feeble_mind: {
       when: ['battle', 'other'],
       rate: 0.3,
-      usable: (g, p, t) => !!t && ('seat' in t ? !hasAmulet(g.s, t as Player) && feebleAmount(g, t as Player) > 0 : (t as Foe).psychic && !(t as Foe).inner),
+      usable: (g, p, t) => !!t && ('seat' in t ? !spellImmune(g.s, t as Player) && feebleAmount(g, t as Player) > 0 : (t as Foe).psychic && !(t as Foe).inner),
       *castOn(g, p, t) {
         feeble(g, t);
       },
@@ -738,7 +738,7 @@ register({
         if (!list.length) return;
         const sp = list.length === 1 ? list[0] : yield* g.ask(p.seat, 'target', '小漩涡：对哪一格施放？', list.map((x) => ({ v: x, label: spaceName(x), rate: vortexScore(g, p, x) / 3 })), { spaces: list });
         g.log(`小漩涡席卷了${spaceName(sp)}`, { kind: 'warn', space: sp });
-        for (const q of g.living()) if (q.space === sp && !hasAmulet(g.s, q) && q.spells.length) nullifyEffect(g, q);
+        for (const q of g.living()) if (q.space === sp && !spellImmune(g.s, q) && q.spells.length) nullifyEffect(g, q);
         const st = g.s.spaces[sp];
         for (const c of st.cards.filter((x) => x.id === 'hex' || x.id === 'barrier')) {
           st.cards = st.cards.filter((x) => x !== c);
@@ -788,7 +788,7 @@ register({
       },
       *questReward(g, p) {
         // 誓约随从：完成任务时离开
-        for (const f of [...p.followers]) if (f.id === 'oathsworn_guide' || f.id === 'oathsworn_oracle') dropCard(g, p, f);
+        for (const f of [...p.followers]) if (f.id === 'oathsworn_guide' || f.id === 'oathsworn_oracle') yield* g.loseFollower(p, f, '完成任务');
         if (!rewardsOn(g) || !g.s.decks.reward?.length) return false;
         if (!(yield* g.yesNo(p.seat, '完成任务：拿护符，还是抽 1 张任务奖励？', '护符', '任务奖励', [p.objects.some((o) => kindOf(o.id) === 'talisman') ? -0.3 : 0.7, 0]))) {
           yield* gainReward(g, p);
@@ -848,6 +848,12 @@ register({
         g.log(`${p.name} 弃掉 1 点命运，保住了生命`, { seat: p.seat });
         return true;
       },
+      // 乌木哨兵拦善良 / 中立，象牙哨兵拦邪恶 / 中立：进入就必须停下
+      mustStop(g, p) {
+        const out: string[] = [];
+        for (const [id, st] of Object.entries(g.s.spaces)) if (st.cards.some((c) => (c.id === 'ebony_sentinel' && p.align !== 'evil') || (c.id === 'ivory_sentinel' && p.align !== 'good'))) out.push(id);
+        return out;
+      },
       // 牧师：每回合一次，弃 1 点命运防止随从被杀死
       *followerKilled(g, p, f) {
         if (!isChar(p, 'cleric') || p.fate <= 0 || g.s.ext[`cleric${p.seat}`] === g.s.turn) return false;
@@ -889,7 +895,7 @@ register({
       },
       // 厄运术：别人即将掷骰时，让这颗骰直接为 1
       *beforeRoll(g, p, n, why, rate) {
-        if (!on(g) || hasAmulet(g.s, p)) return;
+        if (!on(g) || spellImmune(g.s, p)) return;
         const holders = g.others(p).filter((q) => q.spells.some((c) => c.id === 'misfortune') && canCastNow(g, q));
         if (!holders.length) return;
         // AI：这颗骰掷出 1 比平均差多少
@@ -923,13 +929,15 @@ register({
       // 真理之剑、怒生魔杖、月之咒、荒野之赐（战斗中）
       *attackRolled(g, p, roll) {
         const top = () => Math.max(...roll.mine);
-        const mu = magicUsable(g.s);
+        // 对手禁止用物品 / 武器（克雷尔、龙亡灵）时，怒生魔杖、真理之剑都不能用
+        const mu = magicUsable(g.s) && !banned(foeRule(roll.vs), 'object');
+        const sword = mu && !banned(foeRule(roll.vs), 'weapon');
         if (roll.psychic && mu && hasObj(p, 'wrathborn_wand') && top() < craftValue(p)) {
           const d = g.d6();
           g.log(`怒生魔杖：攻击骰 ${top()} 低于技巧值，再掷 ${d} 加上`, { kind: 'roll', dice: [d], seat: p.seat });
           roll.mine[roll.mine.indexOf(top())] += d;
         }
-        if (!roll.psychic && mu && hasObj(p, 'sword_of_truth') && roll.theirs.length && top() < Math.max(...roll.theirs)) {
+        if (!roll.psychic && sword && hasObj(p, 'sword_of_truth') && roll.theirs.length && top() < Math.max(...roll.theirs)) {
           g.log(`真理之剑：攻击骰 ${top()} 低于对手的 ${Math.max(...roll.theirs)}，改为 6`, { seat: p.seat });
           roll.mine[roll.mine.indexOf(top())] = 6;
         }
@@ -983,7 +991,7 @@ register({
         if (kind === 'graveyard' && isChar(p, 'dread_knight') && !hasFol(p, 'warhorse')) yield* takeStable(g, p, 'warhorse', '恐怖骑士：补一匹战马');
         // 伪先知：拜访城市（女魔法师）后可以甩掉
         const fp = p.followers.find((f) => f.id === 'false_prophet');
-        if (fp && kind === 'city' && (yield* g.yesNo(p.seat, '甩掉伪先知？', '甩掉', '留着', [1, -1]))) dropCard(g, p, fp);
+        if (fp && kind === 'city' && (yield* g.yesNo(p.seat, '甩掉伪先知？', '甩掉', '留着', [1, -1]))) yield* g.loseFollower(p, fp, '甩掉伪先知');
       },
       turnMenu(g, p) {
         const opts: Option[] = [];
@@ -1047,7 +1055,7 @@ register({
       fightMenu(g, p, psychic, vs) {
         const opts: Option[] = [];
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
-        if (foe && !psychic && !foe.inner && p.objects.some((o) => o.id === 'baleful_eye')) opts.push({ v: 'sp:eye', label: '弃掉邪眼，自动赢得这场战斗', rate: 0.2 });
+        if (foe && !psychic && !foe.inner && p.objects.some((o) => o.id === 'baleful_eye')) opts.push({ v: 'sp:eye', label: '弃掉邪眼，自动赢得这场战斗', rate: 0.2, uses: 'object' });
         return opts;
       },
       *fightAction(g, p, v) {
@@ -1062,7 +1070,7 @@ register({
         const aid = g.s.ext.knightAid as KnightAid | undefined;
         if (!psychic && aid && aid.for === p.seat && aid.turn === g.s.turn && vs && !('seat' in vs) && (vs as Foe).cards?.some((c) => aid.uids.includes(c.uid)) && alive(g.p(aid.knight))) n += aid.bonus;
         // 魔导师：随从在灵能战斗中并肩作战
-        if (psychic && isChar(p, 'magus')) n += p.followers.filter((f) => !f.raised && !f.charmed).length;
+        if (psychic && isChar(p, 'magus') && !banned(foeRule(vs), 'follower')) n += p.followers.filter((f) => !f.raised && !f.charmed).length;
         // 不屈之盾：被别的角色攻击时，属性至少与对手相同
         if (vs && 'seat' in vs && p.objects.some((o) => o.id === 'shield_of_defiance') && g.s.active !== p.seat) {
           const q = vs as Player;
@@ -1080,9 +1088,10 @@ register({
           else delete g.s.ext.knightAid;
         }
         if (result !== 'lose') return result;
-        const angel = p.followers.find((f) => f.id === 'guardian_angel');
+        // 守护天使是随从：对手禁止用随从（布卡）时不能用
+        const angel = banned(foeRule(vs), 'follower') ? undefined : p.followers.find((f) => f.id === 'guardian_angel');
         if (angel && (yield* g.yesNo(p.seat, '守护天使：让她挡下这次失败（改为平手，天使离去）？', '让她挡', '接受', [0.8, 0]))) {
-          dropCard(g, p, angel);
+          yield* g.loseFollower(p, angel, '守护天使');
           return 'tie';
         }
         // 死亡追猎者：战败就被杀死
@@ -1105,7 +1114,7 @@ register({
           }
         }
         const ds = p.followers.find((f) => f.id === 'deathstalker');
-        if (ds && (yield* g.yesNo(p.seat, '获胜了：甩掉死亡追猎者？', '甩掉', '留着', [1, -1]))) dropCard(g, p, ds);
+        if (ds && (yield* g.yesNo(p.seat, '获胜了：甩掉死亡追猎者？', '甩掉', '留着', [1, -1]))) yield* g.loseFollower(p, ds, '甩掉死亡追猎者');
         // 神术师：杀死敌人或击败对立阵营的角色时的馈赠
         for (const [id, foeAlign, gift] of [['dark_theurgist', 'good', 'life'], ['theurgist_of_light', 'evil', 'fate']] as const) {
           if (!hasFol(p, id) || (loser && loser.align !== foeAlign)) continue;
@@ -1125,7 +1134,7 @@ register({
         if (!(yield* g.yesNo(win.seat, `${lose.name} 的随从也参加了灵能战斗：要额外杀死其中一名吗？`, '杀死', '不必', [0.4, 0]))) return false;
         const v = yield* g.ask(win.seat, 'target', '杀死哪名随从？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: itemValue(g, lose, f) })));
         const f = fol.find((x) => String(x.uid) === v)!;
-        if (!(yield* g.killFollower(lose, f))) g.log(`${win.name} 杀死了 ${lose.name} 的${cardName(f.id)}`, { seat: win.seat });
+        if (!(yield* g.killFollower(lose, f, `${win.name} 杀死`))) g.log(`${win.name} 杀死了 ${lose.name} 的${cardName(f.id)}`, { seat: win.seat });
         yield* g.fixObjects(lose);
         return false;
       },
@@ -1163,8 +1172,8 @@ register({
         // 克拉文：遇到 6 以上的敌人就逃
         const kr = p.followers.find((f) => f.id === 'kraven');
         if (kr && enemyValue(c) >= 6) {
-          dropCard(g, p, kr);
           g.log('克拉文吓得逃走了', { seat: p.seat });
+          yield* g.loseFollower(p, kr, '克拉文逃走');
         }
       },
       *afterDraw(g, p, drawn) {
@@ -1172,7 +1181,7 @@ register({
         const live = () => drawn.filter((c) => st.cards.includes(c));
         // 停滞术：任何持有者可以截下刚抽到的一张，让抽牌的角色补抽
         if (live().length) {
-          const holders = g.living().filter((q) => q.spells.some((c) => c.id === 'stasis') && canCastNow(g, q) && (q === p || !hasAmulet(g.s, p)));
+          const holders = g.living().filter((q) => q.spells.some((c) => c.id === 'stasis') && canCastNow(g, q) && (q === p || !spellImmune(g.s, p)));
           const ans = holders.length ? yield* g.askAll(holders.map((q) => ({
             seat: q.seat,
             tag: 'spell' as const,

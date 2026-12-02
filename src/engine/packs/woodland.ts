@@ -8,12 +8,12 @@ import {
   EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, fateRerollGate, spaceName, takeReflected,
 } from '../game';
 import {
-  alive, bound, canOwn, craft, darkFate, destiniesOf, fateValue, hasAmulet, hasFol, hasObj, hasTalisman, isChar, kindOf, lifeValue, lightFate, magicUsable,
-  protectedObj, regionOf, spellLimit, spendDark, spendLight, strength, weaponBonus,
+  alive, bound, canOwn, craft, darkFate, destiniesOf, fateValue, hasFol, hasObj, hasTalisman, isChar, kindOf, lifeValue, lightFate, magicUsable,
+  protectedObj, regionOf, spellImmune, spellLimit, spendDark, spendLight, strength, weaponBonus,
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { REG, register } from '../registry';
-import { enemyValue, fightCreature, type Foe } from '../combat';
+import { banned, enemyValue, fightCreature, foeRule, type Foe } from '../combat';
 import { drawCards, itemValue, keepTrophy, resolveCards } from '../encounter';
 import { missTurn, relocate } from '../effects';
 import { destinations, pickSpace, regionSpaces } from '../turn';
@@ -30,12 +30,12 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 };
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
-  g.discard(c);
+  g.discard(c, p);
 };
 const dropCard = (g: Game, p: Player, o: CardInst) => {
   p.objects = p.objects.filter((x) => x !== o);
   p.followers = p.followers.filter((x) => x !== o);
-  g.discard(o);
+  g.discard(o, p);
 };
 
 // ---------- 命运之缚 ----------
@@ -270,10 +270,7 @@ function* pathDestiny(g: Game, p: Player, id: string): Gen<string | null> {
           g.gainGold(p, q.gold);
           q.gold = 0;
         } else {
-          const o = q.objects.find((x) => String(x.uid) === what)!;
-          q.objects = q.objects.filter((x) => x !== o);
-          yield* g.give(p, o);
-          yield* g.fixSpells(q);
+          yield* g.takeFrom(p, q, q.objects.find((x) => String(x.uid) === what)!);
         }
       }
       return spacesOfKind('city')[0] ?? null;
@@ -378,7 +375,7 @@ let fatedBusy = false;
 
 /** 断线术：spender 花了 1 点命运，别的角色可以施放断线术取消这点命运的效果。返回 true 表示取消 */
 function* cutThread(g: Game, spender: Player): Gen<boolean> {
-  if (!on(g) || hasAmulet(g.s, spender)) return false;
+  if (!on(g) || spellImmune(g.s, spender)) return false;
   for (const q of g.others(spender)) {
     const c = q.spells.find((x) => x.id === 'cut_the_thread');
     const s = ownSide(q);
@@ -478,6 +475,8 @@ function returnSkuld(g: Game, p: Player) {
 
 interface DoomEntry { seat: number; n: number }
 interface NobleEntry { seat: number; uid: number; space: string }
+/** 高贵者能拿走的随从：真正的随从牌（不含复活 / 魅惑 / 奴役的敌人、自动随从，也不含老妖婆、骚灵这类缠身的牌） */
+const nobleable = (f: CardInst) => CARD[f.id]?.type === 'follower' && !f.raised && !f.charmed && !f.bound && !f.auto && !['cursed_by_a_hag', 'poltergeist', 'haunting_poltergeist'].includes(f.id);
 function* settleReactions(g: Game): Gen {
   // 厄运者：让别人这次恢复 / 获得的生命 -1
   const dq = (g.s.ext.doomQueue ?? []) as DoomEntry[];
@@ -721,8 +720,8 @@ register({
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
         if (!fol.length || !s) return;
         const kill = s === 'light' ? fol : [fol[g.rand(fol.length)]];
-        for (const f of kill) dropCard(g, p, f);
-        g.log(`斯鲁亚带走了${kill.map((f) => cardName(f.id)).join('、')}`, { kind: 'loss', seat: p.seat });
+        g.log(`斯鲁亚要带走${kill.map((f) => cardName(f.id)).join('、')}`, { kind: 'loss', seat: p.seat });
+        for (const f of kill) yield* g.killFollower(p, f, '斯鲁亚');
         yield* g.fixObjects(p);
       },
     },
@@ -940,7 +939,7 @@ register({
     *old_growth(g, p) {
       const st = g.s.spaces[p.space];
       for (let i = 0; i < 3; i++) {
-        const c = g.drawAdventure('woodland');
+        const c = yield* g.drawCard(p, 'woodland', i === 0);
         if (!c) break;
         st.cards.push(c);
         g.log(`古木新生：长出了【${cardName(c.id)}】`, { kind: 'card', card: c.id });
@@ -1015,7 +1014,7 @@ register({
       g.log(`妖精大军：${top.length} 张林地牌被放到了冒险牌堆顶`, { kind: 'warn' });
     },
     *faerie_glade(g, p) {
-      const c = g.drawAdventure('woodland');
+      const c = yield* g.drawCard(p, 'woodland');
       if (c) {
         g.s.spaces[p.space].cards.push(c);
         g.log(`妖精空地：出现了【${cardName(c.id)}】`, { kind: 'card', card: c.id });
@@ -1059,7 +1058,7 @@ register({
         throw new EndTurn('变成蟾蜍');
       } else if (r === 4) {
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
-        if (fol.length) dropCard(g, p, fol[g.rand(fol.length)]);
+        if (fol.length) yield* g.killFollower(p, fol[g.rand(fol.length)], '芭芭雅嘎');
       } else if (r === 5) {
         const list = p.objects.filter((o) => !protectedObj(o));
         if (list.length) {
@@ -1100,11 +1099,7 @@ register({
         if (opts.length) {
           const [seat, uid] = (yield* g.ask(p.seat, 'take', '奥伯龙：从另一名角色那里拿走 1 名随从或 1 件物品', opts)).split(':');
           const q = g.p(Number(seat));
-          const x = [...q.objects, ...q.followers].find((y) => String(y.uid) === uid)!;
-          q.objects = q.objects.filter((y) => y !== x);
-          q.followers = q.followers.filter((y) => y !== x);
-          yield* g.give(p, x);
-          yield* g.fixSpells(q);
+          yield* g.takeFrom(p, q, [...q.objects, ...q.followers].find((y) => String(y.uid) === uid)!);
           yield* g.fixObjects(q);
         }
       } else if (s === 'light') {
@@ -1114,7 +1109,7 @@ register({
         const list = [...p.objects.filter((o) => !protectedObj(o)), ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag')];
         if (list.length) {
           const v = yield* g.ask(p.seat, 'drop', '奥伯龙：弃掉 1 件物品或 1 名随从', list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, p, o) })));
-          dropCard(g, p, list.find((o) => String(o.uid) === v)!);
+          yield* g.discardOwn(p, list.find((o) => String(o.uid) === v)!, '奥伯龙');
           yield* g.fixSpells(p);
           yield* g.fixObjects(p);
         }
@@ -1677,10 +1672,7 @@ register({
             dropCard(g, p, o);
             const [seat, uid] = (yield* g.ask(p.seat, 'take', '爱情药水：拐走哪名随从？', opts)).split(':');
             const q = g.p(Number(seat));
-            const f = q.followers.find((z) => String(z.uid) === uid)!;
-            q.followers = q.followers.filter((z) => z !== f);
-            yield* g.give(p, f);
-            yield* g.fixObjects(q);
+            yield* g.takeFrom(p, q, q.followers.find((z) => String(z.uid) === uid)!, '拐走');
             return true;
           }
           case 'twand': {
@@ -1694,7 +1686,7 @@ register({
           }
           case 'undine': {
             const f = p.followers.find((z) => z.id === 'undine');
-            if (f) dropCard(g, p, f);
+            if (f) yield* g.loseFollower(p, f, '温蒂妮');
             const to = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '渡河到');
             g.moveTo(p, to, '由温蒂妮护送渡河，来');
             return 'land';
@@ -1746,8 +1738,9 @@ register({
         if (!on(g) && !p.path) return 0;
         let n = 0;
         if (p.path === 'dangerous_path') n -= 2;
-        if (!psychic && hasObj(p, 'whetstone') && weaponBonus(g.s, p, { battle: true }) > 0) n += 1;
-        if (!psychic && hasFol(p, 'kelpie') && ownSide(p) === 'light') n += craft(g.s, p);
+        // 对手禁止用物品 / 武器 / 随从时（克雷尔、龙亡灵、布卡）这些加成不算
+        if (!psychic && hasObj(p, 'whetstone') && weaponBonus(g.s, p, { battle: true }) > 0 && !banned(foeRule(vs), 'weapon')) n += 1;
+        if (!psychic && hasFol(p, 'kelpie') && ownSide(p) === 'light' && !banned(foeRule(vs), 'follower')) n += craft(g.s, p);
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         for (const c of foe?.cards ?? []) {
           const s = fbSide(p, c.id);
@@ -1820,7 +1813,7 @@ register({
               }
               g.log(`${p.name} 弃掉了${out.map((c) => `【${cardName(c.id)}】`).join('')}`, { seat: p.seat });
               for (let i = 0; i < out.length; i++) {
-                const r = g.drawAdventure(g.deckFor(p));
+                const r = yield* g.drawCard(p, g.deckFor(p), i === 0);
                 if (!r) break;
                 g.log(`${p.name} 改抽到【${cardName(r.id)}】`, { kind: 'card', seat: p.seat, card: r.id, space: p.space });
                 if (!(yield* relocate(g, p, r))) st.cards.push(r);
@@ -1837,7 +1830,7 @@ register({
         if (!c) return;
         c.hiddenBy = p.seat;
         p.tokens!.hidden--;
-        const extra = g.drawAdventure(g.deckFor(p));
+        const extra = yield* g.drawCard(p);
         if (extra) {
           st.cards.push(extra);
           g.log(`${p.name} 多抽到【${cardName(extra.id)}】`, { kind: 'card', seat: p.seat, card: extra.id });
@@ -1895,6 +1888,27 @@ register({
       afterDitch(g, p, c) {
         // 高贵者：别人抛弃的随从，回合结束时问要不要拿走
         if (on(g) && CARD[c.id]?.type === 'follower' && holders(g, 'the_noble').some((q) => q !== p)) ((g.s.ext.nobleQueue ??= []) as NobleEntry[]).push({ seat: p.seat, uid: c.uid, space: p.space });
+      },
+      *followerDiscarded(g, p, f, why) {
+        // 高贵者：别人弃掉的随从（不是被杀死的），可以当场花光明命运拿走
+        if (!on(g) || !nobleable(f)) return false;
+        for (const q of holders(g, 'the_noble')) {
+          if (q === p || spendLight(q) <= 0 || !canOwn(q, f.id) || hasFol(q, 'cursed_by_a_hag')) continue;
+          if (!(yield* g.yesNo(q.seat, `高贵者：${p.name} 弃掉了${cardName(f.id)}（${why}），花 1 点光明命运拿走它？`, '拿走', '不要', [itemValue(g, q, f) > 0.1 ? 0.4 : -0.2, 0]))) continue;
+          if (!(yield* payFate(g, q, 'light'))) break;
+          g.log(`${q.name} 收留了 ${p.name} 弃掉的${cardName(f.id)}`, { seat: q.seat, card: f.id });
+          yield* g.give(q, f);
+          return true;
+        }
+        return false;
+      },
+      mustStop(g, p) {
+        // 别人的蛛网、织网蛛：进入就必须停下
+        const out: string[] = [];
+        const webs = (g.s.ext.webs ?? {}) as Record<string, string>;
+        if (!isChar(p, 'spider_queen')) for (const [sp, side] of Object.entries(webs)) if (side === 'web') out.push(sp);
+        for (const [id, st] of Object.entries(g.s.spaces)) if (st.cards.some((c) => c.id === 'webspinner_spider')) out.push(id);
+        return out;
       },
       *afterGain(g, p, c) {
         // 离间者：获得随从时恢复 1 点黑暗命运
@@ -1961,7 +1975,8 @@ register({
         if (!on(g) || !magicUsable(g.s)) return null;
         const total = Math.max(1, foeBase + roll);
         for (const q of g.living()) {
-          if (!q.objects.some((o) => o.id === 'mabs_charm')) continue;
+          // 与克雷尔交战的本人不能用物品
+          if (!q.objects.some((o) => o.id === 'mabs_charm') || (q === p && banned(foe.rule, 'object'))) continue;
           const side: Side = q === p ? 'light' : 'dark';
           if ((side === 'light' ? spendLight(q) : spendDark(q)) <= 0) continue;
           // AI：自己没赢时重掷高点数；别人赢着时重掷低点数
@@ -2028,7 +2043,7 @@ function* royalGate(g: Game, p: Player, id: string): Gen {
 
 /** 林地的“挖出一张冒险牌”（科布林瑙、敲矿精） */
 function* digUp(g: Game, p: Player, c: CardInst, keep: { light: string[]; dark: string[] }): Gen {
-  const x = g.drawAdventure(g.deckFor(p));
+  const x = yield* g.drawCard(p);
   if (!x) return;
   const s = fbSide(p, c.id);
   const t = CARD[x.id]?.type;

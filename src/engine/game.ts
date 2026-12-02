@@ -10,7 +10,7 @@ import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
 import { turn } from './turn';
 import { rerollDie } from './combat';
 import { returnQuest } from './encounter';
-import { REG } from './registry';
+import { REG, type LoseOpts } from './registry';
 import './packs';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
@@ -21,7 +21,7 @@ export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
  * 3：林地、先驱者 + 龙、血月、圣池 + 高地、冥界 / 深渊国度 / 促销 + 大灾变 + 城市、火焰之地补完机制，新增了大量询问决策。
  *    这些新机制没有按版本号分支，v < 3 的存档回放到新决策处会错位（Game.replay 抛“回放失败”）。
  */
-export const ENGINE_VERSION = 3;
+export const ENGINE_VERSION = 4;
 
 /** 结束当前角色的回合 */
 export class EndTurn {
@@ -309,11 +309,59 @@ export class Game {
   }
 
   /** 随从被杀死：扩展可以阻止（牧师）或让它复活（女武神）。返回 true 表示随从留了下来 */
-  *killFollower(p: Player, f: CardInst): Gen<boolean> {
-    for (const h of REG.hooks) if (h.followerKilled && (yield* h.followerKilled(this, p, f))) return true;
+  *killFollower(p: Player, f: CardInst, why = ''): Gen<boolean> {
+    return yield* this.loseFollower(p, f, why, true);
+  }
+
+  /**
+   * 随从离开角色、回到弃牌堆：被杀死（kill）或被弃掉（失去、献祭、用完离去、甩掉……）。
+   * 被杀死时牧师、女武神可以阻止；被弃掉时高贵者可以拿走。返回 true 表示随从留在了 p 身上。
+   * 抛弃（留在格上）走 ditch，被别人拿走走 takeFrom，都不经过这里。
+   */
+  *loseFollower(p: Player, f: CardInst, why: string, kill = false): Gen<boolean> {
+    if (kill) for (const h of REG.hooks) if (h.followerKilled && (yield* h.followerKilled(this, p, f))) return true;
     p.followers = p.followers.filter((x) => x !== f);
-    this.discard(f);
+    if (!kill) for (const h of REG.hooks) if (h.followerDiscarded && (yield* h.followerDiscarded(this, p, f, why))) return false;
+    this.discard(f, p);
     return false;
+  }
+
+  /** 角色弃掉自己的一张牌（物品 / 随从 / 法术，回到牌堆）：随从走 loseFollower（高贵者可以拿走） */
+  *discardOwn(p: Player, c: CardInst, why: string): Gen {
+    if (p.followers.includes(c)) {
+      yield* this.loseFollower(p, c, why);
+      return;
+    }
+    if (c.id === 'concealed_pouch') for (const o of p.objects) o.pouched = false;
+    p.objects = p.objects.filter((x) => x !== c);
+    p.spells = p.spells.filter((x) => x !== c);
+    this.discard(c, p);
+  }
+
+  /**
+   * taker 要从 victim 那里拿走 c：被拿的一方能否抵消（守财奴之握、背囊）。返回 true 表示没拿成。
+   * 拿走后另有去处的（军阀征召）先问这里，再自己移走；一般用 takeFrom
+   */
+  *takeBlocked(taker: Player, victim: Player, c: CardInst): Gen<boolean> {
+    for (const h of REG.hooks) if (h.beforeTake && (yield* h.beforeTake(this, taker, victim, c))) return true;
+    return !victim.objects.includes(c) && !victim.followers.includes(c);
+  }
+
+  /**
+   * 从 victim 那里拿走一件物品或随从（战胜奖励、偷窃、蛊惑、夺走随从、夺取术、催眠术……）。
+   * 先让被拿的一方抵消（守财奴之握、背囊）；没被抵消就从他身上移走，交给 taker（拿不了的留在 taker 所在格）。
+   * 返回 true 表示拿走了。how 是日志里的说法（拿走 / 偷走 / 带走……），null 表示调用方自己写日志
+   */
+  *takeFrom(taker: Player, victim: Player, c: CardInst, how: string | null = '拿走'): Gen<boolean> {
+    if (yield* this.takeBlocked(taker, victim, c)) return false;
+    victim.objects = victim.objects.filter((x) => x !== c);
+    victim.followers = victim.followers.filter((x) => x !== c);
+    if (c.id === 'concealed_pouch') for (const o of victim.objects) o.pouched = false;
+    if (how) this.log(`${taker.name} 从 ${victim.name} 那里${how}【${cardName(c.id)}】`, { seat: taker.seat, card: c.id });
+    yield* this.give(taker, c);
+    yield* this.fixObjects(victim);
+    yield* this.fixSpells(victim);
+    return true;
   }
 
   // ---------- 卡牌 ----------
@@ -398,14 +446,14 @@ export class Game {
     return this.inst(s.spellDeck.pop()!);
   }
 
-  /** 卡牌离开角色或格子：回到各自的牌堆 */
-  discard(c: CardInst) {
+  /** 卡牌离开角色或格子：回到各自的牌堆。by：弃牌的角色（盗墓贼弃掉的冒险牌放到弃牌堆底） */
+  discard(c: CardInst, by?: Player) {
     const d = CARD[c.id];
     if (!d) return;
     if (REG.hooks.some((h) => h.redirectDiscard?.(this, c))) return;
     for (const h of REG.hooks) h.onDiscard?.(this, c);
     // 牌上放着的东西（当铺、骗子的物品，通缉名单上的通缉令）一并归还
-    for (const o of c.on ?? []) this.discard(o);
+    for (const o of c.on ?? []) this.discard(o, by);
     c.on = undefined;
     if (c.id === 'wanted_list' && c.held) for (const id of c.held) (this.s.decks.wanted ??= []).unshift(id);
     if (c.id === 'wanted_list' || c.id === 'pantheon') c.held = undefined;
@@ -423,6 +471,7 @@ export class Game {
     // 商店牌放回对应牌堆底部，可以再次买到
     else if (SHOP_DECKS.includes(d.deck)) (this.s.decks[d.deck] ??= []).unshift(c.id);
     else if (d.deck === 'alignment' || d.deck === 'ending') return;
+    else if (by && REG.hooks.some((h) => h.discardBottom?.(this, c, by))) this.s.advDiscard.unshift(c.id);
     else this.s.advDiscard.push(c.id);
   }
 
@@ -436,6 +485,28 @@ export class Game {
     if (PILE_DECKS[d.deck]) return (this.s.decks[`${d.deck}_discard`] ??= []);
     if (['purchase', 'talisman', 'treasure', 'path', 'destiny', 'terrain', 'relic', 'alignment', 'ending'].includes(d.deck) || SHOP_DECKS.includes(d.deck)) return null;
     return this.s.advDiscard;
+  }
+
+  /**
+   * 角色因卡牌效果抽 1 张冒险类牌（不经过抽牌格）。先给回收等“即将抽牌”的效果一个机会。
+   * deck 缺省按他此刻的位置决定（地下城牌、城市牌……）；连抽几张时只在第一张前询问（ask=false 不再问）
+   */
+  *drawCard(p: Player, deck: AdvDeck = this.deckFor(p), ask = true): Gen<CardInst | null> {
+    if (ask) for (const h of REG.hooks) if (h.preDraw) yield* h.preDraw(this, p, deck);
+    const c = this.drawAdventure(deck);
+    // 扩展：抽到就没了（烈焰诅咒焚毁）——当作没抽到
+    if (c && REG.hooks.some((h) => h.drewCard?.(this, p, c))) return null;
+    return c;
+  }
+
+  /** 冒险类牌堆的抽牌堆和弃牌堆（数组末尾是顶）；私人牌摞按它抽完后改抽的牌堆算 */
+  piles(deck: AdvDeck): { draw: string[]; discard: string[] } {
+    const s = this.s;
+    if (deck.startsWith('own:')) return this.piles(deck.split(':')[2] as AdvDeck);
+    if (deck === 'city') return { draw: (s.decks.city ??= []), discard: s.cityDiscard };
+    if (deck === 'dungeon') return { draw: s.dungeonDeck, discard: s.dungeonDiscard };
+    if (PILE_DECKS[deck]) return { draw: (s.decks[deck] ??= []), discard: (s.decks[`${deck}_discard`] ??= []) };
+    return { draw: s.adventure, discard: s.advDiscard };
   }
 
   /** 从商店牌堆拿牌：id 指定任选，不指定拿牌堆顶 */
@@ -594,11 +665,14 @@ export class Game {
   /**
    * 失去生命。armour：战斗失败失去的 1 点生命，可以用护甲抵消。
    * 每点生命都可以用守护法术抵消。生命归零立即阵亡。
+   * rule：战斗落败时对手的规则——禁止使用物品 / 随从 / 法术的敌人（克雷尔、布卡、波尔杜），保命的物品 / 随从 / 法术也不能用
    */
-  *loseLife(p: Player, n: number, why: string, opts: { armour?: boolean; fight?: boolean; psychic?: boolean } = {}): Gen<number> {
+  *loseLife(p: Player, n: number, why: string, opts: LoseOpts = {}): Gen<number> {
     let lost = 0;
+    const noObj = !!opts.rule?.noObjects;
+    const noFol = !!opts.rule?.noFollowers;
     // 扩展：死亡契约（转嫁）、守护护符（内域每回合至多 1 条）、医疗包（掷 6 防止）
-    for (const h of REG.hooks) if (h.beforeLoseLife && n > 0 && alive(p)) n = yield* h.beforeLoseLife(this, p, n, why);
+    for (const h of REG.hooks) if (h.beforeLoseLife && n > 0 && alive(p)) n = yield* h.beforeLoseLife(this, p, n, why, opts);
     for (let i = 0; i < n && alive(p); i++) {
       // 每次失去生命只能用一件盔甲掷骰
       let armourTried = false;
@@ -630,15 +704,15 @@ export class Game {
         }
       }
       // 殉道圣徒：战败时弃掉他代替失去生命
-      const martyr = opts.fight ? p.followers.find((f) => f.id === 'hieromartyr') : undefined;
+      const martyr = opts.fight && !noFol ? p.followers.find((f) => f.id === 'hieromartyr') : undefined;
       if (martyr && (yield* this.yesNo(p.seat, '让殉道圣徒代你承受这次伤害？', '让他牺牲', '不用', [p.lives <= 2 ? 1 : 0.3, 0]))) {
-        p.followers = p.followers.filter((f) => f !== martyr);
-        this.discard(martyr);
+        yield* this.loseFollower(p, martyr, '殉道圣徒');
         this.log('殉道圣徒代你牺牲了', { seat: p.seat });
         continue;
       }
       // 信仰之盾（盔甲）：战斗或灵能战斗落败要失去生命时掷 5–6 免伤；这次已用别的盔甲掷过骰就不能再用
-      if (opts.fight && !armourTried && p.objects.some((o) => o.id === 'shield_of_faith') && magicUsable(this.s)) {
+      const faith = p.objects.find((o) => o.id === 'shield_of_faith');
+      if (opts.fight && !armourTried && faith && magicUsable(this.s) && !noObj && !opts.rule?.noArmour && REG.hooks.every((h) => h.armourOk?.(this, p, faith) ?? true)) {
         const plus = (isChar(p, 'gladiator') ? 1 : 0) + (p.objects.some((o) => o.id === 'anointed_robe') ? 1 : 0);
         const [d] = yield* this.roll(p, 1, `信仰之盾抵挡${plus ? `（+${plus}）` : ''}`, { rate: (x) => (x[0] + plus >= 5 ? 1 : -1) });
         if (d + plus >= 5) {
@@ -647,10 +721,9 @@ export class Game {
         }
       }
       // 生魂替身：弃掉它忽略这次失去生命
-      const fetch = p.followers.find((f) => f.id === 'fetch');
+      const fetch = noFol ? undefined : p.followers.find((f) => f.id === 'fetch');
       if (fetch && (yield* this.yesNo(p.seat, '弃掉生魂替身，忽略这次失去生命？', '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0]))) {
-        p.followers = p.followers.filter((f) => f !== fetch);
-        this.discard(fetch);
+        yield* this.loseFollower(p, fetch, '生魂替身');
         continue;
       }
       // 不朽者（天命）：每轮一次，花 1 点黑暗命运防止失去 1 条生命
@@ -677,33 +750,33 @@ export class Game {
         }
       }
       // 守护之戒：战斗或灵能战斗落败时弃掉它代替失去生命
-      const ring = opts.fight ? p.objects.find((o) => o.id === 'ring_of_protection') : undefined;
+      const ring = opts.fight && !noObj ? p.objects.find((o) => o.id === 'ring_of_protection') : undefined;
       if (ring && magicUsable(this.s) && (yield* this.yesNo(p.seat, '弃掉守护之戒，代替失去这条生命？', '弃掉戒指', '不用', [p.lives <= 2 ? 1 : 0.4, 0]))) {
         p.objects = p.objects.filter((o) => o !== ring);
-        this.discard(ring);
+        this.discard(ring, p);
         continue;
       }
       // 晨曦石：用石上的 2 条生命代替
-      const dawn = p.objects.find((o) => o.id === 'dawnstone' && (o.n ?? 2) > 0);
+      const dawn = noObj ? undefined : p.objects.find((o) => o.id === 'dawnstone' && (o.n ?? 2) > 0);
       if (dawn && magicUsable(this.s) && (yield* this.yesNo(p.seat, `用晨曦石上的生命代替？（还剩 ${dawn.n ?? 2}）`, '用晨曦石', '不用', [1, 0]))) {
         dawn.n = (dawn.n ?? 2) - 1;
         if (dawn.n <= 0) {
           p.objects = p.objects.filter((o) => o !== dawn);
-          this.discard(dawn);
+          this.discard(dawn, p);
           this.log('晨曦石碎裂了', { seat: p.seat });
         }
         continue;
       }
       // 扩展：替身生命（自画像）、牧师弃 1 点命运、军阀弃征召随从、忠诚维齐尔改失技巧……防止失去生命
       let saved = false;
-      for (const h of REG.hooks) if (!saved && h.saveLife) saved = yield* h.saveLife(this, p, why);
+      for (const h of REG.hooks) if (!saved && h.saveLife) saved = yield* h.saveLife(this, p, why, opts);
       if (saved) continue;
-      if (yield* preserve(this, p, why)) continue;
+      if (!opts.rule?.noSpells && (yield* preserve(this, p, why))) continue;
       // 凤凰药水：失去最后一条生命时恢复全部生命
-      const phoenix = p.lives === 1 ? p.objects.find((o) => o.id === 'phoenix_potion') : undefined;
+      const phoenix = p.lives === 1 && !noObj ? p.objects.find((o) => o.id === 'phoenix_potion') : undefined;
       if (phoenix && magicUsable(this.s) && (yield* this.yesNo(p.seat, '就要失去最后一条生命了：喝下凤凰药水恢复全部生命？', '喝', '不喝', [1, 0]))) {
         p.objects = p.objects.filter((o) => o !== phoenix);
-        this.discard(phoenix);
+        this.discard(phoenix, p);
         p.lives = Math.max(p.lives, lifeValue(p));
         this.log(`${p.name} 浴火重生，恢复了全部生命`, { kind: 'gain', seat: p.seat });
         continue;
@@ -712,12 +785,12 @@ export class Game {
       lost++;
       this.log(`${p.name} 失去 1 点生命（${why}）`, { kind: 'loss', seat: p.seat });
       // 生命药剂：失去生命时可以喝
-      const elixir = p.objects.find((o) => o.id === 'elixir_of_life');
+      const elixir = noObj ? undefined : p.objects.find((o) => o.id === 'elixir_of_life');
       if (elixir && p.lives > 0 && magicUsable(this.s) && (yield* this.yesNo(p.seat, '喝一口生命药剂？（1 药剂耗尽，2 再失去 1 条，3 无事，4–5 治疗 1，6 治疗 2）', '喝', '不喝', [p.lives <= 2 ? 0.4 : 0.1, 0]))) {
         const [d] = yield* this.roll(p, 1, '生命药剂', { rate: (x) => [0, -0.5, -1, 0, 0.5, 0.5, 1][x[0]] });
         if (d === 1) {
           p.objects = p.objects.filter((o) => o !== elixir);
-          this.discard(elixir);
+          this.discard(elixir, p);
         } else if (d === 2) {
           p.lives--;
           this.log(`${p.name} 又失去 1 条生命（药剂）`, { kind: 'loss', seat: p.seat });
@@ -768,22 +841,24 @@ export class Game {
 
   *gainSpell(p: Player, n = 1): Gen {
     if (p.toad > 0) return;
+    const gotAll: CardInst[] = [];
     for (let i = 0; i < n; i++) {
       const c = this.drawSpellCard();
       if (!c) return;
       let got = c;
       if ((isChar(p, 'philosopher') || p.followers.some((f) => f.id === 'familiar'))
         && !(yield* this.yesNo(p.seat, `抽到法术【${cardName(c.id)}】，要留下吗？（不要就弃掉重抽一张，新抽的必须留下）`, '留下', '重抽', [0.3, 0]))) {
-        this.discard(c);
+        this.discard(c, p);
         const r = this.drawSpellCard();
         if (!r) return;
         got = r;
       }
       p.spells.push(got);
+      gotAll.push(got);
       this.log(`${p.name} 获得 1 个法术`, { kind: 'gain', seat: p.seat });
       this.log(`你获得了法术【${cardName(got.id)}】`, { to: p.seat, card: got.id });
     }
-    for (const h of REG.hooks) if (h.afterGainSpell) yield* h.afterGainSpell(this, p, n);
+    for (const h of REG.hooks) if (h.afterGainSpell) yield* h.afterGainSpell(this, p, n, gotAll);
     yield* this.fixSpells(p);
   }
 
@@ -799,7 +874,7 @@ export class Game {
       const v = yield* this.ask(p.seat, 'drop', `法术超出上限（${spellLimit(this.s, p, { glade })} 个），弃掉一个`, p.spells.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
       const c = p.spells.find((x) => String(x.uid) === v)!;
       p.spells = p.spells.filter((x) => x !== c);
-      this.discard(c);
+      this.discard(c, p);
       this.log(`${p.name} 弃掉了一个法术`, { seat: p.seat });
     }
   }
@@ -1106,9 +1181,8 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
     const v = yield* g.ask(p.seat, 'drop', '弃掉哪个法术？', p.spells.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
     const o = p.spells.find((x) => String(x.uid) === v)!;
     p.spells = p.spells.filter((x) => x !== o);
-    g.discard(o);
-    p.followers = p.followers.filter((f) => f !== scribe);
-    g.discard(scribe);
+    g.discard(o, p);
+    yield* g.loseFollower(p, scribe, '抄写员');
     kept = true;
     keep = true;
   }
@@ -1120,7 +1194,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
     delete c.ring;
     if (ring) {
       p.objects = p.objects.filter((o) => o !== ring);
-      g.discard(ring);
+      g.discard(ring, p);
       g.log('法术指环的法术用掉了，指环随之消失', { seat: p.seat });
     }
   }
@@ -1157,6 +1231,8 @@ function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
   const q = who[i];
   if (callers.includes(q)) {
     const sc = q.spells.find((x) => x.id === 'spell_call')!;
+    // 施法限制（伊夫利特女术士：先焚毁另一个法术）
+    for (const h of REG.hooks) if (h.beforeCast) yield* h.beforeCast(g, q, sc);
     q.spells = q.spells.filter((x) => x !== sc);
     q.cast++;
     s.spellDiscard.push(sc.id);
@@ -1191,6 +1267,8 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
   const q = holders[i];
   const reflect = answers[i] === 'reflect';
   const c = reflect ? reflectOf(q)! : counterOf(q)!;
+  // 反制窗口里的法术同样受施法限制（伊夫利特女术士：先焚毁另一个法术）
+  for (const h of REG.hooks) if (h.beforeCast) yield* h.beforeCast(g, q, c);
   q.spells = q.spells.filter((x) => x !== c);
   q.cast++;
   g.discard(c);
@@ -1206,7 +1284,7 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
     const o = mo.find((x) => String(x.uid) === v);
     if (o) {
       caster.objects = caster.objects.filter((x) => x !== o);
-      g.discard(o);
+      g.discard(o, caster);
       g.log(`${caster.name} 弃掉【${cardName(o.id)}】，抵挡住了驱散术`, { seat: caster.seat });
       yield* g.fixSpells(caster);
       return false;

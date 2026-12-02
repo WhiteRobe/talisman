@@ -141,8 +141,7 @@ register({
       for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) yield* g.loseLife(q, 1, '风咒师');
     },
     *hydrochanter(g, p) {
-      for (const c of p.followers) g.discard(c);
-      p.followers = [];
+      for (const c of [...p.followers]) yield* g.loseFollower(p, c, '水咒师');
       yield* g.fixObjects(p);
       for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) yield* g.loseLife(q, 1, '水咒师');
     },
@@ -179,9 +178,8 @@ register({
       *before(g, p) {
         if (!p.followers.length) return void (yield* g.loseLife(p, 1, '神庙幼龙'));
         const f = p.followers[g.rand(p.followers.length)];
-        p.followers = p.followers.filter((x) => x !== f);
-        g.discard(f);
         g.log(`${cardName(f.id)}被献给了神庙幼龙`, { kind: 'loss', seat: p.seat });
+        yield* g.loseFollower(p, f, '神庙幼龙');
         yield* g.fixObjects(p);
       },
     },
@@ -290,7 +288,7 @@ register({
         const v = yield* g.ask(p.seat, 'choice', '狩猎：换掉 1 张牌，改抽冥界牌？', [{ v: 'keep', label: '不换', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: strong && huntKills(p) < 4 ? 0.3 - itemValue(g, p, c) : -0.3 }))]);
         const c = list.find((x) => String(x.uid) === v);
         if (!c) return;
-        const r = g.drawAdventure('nether');
+        const r = yield* g.drawCard(p, 'nether');
         if (!r) return;
         removeAt(g, p.space, c);
         g.discard(c);

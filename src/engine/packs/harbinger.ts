@@ -7,11 +7,11 @@ import {
 } from '../../data';
 import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, spaceName, takeReflected } from '../game';
 import {
-  alive, craft, fateValue, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, isUndeadOrSpirit, kindOf, lifeValue, regionOf, spaceAt, spellLimit, strength, topOmen,
+  alive, craft, fateValue, hasFol, hasObj, hasTalisman, isChar, isCursed, isUndeadOrSpirit, kindOf, lifeValue, regionOf, spaceAt, spellImmune, spellLimit, strength, topOmen,
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { REG, register } from '../registry';
-import { enemyValue, characterBattle, fightCreature, type Foe } from '../combat';
+import { banned, enemyValue, characterBattle, fightCreature, foeRule, type Foe } from '../combat';
 import { drawCards, encounterSpace, itemValue, resolveCards } from '../encounter';
 import { arrangeTop, cardAppeal, missTurn, resolveEvent } from '../effects';
 import { pickSpace, regionSpaces, type Dest } from '../turn';
@@ -39,7 +39,7 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 };
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
-  g.discard(c);
+  g.discard(c, p);
 };
 
 // ---------- 角色的损失 ----------
@@ -49,9 +49,8 @@ function* killFollower(g: Game, q: Player, why: string, random = false): Gen {
   if (!list.length) return;
   const v = random || list.length === 1 ? String(list[g.rand(list.length)].uid) : yield* g.ask(q.seat, 'drop', `${why}：失去 1 名随从`, list.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, q, f) })));
   const f = list.find((x) => String(x.uid) === v)!;
-  q.followers = q.followers.filter((x) => x !== f);
-  g.discard(f);
-  g.log(`${q.name} 失去了随从${cardName(f.id)}（${why}）`, { kind: 'loss', seat: q.seat });
+  // 卡面都是“杀死”：牧师、女武神可以救下
+  if (!(yield* g.killFollower(q, f, why))) g.log(`${q.name} 失去了随从${cardName(f.id)}（${why}）`, { kind: 'loss', seat: q.seat });
   yield* g.fixObjects(q);
   yield* g.fixSpells(q);
 }
@@ -60,10 +59,8 @@ function* discardObject(g: Game, q: Player, why: string, random = false, followe
   if (!list.length) return;
   const v = random || list.length === 1 ? String(list[g.rand(list.length)].uid) : yield* g.ask(q.seat, 'drop', `${why}：弃掉 1 ${followersToo ? '件物品或 1 名随从' : '件物品'}`, list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, q, o) })));
   const o = list.find((x) => String(x.uid) === v)!;
-  q.objects = q.objects.filter((x) => x !== o);
-  q.followers = q.followers.filter((x) => x !== o);
-  g.discard(o);
   g.log(`${q.name} 弃掉了【${cardName(o.id)}】（${why}）`, { kind: 'loss', seat: q.seat });
+  yield* g.discardOwn(q, o, why);
   yield* g.fixObjects(q);
   yield* g.fixSpells(q);
 }
@@ -148,7 +145,7 @@ function nearestNoTerrain(g: Game, from: string): string[] {
 /** 抽 n 张先驱者牌加到某格；抽到的事件立即结算 */
 function* drawHarbingerTo(g: Game, p: Player, n: number, resolveEvents: boolean): Gen {
   for (let i = 0; i < n; i++) {
-    const c = g.drawAdventure('harbinger');
+    const c = yield* g.drawCard(p, 'harbinger', i === 0);
     if (!c) return;
     g.s.spaces[p.space].cards.push(c);
     g.log(`${p.name} 抽到先驱者牌【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
@@ -661,9 +658,9 @@ register({
     demon_of_gluttony: {
       *onKill(g, p, c) {
         p.trophies.push(c);
-        const n = p.followers.length;
-        for (const f of p.followers) g.discard(f);
-        p.followers = [];
+        // 杀死全部随从，每杀死 1 名获得 1 条生命（被牧师 / 女武神救下的不算）
+        let n = 0;
+        for (const f of [...p.followers]) if (!(yield* g.killFollower(p, f, '暴食恶魔'))) n++;
         if (n) {
           g.log(`${p.name} 的随从全被吞噬了`, { kind: 'loss', seat: p.seat });
           g.gainLife(p, n);
@@ -700,9 +697,8 @@ register({
       *onKill(g, p, c) {
         p.trophies.push(c);
         if (p.followers.length) {
-          for (const f of p.followers) g.discard(f);
-          p.followers = [];
           g.log(`腐烂僵尸的恶臭赶走了 ${p.name} 的随从`, { kind: 'loss', seat: p.seat });
+          for (const f of [...p.followers]) yield* g.loseFollower(p, f, '腐烂僵尸');
           yield* g.fixObjects(p);
           yield* g.fixSpells(p);
         }
@@ -796,12 +792,7 @@ register({
         g.gainGold(p, q.gold);
         g.loseGold(q, q.gold);
       } else {
-        const o = list.find((x) => String(x.uid) === v)!;
-        q.objects = q.objects.filter((x) => x !== o);
-        g.s.spaces[p.space].cards.push(o);
-        removeAt(g, p.space, o);
-        yield* g.give(p, o);
-        yield* g.fixSpells(q);
+        yield* g.takeFrom(p, q, list.find((x) => String(x.uid) === v)!);
       }
       discardHere(g, p, c);
       yield* discardOmen(g, '贪婪祭坛');
@@ -817,13 +808,7 @@ register({
       if (!list.length) g.log(`${q.name} 身边已经没有可夺的随从了`, { seat: p.seat });
       else {
         const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'take', '夺走哪名随从？', list.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: itemValue(g, p, f) })));
-        const f = list.find((x) => String(x.uid) === v)!;
-        q.followers = q.followers.filter((x) => x !== f);
-        g.s.spaces[p.space].cards.push(f);
-        removeAt(g, p.space, f);
-        yield* g.give(p, f);
-        yield* g.fixObjects(q);
-        yield* g.fixSpells(q);
+        yield* g.takeFrom(p, q, list.find((x) => String(x.uid) === v)!, '夺走');
       }
       discardHere(g, p, c);
       yield* discardOmen(g, '欲望祭坛');
@@ -945,10 +930,7 @@ register({
         const list = [...p.objects.filter((o) => CARD[o.id]?.type === 'magic' && !isCursed(o.id)), ...p.followers.filter((f) => !isCursed(f.id))];
         if (!list.length) return;
         const v = yield* g.ask(p.seat, 'drop', '神圣献祭：献出哪一件？', list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, p, o) })));
-        const o = list.find((x) => String(x.uid) === v)!;
-        p.objects = p.objects.filter((x) => x !== o);
-        p.followers = p.followers.filter((x) => x !== o);
-        g.discard(o);
+        yield* g.discardOwn(p, list.find((x) => String(x.uid) === v)!, '神圣献祭');
         if (yield* g.yesNo(p.seat, '神圣献祭：恢复全部生命还是全部命运？', '生命', '命运', [(lifeValue(p) - p.lives) / 4, (fateValue(p) - p.fate) / 5])) g.heal(p);
         else g.replenishFate(p);
         yield* g.fixObjects(p);
@@ -1105,7 +1087,7 @@ register({
       },
       *afterMove(g, p) {
         // 地貌转移：其他角色可以对刚完成移动的角色施放
-        if (!on(g) || hasAmulet(g.s, p) || !shiftSources(g, p).length) return;
+        if (!on(g) || spellImmune(g.s, p) || !shiftSources(g, p).length) return;
         const holders = g.others(p).filter((q) => canCastNow(g, q) && q.spells.some((c) => c.id === 'terra_shift'));
         if (!holders.length) return;
         const best = Math.max(...shiftSources(g, p).map((sp) => shiftThreat(g, p, sp)));
@@ -1145,8 +1127,8 @@ register({
         }
         return n;
       },
-      attackDice(g, p, dice, psychic) {
-        if (psychic || !hasObj(p, 'flail_of_blood')) return false;
+      attackDice(g, p, dice, psychic, vs) {
+        if (psychic || !hasObj(p, 'flail_of_blood') || banned(foeRule(vs), 'weapon')) return false;
         const a = g.d6();
         const b = g.d6();
         dice.splice(0, dice.length, a + b);

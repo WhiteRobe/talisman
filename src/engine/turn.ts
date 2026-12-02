@@ -78,7 +78,7 @@ export function* turn(g: Game, p: Player): Gen {
       // 木筏只能用在拿到它之后的下一回合，移动阶段结束后放回
       for (const o of [...p.objects]) if (kindOf(o.id) === 'raft') {
         p.objects = p.objects.filter((x) => x !== o);
-        g.discard(o);
+        g.discard(o, p);
       }
       if (landed) {
         yield* questCheck(g, p);
@@ -119,7 +119,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
       const pick = minimalSubset(cards.filter((c) => p.trophies.includes(c)).map((c) => ({ c, v: val(c) })), need);
       for (const { c } of pick) {
         p.trophies = p.trophies.filter((x) => x !== c);
-        g.discard(c);
+        g.discard(c, p);
       }
       // 古橡：可以改为放 1 个生长标记（至多 5 个）
       const grown = (p.tokens?.growthRed ?? 0) + (p.tokens?.growthBlue ?? 0);
@@ -253,7 +253,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       case 'raft': {
         p.ferry = false;
         const dest = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '渡河到');
-        crossRiver(g, p);
+        yield* crossRiver(g, p);
         g.moveTo(p, dest, '乘木筏渡河');
         yield* afterCross(g, p);
         return true;
@@ -266,7 +266,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       }
       case 'ferry':
         p.next = null;
-        crossRiver(g, p);
+        yield* crossRiver(g, p);
         g.moveTo(p, 'm12', '乘船夫的船');
         yield* afterCross(g, p);
         return true;
@@ -347,7 +347,7 @@ export function* sellObjects(g: Game, p: Player, who: string, atLeastOne = false
     if (v === 'done') break;
     const c = p.objects.find((x) => String(x.uid) === v)!;
     p.objects = p.objects.filter((x) => x !== c);
-    g.discard(c);
+    g.discard(c, p);
     g.gainGold(p, price(c));
     sold++;
   }
@@ -366,13 +366,12 @@ function* afterCross(g: Game, p: Player): Gen {
 }
 
 /** 渡过风暴河：甩掉骚灵 */
-function crossRiver(g: Game, p: Player) {
+function* crossRiver(g: Game, p: Player): Gen {
   // 芭芭雅嘎的小屋：渡河时离开
   const hut = p.followers.find((f) => f.id === 'baba_yagas_hut');
   if (hut) {
-    p.followers = p.followers.filter((f) => f !== hut);
-    g.discard(hut);
     g.log('芭芭雅嘎的小屋跳不过风暴河，留在了对岸', { seat: p.seat });
+    yield* g.loseFollower(p, hut, '芭芭雅嘎的小屋');
   }
   const pg = p.followers.find((f) => f.id === 'poltergeist');
   if (pg) {
@@ -608,7 +607,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
   const dest = dests.find((d) => d.v === v)!;
   // 火焰之地：哨兵格盖了地形牌时可以自由过河
   if (dest.via === 'out' && (g.s.ext.terrain as Record<string, string> | undefined)?.[BRIDGE.outer]) {
-    crossRiver(g, p);
+    yield* crossRiver(g, p);
     yield* afterCross(g, p);
   } else if (dest.via === 'out') {
     g.moveTo(p, BRIDGE.outer, '走');
@@ -620,11 +619,11 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
       throw new EndTurn('哨兵');
     }
     if (r === 'win') markVisit(p, 'sentinel');
-    crossRiver(g, p);
+    yield* crossRiver(g, p);
     yield* afterCross(g, p);
   }
   if (dest.via === 'in') {
-    crossRiver(g, p);
+    yield* crossRiver(g, p);
     yield* afterCross(g, p);
   }
   if (dest.portal) {
@@ -654,14 +653,13 @@ function* hop(g: Game, p: Player): Gen {
   g.moveTo(p, next, '跳跳带着你跳');
 }
 
-/** 必须停下的格子：别人的蛛网、织网蛛 */
+/**
+ * 掷骰移动时进入就必须停下的格子（不按点数走完）。由扩展登记：
+ * 别人的蛛网、织网蛛（林地）、乌木 / 象牙哨兵（圣池）、惊魂夜里有敌人的格子、火墙（血月）
+ */
 export function mustStop(g: Game, p: Player): Set<string> {
   const out = new Set<string>();
-  const webs = (g.s.ext.webs ?? {}) as Record<string, string>;
-  if (!isChar(p, 'spider_queen')) for (const [sp, side] of Object.entries(webs)) if (side === 'web') out.add(sp);
-  for (const [id, st] of Object.entries(g.s.spaces)) if (st.cards.some((c) => c.id === 'webspinner_spider'
-    // 圣池的哨兵：乌木哨兵拦善良 / 中立，象牙哨兵拦邪恶 / 中立
-    || (c.id === 'ebony_sentinel' && p.align !== 'evil') || (c.id === 'ivory_sentinel' && p.align !== 'good'))) out.add(id);
+  for (const h of REG.hooks) if (h.mustStop) for (const sp of h.mustStop(g, p)) out.add(sp);
   return out;
 }
 

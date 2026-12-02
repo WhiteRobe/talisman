@@ -9,11 +9,11 @@ import {
 } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName, takeReflected } from '../game';
 import {
-  alive, canOwn, craft, craftValue, fateValue, hasAmulet, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellLimit, strength, topOmen,
+  alive, canOwn, craft, craftValue, fateValue, hasAmulet, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellImmune, spellLimit, strength, topOmen,
 } from '../stats';
 import { ALIGN_ZH, type CardInst, type Option, type Player } from '../types';
 import { REG, register } from '../registry';
-import { enemyValue, type Foe } from '../combat';
+import { banned, enemyValue, foeRule, type Foe } from '../combat';
 import { drawCards, encounterPhase, itemValue, resolveCards, spaceEffect } from '../encounter';
 import { missTurn } from '../effects';
 import { barriers, destinations, mustStop, pickSpace, regionSpaces } from '../turn';
@@ -30,12 +30,12 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 };
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
-  g.discard(c);
+  g.discard(c, p);
 };
 const dropCard = (g: Game, p: Player, o: CardInst) => {
   p.objects = p.objects.filter((x) => x !== o);
   p.followers = p.followers.filter((x) => x !== o);
-  g.discard(o);
+  g.discard(o, p);
 };
 
 // ---------- 焚毁 ----------
@@ -370,7 +370,7 @@ register({
         const fol = t.followers.filter((f) => f.id !== 'cursed_by_a_hag');
         if (fol.length) {
           const v = fol.length === 1 ? String(fol[0].uid) : yield* g.ask(t.seat, 'drop', '伊夫利特使者：弃掉 1 名随从', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
-          dropCard(g, t, fol.find((f) => String(f.uid) === v)!);
+          yield* g.loseFollower(t, fol.find((f) => String(f.uid) === v)!, '伊夫利特使者');
           yield* g.fixObjects(t);
         }
         return 'skip';
@@ -472,13 +472,7 @@ register({
           yield* g.fixSpells(p);
           return;
         }
-        const o = [...q.objects, ...q.followers].find((x) => String(x.uid) === w)!;
-        q.objects = q.objects.filter((x) => x !== o);
-        q.followers = q.followers.filter((x) => x !== o);
-        g.log(`${p.name} 从 ${q.name} 那里拿走了【${cardName(o.id)}】`, { seat: p.seat, card: o.id });
-        yield* g.give(p, o);
-        yield* g.fixObjects(q);
-        yield* g.fixSpells(q);
+        yield* g.takeFrom(p, q, [...q.objects, ...q.followers].find((x) => String(x.uid) === w)!);
       }
     },
     *marid_sultana(g, p, c) {
@@ -607,7 +601,8 @@ register({
       *cast(g, p) {
         const sp = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => !fire(g)[x]), '裂地术：在哪一格放火？');
         placeFire(g, sp);
-        for (const q of g.living().filter((x) => x.space === sp)) yield* g.loseLife(q, 1, '裂地术');
+        // 法术对其无效的角色（护身符、咒缚护符）不受影响
+        for (const q of g.living().filter((x) => x.space === sp && (x === p || !spellImmune(g.s, x)))) yield* g.loseLife(q, 1, '裂地术');
       },
     },
     restore_the_world: {
@@ -683,10 +678,10 @@ register({
     spell_scorch: {
       // 另一种用法（抵消正在施放的法术）在反制窗口里（counterSpell / afterCounter）
       when: ['start', 'other'],
-      usable: (g, p, t) => (t ? 'seat' in t && t.spells.length > 0 : g.others(p).some((q) => q.spells.length > 0 && !hasAmulet(g.s, q))),
+      usable: (g, p, t) => (t ? 'seat' in t && t.spells.length > 0 : g.others(p).some((q) => q.spells.length > 0 && !spellImmune(g.s, q))),
       rate: -0.1,
       *cast(g, p) {
-        const list = g.others(p).filter((q) => q.spells.length > 0 && !hasAmulet(g.s, q));
+        const list = g.others(p).filter((q) => q.spells.length > 0 && !spellImmune(g.s, q));
         if (!list.length) return;
         const t = list.length === 1 ? list[0] : g.p(Number(yield* g.ask(p.seat, 'target', '焚咒术：让谁随机焚毁 1 个法术？', list.map((q) => ({ v: String(q.seat), label: q.name, rate: q.spells.length / 3 })))));
         scorchRandom(g, t);
@@ -923,7 +918,7 @@ register({
           if (c.id === 'ifrit_shapeshifter') n -= c.n ?? 0;
         }
         // 军阀：每名被征召的随从在战斗中 +1
-        if (!psychic) n += p.followers.filter((f) => f.id === FIRELANDS_CONSCRIPT.id).length;
+        if (!psychic && !banned(foeRule(vs), 'follower')) n += p.followers.filter((f) => f.id === FIRELANDS_CONSCRIPT.id).length;
         return n;
       },
       *afterVictory(g, p, loser) {
@@ -971,7 +966,8 @@ register({
         if (!psychic && isChar(win, 'warlord') && fols.length) {
           const v = yield* g.ask(win.seat, 'choice', `军阀：把 ${lose.name} 的 1 名随从征召过来？`, [{ v: 'no', label: '不必', rate: 0 }, ...fols.map((f) => ({ v: String(f.uid), label: `征召【${cardName(f.id)}】`, rate: 0.4 }))]);
           const f = fols.find((x) => String(x.uid) === v);
-          if (f) {
+          // 这也是“拿走”：守财奴之握可以抵消
+          if (f && !(yield* g.takeBlocked(win, lose, f))) {
             lose.followers = lose.followers.filter((x) => x !== f);
             conscript(g, win, f);
             yield* g.fixObjects(lose);
@@ -1039,7 +1035,7 @@ register({
             else yield* g.gainCraft(p, 1);
           }
           old.held = [];
-          dropCard(g, p, old);
+          yield* g.loseFollower(p, old, '甩掉海老人');
         }
         // 饰品停放处：付代价取回
         for (const [id, home] of Object.entries(FIRELANDS_TRINKET_HOME)) {
@@ -1087,7 +1083,7 @@ register({
           const theirs = foe ? foe.value : psychic ? craft(g.s, vs as Player, { psychic: true }) : strength(g.s, vs as Player, { battle: true });
           const rate = theirs > mine ? 0.6 : -0.3;
           if (disguised(g, p)) opts.push({ v: 'fl:disguise', label: '回避（伪装术）', rate });
-          else if (p.spells.some((c) => c.id === 'disguise') && canCastNow(g, p) && !ctx?.glade) opts.push({ v: 'fl:disguise', label: '施放【伪装术】回避', rate: rate - 0.2 });
+          else if (p.spells.some((c) => c.id === 'disguise') && canCastNow(g, p) && !ctx?.glade) opts.push({ v: 'fl:disguise', label: '施放【伪装术】回避', rate: rate - 0.2, uses: 'spell' });
         }
         // 黄铜瓶：法术弃牌堆顶是战斗法术时，弃掉瓶中的敌人来施放
         const bottle = p.objects.find((o) => o.id === 'brass_bottle' && o.on?.length);
@@ -1095,9 +1091,25 @@ register({
         if (bottle && top && magicUsable(g.s, ctx) && !tags.includes('bottle') && bottleCanCast(g, p)) {
           const def = REG.spell[top];
           const ok = top === 'psionic_blast' ? !psychic : !!def?.battle && def.when.includes('battle') && (!def.usable || def.usable(g, p, vs)) && !(ctx?.noProxy && def.proxy);
-          if (ok) opts.push({ v: 'fl:bottle', label: `黄铜瓶：弃掉瓶中的${cardName(bottle.on![0].id)}，施放【${cardName(top)}】`, rate: def?.rate ?? 0.2 });
+          if (ok) opts.push({ v: 'fl:bottle', label: `黄铜瓶：弃掉瓶中的${cardName(bottle.on![0].id)}，施放【${cardName(top)}】`, rate: def?.rate ?? 0.2, uses: 'object' });
         }
         return opts;
+      },
+      evadeMenu(g, b, a) {
+        // 伪装术：被偷窃、蛊惑等能力针对时也可以回避（谕令王冠上不行）
+        if (!on(g) || ['inner', 'crown'].includes(regionOf(b.space))) return [];
+        if (disguised(g, b)) return [{ v: 'fl:dodge', label: '回避（伪装术）', rate: 0.5 }];
+        if (b.spells.some((c) => c.id === 'disguise') && canCastNow(g, b)) return [{ v: 'fl:dodge', label: '施放【伪装术】回避', rate: 0.2 }];
+        void a;
+        return [];
+      },
+      *evadeAction(g, b, a, v) {
+        if (v !== 'fl:dodge') return null;
+        if (!disguised(g, b)) {
+          if (!(yield* castSpell(g, b, b.spells.find((x) => x.id === 'disguise')!))) return false;
+          disguise(g, b);
+        }
+        return true;
       },
       *fightAction(g, p, v, psychic, vs, tags) {
         if (v === 'fl:disguise') {
@@ -1156,6 +1168,14 @@ register({
         // 受缚伊夫利特：抽完牌、遭遇之前
         yield* boundIfrit(g, p);
       },
+      // 烈焰诅咒：卡牌效果抽到的牌、抽到的法术也都焚毁
+      drewCard(g, p, c) {
+        return on(g) && cursed(g, p) && burn(g, c, p);
+      },
+      *afterGainSpell(g, p, n, got) {
+        if (!on(g) || !cursed(g, p)) return;
+        for (const c of got) if (p.spells.includes(c) && burn(g, c, p)) p.spells = p.spells.filter((x) => x !== c);
+      },
       *beforeGain(g, p, c) {
         // 烈焰诅咒：获得的随从和物品都焚毁
         if (cursed(g, p) && ['object', 'magic', 'follower'].includes(CARD[c.id]?.type) && burn(g, c, p)) return false;
@@ -1181,7 +1201,9 @@ register({
       },
       *adjustRoll(g, p, dice, why, rate, fight) {
         // 神灯：花灯上的 1 点命运，把 1 颗骰子改成任意点数（有估值的掷骰、移动骰才问）
-        const lamp = p.objects.find((o) => o.id === 'magic_lamp' && (o.n ?? 0) > 0);
+        // 战斗中对手禁止用物品（克雷尔）时，神灯、弯刀都不能用
+        const r = foeRule(fight?.vs);
+        const lamp = banned(r, 'object') ? undefined : p.objects.find((o) => o.id === 'magic_lamp' && (o.n ?? 0) > 0);
         if (lamp && magicUsable(g.s) && dice.length && (rate ? !isBest(dice, rate) : why === '移动')) {
           const opts: Option[] = [{ v: 'keep', label: '不用神灯', rate: rate ? rate(dice) : 0 }];
           const seen = new Set<number>();
@@ -1203,7 +1225,7 @@ register({
           }
         }
         // 弯刀：攻击骰掷出 6 时结果再 +2（总是有利，自动加上）
-        if (fight && !fight.psychic && dice.includes(6) && scimitarInUse(g, p)) {
+        if (fight && !fight.psychic && dice.includes(6) && scimitarInUse(g, p) && !banned(r, 'weapon')) {
           dice[dice.indexOf(6)] = 8;
           g.log('弯刀：攻击骰掷出 6，结果再 +2', { seat: p.seat });
         }
@@ -1222,12 +1244,13 @@ register({
         }
         if (yield* shamshirMove(g, p)) throw new Moved(true);
       },
-      *saveLife(g, p) {
+      *saveLife(g, p, why, opts) {
+        // 战斗落败时对手禁止用随从（布卡）：征召随从、忠诚维齐尔都不能用
+        if (banned(opts?.rule, 'follower')) return false;
         // 军阀：弃掉 1 名被征召的随从，防止这次失去生命（被征召的随从都一样，弃哪个都行）
         const cs = p.followers.filter((f) => f.id === FIRELANDS_CONSCRIPT.id);
         if (isChar(p, 'warlord') && cs.length && (yield* g.yesNo(p.seat, '军阀：弃掉 1 名被征召的随从，防止失去这条生命？', '弃掉随从', '不用', [p.lives <= 2 ? 1 : 0.4, 0]))) {
-          p.followers = p.followers.filter((x) => x !== cs[0]);
-          g.discard(cs[0]);
+          yield* g.loseFollower(p, cs[0], '军阀');
           g.log('一名被征召的随从替你挡下了伤害', { seat: p.seat });
           return true;
         }
@@ -1237,6 +1260,14 @@ register({
           return true;
         }
         return false;
+      },
+      *forcedFollower(g, p, c) {
+        // 军阀：遭遇必须收下的随从（老妖婆、骚灵……）时也可以征召，无视它的文字
+        if (!on(g) || !isChar(p, 'warlord')) return false;
+        const bad = ['cursed_by_a_hag', 'poltergeist'].includes(c.id);
+        if (!(yield* g.yesNo(p.seat, `军阀：把【${cardName(c.id)}】征召为随从（无视它的文字）？`, '征召', '照常收下', [bad ? 0.9 : 0.3, 0], { card: c.id }))) return false;
+        conscript(g, p, c);
+        return true;
       },
       pickupMenu(g, p, items) {
         // 军阀：遭遇随从时可以征召它（即使通常不能拿）
@@ -1430,7 +1461,7 @@ function* conflagration(g: Game, p: Player, c: CardInst): Gen {
     hits.set(String(x.uid), { sp, card: x });
     opts.push({ v: String(x.uid), label: `焚毁${spaceName(sp)}的【${cardName(x.id)}】`, rate: CARD[x.id].type === 'enemy' ? 0.05 : -0.2 });
   }
-  for (const q of g.others(p)) if (regionOf(q.space) === region && !hasAmulet(g.s, q)) for (const x of [...q.objects, ...q.followers.filter(takeableFol)]) {
+  for (const q of g.others(p)) if (regionOf(q.space) === region && !spellImmune(g.s, q)) for (const x of [...q.objects, ...q.followers.filter(takeableFol)]) {
     if (isFireproof(x.id) || ownerProof(g, q, objKind(x))) continue;
     hits.set(String(x.uid), { card: x, owner: q });
     opts.push({ v: String(x.uid), label: `焚毁 ${q.name} 的【${cardName(x.id)}】`, rate: kindOf(x.id) === 'talisman' ? 0.8 : CARD[x.id].type === 'magic' ? 0.4 : 0.25 });
@@ -1690,7 +1721,7 @@ function* jinBind(g: Game, caster: Player, target: Player, id?: string): Gen<boo
 function* rebind(g: Game, jin: Player, caster: Player, id: string): Gen {
   const def = REG.spell[id];
   if (!['nullify', 'random', 'immobility'].includes(id) && !def?.castOn) return void g.log(`被约束的【${cardName(id)}】没法改投，弃掉了`, { seat: jin.seat });
-  const list = g.living().filter((q) => q !== jin && !hasAmulet(g.s, q));
+  const list = g.living().filter((q) => q !== jin && (q === caster || !spellImmune(g.s, q)));
   if (!list.length) return;
   const v = yield* g.ask(jin.seat, 'target', `把【${cardName(id)}】改投给谁？`, [{ v: 'none', label: '不用，弃掉它', rate: 0 }, ...list.map((q) => ({ v: String(q.seat), label: q === caster ? `${q.name}（施法者）` : q.name, rate: q === caster ? 0.5 : 0.3 }))]);
   if (v === 'none') return;
@@ -1746,7 +1777,7 @@ register({
   event: {
     *caves_of_wonder(g, p) {
       for (let i = 0; i < 3; i++) {
-        const c = g.drawAdventure(g.deckFor(p));
+        const c = yield* g.drawCard(p, g.deckFor(p), i === 0);
         if (c) g.s.spaces[p.space].cards.push(c);
       }
     },
