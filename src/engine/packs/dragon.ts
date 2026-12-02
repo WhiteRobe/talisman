@@ -1701,6 +1701,11 @@ function* towerTurn(g: Game, p: Player): Gen<boolean> {
     const ctx: EncCtx = { blocked: false, noEvade: true };
     yield* resolveCards(g, p, ctx);
   } catch (e) {
+    // 巨门把角色传送到了危难平原 / 谕令王冠：塔里这一步到此为止，按 Moved 决定要不要遭遇新格
+    if (e instanceof Moved) {
+      if (challenge(g) && alive(p)) g.s.ext[towerKey(p)] = p.space;
+      return e.encounter;
+    }
     if (!(e instanceof EndTurn) || !alive(p)) throw e;
     lost = true;
   }

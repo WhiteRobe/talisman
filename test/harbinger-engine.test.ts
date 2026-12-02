@@ -6,7 +6,13 @@ import { HARBINGER_OMEN_SETS } from '../src/data';
 import { craft, isCursed, spaceAt, spellLimit, strength } from '../src/engine/stats';
 
 const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
-const newGame = (seed: number, ending = 'command') => new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', 'harbinger'], ending }, seats: seats(4), v: ENGINE_VERSION });
+function newGame(seed: number, ending = 'command') {
+  const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: ['base', 'harbinger'], ending }, seats: seats(4), v: ENGINE_VERSION });
+  // AI 的随机性也固定下来，整局测试可重复（否则偶尔会走进“没有魔法的世界”下谁也上不了王冠的僵局）
+  let r = seed >>> 0 || 1;
+  g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
+  return g;
+}
 
 /** 让 AI 一直走到某个条件成立（或结束） */
 function runUntil(g: Game, stop: () => boolean, max = 60000) {

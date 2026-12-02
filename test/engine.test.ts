@@ -97,3 +97,24 @@ describe('地下城移动', () => {
     expect(d).toContain('d29');
   });
 });
+
+describe('按座位计时的效果', () => {
+  it('施放者出局后，暴风雪仍会在两轮后结束（改由下一名在局玩家的回合计时）', () => {
+    const g = play(12, 3, 0);
+    for (let i = 0; i < 2000 && g.s.phase !== 'play'; i++) {
+      const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
+      g.submit(d.seat, aiChoose(g, d));
+    }
+    // 牌堆里的暴风雪会重新计时，先拿掉
+    g.s.adventure = g.s.adventure.filter((id) => !id.startsWith('blizzard'));
+    g.s.players[1].out = true;
+    g.s.blizzard = { seat: 1, left: 2 };
+    const round = g.s.round;
+    for (let i = 0; i < 20000 && !g.over && g.s.blizzard && g.s.round <= round + 3; i++) {
+      const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
+      expect(g.submit(d.seat, aiChoose(g, d))).toBeNull();
+    }
+    expect(g.over).toBe(false);
+    expect(g.s.blizzard).toBeNull();
+  });
+});

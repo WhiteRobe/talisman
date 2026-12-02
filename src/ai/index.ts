@@ -176,7 +176,8 @@ function moveValue(g: Game, p: Player, o: Option): number {
     const rival = g.s.crownReached && g.others(p).some((q) => q.space === 'crown');
     return hasTalisman(p) && ((pw >= GO_INNER && p.lives >= 3) || rival) ? 6 : -1;
   }
-  if (o.v === 'stay') return 1;
+  // 引擎给“再次挑战”打了负分（冰霜尖塔生命不多）：宁可回头，别原地空等
+  if (o.v === 'stay') return (o.rate ?? 0) < 0 ? -2 : 1;
   if (o.v === 'reroll') return 0.02;
   if (o.v === 'back') return -1;
   if (o.v === 'm0' && p.space === 'i0') return hasTalisman(p) ? -1 : 0.5;

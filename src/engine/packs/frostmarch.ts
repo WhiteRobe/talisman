@@ -1,7 +1,7 @@
 // 扩展包：冰霜之地（The Frostmarch）。三张替代结局、4 名角色和全部卡牌效果。任务判定见 encounter.ts。
 import { CARD, MIDDLE, OUTER, RAFT_OPPOSITE, SPACES } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
-import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, regionOf, spellLimit, strength } from '../stats';
+import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, regionOf, spellLimit, strength, timerSeat } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
 import { fightCreature } from '../combat';
@@ -553,9 +553,9 @@ register({
     {
       *turnStart(g, p) {
         const dp = g.s.ext.divineProtection as { seat: number; left: number } | undefined;
-        if (dp && dp.seat === p.seat && --dp.left <= 0) delete g.s.ext.divineProtection;
+        if (dp && timerSeat(g.s, dp.seat) === p.seat && --dp.left <= 0) delete g.s.ext.divineProtection;
         const bi = g.s.ext.blackIce as { owner: number } | undefined;
-        if (bi && bi.owner === p.seat) delete g.s.ext.blackIce;
+        if (bi && timerSeat(g.s, bi.owner) === p.seat) delete g.s.ext.blackIce;
         if (isChar(p, 'warlock') && p.spells.length < spellLimit(g.s, p)
           && (yield* g.yesNo(p.seat, '术士：补满法术？', '补满', '不用', [1, 0]))) yield* g.fillSpells(p);
       },

@@ -15,8 +15,13 @@ import './packs';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
 
-/** 引擎版本：2 起开局洗冒险 / 地下城 / 法术牌堆（1 的旧存档没洗，按原样回放） */
-export const ENGINE_VERSION = 2;
+/**
+ * 引擎版本，写进存档 / 房间的 setup.v，回放时原样传回。
+ * 1：开局没洗冒险 / 地下城 / 法术牌堆；2 起开局洗牌（main 里按 v >= 2 区分，1 的旧存档仍能回放）。
+ * 3：林地、先驱者 + 龙、血月、圣池 + 高地、冥界 / 深渊国度 / 促销 + 大灾变 + 城市、火焰之地补完机制，新增了大量询问决策。
+ *    这些新机制没有按版本号分支，v < 3 的存档回放到新决策处会错位（Game.replay 抛“回放失败”）。
+ */
+export const ENGINE_VERSION = 3;
 
 /** 结束当前角色的回合 */
 export class EndTurn {

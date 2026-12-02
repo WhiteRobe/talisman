@@ -18,7 +18,8 @@ const on = (g: Game) => g.s.options.packs.includes('deep_realms') && !!g.s.space
 const DEEP = ['rat_lair', 'wraith_domain'];
 const inDeep = (sp: string) => DEEP.includes(SPACE[sp]?.region);
 const isTrap = (id: string) => !!CARD[id]?.text.startsWith(TRAP);
-const stackKey = (p: Player) => `tunnel${p.seat}`;
+// 不能叫 tunnel${seat}：地下城的哥布林地道用了这个键（布尔值）
+const stackKey = (p: Player) => `drTunnel${p.seat}`;
 const tunnelStack = (g: Game, p: Player) => (g.s.ext[stackKey(p)] ??= []) as string[];
 const removeAt = (g: Game, space: string, c: CardInst) => {
   g.s.spaces[space].cards = g.s.spaces[space].cards.filter((x) => x !== c);

@@ -531,6 +531,8 @@ register({
     },
     end_war_of_seasons: {
       id: 'end_war_of_seasons', pack: 'woodland', name: '四季之战', requires: ['woodland'],
+      // 四季之战开打后，王冠上什么也不会发生，要去天命之约挑战奥伯龙 / 提泰妮娅
+      crownReady: (g) => !g.s.ext.seasons,
       text: '第一个登上王冠的角色在结局牌上放 1 点命运（光明或黑暗），所有人的命运都被收到牌上并移到森林，他获得 1 点命运并再行动一回合。之后抵达天命之约的角色改为挑战奥伯龙（力量 10 + 牌上黑暗命运）或提泰妮娅（技巧 10 + 牌上光明命运），第一个击败他们的角色获胜。',
       *crownArrive(g, p) {
         if (g.s.ext.seasons) return;

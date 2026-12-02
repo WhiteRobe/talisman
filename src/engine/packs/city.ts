@@ -770,7 +770,8 @@ register({
           g.log(`${p.name} 被定住了`, { kind: 'warn', seat: p.seat });
           throw new EndTurn('定身');
         }
-        if (def?.castOn) {
+        // 对你起不了作用的法术（如你没有能粉碎的物品时的粉碎术）不算“可以对角色施放”，继续翻
+        if (def?.castOn && (!def.usable || def.usable(g, nx, p))) {
           if ((yield* def.castOn(g, nx, p, c)) && p.seat === g.s.active) throw new EndTurn(cardName(c.id));
           return;
         }

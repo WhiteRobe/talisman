@@ -251,6 +251,16 @@ export function canOwn(p: Player, id: string): boolean {
   return true;
 }
 
+/**
+ * 按座位计时的效果（暴风雪、毁灭魔法、屏障、预言……）在谁的回合结算：那名玩家已出局、不再有回合时，
+ * 改由他之后第一个还在局里的玩家（也就是原本紧接着他行动的人）
+ */
+export const timerSeat = (s: GameState, seat: number): number => {
+  const n = s.players.length;
+  for (let k = 0; k < n; k++) if (!s.players[(seat + k) % n].out) return (seat + k) % n;
+  return seat;
+};
+
 export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman' || o.id === 'stygian_talisman' || o.id === 'ageless_talisman' || o.id === 'eternal_talisman'
   // 大灾变的护符牌（伪护符不算）
   || (CARD[o.id]?.deck === 'talisman' && o.id !== 'false_talisman'));

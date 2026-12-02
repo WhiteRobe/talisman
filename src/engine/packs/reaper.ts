@@ -1,7 +1,7 @@
 // 扩展包：收割者（The Reaper）。卡牌效果、敌人规则、法术、角色能力、死神棋子、术士任务卡。
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACES } from '../../data';
 import { EndTurn, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
-import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, protectedObj, regionOf, spellLimit, strength } from '../stats';
+import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
 import { characterBattle, fightCreature } from '../combat';
@@ -725,7 +725,7 @@ register({
     {
       *turnStart(g, p) {
         const pr = g.s.ext.prophesy as { seat: number; left: number } | undefined;
-        if (pr && pr.seat === p.seat && --pr.left <= 0) {
+        if (pr && timerSeat(g.s, pr.seat) === p.seat && --pr.left <= 0) {
           delete g.s.ext.prophesy;
           g.log('预言应验了，抽牌恢复正常');
         }

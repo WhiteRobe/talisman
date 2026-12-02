@@ -788,8 +788,11 @@ register({
       yield* g.loseLife(p, 1, '贪婪祭坛');
       if (!alive(p)) return;
       const list = q.objects.filter((o) => !isCursed(o.id));
-      const v = yield* g.ask(p.seat, 'take', '拿走什么？', [...(q.gold > 0 ? [{ v: 'gold', label: `全部 ${q.gold} 金币`, rate: q.gold / 5 }] : []), ...list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: itemValue(g, p, o) }))]);
-      if (v === 'gold') {
+      const opts = [...(q.gold > 0 ? [{ v: 'gold', label: `全部 ${q.gold} 金币`, rate: q.gold / 5 }] : []), ...list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: itemValue(g, p, o) }))];
+      // 献祭的连锁效果（冥府之钥等）可能让对方已经阵亡、东西掉在了地上：献祭照样完成，只是拿不到东西
+      const v = opts.length ? yield* g.ask(p.seat, 'take', '拿走什么？', opts) : null;
+      if (v === null) g.log(`${q.name} 身上已经没有可拿的东西了`, { seat: p.seat });
+      else if (v === 'gold') {
         g.gainGold(p, q.gold);
         g.loseGold(q, q.gold);
       } else {
@@ -810,14 +813,18 @@ register({
       yield* g.loseLife(p, 1, '欲望祭坛');
       if (!alive(p)) return;
       const list = q.followers.filter((f) => !isCursed(f.id) && f.id !== 'cursed_by_a_hag');
-      const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'take', '夺走哪名随从？', list.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: itemValue(g, p, f) })));
-      const f = list.find((x) => String(x.uid) === v)!;
-      q.followers = q.followers.filter((x) => x !== f);
-      g.s.spaces[p.space].cards.push(f);
-      removeAt(g, p.space, f);
-      yield* g.give(p, f);
-      yield* g.fixObjects(q);
-      yield* g.fixSpells(q);
+      // 献祭的连锁效果（冥府之钥等）可能让对方已经阵亡、随从散落：献祭照样完成，只是夺不到随从
+      if (!list.length) g.log(`${q.name} 身边已经没有可夺的随从了`, { seat: p.seat });
+      else {
+        const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'take', '夺走哪名随从？', list.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: itemValue(g, p, f) })));
+        const f = list.find((x) => String(x.uid) === v)!;
+        q.followers = q.followers.filter((x) => x !== f);
+        g.s.spaces[p.space].cards.push(f);
+        removeAt(g, p.space, f);
+        yield* g.give(p, f);
+        yield* g.fixObjects(q);
+        yield* g.fixSpells(q);
+      }
       discardHere(g, p, c);
       yield* discardOmen(g, '欲望祭坛');
     },
@@ -1051,6 +1058,8 @@ register({
         // 没有魔法的世界：内域中除危难平原和谕令王冠以外都是空白格
         if (omenOf(g, p) === 'omen_world_without_magic' && regionOf(p.space) === 'inner' && p.space !== PLAIN) {
           g.log(`${spaceName(p.space)}失去了魔力，什么也没有发生`, { seat: p.seat });
+          // 空白格没有要完成的事（死神、深坑之类不再拦路），下回合可以继续走
+          p.inner = { ...(p.inner ?? {}), done: true };
           return true;
         }
         return false;

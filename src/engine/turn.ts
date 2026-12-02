@@ -5,7 +5,7 @@ import {
 } from '../data';
 import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, charName, counterWindow, fateRerollGate, spaceName } from './game';
 import {
-  alive, darkFate, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, trophyPoints,
+  alive, darkFate, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, timerSeat, trophyPoints,
 } from './stats';
 import type { Option, Player } from './types';
 import { encounterPhase, itemValue, markVisit, questCheck } from './encounter';
@@ -21,22 +21,22 @@ export function* turn(g: Game, p: Player): Gen {
   p.boostCraft = 0;
   p.shell = false;
   p.ditched = [];
-  if (s.destroyMagic === p.seat) {
+  if (s.destroyMagic !== null && timerSeat(s, s.destroyMagic) === p.seat) {
     s.destroyMagic = null;
     g.log('毁灭魔法的效果结束了');
   }
-  if (s.blizzard?.seat === p.seat && --s.blizzard.left <= 0) {
+  if (s.blizzard && timerSeat(s, s.blizzard.seat) === p.seat && --s.blizzard.left <= 0) {
     s.blizzard = null;
     g.log('暴风雪停了');
   }
   for (const [id, st] of Object.entries(s.spaces)) {
     for (const c of [...st.cards]) {
-      if (c.id === 'barrier' && c.owner === p.seat) {
+      if (c.id === 'barrier' && c.owner !== undefined && timerSeat(s, c.owner) === p.seat) {
         st.cards = st.cards.filter((x) => x !== c);
         g.discard(c);
         g.log(`${spaceName(id)}的屏障消失了`);
       }
-      if (c.id === 'hex' && c.owner === p.seat && --c.n! <= 0) {
+      if (c.id === 'hex' && c.owner !== undefined && timerSeat(s, c.owner) === p.seat && --c.n! <= 0) {
         st.cards = st.cards.filter((x) => x !== c);
         g.discard(c);
         g.log(`${spaceName(id)}上的妖咒消散了`);
@@ -189,8 +189,10 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
     if (region === 'crown') {
       const end = REG.ending[s.ending];
       // 条件未满足的结局：可以退回危难平原（本复刻的规则补充，避免卡死）
-      if (end?.crownReady && !end.crownReady(g, p)) opts.push({ v: 'leavecrown', label: '走下王冠，退回危难平原', hint: `还不满足【${end.name}】的获胜条件`, rate: 0.7 });
-      if ((alone || end?.crownShared) && end?.crownTurn) opts.push({ v: 'command', label: `完成结局：${end.name}`, hint: end.text, rate: 1 });
+      const notReady = !!end?.crownReady && !end.crownReady(g, p);
+      if (notReady) opts.push({ v: 'leavecrown', label: '走下王冠，退回危难平原', hint: `还不满足【${end!.name}】的获胜条件`, rate: 0.7 });
+      // 条件未满足时“完成结局”只是原地空等，AI 应该先走下王冠
+      if ((alone || end?.crownShared) && end?.crownTurn) opts.push({ v: 'command', label: `完成结局：${end.name}`, hint: end.text, rate: notReady ? 0.2 : 1 });
       else if (alone) opts.push({ v: 'command', label: '施放谕令术', hint: hasObj(p, 'amulet') ? '要先丢下护身符才能施法' : '掷 4–6：其他所有角色各失去 1 条生命', rate: 1 });
       else opts.push({ v: 'crownfight', label: '遭遇王冠上的其他角色', rate: 1 });
     } else if (p.enslaved) {

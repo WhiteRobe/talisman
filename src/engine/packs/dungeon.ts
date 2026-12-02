@@ -5,7 +5,7 @@ import { alive, craft, lifeValue, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
 import { INNER as INNER_R, MIDDLE as MIDDLE_R, OUTER as OUTER_R, SPACE } from '../../data';
-import { isChar as isChar2, kindOf as kindOf2, magicUsable, spellLimit } from '../stats';
+import { isChar as isChar2, kindOf as kindOf2, magicUsable, spellLimit, timerSeat } from '../stats';
 import { fightCreature } from '../combat';
 import { drawCards, keepTrophy, resolveCards } from '../encounter';
 
@@ -180,7 +180,7 @@ register({
       },
       *turnStart(g, p) {
         const dd = g.s.ext.denizens as { seat: number; left: number } | undefined;
-        if (dd && dd.seat === p.seat && --dd.left <= 0) {
+        if (dd && timerSeat(g.s, dd.seat) === p.seat && --dd.left <= 0) {
           delete g.s.ext.denizens;
           g.log('黑暗住民退回了地下');
         }
