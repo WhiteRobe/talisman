@@ -497,7 +497,9 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
 
 /** 掷骰移动（深渊国度的“逃离”也直接走这里）；返回 true 表示落在某格、需要遭遇 */
 export function* rollMove(g: Game, p: Player): Gen<boolean> {
+  // 这次掷骰移动的起点（跳跳、黑冰据此判断移动方向）
   g.s.ext.hopFrom = p.space;
+  g.s.ext.hopTurn = g.s.turn;
   let steps = 1;
   let locked = false;
   if (!oneStep(g, p) || p.enslaved) {

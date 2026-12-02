@@ -1394,6 +1394,21 @@ register({
         if (p.path === 'mystic_path' && !p.spells.length) yield* g.gainSpell(p, 1);
         if (hasObj(p, 'token_of_promise') && p.fate === 0) g.replenishFate(p, 1);
       },
+      *afterMove(g, p) {
+        // 奥伯龙之弓（黑暗面）：移动之后可以花 1 点黑暗命运，让所在格或 4 格以内的一名角色失去 1 条生命
+        if (!on(g) || !hasObj(p, 'oberons_bow') || ownSide(p) !== 'dark' || spendDark(p) <= 0 || !magicUsable(g.s)) return;
+        const qs = bowTargets(g, p);
+        if (!qs.length) return;
+        const v = yield* g.ask(p.seat, 'target', '奥伯龙之弓：花 1 点黑暗命运射击一名角色？', [
+          { v: 'no', label: '不射', rate: 0 },
+          ...qs.map((q) => ({ v: String(q.seat), label: `${q.name}（${spaceName(q.space)}）`, rate: bowRate(q) })),
+        ]);
+        if (v === 'no') return;
+        const t = g.p(Number(v));
+        if (!(yield* payFate(g, p, 'dark'))) return;
+        g.log(`${p.name} 用奥伯龙之弓射中了 ${t.name}`, { seat: p.seat });
+        yield* g.loseLife(t, 1, '奥伯龙之弓');
+      },
       *turnEnd(g, p) {
         if (!on(g)) return;
         yield* settleReactions(g);
@@ -1527,7 +1542,6 @@ register({
           if (o.id === 'lucky_coin') opts.push({ v: 'wl:coin:' + o.uid, label: '弃掉幸运币，获得 1 金币', rate: -0.6 });
           if (o.id === 'love_potion' && g.others(p).some((q) => q.space === p.space && q.followers.length)) opts.push({ v: 'wl:love:' + o.uid, label: '用爱情药水拐走同格角色的 1 名随从', rate: 0.3 });
           if (o.id === 'titanias_wand' && s === 'light' && spendLight(p) > 0 && o.held?.length && g.s.ext[`twand${p.seat}`] !== g.s.round) opts.push({ v: 'wl:twand:' + o.uid, label: `提泰妮娅的魔杖：花 1 点光明命运施放【${cardName(o.held[0])}】`, rate: 0 });
-          if (o.id === 'oberons_bow' && s === 'dark' && spendDark(p) > 0 && bowTargets(g, p).length) opts.push({ v: 'wl:obow', label: '奥伯龙之弓：花 1 点黑暗命运射击 4 格内的角色', rate: 0.2 });
         }
         if (p.followers.some((f) => f.id === 'undine') && ownSide(p) === 'light' && RAFT_OPPOSITE[p.space]) opts.push({ v: 'wl:undine', label: '温蒂妮：渡过风暴河（代替移动）', rate: 0.2 });
         return opts;
@@ -1677,13 +1691,6 @@ register({
             p.spells.push(c);
             g.s.ext.keepSpell = c.uid;
             return (yield* castFromMenu(g, p, String(c.uid), 'start')) ?? true;
-          }
-          case 'obow': {
-            const qs = bowTargets(g, p);
-            const t = g.p(Number(yield* g.ask(p.seat, 'target', '奥伯龙之弓：射谁？', qs.map((q) => ({ v: String(q.seat), label: `${q.name}（${spaceName(q.space)}）`, rate: 0.5 })))));
-            spend(p, 'dark');
-            yield* g.loseLife(t, 1, '奥伯龙之弓');
-            return true;
           }
           case 'undine': {
             const f = p.followers.find((z) => z.id === 'undine');
@@ -2028,6 +2035,11 @@ function* digUp(g: Game, p: Player, c: CardInst, keep: { light: string[]; dark: 
   g.log(`${cardName(c.id)}挖出了【${cardName(x.id)}】`, { kind: 'card', card: x.id });
   if (s && keep[s].includes(t)) g.s.spaces[p.space].cards.push(x);
   else g.discard(x);
+}
+
+/** AI 用：奥伯龙之弓射谁（领先的、在王冠附近的、快死的优先；黑暗命运本身也有用，所以底分偏低） */
+function bowRate(q: Player): number {
+  return 0.05 + (q.lives <= 1 ? 0.5 : 0) + (q.space === 'crown' ? 0.6 : q.space.startsWith('i') ? 0.3 : 0);
 }
 
 /** 奥伯龙之弓的目标：所在格或 4 格以内的角色 */

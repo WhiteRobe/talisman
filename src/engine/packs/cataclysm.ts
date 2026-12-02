@@ -3,7 +3,7 @@
 import {
   CARD, CATACLYSM_FROM_BASE, CHARACTER, CATACLYSM_DENIZEN_HOME, CATACLYSM_DENIZEN_REVISIT, CATACLYSM_DENIZEN_TRAITS, CATACLYSM_FALSE_TALISMAN, CATACLYSM_PLACED_ON_DRAW,
   CATACLYSM_QUEST_TOKENS, CATACLYSM_QUEST_TRIGGER, CATACLYSM_REMNANT_SPACES, CATACLYSM_SHOP_PRICES, CATACLYSM_TALISMANS, CATACLYSM_TRAIT_SPACE,
-  CULT_CULTIST, CULT_DENIZEN_SPACES, ETERNAL_CROWN_CHART, LANDS_OF_WONDER_GOAL, MIDDLE, MUTANT_MUTATION_TABLE, MUTANT_START_BONUS, ONE_TALISMAN_BONUS,
+  CULT_CULTIST, CULT_DENIZEN_SPACES, DUNGEON, HIGHLAND, WOODLAND, ETERNAL_CROWN_CHART, LANDS_OF_WONDER_GOAL, MIDDLE, MUTANT_MUTATION_TABLE, MUTANT_START_BONUS, ONE_TALISMAN_BONUS,
   OUTER, SCAVENGER_REMNANTS, SPACE, SPACES, type DenizenTrait,
 } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName, takeReflected } from '../game';
@@ -266,7 +266,7 @@ const DENIZEN: Record<string, DFx> = {
         deck.splice(deck.lastIndexOf(id), 1);
         yield* giveCard(g, p, g.inst(id));
       } else {
-        const t = g.takeTalisman();
+        const t = g.takeTalisman(p);
         if (t) yield* giveCard(g, p, t);
       }
       return 'discard';
@@ -885,10 +885,186 @@ const cultDist = (sp: string) => {
   for (let cur = sp; cur !== 'i0' && n < 40; cur = cultStep(cur)) n++;
   return n;
 };
+/** 两格之间大致要走几步（外域 / 中域之间经哨兵桥） */
+function cultTravel(a: string, b: string): number {
+  const ring = (x: string) => (SPACE[x]?.region === 'outer' ? OUTER : SPACE[x]?.region === 'middle' ? MIDDLE : null);
+  const d = (r: string[], x: string, y: string) => {
+    const k = Math.abs(r.indexOf(x) - r.indexOf(y));
+    return Math.min(k, r.length - k);
+  };
+  const ra = ring(a);
+  const rb = ring(b);
+  if (!ra || !rb) return 99;
+  if (ra === rb) return d(ra, a, b);
+  return ra === OUTER ? d(OUTER, a, 'o4') + 1 + d(MIDDLE, 'm3', b) : d(MIDDLE, a, 'm3') + 1 + d(OUTER, 'o4', b);
+}
+/** AI 用：该去拦哪个邪教徒所在的格子（路程 + 它离危难平原的距离最小的） */
+function cultTarget(g: Game, p: Player): string | null {
+  let best: string | null = null;
+  let score = Infinity;
+  for (const x of cultists(g)) {
+    const v = cultTravel(p.space, x.sp) + cultDist(x.sp);
+    if (v < score) {
+      score = v;
+      best = x.sp;
+    }
+  }
+  return best;
+}
 function cultists(g: Game): { sp: string; c: CardInst }[] {
   const out: { sp: string; c: CardInst }[] = [];
   for (const [sp, st] of Object.entries(g.s.spaces)) for (const c of st.cards) if (isDenizen(c)) out.push({ sp, c });
   return out;
+}
+
+/** 唯一护符现在在哪（只在唯一护符结局、护符牌堆空了时有意义）：none 表示拿不到（taker 自己拿着、藏在暗袋里、已经出局） */
+function oneTalismanAt(g: Game, taker: Player): { card: CardInst; from?: Player; space?: string; none?: boolean; take: () => void } | null {
+  const id = g.s.ext.oneTalisman as string | undefined;
+  if (g.s.ending !== 'end_one_talisman' || !id) return null;
+  const nothing = { card: { uid: 0, id }, none: true, take: () => {} };
+  for (const q of g.s.players) {
+    const c = q.objects.find((o) => o.id === id);
+    if (!c) continue;
+    // 自己拿着就没什么可拿的；暗袋里的东西不能被拿走（“不能”优先）
+    if (q === taker || protectedObj(c)) return nothing;
+    return { card: c, from: q, take: () => { q.objects = q.objects.filter((o) => o !== c); } };
+  }
+  for (const [sp, st] of Object.entries(g.s.spaces)) {
+    const c = st.cards.find((o) => o.id === id && !o.jailed);
+    if (c) return { card: c, space: sp, take: () => { st.cards = st.cards.filter((o) => o !== c); } };
+  }
+  return nothing;
+}
+
+/** 奇迹之地：遭遇后可以收走的牌（力量类：敌人、物品、地点；技巧类：事件、陌生人、随从） */
+const WONDER_STR = ['enemy', 'object', 'magic', 'place'];
+const WONDER_CRAFT = ['event', 'stranger', 'follower'];
+/** 找到刚遭遇过的牌现在在哪，返回把它拿出来的函数（已经不在角色、格子或刚进的弃牌堆里就返回 null） */
+function wonderLocate(g: Game, p: Player, c: CardInst, mark: number): (() => void) | null {
+  for (const k of ['objects', 'followers', 'trophies'] as const) if (p[k].includes(c)) return () => { p[k] = p[k].filter((x) => x !== c); };
+  for (const st of Object.values(g.s.spaces)) if (st.cards.includes(c)) return () => { st.cards = st.cards.filter((x) => x !== c); };
+  const pile = g.discardPile(c.id);
+  const i = pile ? pile.lastIndexOf(c.id) : -1;
+  if (pile && i >= mark) return () => { pile.splice(i, 1); };
+  return null;
+}
+/** 奇迹之地：每回合各一次（力量类、技巧类），遭遇后掷 2 颗骰不超过力量 / 技巧，就把那张牌面朝下收进游戏区 */
+function* wonderTake(g: Game, p: Player, cards: CardInst[], marks: number[]): Gen {
+  for (const [kind, types] of [['str', WONDER_STR], ['craft', WONDER_CRAFT]] as const) {
+    const key = `wonder${kind === 'str' ? 'S' : 'C'}${p.seat}`;
+    if (g.s.ext[key] === g.s.turn || !alive(p)) continue;
+    const list = cards.map((c, k) => ({ c, take: wonderLocate(g, p, c, marks[k] ?? 0) })).filter((x) => x.take && types.includes(CARD[x.c.id]?.type as string));
+    if (!list.length) continue;
+    const need = kind === 'str' ? strength(g.s, p) : craft(g.s, p);
+    // 2 颗骰之和 ≤ need 的概率
+    const prob = Math.max(0, Math.min(36, [0, 0, 1, 3, 6, 10, 15, 21, 26, 30, 33, 35, 36][Math.min(12, Math.max(0, need))])) / 36;
+    // 失败没有损失（照常保留 / 弃掉）；成功时手里的物品、随从要交出来，所以按它的价值打折
+    const loss = (c: CardInst) => (p.objects.includes(c) || p.followers.includes(c) ? Math.max(0, itemValue(g, p, c)) : 0);
+    const v = yield* g.ask(p.seat, 'choice', `奇迹之地：掷 2 颗骰（不超过${kind === 'str' ? `力量 ${need}` : `技巧 ${need}`}）把刚遭遇的牌面朝下收进游戏区？（每回合一次）`, [
+      { v: 'no', label: '不收', rate: 0 },
+      ...list.map(({ c }) => ({ v: String(c.uid), label: `收【${cardName(c.id)}】`, rate: prob * (1 - loss(c)) - 0.1 })),
+    ]);
+    const hit = list.find((x) => String(x.c.uid) === v);
+    if (!hit) continue;
+    g.s.ext[key] = g.s.turn;
+    const d = yield* g.roll(p, 2, '奇迹之地', { rate: (x) => (x[0] + x[1] <= need ? 1 : -1) });
+    if (d[0] + d[1] > need) {
+      g.log(`${p.name} 没能收起【${cardName(hit.c.id)}】`, { seat: p.seat });
+      continue;
+    }
+    // 牌面朝下放在角色的游戏区（不再回到牌堆），只记张数
+    hit.take!();
+    yield* g.fixObjects(p);
+    yield* g.fixSpells(p);
+    p.tokens ??= {};
+    p.tokens.wonder = (p.tokens.wonder ?? 0) + 1;
+    g.log(`${p.name} 收起了【${cardName(hit.c.id)}】（奇迹 ${p.tokens.wonder}）`, { kind: 'gain', seat: p.seat });
+  }
+}
+
+/** 闪现：向任意方向传送 1 格（外域 / 中域沿环形，角落版图沿路线前后） */
+function blinkDests(space: string): string[] {
+  const ring = regionSpaces(space);
+  const i = ring.indexOf(space);
+  if (i < 0 || ring.length < 2) return [];
+  return [...new Set([ring[(i + 1) % ring.length], ring[(i - 1 + ring.length) % ring.length]])].filter((x) => x !== space);
+}
+/** AI 用：格上的冒险牌对 t 有多不利（正数＝打不过的敌人，负数＝等着他拿的东西） */
+function spotThreat(g: Game, t: Player, sp: string): number {
+  let n = 0;
+  for (const c of g.s.spaces[sp]?.cards ?? []) {
+    const d = CARD[c.id];
+    if (!d || c.jailed) continue;
+    if (d.type === 'enemy') n += enemyValue(c) - (d.str ? strength(g.s, t, { battle: true }) : craft(g.s, t, { psychic: true }));
+    else if (['object', 'magic', 'follower'].includes(d.type)) n -= 2;
+  }
+  return n;
+}
+/** 闪现 t：由施法者选落点（对自己施放挑好格，对别人挑坏格） */
+function* blink(g: Game, caster: Player, t: Player): Gen {
+  const list = blinkDests(t.space);
+  if (!list.length) return;
+  const self = caster === t;
+  const to = list.length === 1 ? list[0] : yield* g.ask(caster.seat, 'choice', `闪现：把${self ? '你' : ` ${t.name} `}传送到哪一格？`,
+    list.map((x) => ({ v: x, label: spaceName(x), rate: ((self ? -1 : 1) * spotThreat(g, t, x)) / 8 })), { spaces: list });
+  g.moveTo(t, to, '闪现');
+}
+const CONSTRUCT_TERRAIN = ['terrain_settlement', 'terrain_outpost', 'terrain_highway', 'terrain_monastery', 'terrain_bonefield'];
+/** 奥术营造只能放在外域 / 中域（地形牌的通例） */
+const constructOk = (g: Game, sp: string) => !!g.s.spaces[sp] && ['outer', 'middle'].includes(SPACE[sp]?.region);
+/** AI 用：某种地形对停在上面的角色有多好 */
+function terrainGood(t: Player, id: string): number {
+  if (id === 'terrain_monastery') return t.align === 'good' ? 0.5 : t.align === 'evil' ? -0.8 : 0.1;
+  if (id === 'terrain_bonefield') return t.align === 'evil' ? 0.5 : t.align === 'good' ? -0.8 : 0.15;
+  return id === 'terrain_settlement' ? 0.2 : id === 'terrain_outpost' ? 0.1 : 0;
+}
+/** 奥术营造：在 t 刚结束移动的格子放一张地形牌（对自己挑好的，对别人挑坏的） */
+function* construct(g: Game, caster: Player, t: Player): Gen {
+  if (!constructOk(g, t.space)) return;
+  const self = caster === t;
+  const v = yield* g.ask(caster.seat, 'choice', `奥术营造：在${spaceName(t.space)}放什么地形？`, CONSTRUCT_TERRAIN.map((id) => ({ v: id, label: cardName(id), rate: (self ? 1 : -1) * terrainGood(t, id) })), { spaces: [t.space] });
+  placeTerrain(g, t.space, v);
+}
+/** 别人刚结束移动：持有闪现 / 奥术营造的其他角色可以对他（他的格子）施放 */
+function* afterOtherMove(g: Game, p: Player): Gen {
+  for (let guard = 0; guard < 8 && alive(p); guard++) {
+    const asks: { seat: number; tag: 'spell'; prompt: string; options: Option[] }[] = [];
+    const holders: Player[] = [];
+    for (const q of g.others(p)) {
+      if (!canCastNow(g, q)) continue;
+      const opts: Option[] = [];
+      // 诅咒教团苏醒后大家是一伙的，AI 不互相使绊子
+      const coop = cultOn(g);
+      if (q.spells.some((c) => c.id === 'blink_spell') && !spellImmune(g.s, p) && blinkDests(p.space).length) {
+        const here = spotThreat(g, p, p.space);
+        const worst = Math.max(...blinkDests(p.space).map((x) => spotThreat(g, p, x)));
+        const gain = worst - here;
+        opts.push({ v: 'blink', label: '对他施放【闪现】', rate: coop ? -1 : gain >= 3 ? 0.1 + gain / 10 : -0.6 });
+      }
+      if (q.spells.some((c) => c.id === 'arcane_construction') && regionOf(q.space) === regionOf(p.space) && constructOk(g, p.space)) {
+        const worst = Math.min(...CONSTRUCT_TERRAIN.map((id) => terrainGood(p, id)));
+        opts.push({ v: 'construct', label: `对${spaceName(p.space)}施放【奥术营造】`, rate: coop ? -1 : worst <= -0.5 ? 0.15 : -0.6 });
+      }
+      if (!opts.length) continue;
+      holders.push(q);
+      asks.push({ seat: q.seat, tag: 'spell', prompt: `${p.name} 移动到了${spaceName(p.space)}，要施放法术吗？`, options: [{ v: 'no', label: '不施放', rate: 0 }, ...opts] });
+    }
+    if (!asks.length) return;
+    const ans = yield* g.askAll(asks);
+    const i = ans.findIndex((a) => a !== 'no');
+    if (i < 0) return;
+    const q = holders[i];
+    if (ans[i] === 'blink') {
+      const c = q.spells.find((x) => x.id === 'blink_spell')!;
+      if (!(yield* castSpell(g, q, c, false, p))) continue;
+      // 被反射：施法者自己被传送（不在自己的回合，不遭遇）
+      yield* blink(g, q, takeReflected(g) ? q : p);
+    } else {
+      const c = q.spells.find((x) => x.id === 'arcane_construction')!;
+      if (!(yield* castSpell(g, q, c))) continue;
+      yield* construct(g, q, p);
+    }
+  }
 }
 
 // ======================================================================
@@ -929,7 +1105,10 @@ register({
         }
         g.s.ext.denizensGone = true;
         g.log('诅咒教团苏醒了：居民们化作邪教徒，向危难平原进发', { kind: 'warn' });
-        const to = yield* pickSpace(g, p, [...OUTER, ...MIDDLE], '诅咒教团：传送到内域以外哪一格？');
+        // AI：落到最紧迫的邪教徒上游 3 格左右，下回合好拦截
+        const hot = cultTarget(g, p);
+        const list = [...OUTER, ...MIDDLE];
+        const to = yield* g.ask(p.seat, 'choice', '诅咒教团：传送到内域以外哪一格？', list.map((x) => ({ v: x, label: spaceName(x), rate: hot ? -Math.abs(cultTravel(x, hot) - 3.5) : 0 })), { spaces: list });
         g.moveTo(p, to, '传送');
         p.inner = null;
         throw new EndTurn('诅咒教团');
@@ -950,6 +1129,35 @@ register({
       },
       *crownTurn() {
         return true;
+      },
+      // AI：教团苏醒后一起去拦邪教徒（离危难平原越近、离自己越近的越优先）
+      aiGoal(g, p) {
+        if (!g.s.ext.cult) return null;
+        const t = cultTarget(g, p);
+        if (!t) return null;
+        const r = (x: string) => SPACE[x]?.region;
+        // 不在同一环：先去哨兵桥（外域 → 中域走哨兵格；中域 → 外域走桥的中域一侧）
+        if (r(t) === r(p.space)) return t;
+        if (r(p.space) === 'outer' && r(t) === 'middle') return 'o4';
+        if (r(p.space) === 'middle' && r(t) === 'outer') return 'm3';
+        return null;
+      },
+      // 教团苏醒后登上王冠不会赢：让 AI 离开内域（沿用“结局条件未满足”的走法）
+      crownReady: (g) => !g.s.ext.cult,
+      aiSpace(g, p, sp) {
+        if (!g.s.ext.cult) return 0;
+        // 困在角落版图里的：往出口走，能回到外域 / 中域就回去
+        const ring = (x: string) => ['outer', 'middle'].includes(SPACE[x]?.region);
+        if (!ring(p.space)) {
+          if (ring(sp)) return 2;
+          const path = [DUNGEON, HIGHLAND, WOODLAND].find((x) => x.includes(sp));
+          if (path) return -path.indexOf(sp) * 0.15;
+        }
+        const n = g.s.spaces[sp]?.cards.filter(isDenizen).length ?? 0;
+        if (!n) return 0;
+        // 邪教徒力量 4：打得过就一定要落上去；离危难平原越近越急
+        const diff = strength(g.s, p, { battle: true }) - CULT_CULTIST.str;
+        return (diff >= 0 ? 3 : diff >= -2 ? 1.5 : 0.3) + Math.max(0, 6 - cultDist(sp)) * 0.3;
       },
     },
     end_lands_of_wonder: {
@@ -1520,7 +1728,7 @@ register({
       else {
         // 远古遗物：拿走弃牌堆最上面的 1 件物品，或获得 1 张护符
         const top = [...g.s.advDiscard].reverse().find((x) => ['object', 'magic'].includes(CARD[x]?.type));
-        const tal = !!g.s.decks.ctalisman?.length || g.s.talismans > 0;
+        const tal = g.talismanLeft(p);
         const opts: Option[] = [];
         if (top) opts.push({ v: 'item', label: `拿走弃牌堆的【${cardName(top)}】`, rate: itemValue(g, p, { uid: 0, id: top }) });
         if (tal) opts.push({ v: 'talisman', label: '获得 1 张护符', rate: p.objects.some((o) => CARD[o.id]?.deck === 'talisman') ? 0.1 : 0.9 });
@@ -1558,22 +1766,22 @@ register({
         return { extra: 5 };
       },
     },
+    // 对自己施放走移动后的法术菜单；别人移动后对他施放见 afterMove 钩子
     blink_spell: {
       when: ['afterMove'],
       rate: -0.3,
+      usable: (g, p) => blinkDests(p.space).length > 0,
       *cast(g, p) {
-        const ring = regionSpaces(p.space);
-        if (!ring.length) return;
-        const i = ring.indexOf(p.space);
-        g.moveTo(p, yield* pickSpace(g, p, [ring[(i + 1) % ring.length], ring[(i - 1 + ring.length) % ring.length]], '闪现到'), '闪现');
+        yield* blink(g, p, p);
         return 'land';
       },
     },
     arcane_construction: {
       when: ['afterMove'],
       rate: -0.3,
+      usable: (g, p) => constructOk(g, p.space),
       *cast(g, p) {
-        yield* chooseTerrain(g, p, p.space, ['terrain_settlement', 'terrain_outpost', 'terrain_highway', 'terrain_monastery', 'terrain_bonefield'], '奥术营造：放什么地形？');
+        yield* construct(g, p, p);
       },
     },
     curse_of_rust: {
@@ -1634,6 +1842,9 @@ register({
           const d = (g.s.decks.remnant ??= []);
           g.s.advDiscard.push(...d.splice(Math.max(0, d.length - SCAVENGER_REMNANTS), SCAVENGER_REMNANTS));
         }
+      },
+      *afterMove(g, p) {
+        if (on(g)) yield* afterOtherMove(g, p);
       },
       *landOverride(g, p) {
         if (!on(g)) return false;
@@ -1703,26 +1914,34 @@ register({
           yield* giveCard(g, q, c);
           break;
         }
-        // 奇迹之地：每回合一次，可以把刚抽到的 1 张牌面朝下收进游戏区
-        if (g.s.ending === 'end_lands_of_wonder' && g.s.ext[`wonder${p.seat}`] !== g.s.turn) {
-          const st = g.s.spaces[p.space];
-          const list = drawn.filter((c) => st.cards.includes(c));
-          if (!list.length) return;
-          const v = yield* g.ask(p.seat, 'choice', '奇迹之地：掷 2 颗骰（不超过力量 / 技巧）把一张牌收进游戏区？', [{ v: 'no', label: '不收', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `收【${cardName(c.id)}】`, rate: 0.3 }))]);
-          const c = list.find((x) => String(x.uid) === v);
-          if (!c) return;
-          g.s.ext[`wonder${p.seat}`] = g.s.turn;
-          const useStr = ['enemy', 'object', 'magic', 'place'].includes(CARD[c.id]?.type);
-          const need = useStr ? strength(g.s, p) : craft(g.s, p);
-          const d = yield* g.roll(p, 2, '奇迹之地', { rate: (x) => (x[0] + x[1] <= need ? 1 : -1) });
-          if (d[0] + d[1] <= need) {
-            removeAt(g, p.space, c);
-            g.discard(c);
-            p.tokens ??= {};
-            p.tokens.wonder = (p.tokens.wonder ?? 0) + 1;
-            g.log(`${p.name} 收起了【${cardName(c.id)}】（奇迹 ${p.tokens.wonder}）`, { kind: 'gain', seat: p.seat });
-          }
-        }
+      },
+      // 唯一护符：护符牌堆空了还要拿护符时，从持有者手里或所在格上拿走
+      seizeTalisman(g, taker) {
+        const one = oneTalismanAt(g, taker);
+        if (!one) return undefined;
+        if (one.none) return null;
+        one.take();
+        g.log(one.from ? `唯一护符从 ${one.from.name} 手里被夺走了` : `唯一护符从${spaceName(one.space!)}被拿走了`, { kind: 'warn', seat: taker.seat });
+        return one.card;
+      },
+      talismanReachable(g, taker) {
+        const one = oneTalismanAt(g, taker);
+        return !!one && !one.none;
+      },
+      // 唯一护符要被弃掉或移出游戏时，改为抛弃在持有者（或当前角色）所在格
+      redirectDiscard(g, c) {
+        if (g.s.ending !== 'end_one_talisman' || c.id !== g.s.ext.oneTalisman) return false;
+        const holder = g.s.players.find((q) => q.objects.includes(c)) ?? (typeof g.s.ext.oneHolder === 'number' ? g.p(g.s.ext.oneHolder) : null) ?? g.cur;
+        const sp = g.s.spaces[holder.space] ? holder.space : g.cur.space;
+        if (!g.s.spaces[sp].cards.includes(c)) g.s.spaces[sp].cards.push(c);
+        g.log(`唯一护符被抛弃在${spaceName(sp)}`, { kind: 'warn', space: sp });
+        return true;
+      },
+      *afterGain(g, p, c) {
+        if (g.s.ending === 'end_one_talisman' && c.id === g.s.ext.oneTalisman) g.s.ext.oneHolder = p.seat;
+      },
+      *afterEncounter(g, p, cards, marks) {
+        if (g.s.ending === 'end_lands_of_wonder') yield* wonderTake(g, p, cards, marks);
       },
       extraDraw(g) {
         return g.s.ending === 'end_lands_of_wonder' ? 1 : 0;

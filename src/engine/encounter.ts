@@ -6,7 +6,7 @@ import {
 } from './stats';
 import type { CardInst, Option, Player, Quest } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
-import { hermitVisit, resolveEvent, resolvePlace, resolveStranger, relocate } from './effects';
+import { encountered, hermitVisit, pileMarks, resolveEvent, resolvePlace, resolveStranger, relocate } from './effects';
 import { REG, type EnemyRule } from './registry';
 import { pickSpace, sellObjects } from './turn';
 
@@ -437,6 +437,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   if (rule && dynamic.length) rule.value = (gg, pp, ps) => fighters.reduce((a, c) => a + (REG.enemy[c.id]?.value ? REG.enemy[c.id].value!(gg, pp, ps) : statOf(c)), 0);
   const value = fighters.reduce((a, c) => a + statOf(c), 0);
   const foe = { name, value, psychic, cards: fighters, dragon: fighters.some((c) => CARD[c.id].sub === 'dragon'), spirit: fighters.some((c) => CARD[c.id].sub === 'spirit'), rule };
+  const marks = pileMarks(g, fighters);
   let r = yield* fightCreature(g, p, foe, { ...ctx, noEvade: ctx.noEvade || rule?.noEvade });
   // 扩展：落败后可以立即再战（持火炬者）
   while (r === 'lose' && alive(p) && fighters.every((c) => st.cards.includes(c))) {
@@ -446,7 +447,11 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     r = yield* fightCreature(g, p, foe, { ...ctx, noEvade: ctx.noEvade || rule?.noEvade });
   }
   if (r === 'evade') return;
-  if (r !== 'win') throw new EndTurn('战败');
+  if (r !== 'win') {
+    // 扩展：遭遇之后（奇迹之地：没打赢也可以掷骰收走）
+    yield* encountered(g, p, fighters, marks);
+    throw new EndTurn('战败');
+  }
   for (const c of fighters) {
     st.cards = st.cards.filter((x) => x !== c);
     const er = REG.enemy[c.id];
@@ -464,6 +469,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     q.kills = (q.kills ?? 0) + fighters.length;
     for (const c of fighters) (q.killed ??= []).push(CARD[c.id].sub ?? '');
   }
+  yield* encountered(g, p, fighters, marks);
   // 扩展：击杀之后（战后移动）
   for (const h of REG.hooks) if (h.afterKill) yield* h.afterKill(g, p, fighters, psychic);
 }
@@ -506,7 +512,9 @@ export function* pickup(g: Game, p: Player): Gen {
       tried.add(cursed.uid);
       g.log(`${p.name} 必须拿取受诅咒的【${cardName(cursed.id)}】`, { kind: 'warn', seat: p.seat, card: cursed.id });
       st.cards = st.cards.filter((x) => x !== cursed);
+      const cm = pileMarks(g, [cursed]);
       yield* g.give(p, cursed);
+      yield* encountered(g, p, [cursed], cm);
       if (!alive(p)) return;
       continue;
     }
@@ -550,7 +558,9 @@ export function* pickup(g: Game, p: Player): Gen {
       p.followers = p.followers.filter((x) => x !== c);
     }
     st.cards = st.cards.filter((x) => x !== c);
+    const marks = pileMarks(g, [c]);
     yield* g.give(p, c);
+    yield* encountered(g, p, [c], marks);
   }
 }
 

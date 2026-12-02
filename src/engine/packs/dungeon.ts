@@ -8,6 +8,7 @@ import { INNER as INNER_R, MIDDLE as MIDDLE_R, OUTER as OUTER_R, SPACE } from '.
 import { isChar as isChar2, kindOf as kindOf2, magicUsable, spellLimit, timerSeat } from '../stats';
 import { fightCreature } from '../combat';
 import { drawCards, keepTrophy, resolveCards } from '../encounter';
+import { arrangeTop, cardAppeal } from '../effects';
 
 const inDungeon = (space: string) => space.startsWith('d');
 
@@ -391,14 +392,8 @@ register({
       }
     },
     *oracle(g, p) {
-      const top = g.s.dungeonDeck.slice(-5).reverse();
-      if (!top.length) return;
-      const v = yield* g.ask(p.seat, 'choice', '神谕者：选一张放到地下城牌堆顶（其余顺序不变）', top.map((id, i) => ({ v: String(i), label: cardName(id) })));
-      const pick = top[Number(v)];
-      const deck = g.s.dungeonDeck;
-      deck.splice(deck.lastIndexOf(pick), 1);
-      deck.push(pick);
-      g.log(`你把【${cardName(pick)}】放在了地下城牌堆顶`, { to: p.seat });
+      // 按原文：抽地下城牌堆顶 5 张，按任意顺序放回牌堆顶（逐张从上往下决定）
+      yield* arrangeTop(g, p, g.s.dungeonDeck, 5, '神谕者（地下城牌堆）', cardAppeal);
     },
     *sister_of_fate(g, p) {
       g.replenishFate(p, 2);
@@ -628,7 +623,7 @@ register({
       *onKill(g, p, c) {
         g.discard(c);
         g.gainGold(p, 3);
-        const t = g.s.talismans > 0 ? g.takeTalisman() : null;
+        const t = g.talismanLeft() ? g.takeTalisman() : null;
         if (t) yield* g.give(p, t);
         else g.log('护符已经发完了', { seat: p.seat });
       },
