@@ -194,8 +194,9 @@ export function offlineSession(save: OfflineSave): GameSession {
     // 真人同时在做主决策（不是响应询问）时，不必在托盘上演示 AI 的选项；但照样等动画播完
     const humanMain = g.waiting.some((x, i) => g.answers[i] === undefined && !save.seats[x.seat].ai && !x.resp);
     const sp = prefs.value.speed;
-    // AI 一步一步来：先等动画播完，摆出它面前的选项，过一会儿亮出选择，再执行
-    const demo = !!sp && !humanMain && d.options.length >= 2;
+    // AI 一步一步来：先等动画播完，摆出它面前的选项，过一会儿亮出选择，再执行。
+    // 设置里关掉“AI 演示”时不摆选项，但照样先等动画播完
+    const demo = !!sp && !humanMain && d.options.length >= 2 && prefs.value.aiDemo !== false;
     const think = demo ? 700 * sp : 30;
     const show = demo ? 650 * sp : 0;
     const run = () => {

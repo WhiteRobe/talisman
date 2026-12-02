@@ -17,16 +17,17 @@ import { TableFx } from './fx/TableFx';
 import { setQueueBusy, turbo } from './fx/core';
 import { fightTimes, planFx, type Fx } from './fx/timing';
 import type { GameSession } from './session';
-import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
-import { AudioControls } from './AudioMenu';
+import { setAmbience, setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { audioPrefs, setAudioPrefs } from '../audio';
+import { fxLevel } from '../fxlevel';
+import { SPEEDS, TIPS_KEY, nextSpeed, openSettings, setSpeed, speedHint, speedIdx, speedLabel, tipsEpoch } from '../settings/state';
 import { REG } from '../../engine/registry';
 import { ManualModal } from './Manual';
 import { nextTip } from '../tutorial';
 import { Summary } from './Summary';
 import { heraldFor, type Herald } from './explain';
 import { pushVfx } from './vfx/bus';
-import { AskSettings, RespBar, SkipNote, answered, askOpen, useAutoResponder } from './respond';
+import { RespBar, SkipNote, answered, useAutoResponder } from './respond';
 import { Hand } from './Hand';
 import { SpaceInfo } from './SpacePeek';
 import { CharPick } from './CharPick';
@@ -83,7 +84,6 @@ function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
   return [...out].slice(0, 3);
 }
 
-const TIPS_KEY = 'tl.tips.v1';
 /** 托盘还没出现过时预留的高度（一般的行动托盘差不多这么高） */
 const TRAY_GUESS = 100;
 
@@ -98,6 +98,11 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   const [manual, setManual] = useState<string | null>(null);
   // 新手引导：看过的提示记在本地，以后的对局不再重复
   const [tipsSeen, setTipsSeen] = useState(() => new Set<string>(JSON.parse(localStorage.getItem(TIPS_KEY) || '[]') as string[]));
+  // 设置面板里“重置已看过的提示”：重新读一遍
+  const epoch = tipsEpoch.value;
+  useEffect(() => {
+    if (epoch) setTipsSeen(new Set<string>(JSON.parse(localStorage.getItem(TIPS_KEY) || '[]') as string[]));
+  }, [epoch]);
   const queue = useRef<Fx[]>([]);
   const seen = useRef(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -189,7 +194,8 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     pushVfx(fresh);
     for (const s of soundsFor(fresh, view?.me ?? null)) sfx(s);
     const names = view?.players.map((p) => p.name) ?? [];
-    for (const e of fresh) {
+    // 设置 → 动画 → 关键事件缎带：关掉时不排提示
+    if (fxLevel('herald')) for (const e of fresh) {
       const h = heraldFor(e, names);
       if (h) heralds.current.push({ ...h, id: ++heraldSeq.current });
     }
@@ -217,7 +223,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     else if (f.kind === 'card') sfx('card');
     const sp = prefs.value.speed;
     if (f.kind === 'fight') {
-      const T = fightTimes(!!f.pre);
+      const T = fightTimes(!!f.pre, f.tier);
       setTimeout(() => sfx('impact'), T.clash * sp);
       setTimeout(() => sfx('dice'), T.dice * sp);
       if (f.pre) setTimeout(() => sfx('dice'), (T.dice + T.rr) * sp);
@@ -245,17 +251,22 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     clearTimeout(heraldTimer.current);
     setQueueBusy(false);
     setMusicTrack('menu');
+    setAmbience(null);
   }, []);
 
   const over = view?.phase === 'over';
   useEffect(() => {
     if (!over) return setSumOpen(false);
-    const t = setTimeout(() => setSumOpen(true), 1600 * (prefs.value.speed || 0.3));
+    // 结局过场（设置 → 特效 → 大场面过场）开着时多留一会儿给最后的缎带和光效
+    const t = setTimeout(() => setSumOpen(true), (fxLevel('cinematic') ? 1600 : 700) * (prefs.value.speed || 0.3));
     return () => clearTimeout(t);
   }, [over]);
 
   const track = view ? trackFor(view) : 'menu';
-  useEffect(() => setMusicTrack(track), [track]);
+  useEffect(() => {
+    setMusicTrack(track);
+    setAmbience(track);
+  }, [track]);
 
   const myTurn = !!view?.decision;
   // 轮到的角色在哪块版图、或要选的格子在哪块版图，就切到哪块
@@ -396,13 +407,14 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
             )}
           </nav>
           {active && view.phase === 'play' && (
-            <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''}`}>
+            <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''} ${fxLevel('turn') ? '' : 'still'}`}>
               {/* 别人回合里问到你（响应、被攻击时重掷……）：写清楚是谁的回合 */}
               <i class="tb-dot" style={{ background: SEAT_COLORS[active.seat], color: SEAT_COLORS[active.seat] }} />{myTurn && active.seat === view.me ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合${myTurn ? ' · 等你回应' : ''}`}
             </div>
           )}
+          {herald && big(herald) && <div key={'cine' + herald.id} class="cine-bars" style={{ '--cine': String(fxLevel('cinematic')) } as Record<string, string>}><i /><i /></div>}
           {herald && (
-            <div key={herald.id} class={`herald h-${herald.tone}`} style={herald.seat !== undefined ? { '--seat': SEAT_COLORS[herald.seat] } as Record<string, string> : undefined} onClick={nextHerald} title="点击跳过">
+            <div key={herald.id} class={`herald h-${herald.tone} ${fxLevel('herald') < 0.5 ? 'h-lite' : ''} ${big(herald) ? 'h-big' : ''}`} style={herald.seat !== undefined ? { '--seat': SEAT_COLORS[herald.seat] } as Record<string, string> : undefined} onClick={nextHerald} title="点击跳过">
               <i class="hd-icon">{herald.icon}</i>
               <div class="hd-text"><b>{herald.title}</b>{herald.sub && <small>{herald.sub}</small>}</div>
             </div>
@@ -415,7 +427,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
               <div class="coach-btns">
                 <button class="btn primary" onClick={() => dismissTip(tip.id)}>知道了</button>
                 {tip.manual && <button class="btn" onClick={() => setManual(tip.manual!)}>📖 详细</button>}
-                <button class="off" title="之后可以在顶栏重新打开" onClick={() => setPrefs({ tutorial: false })}>关闭引导</button>
+                <button class="off" title="之后可以在 ⚙ 设置 → 游戏性 里重新打开" onClick={() => setPrefs({ tutorial: false })}>关闭引导</button>
               </div>
             </div>
           )}
@@ -432,8 +444,8 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
             })()} />}
             </>}
           </CamView>
-          {view.options.packs.includes('blood_moon') && <SkyLayer night={!!view.ext.night} />}
-          <SkipNote onOpen={() => (askOpen.value = true)} />
+          {view.options.packs.includes('blood_moon') && fxLevel('night') > 0 && <SkyLayer night={!!view.ext.night} level={fxLevel('night')} />}
+          <SkipNote onOpen={() => openSettings('play')} />
           {!d && aiPeek && aiPeek.options.length <= 24 && view.phase === 'play' && (
             <DecisionWheel key={'ai' + aiPeek.prompt + aiPeek.seat} view={view} choose={() => {}} open setOpen={() => {}} onCard={(id) => setPeek({ card: id })}
               peek={aiPeek} who={view.players[aiPeek.seat]?.name} color={SEAT_COLORS[aiPeek.seat]} />
@@ -490,6 +502,9 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   );
 }
 
+/** 大场面：阵亡、出局、结局揭晓（设置 → 特效 → 大场面过场开着时，缎带放大、版图上下压黑边） */
+const big = (h: Herald) => fxLevel('cinematic') > 0 && (h.icon === '☠' || h.icon === '⚰' || h.icon === '📜');
+
 function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClick: () => void; from: [number, number] }) {
   const e = fx.e;
   const who = e.seat !== undefined ? names[e.seat] : '';
@@ -505,7 +520,7 @@ function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClic
         const seatA = names.indexOf(e.fight!.a.name);
         const seatB = names.indexOf(e.fight!.b.name);
         return <FightFx key={e.t + e.fight!.a.total + e.fight!.b.total} f={e.fight!} text={e.t} colorA={seatA >= 0 ? SEAT_COLORS[seatA] : color} colorB={seatB >= 0 ? SEAT_COLORS[seatB] : undefined} k={prefs.value.speed}
-          seatA={seatA >= 0 ? seatA : e.seat ?? -1} seatB={seatB} pre={fx.pre} />;
+          seatA={seatA >= 0 ? seatA : e.seat ?? -1} seatB={seatB} pre={fx.pre} tier={fx.tier} />;
       })()}
     </div>
   );
@@ -515,9 +530,13 @@ function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClic
 function HoverCard({ view }: { view: GameView }) {
   const h = hoverCard.value;
   if (!h) return null;
-  const w = h.char ? 320 : 250;
-  const left = h.x + 18 + w > window.innerWidth ? h.x - w - 14 : h.x + 18;
-  const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - (h.char ? 640 : 420)));
+  // 设置 → 画面 → 悬停卡牌放大：卡面按倍数放大，位置按放大后的尺寸贴边
+  const z = Math.max(1, Math.min(1.8, prefs.value.hoverZoom ?? 1));
+  const w = (h.char ? 320 : 250) * z;
+  const hh = (h.char ? 640 : 420) * z;
+  const flip = h.x + 18 + w > window.innerWidth;
+  const left = flip ? h.x - w - 14 : h.x + 18;
+  const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - hh));
   if (h.list) {
     const lw = Math.min(4, Math.max(1, h.list.length)) * 104 + 24;
     return <div class="hover-card hc-list" style={{ left: `${Math.min(h.x + 16, window.innerWidth - lw - 8)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 260))}px`, width: `${lw}px` }}>
@@ -537,7 +556,7 @@ function HoverCard({ view }: { view: GameView }) {
     const sl = h.x + 18 + 320 > window.innerWidth ? h.x - 334 : h.x + 18;
     return <div class="hover-card hc-spk" style={{ left: `${Math.max(8, sl)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 340))}px` }}><SpaceInfo id={h.id} view={view} /></div>;
   }
-  return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${left}px`, top: `${top}px` }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
+  return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${Math.max(4, left)}px`, top: `${top}px`, ...(z > 1 ? { scale: String(z), transformOrigin: 'left top' } : {}) }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
 }
 
 type Geo = ReturnType<typeof boardGeometry>;
@@ -655,20 +674,6 @@ function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => 
   );
 }
 
-/** 倍速：prefs.speed 是动画 / AI 等待时间的倍数，越小越快，0 = 关闭动画；
- *  超级快进 ♾️ 用单独的 prefs.turbo 表示（speed 固定为 ×3 的 0.33，真人自己的动画按它播，AI 行动一路快进） */
-const SPEEDS: { sp: number; turbo?: boolean; label: string }[] = [
-  { sp: 1, label: '×1' }, { sp: 0.67, label: '×1.5' }, { sp: 0.5, label: '×2' }, { sp: 0.33, label: '×3' }, { sp: 0.33, turbo: true, label: '♾️' }, { sp: 0, label: '关' },
-];
-const speedIdx = () => {
-  const { speed, turbo } = prefs.value;
-  const i = SPEEDS.findIndex((x) => Math.abs(x.sp - speed) < 0.01 && !!x.turbo === (!!turbo && speed > 0));
-  return i < 0 ? 0 : i;
-};
-const setSpeed = (i: number) => setPrefs({ speed: SPEEDS[i].sp, turbo: !!SPEEDS[i].turbo });
-const nextSpeed = () => setSpeed((speedIdx() + 1) % SPEEDS.length);
-const speedLabel = () => SPEEDS[speedIdx()].label;
-
 // 倍速作用到所有有限次数的 CSS 动画上（呼吸、扫描这类循环动画不变）
 if (typeof document !== 'undefined') {
   document.addEventListener('animationstart', (e) => {
@@ -693,67 +698,61 @@ function Seg<T extends string | number>({ value, list, set }: { value: T; list: 
   return <span class="hs-seg">{list.map(([v, l, t]) => <button class={v === value ? 'on' : ''} title={t} onClick={() => set(v)}>{l}</button>)}</span>;
 }
 
+/** 悔一步：设置里开了“悔棋前二次确认”时，第一次点只是亮出“再点确认”，3 秒内再点一次才撤回 */
+function useUndoConfirm(undo?: () => void): [armed: boolean, press: () => void] {
+  const [armed, setArmed] = useState(false);
+  const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(t.current), []);
+  return [armed, () => {
+    if (!undo) return;
+    if (!prefs.value.undoConfirm || armed) {
+      clearTimeout(t.current);
+      setArmed(false);
+      undo();
+      return;
+    }
+    setArmed(true);
+    clearTimeout(t.current);
+    t.current = setTimeout(() => setArmed(false), 3000);
+  }];
+}
+
 /** 右下角：悔一步 + 倍速 + 齿轮。齿轮点开是向上展开的快捷面板（倍速、声音、悔棋、手册、回首页），
- *  其余开关放在“⚙ 设置”里（以后换成分页的完整设置面板，这里先是占位面板，功能不丢） */
+ *  完整设置在“⚙ 设置”里（分页的设置面板，settings/Settings.tsx） */
 function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
   const [open, setOpen] = useState(false);
-  const [more, setMore] = useState(false);
-  // 询问设置：也能从“已自动跳过”的提示直接打开
-  const ask = askOpen.value;
-  const setAsk = (v: boolean) => (askOpen.value = v);
-  const tut = prefs.value.tutorial !== false;
-  const amb = prefs.value.ambient ?? 'full';
-  const tok = prefs.value.tokenStyle === 'disc' ? 'disc' : 'standee';
+  const [armed, pressUndo] = useUndoConfirm(undo);
   const snd = audioPrefs.value.music || audioPrefs.value.sfx;
-  const shown = open || ask;
-  const close = () => { setOpen(false); setMore(false); setAsk(false); };
+  const close = () => setOpen(false);
   return (
-    <div class={`hud ${shown ? 'open' : ''}`}>
-      {shown && <div class="hud-scrim" onClick={close} />}
-      {shown && (
+    <div class={`hud ${open ? 'open' : ''}`}>
+      {open && <div class="hud-scrim" onClick={close} />}
+      {open && (
         <div class="hud-panel" role="menu">
           <h4 class="hs-title">快捷</h4>
           <SetRow icon="⏩" label="倍速" hint="动画和 AI 的节奏。♾️ 超级快进：AI 一路快进到需要你决定为止，你自己的动画按 ×3 播放">
-            <Seg value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, x.turbo ? '超级快进：跳过 AI 的动画，直到需要你决定' : x.sp ? `动画 ${x.label}` : '关闭动画'])} set={setSpeed} />
+            <Seg value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, speedHint(i)])} set={setSpeed} />
           </SetRow>
-          <SetRow icon={snd ? '🔊' : '🔇'} label="声音" hint="背景音乐和音效（音量在“⚙ 设置”里调）">
+          <SetRow icon={snd ? '🔊' : '🔇'} label="声音" hint="背景音乐和音效（音量在“⚙ 设置 → 声音”里调）">
             <Seg value={snd ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setAudioPrefs({ music: !!v, sfx: !!v })} />
           </SetRow>
           <div class="hs-sep" />
-          {undo && <button class="hs-link" onClick={() => { undo(); close(); }}><i class="hs-ic">↶</i><span>悔一步</span><small>撤回你刚才的选择</small></button>}
+          {undo && <button class={`hs-link ${armed ? 'armed' : ''}`} onClick={() => { pressUndo(); if (armed || !prefs.value.undoConfirm) close(); }}><i class="hs-ic">↶</i><span>{armed ? '再点一次确认悔棋' : '悔一步'}</span><small>撤回你刚才的选择</small></button>}
           <button class="hs-link" onClick={() => { onManual(); close(); }}><i class="hs-ic">📖</i><span>手册</span></button>
           <button class="hs-link" onClick={() => go('/')}><i class="hs-ic">←</i><span>回首页</span><small>单机会自动存档</small></button>
-          <button class={`hs-main ${more ? 'on' : ''}`} onClick={() => { setMore(!more); setAsk(false); setOpen(true); }}>⚙ 设置<em>{more ? '‹' : '›'}</em></button>
+          <button class="hs-main" onClick={() => { close(); openSettings(); }}>⚙ 设置<em>›</em></button>
         </div>
       )}
-      {shown && more && (
-        <div class="hud-panel hud-more">
-          <h4 class="hs-title">设置</h4>
-          <SetRow icon="✨" label="环境特效" hint="版图上的天气、光影等环境特效">
-            <Seg value={amb} list={[['full', '开'], ['lite', '简'], ['off', '关']]} set={(v) => setPrefs({ ambient: v })} />
-          </SetRow>
-          <SetRow icon="♟" label="棋子" hint="版图上的棋子样式">
-            <Seg value={tok} list={[['standee', '立牌'], ['disc', '圆形']]} set={(v) => setPrefs({ tokenStyle: v })} />
-          </SetRow>
-          <SetRow icon="💡" label="新手引导">
-            <Seg value={tut ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setPrefs({ tutorial: !!v })} />
-          </SetRow>
-          <div class="hs-sep" />
-          <div class="hs-audio"><AudioControls /></div>
-          <div class="hs-sep" />
-          <button class="hs-link" onClick={() => { setAsk(true); setMore(false); }}><i class="hs-ic">🔔</i><span>询问设置</span><small>什么时候停下来问我</small><em>›</em></button>
-        </div>
-      )}
-      {ask && <div class="hud-audio hud-ask"><AskSettings /></div>}
-      {undo && <button class="hud-undo" title="撤回你刚才的选择" onClick={undo}>↶<small>悔一步</small></button>}
+      {undo && <button class={`hud-undo ${armed ? 'armed' : ''}`} title={armed ? '再点一次确认悔棋' : '撤回你刚才的选择'} onClick={pressUndo}>↶<small>{armed ? '确认？' : '悔一步'}</small></button>}
       <button class={`hud-speed ${undo ? '' : 'solo'} ${prefs.value.turbo && prefs.value.speed ? 'turbo' : ''}`} title="倍速：加快动画和 AI 的动作（点一下切换；♾️ 超级快进）" onClick={nextSpeed}>⏩<small>{speedLabel()}</small></button>
-      <button class="hud-gear" title="快捷与设置" onClick={() => (shown ? close() : setOpen(true))}>⚙</button>
+      <button class="hud-gear" title="快捷与设置" onClick={() => setOpen(!open)}>⚙</button>
     </div>
   );
 }
 
-/** 血月：白天左上角挂太阳，夜里整张版图压暗、罩一层夜色，右上角升起月亮；昼夜切换时有过场 */
-function SkyLayer({ night }: { night: boolean }) {
+/** 血月：白天左上角挂太阳，夜里整张版图压暗、罩一层夜色，右上角升起月亮；昼夜切换时有过场。
+ *  level：设置 → 特效 → 昼夜光影的强度（夜色深浅、星星多少） */
+function SkyLayer({ night, level }: { night: boolean; level: number }) {
   const first = useRef(true);
   const [flash, setFlash] = useState<null | 'dusk' | 'dawn'>(null);
   useEffect(() => {
@@ -764,9 +763,9 @@ function SkyLayer({ night }: { night: boolean }) {
     return () => clearTimeout(t);
   }, [night]);
   return (
-    <div class={`sky ${night ? 'night' : 'day'}`}>
+    <div class={`sky ${night ? 'night' : 'day'}`} style={{ '--sky': String(level) } as Record<string, string>}>
       <div class="sky-shade" />
-      {night && <div class="sky-stars">{Array.from({ length: 18 }, (_, i) => <b style={{ left: `${(i * 53) % 97}%`, top: `${(i * 29) % 40}%`, animationDelay: `${(i % 6) * 0.5}s` }} />)}</div>}
+      {night && <div class="sky-stars">{Array.from({ length: Math.round(18 * level) }, (_, i) => <b style={{ left: `${(i * 53) % 97}%`, top: `${(i * 29) % 40}%`, animationDelay: `${(i % 6) * 0.5}s` }} />)}</div>}
       {flash && <div class={`sky-banner ${flash}`}>{flash === 'dusk' ? '🌙 夜幕降临' : '☀ 天亮了'}<small>{flash === 'dusk' ? '怪物的攻击 +1' : '怪物的攻击 −1'}</small></div>}
     </div>
   );

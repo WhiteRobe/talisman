@@ -2,6 +2,7 @@
 import { CARD } from '../../../data';
 import type { LogEntry } from '../../../engine/types';
 import { prefs } from '../../store';
+import { fightTier, fxOn, type FightTier } from '../../fxlevel';
 
 /** 战斗动画的时间线（毫秒，×1 倍速）：入场 → 冲撞 → 掷骰 → 亮出点数 → 分出胜负 → 结束 */
 export const FIGHT_T = { clash: 450, dice: 700, total: 1650, result: 2000, end: 3200 };
@@ -17,12 +18,16 @@ export const FLY_MS = 760;
 export const FLY_GAP = 110;
 /** 棋子走格（粗略） */
 export const MOVE_MS = 800;
+/** 战斗“标准”档：整条时间线按这个比例缩短（幅度也小一些，见 FightFx） */
+export const FIGHT_STD = 0.75;
+/** 战斗“简洁”档：只亮出两边的点数和胜负 */
+export const FIGHT_SIMPLE = { total: 120, result: 420, end: 1300 };
 
 /** 动画队列里的一项；ms 是这一项按 ×1 倍速要播多久 */
 export type Fx =
   | { kind: 'dice'; e: LogEntry; ms: number; prev?: number[] }
   | { kind: 'card'; e: LogEntry; ms: number }
-  | { kind: 'fight'; e: LogEntry; ms: number; pre?: number[] };
+  | { kind: 'fight'; e: LogEntry; ms: number; pre?: number[]; tier: Exclude<FightTier, 'off'> };
 
 const isReroll = (e: LogEntry) => !!e.dice?.length && /重掷/.test(e.t);
 
@@ -56,19 +61,27 @@ function rollPrev(log: LogEntry[], i: number): number[] | undefined {
   return undefined;
 }
 
-/** log[from..] 这批新日志要排进动画队列的项；skip：不播的日志（超级快进时 AI 行动引起的） */
+/**
+ * log[from..] 这批新日志要排进动画队列的项；skip：不播的日志（超级快进时 AI 行动引起的）。
+ * 设置里关掉的动画（掷骰、抽牌、战斗）不排队；战斗按档位决定时长
+ */
 export function planFx(log: LogEntry[], from: number, skip?: (e: LogEntry) => boolean): Fx[] {
   const out: Fx[] = [];
+  const tier = fightTier();
+  const dice = fxOn('dice'), cards = fxOn('cardFly');
   for (let i = Math.max(0, from); i < log.length; i++) {
     const e = log[i];
     if (skip?.(e)) continue;
     if (e.fight) {
-      const pre = fightPre(log, i);
-      out.push({ kind: 'fight', e, pre, ms: FIGHT_T.end + (pre ? REROLL_MS : 0) });
+      if (tier === 'off') continue;
+      const pre = tier === 'simple' ? undefined : fightPre(log, i);
+      out.push({ kind: 'fight', e, pre, tier, ms: fightTimes(!!pre, tier).end });
     } else if (e.dice && e.kind === 'roll') {
+      if (!dice) continue;
       const prev = rollPrev(log, i);
       out.push({ kind: 'dice', e, prev, ms: DICE_MS + (prev ? REROLL_MS : 0) });
     } else if (e.kind === 'card' && e.card && CARD[e.card]) {
+      if (!cards) continue;
       // “抽到【X】”紧跟着“事件【X】”：同一张牌只翻一次
       const last = out[out.length - 1];
       if (last?.kind === 'card' && last.e.card === e.card && last.e.seat === e.seat) continue;
@@ -78,10 +91,15 @@ export function planFx(log: LogEntry[], from: number, skip?: (e: LogEntry) => bo
   return out;
 }
 
-/** 战斗时间线：有命运重掷时，掷骰之后的每一步都往后推 */
-export function fightTimes(reroll: boolean) {
+/**
+ * 战斗时间线（×1 倍速）：有命运重掷时，掷骰之后的每一步都往后推。
+ * 档位：电影 = FIGHT_T；标准 = 整体乘 FIGHT_STD；简洁 = 没有入场、冲撞和骰子，只亮点数
+ */
+export function fightTimes(reroll: boolean, tier: Exclude<FightTier, 'off'> = 'cinema') {
+  if (tier === 'simple') return { clash: 0, dice: 0, ...FIGHT_SIMPLE, rr: 0 };
   const rr = reroll ? REROLL_MS : 0;
-  return { clash: FIGHT_T.clash, dice: FIGHT_T.dice, total: FIGHT_T.total + rr, result: FIGHT_T.result + rr, end: FIGHT_T.end + rr, rr };
+  const f = tier === 'standard' ? FIGHT_STD : 1;
+  return { clash: FIGHT_T.clash * f, dice: FIGHT_T.dice * f, total: (FIGHT_T.total + rr) * f, result: (FIGHT_T.result + rr) * f, end: (FIGHT_T.end + rr) * f, rr: rr * f };
 }
 
 /** 这批新日志的动画要播多久（毫秒，已乘倍速），单机 AI 等它播完再走 */
@@ -90,9 +108,9 @@ export function fxTime(log: LogEntry[], from: number): number {
   if (!sp) return 0;
   const fresh = log.slice(from);
   let t = planFx(log, from).reduce((a, f) => a + f.ms, 0);
-  if (fresh.some((e) => e.kind === 'move')) t += MOVE_MS;
-  // 属性、卡牌飞进左侧角色卡（队列放完之后才飞）
-  if (fresh.some((e) => e.kind === 'gain' || e.kind === 'loss')) t += FLY_MS + 2 * FLY_GAP;
+  // 棋子走格、属性 / 卡牌飞进左侧角色卡（队列放完之后才飞）：设置里关掉的不算
+  if (fxOn('token') && fresh.some((e) => e.kind === 'move')) t += MOVE_MS;
+  if ((fxOn('statFly') || fxOn('cardFly')) && fresh.some((e) => e.kind === 'gain' || e.kind === 'loss')) t += FLY_MS + 2 * FLY_GAP;
   // 只是预估：单机 AI 等完这段时间还会再等动画队列真正放完（fx/core 的 whenIdle）
   return Math.min(t, 20000) * sp;
 }

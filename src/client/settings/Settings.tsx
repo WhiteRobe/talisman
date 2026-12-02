@@ -1,0 +1,112 @@
+// 完整设置面板：居中的一本书，左侧竖排书签式分页，右侧是这一页的设置项。
+// 顶部三个一键预设（性能 / 标准 / 华丽），每页底部“恢复默认”。改动即时生效；Esc 关闭；开合有翻页过渡。
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { applyFxPreset, fxPresetOf, type FxPreset } from '../fxlevel';
+import { AnimTab, resetAnim } from './AnimTab';
+import { PlayTab, resetPlay } from './PlayTab';
+import { DicePreview } from './Preview';
+import { SoundTab, resetSound } from './SoundTab';
+import { TABS, closeSettings, openSettings, settingsTab, type SettingsTab } from './state';
+import { UiTab, resetUi } from './UiTab';
+import { VfxTab, resetVfx } from './VfxTab';
+import { ViewTab, resetView } from './ViewTab';
+
+const PAGES: Record<SettingsTab, { body: () => preact.JSX.Element; reset: () => void; brief: string }> = {
+  play: { body: PlayTab, reset: resetPlay, brief: '节奏、询问、AI 与新手引导' },
+  anim: { body: AnimTab, reset: resetAnim, brief: '每种动画有没有、多夸张' },
+  vfx: { body: VfxTab, reset: resetVfx, brief: '版图上的粒子、光影与法术光效' },
+  view: { body: ViewTab, reset: resetView, brief: '棋子、版图与镜头' },
+  sound: { body: SoundTab, reset: resetSound, brief: '音量与音乐' },
+  ui: { body: UiTab, reset: resetUi, brief: '文字、缩放、配色与快捷键' },
+};
+
+const PRESETS: [FxPreset, string, string][] = [
+  ['perf', '性能', '特效降到三成、战斗动画简洁、不震屏：老电脑也流畅'],
+  ['standard', '标准', '默认的动画与特效'],
+  ['lavish', '华丽', '震屏、光晕、天气、焦点虚化全部拉满'],
+];
+
+/** 合上时的过渡时长（毫秒），和 CSS 的 set-close 一致 */
+const CLOSE_MS = 260;
+
+export function Settings() {
+  const tab = settingsTab.value;
+  const [closing, setClosing] = useState(false);
+  const [dir, setDir] = useState<1 | -1>(1);
+  const order = TABS.map((t) => t[0]);
+  const prev = useRef<SettingsTab | null>(null);
+  if (tab && prev.current && prev.current !== tab) {
+    const d = order.indexOf(tab) >= order.indexOf(prev.current) ? 1 : -1;
+    if (d !== dir) setDir(d);
+  }
+  prev.current = tab;
+
+  const close = () => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(() => {
+      closeSettings();
+      setClosing(false);
+    }, CLOSE_MS);
+  };
+
+  // Esc 关闭；面板开着时其他快捷键（选项编号、L、?）不传给对局
+  useEffect(() => {
+    if (!tab) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = (e.target as HTMLElement)?.tagName;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        close();
+        return;
+      }
+      if (t === 'INPUT' && (e.target as HTMLInputElement).type !== 'range') return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [tab, closing]);
+
+  if (!tab) return null;
+  const page = PAGES[tab];
+  const Body = page.body;
+  const cur = fxPresetOf();
+  const name = TABS.find((t) => t[0] === tab)![1];
+  return (
+    <div class={`set-modal ${closing ? 'closing' : ''}`} onClick={close}>
+      <div class="set-book" role="dialog" aria-modal="true" aria-label="设置" onClick={(e) => e.stopPropagation()}>
+        <nav class="set-tabs" role="tablist" aria-label="设置分页">
+          <div class="set-tabs-h">设 置</div>
+          {TABS.map(([id, label, icon]) => (
+            <button type="button" role="tab" aria-selected={id === tab} class={`set-tab ${id === tab ? 'on' : ''}`} onClick={() => openSettings(id)}>
+              <i>{icon}</i><span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <div class="set-spine" />
+        <div class={`set-page flip-${dir}`} key={tab} role="tabpanel">
+          <header class="set-head">
+            <div class="set-title">
+              <h2>{name}</h2>
+              <small>{page.brief}</small>
+            </div>
+            <div class="set-presets" title="一键预设：只改动画与特效">
+              <span>预设</span>
+              {PRESETS.map(([id, label, hint]) => (
+                <button type="button" class={`set-preset p-${id} ${cur === id ? 'on' : ''}`} title={hint} onClick={() => applyFxPreset(id)}>{label}</button>
+              ))}
+            </div>
+          </header>
+          <div class="set-body"><Body /></div>
+          <footer class="set-foot">
+            <button type="button" class="st-btn" onClick={page.reset}>↺ 恢复本页默认</button>
+            <span>改动即时生效 · Esc 关闭</span>
+          </footer>
+        </div>
+        <button type="button" class="set-ribbon" title="合上（Esc）" onClick={close}>✕</button>
+        <DicePreview />
+      </div>
+    </div>
+  );
+}

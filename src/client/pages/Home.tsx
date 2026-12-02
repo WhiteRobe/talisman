@@ -5,8 +5,8 @@ import { SEAT_COLORS } from '../art';
 import { deleteSave, listSaves, newSave } from '../game/offline';
 import { go, prefs, setPrefs } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
-import { AudioMenu } from '../game/AudioMenu';
-import { setMusicTrack } from '../audio';
+import { audioPrefs, setMusicTrack } from '../audio';
+import { openSettings } from '../settings/state';
 import { HeroBanner, SaveAvatars } from './HomeBanner';
 
 const AI_NAMES = ['阿尔德', '贝琳', '卡斯帕', '黛芙妮', '埃德蒙', '菲奥娜'];
@@ -33,7 +33,10 @@ export function Home() {
           <h1>圣符国度</h1>
           <p>Talisman · 修订第四版 网页复刻</p>
         </div>
-        <div class="hero-audio"><AudioMenu /></div>
+        <div class="hero-audio">
+          <button type="button" class="btn ghost" title="声音设置" onClick={() => openSettings('sound')}>{audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇'}</button>
+          <button type="button" class="btn ghost home-gear" title="设置：游戏性、动画、特效、画面、声音、界面" onClick={() => openSettings()}>⚙ 设置</button>
+        </div>
       </HeroBanner>
 
       <div class="home2">

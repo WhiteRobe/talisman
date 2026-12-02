@@ -1,0 +1,35 @@
+// 偏好设置的迁移：读本地存档时把旧字段换成新字段（纯函数，不碰 DOM，方便测试）
+import type { FxPrefs } from './fxlevel';
+
+type Amb = 'full' | 'lite' | 'off' | undefined;
+
+/** 旧的环境特效档位（开 / 简 / 关）对应的 FxPrefs */
+export function fxFromAmbient(amb: Amb): FxPrefs {
+  return { anim: 1, vfx: 1, items: amb === 'off' ? { ambient: 0, night: 0 } : amb === 'lite' ? { ambient: 0.4 } : {} };
+}
+
+const clamp01 = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : d);
+
+/**
+ * 迁移规则：
+ * - ambient（开 / 简 / 关）→ fx（已有 fx 时以 fx 为准），然后去掉 ambient；
+ * - fx 里的数值夹到 0–1，不是数字的分项丢掉；
+ * - 其余字段原样保留。
+ */
+export function migratePrefs<T extends { ambient?: Amb; fx?: FxPrefs }>(raw: T): { prefs: T; changed: boolean } {
+  const p = { ...raw };
+  let changed = false;
+  if ('ambient' in p) {
+    if (!p.fx && p.ambient) p.fx = fxFromAmbient(p.ambient);
+    delete p.ambient;
+    changed = true;
+  }
+  if (p.fx) {
+    const items: FxPrefs['items'] = {};
+    for (const [k, v] of Object.entries(p.fx.items ?? {})) if (typeof v === 'number' && Number.isFinite(v)) items[k as keyof FxPrefs['items']] = clamp01(v, 1);
+    const fx: FxPrefs = { anim: clamp01(p.fx.anim, 1), vfx: clamp01(p.fx.vfx, 1), items };
+    if (JSON.stringify(fx) !== JSON.stringify(p.fx)) changed = true;
+    p.fx = fx;
+  }
+  return { prefs: p, changed };
+}

@@ -2,6 +2,7 @@
 // 命运重掷时原骰先落定，再被“拍回”掷骰人手里，重新滚一次
 import { useEffect, useRef } from 'preact/hooks';
 import { fxK } from './core';
+import { fxLevel } from '../../fxlevel';
 import { REROLL_MS } from './timing';
 
 /** 每个点数朝向观察者时立方体要转到的角度（1 前、6 后、3 右、4 左、2 上、5 下） */
@@ -60,7 +61,8 @@ function throwFrames(v: number, o: V3, h: number, spin: [number, number]) {
  * 一颗骰子：from / to 是所在图层里的百分比坐标；delay（×1 毫秒）后从 from 抛出，落在 to。
  * prev：命运重掷前的点数（和 value 不同时，这颗骰先落成 prev，被拍回去再掷）
  */
-export function Die({ value, prev, from, to, delay, red, size = 58 }: { value: number; prev?: number; from: V3; to: V3; delay: number; red?: boolean; size?: number }) {
+/** k：时间倍率（缺省取当前倍速）；amp：抛起高度、翻滚圈数的幅度 0–1（缺省 1） */
+export function Die({ value, prev, from, to, delay, red, size = 58, k: kk, amp = 1 }: { value: number; prev?: number; from: V3; to: V3; delay: number; red?: boolean; size?: number; k?: number; amp?: number }) {
   const wrap = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const cube = useRef<HTMLDivElement>(null);
@@ -69,11 +71,14 @@ export function Die({ value, prev, from, to, delay, red, size = 58 }: { value: n
     const w = wrap.current, b = body.current, c = cube.current, s = shadow.current;
     const layer = w?.parentElement;
     if (!w || !b || !c || !s || !layer) return;
-    const k = fxK() || 1;
+    const k = kk || fxK() || 1;
+    const a = Math.max(0.15, Math.min(1, amp));
     const L = layer.getBoundingClientRect();
-    const o: V3 = [((from[0] - to[0]) / 100) * L.width, ((from[1] - to[1]) / 100) * L.height];
-    const h = Math.max(90, Math.min(220, Math.hypot(o[0], o[1]) * 0.45));
-    const spin = (): [number, number] => [360 * (2 + Math.floor(Math.random() * 2)), 360 * (1 + Math.floor(Math.random() * 2))];
+    // 幅度小时起点离落点近、抛得低、转得少
+    const o: V3 = [((from[0] - to[0]) / 100) * L.width * (0.3 + 0.7 * a), ((from[1] - to[1]) / 100) * L.height * (0.3 + 0.7 * a)];
+    const h = Math.max(90, Math.min(220, Math.hypot(o[0], o[1]) * 0.45)) * a;
+    const turns = a < 0.5 ? 1 : 2;
+    const spin = (): [number, number] => [360 * (turns + Math.floor(Math.random() * 2)), 360 * (1 + Math.floor(Math.random() * (a < 0.5 ? 1 : 2)))];
     const anims: Animation[] = [];
     const play = (v: number, at: number, first: boolean, dur = THROW_MS) => {
       const f = throwFrames(v, o, h, spin());
@@ -116,15 +121,16 @@ export function Die({ value, prev, from, to, delay, red, size = 58 }: { value: n
 }
 
 /** 版图上的掷骰：从 from（掷骰角色的棋子）抛出，滚到版图中央停下；prev 是命运重掷前的点数 */
-export function DiceRoll({ dice, prev, from, color, label }: { dice: number[]; prev?: number[]; from: V3; color: string; label: string }) {
+export function DiceRoll({ dice, prev, from, color, label, amp }: { dice: number[]; prev?: number[]; from: V3; color: string; label: string; amp?: number }) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => scaleCss(root.current, fxK()), []);
+  const a = amp ?? fxLevel('dice');
   const n = dice.length;
   const re = !!prev && prev.length === n;
   return (
     <div class="tdice-layer" ref={root}>
       {dice.map((v, i) => (
-        <Die key={i} value={v} prev={re ? prev![i] : undefined} from={from} to={[50 + (i - (n - 1) / 2) * 10, 50 + (i % 2) * 4]} delay={i * 90} />
+        <Die key={i} value={v} prev={re ? prev![i] : undefined} from={from} to={[50 + (i - (n - 1) / 2) * 10, 50 + (i % 2) * 4]} delay={i * 90} amp={a} />
       ))}
       <div class="tdice-label" style={{ color, animationDelay: `${(re ? REROLL_MS : 0) + THROW_MS * 0.86 + n * 90}ms` }}>{label}</div>
     </div>

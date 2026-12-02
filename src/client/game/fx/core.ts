@@ -2,6 +2,7 @@
 import { signal } from '@preact/signals';
 import { prefs } from '../../store';
 import { deckAnchor } from '../pieces';
+import { fxLevel } from '../../fxlevel';
 
 /** 超级快进（♾️）：AI 行动引起的动画全部跳过，真人自己的按 ×3（prefs.speed 此时就是 ×3 的 0.33） */
 export const turbo = () => !!prefs.value.turbo && !!prefs.value.speed;
@@ -149,17 +150,31 @@ export function floatAt(el: HTMLElement, at: Pt, delay = 0) {
   };
 }
 
-/** 数值到达：跳一下、发光（WAAPI，不改元素的 class，免得和 Preact 打架） */
+/** 数值到达：跳一下、发光（WAAPI，不改元素的 class，免得和 Preact 打架）；幅度跟着“数值滚动”的强度 */
 export function bump(el: Element | null, good: boolean, color?: string) {
   const k = fxK();
-  if (!el || !k) return;
+  const a = fxLevel('numbers');
+  if (!el || !k || !a) return;
   const c = color ?? (good ? '#ffe08a' : '#ff6a5a');
   (el as HTMLElement).animate([
     { transform: 'scale(1)', filter: 'none' },
-    { transform: 'scale(1.55)', filter: `drop-shadow(0 0 6px ${c}) brightness(1.6)`, offset: 0.3 },
-    { transform: 'scale(0.92)', offset: 0.65 },
+    { transform: `scale(${1 + 0.55 * a})`, filter: `drop-shadow(0 0 ${6 * a}px ${c}) brightness(${1 + 0.6 * a})`, offset: 0.3 },
+    { transform: `scale(${1 - 0.08 * a})`, offset: 0.65 },
     { transform: 'scale(1)', filter: 'none' },
   ], { duration: 520 * k, easing: 'ease-out' });
+}
+
+/**
+ * 屏幕震动：版图（不在对局里时是 fallback 元素，例如设置面板）抖一下。
+ * level 缺省取“屏幕震动”的强度，strength 是这次事件本身的力度（王冠 1、战斗受击 0.6……）
+ */
+export function shakeBoard(strength = 1, level = fxLevel('shake'), fallback?: Element | null) {
+  const a = 9 * level * strength;
+  if (a < 0.5) return;
+  const el = document.querySelector('.board-wrap .map > svg') ?? fallback;
+  if (!el) return;
+  const frames = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ transform: i === 6 ? 'none' : `translate(${(i % 2 ? -1 : 1) * a * (1 - i / 6)}px, ${(i % 3 - 1) * a * 0.6 * (1 - i / 6)}px)` }));
+  (el as HTMLElement).animate(frames, { duration: 480 * (fxK() || 1), composite: 'add' });
 }
 
 // ---------- 锚点 ----------

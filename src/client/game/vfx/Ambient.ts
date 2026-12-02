@@ -6,7 +6,6 @@ import type { GameState } from '../../../engine/types';
 import type { GameView } from '../../../engine/view';
 
 export type Rect = [number, number, number, number];
-export type AmbientLevel = 'full' | 'lite' | 'off';
 
 type PType = 'leaf' | 'pollen' | 'dust' | 'ember' | 'mote' | 'firefly' | 'smoke' | 'mist' | 'wisp' | 'flame' | 'soot';
 interface Emitter { type: PType; rect: Rect; rate: number; acc: number; fire?: boolean }
@@ -14,11 +13,9 @@ type GlowKind = 'torch' | 'heat' | 'abyss' | 'fire';
 interface Glow { kind: GlowKind; x: number; y: number; r: number; ph: number }
 interface P { type: PType; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; ph: number }
 
-/** 粒子总数上限（开 / 简）；火苗单独一份，免得被别的氛围挤掉 */
-export const BUDGET: Record<Exclude<AmbientLevel, 'off'>, { all: number; fire: number; rate: number }> = {
-  full: { all: 110, fire: 46, rate: 1 },
-  lite: { all: 40, fire: 18, rate: 0.4 },
-};
+/** 粒子总数上限（强度 1 时；火苗单独一份，免得被别的氛围挤掉）。强度 lv 时上限和生成速度都按比例缩小 */
+export const BUDGET = { all: 110, fire: 46, rate: 1 };
+export const budgetAt = (lv: number) => ({ all: Math.round(BUDGET.all * lv), fire: Math.max(lv > 0 ? 8 : 0, Math.round(BUDGET.fire * lv)), rate: BUDGET.rate * lv });
 
 // ---------- 预先画好的光点贴图（比 shadowBlur 便宜得多） ----------
 const sprites = new Map<string, HTMLCanvasElement>();
@@ -113,9 +110,9 @@ export class Ambient {
     // 换了局面（火灭了、换版图）：不在任何发射器格子里的旧粒子自然消失即可，不强行清空
   }
   clear() { this.ps.length = 0; }
-  /** dt 秒；view：当前可见的版图范围（只在看得见的格子里生成） */
-  step(dt: number, level: Exclude<AmbientLevel, 'off'>, vis: Rect) {
-    const B = BUDGET[level];
+  /** dt 秒；level：环境氛围的强度 0–1；vis：当前可见的版图范围（只在看得见的格子里生成） */
+  step(dt: number, level: number, vis: Rect) {
+    const B = budgetAt(level);
     let nAll = 0, nFire = 0;
     for (const p of this.ps) (p.type === 'flame' || p.type === 'soot' ? nFire++ : nAll++);
     for (const e of this.emitters) {
@@ -143,24 +140,27 @@ export class Ambient {
     }
     ps.length = j;
   }
-  draw(g: CanvasRenderingContext2D, t: number) {
+  /** alpha：整体透明度（强度低时淡一些） */
+  draw(g: CanvasRenderingContext2D, t: number, alpha = 1) {
+    const A = Math.max(0, Math.min(1, alpha));
+    const set = (x: number) => (g.globalAlpha = A * x);
     // 固定光源
     for (const L of this.glows) {
       if (L.kind === 'torch') {
         const f = 0.75 + 0.15 * Math.sin(t * 9 + L.ph) + 0.1 * Math.sin(t * 23 + L.ph * 3);
-        g.globalAlpha = 0.5 * f;
+        set(0.5 * f);
         const rr = L.r * (0.9 + 0.1 * f);
         g.drawImage(sprite('rgba(255,150,50,0.55)', 0.05), L.x - rr, L.y - rr, rr * 2, rr * 2);
-        g.globalAlpha = 0.9 * f;
+        set(0.9 * f);
         g.drawImage(sprite('rgba(255,220,140,1)', 0.2), L.x - 14, L.y - 18, 28, 36);
       } else if (L.kind === 'heat') {
-        g.globalAlpha = 0.12 + 0.06 * Math.sin(t * 1.3 + L.ph);
+        set(0.12 + 0.06 * Math.sin(t * 1.3 + L.ph));
         g.drawImage(sprite('rgba(255,110,40,0.6)', 0.05), L.x - L.r, L.y - L.r * 0.8 - Math.sin(t * 0.8 + L.ph) * 10, L.r * 2, L.r * 1.6);
       } else if (L.kind === 'fire') {
-        g.globalAlpha = 0.45 + 0.12 * Math.sin(t * 11 + L.ph) + 0.08 * Math.sin(t * 27 + L.ph);
+        set(0.45 + 0.12 * Math.sin(t * 11 + L.ph) + 0.08 * Math.sin(t * 27 + L.ph));
         g.drawImage(sprite('rgba(255,120,30,0.8)', 0.05), L.x - L.r, L.y - L.r * 0.7, L.r * 2, L.r * 1.4);
       } else {
-        g.globalAlpha = 0.16 + 0.08 * Math.sin(t * 1.1 + L.ph);
+        set(0.16 + 0.08 * Math.sin(t * 1.1 + L.ph));
         g.drawImage(sprite('rgba(90,230,210,0.6)', 0.05), L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
       }
     }
@@ -169,7 +169,7 @@ export class Ambient {
       const fade = Math.min(1, k * 5, (1 - k) * 3);
       switch (p.type) {
         case 'leaf': {
-          g.globalAlpha = 0.75 * fade;
+          set(0.75 * fade);
           g.fillStyle = (p.ph | 0) % 2 ? '#a7c24a' : '#d79a36';
           g.save();
           g.translate(p.x, p.y);
@@ -181,21 +181,21 @@ export class Ambient {
           g.restore();
           break;
         }
-        case 'pollen': g.globalAlpha = 0.7 * fade; g.drawImage(sprite('rgba(255,240,150,1)', 0.3), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2); break;
-        case 'dust': { const s = p.size * (1 + k * 1.2); g.globalAlpha = 0.3 * fade; g.drawImage(sprite('rgba(214,178,120,0.9)', 0.1), p.x - s, p.y - s * 0.6, s * 2, s * 1.2); break; }
-        case 'ember': g.globalAlpha = fade * (0.6 + 0.4 * Math.sin(p.age * 14 + p.ph)); g.drawImage(sprite('rgba(255,150,60,1)', 0.25), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2); break;
-        case 'mote': g.globalAlpha = fade * 0.85; g.drawImage(sprite('rgba(255,225,120,1)', 0.25), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2); break;
-        case 'firefly': { const b = 0.5 + 0.5 * Math.sin(p.age * 4 + p.ph); g.globalAlpha = fade * (0.25 + 0.75 * b); const s = p.size * (1 + b * 0.6); g.drawImage(sprite('rgba(214,255,120,1)', 0.18), p.x - s, p.y - s, s * 2, s * 2); break; }
-        case 'smoke': { const s = p.size * (1 + k * 2.2); g.globalAlpha = 0.32 * fade; g.drawImage(sprite('rgba(200,200,200,0.9)', 0.1), p.x - s, p.y - s, s * 2, s * 2); break; }
-        case 'mist': { const s = p.size; g.globalAlpha = 0.16 * Math.min(1, k * 3, (1 - k) * 3); g.drawImage(sprite('rgba(235,240,250,0.9)', 0.05), p.x - s * 1.6, p.y - s * 0.6, s * 3.2, s * 1.2); break; }
-        case 'wisp': g.globalAlpha = fade * (0.5 + 0.3 * Math.sin(p.age * 5 + p.ph)); g.drawImage(sprite('rgba(120,255,225,1)', 0.2), p.x - p.size, p.y - p.size * 1.4, p.size * 2, p.size * 2.8); break;
+        case 'pollen': set(0.7 * fade); g.drawImage(sprite('rgba(255,240,150,1)', 0.3), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2); break;
+        case 'dust': { const s = p.size * (1 + k * 1.2); set(0.3 * fade); g.drawImage(sprite('rgba(214,178,120,0.9)', 0.1), p.x - s, p.y - s * 0.6, s * 2, s * 1.2); break; }
+        case 'ember': set(fade * (0.6 + 0.4 * Math.sin(p.age * 14 + p.ph))); g.drawImage(sprite('rgba(255,150,60,1)', 0.25), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2); break;
+        case 'mote': set(fade * 0.85); g.drawImage(sprite('rgba(255,225,120,1)', 0.25), p.x - p.size, p.y - p.size, p.size * 2, p.size * 2); break;
+        case 'firefly': { const b = 0.5 + 0.5 * Math.sin(p.age * 4 + p.ph); set(fade * (0.25 + 0.75 * b)); const s = p.size * (1 + b * 0.6); g.drawImage(sprite('rgba(214,255,120,1)', 0.18), p.x - s, p.y - s, s * 2, s * 2); break; }
+        case 'smoke': { const s = p.size * (1 + k * 2.2); set(0.32 * fade); g.drawImage(sprite('rgba(200,200,200,0.9)', 0.1), p.x - s, p.y - s, s * 2, s * 2); break; }
+        case 'mist': { const s = p.size; set(0.16 * Math.min(1, k * 3, (1 - k) * 3)); g.drawImage(sprite('rgba(235,240,250,0.9)', 0.05), p.x - s * 1.6, p.y - s * 0.6, s * 3.2, s * 1.2); break; }
+        case 'wisp': set(fade * (0.5 + 0.3 * Math.sin(p.age * 5 + p.ph))); g.drawImage(sprite('rgba(120,255,225,1)', 0.2), p.x - p.size, p.y - p.size * 1.4, p.size * 2, p.size * 2.8); break;
         case 'flame': {
           const s = p.size * (1 - k * 0.7);
-          g.globalAlpha = 0.9 * Math.min(1, (1 - k) * 2);
+          set(0.9 * Math.min(1, (1 - k) * 2));
           g.drawImage(sprite(k < 0.35 ? 'rgba(255,230,120,1)' : 'rgba(255,110,30,1)', 0.25), p.x - s, p.y - s * 1.5, s * 2, s * 3);
           break;
         }
-        case 'soot': { const s = p.size * (1 + k * 1.8); g.globalAlpha = 0.45 * fade; g.drawImage(sprite('rgba(50,44,40,0.95)', 0.15), p.x - s, p.y - s, s * 2, s * 2); break; }
+        case 'soot': { const s = p.size * (1 + k * 1.8); set(0.45 * fade); g.drawImage(sprite('rgba(50,44,40,0.95)', 0.15), p.x - s, p.y - s, s * 2, s * 2); break; }
       }
     }
     g.globalAlpha = 1;
