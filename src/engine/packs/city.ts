@@ -618,7 +618,7 @@ register({
     },
     clockwork_dragon: {
       *onKill(g, p, c) {
-        if (g.s.talismans > 0 && (yield* killChoice(g, p, c, '击毁发条龙：拿一张护符代替战利品？', '拿护符', p.objects.some((o) => kindOf(o.id) === 'talisman') ? 0 : 0.9))) {
+        if (g.talismanLeft(p) && (yield* killChoice(g, p, c, '击毁发条龙：拿一张护符代替战利品？', '拿护符', p.objects.some((o) => kindOf(o.id) === 'talisman') ? 0 : 0.9))) {
           g.discard(c);
           const t = g.takeTalisman();
           if (t) yield* g.give(p, t);

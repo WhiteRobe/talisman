@@ -243,6 +243,12 @@ export interface Hooks {
   fightAgain?: (g: Game, p: Player, cards: CardInst[]) => Gen<boolean>;
   /** 卡牌被弃掉时（鬼木魔杖：灵体进弃牌堆） */
   onDiscard?: (g: Game, c: CardInst) => void;
+  /** 牌要被弃掉时改去别处（唯一护符：改为抛弃）。返回 true 表示已处理，不再进弃牌堆 */
+  redirectDiscard?: (g: Game, c: CardInst) => boolean;
+  /** 护符牌堆空了还要拿护符时（唯一护符：从别人手里或格子上拿走）；undefined 表示不归我管 */
+  seizeTalisman?: (g: Game, taker: Player) => CardInst | null | undefined;
+  /** 护符牌堆空了时还能不能拿到护符（同上，只判断不拿） */
+  talismanReachable?: (g: Game, taker: Player) => boolean;
   /** 抽牌格从牌堆抽牌之前：返回先拿到的牌，计入要抽的张数（盗墓贼抽弃牌堆顶） */
   beforeDraw?: (g: Game, p: Player, k: number) => Gen<CardInst[]>;
   /** 经由桥、木筏或渡船渡过风暴河时（缠身骚灵） */
@@ -291,6 +297,8 @@ export interface Hooks {
   afterCounter?: (g: Game, caster: Player, by: CardInst, id?: string) => Gen;
   /** 遭遇地点牌之前：返回 true 表示忽略这张地点牌（游牧民） */
   beforePlace?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
+  /** 遭遇完格上的牌之后（事件、陌生人、地点、一场战斗的敌人、拿起的物品 / 随从；奇迹之地）。marks 是遭遇前各张牌所属弃牌堆的长度 */
+  afterEncounter?: (g: Game, p: Player, cards: CardInst[], marks: number[]) => Gen;
 }
 
 /** 战斗中双方的攻击骰（attackRolled 钩子用） */
@@ -357,6 +365,10 @@ export interface EndingDef {
   onAlign?: (g: Game, p: Player, a: Alignment) => boolean;
   /** 命运已满时“恢复命运”改为获得 1 点（英雄崛起） */
   fateOverflow?: boolean;
+  /** AI 用：此刻该往哪一格去（诅咒教团：去拦邪教徒）；null 表示没有特别的目标 */
+  aiGoal?: (g: Game, p: Player) => string | null;
+  /** AI 用：某一格因为结局额外的吸引力（诅咒教团：有邪教徒的格子） */
+  aiSpace?: (g: Game, p: Player, space: string) => number;
 }
 
 export const REG = {

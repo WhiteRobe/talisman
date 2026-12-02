@@ -80,6 +80,9 @@ const rivalOnCrown = (g: Game, p: Player) => g.s.crownReached && p.space !== 'cr
 
 /** 当前的长期目标格 */
 function goal(g: Game, p: Player): string | null {
+  // 结局指定的目标（诅咒教团：去拦邪教徒）；只剩 1 条命时先回血
+  const eg = endGoal(g, p);
+  if (eg && p.lives >= 2) return eg;
   const pw = power(g, p);
   const bstr = strength(g.s, p, { battle: true });
   const inMid = p.space.startsWith('m');
@@ -104,6 +107,8 @@ function goal(g: Game, p: Player): string | null {
   if ((bstr >= 8 && p.lives >= 3) || (pw >= 8 && hasTalisman(p) && bstr >= 7 && p.lives >= 3) || rival) return 'o4';
   return null;
 }
+
+const endGoal = (g: Game, p: Player) => REG.ending[g.s.ending]?.aiGoal?.(g, p) ?? null;
 
 function spaceValue(g: Game, p: Player, id: string): number {
   const sp = SPACE[id];
@@ -154,6 +159,8 @@ function spaceValue(g: Game, p: Player, id: string): number {
     if (p.quest?.id === 'q_life' && diff >= 0) v += 0.8;
   }
   if (p.quest?.id === 'q_enemy' && sp.draw) v += 0.2;
+  // 结局给格子的额外吸引力（诅咒教团：有邪教徒的格子）
+  v += REG.ending[g.s.ending]?.aiSpace?.(g, p, id) ?? 0;
   const tgt = goal(g, p);
   if (tgt) {
     const d = ringDist(id, tgt);
@@ -171,6 +178,8 @@ function moveValue(g: Game, p: Player, o: Option): number {
     if (o.v === 'portal' || o.v === 'crown' || o.v === 'i4') return -1;
     if (o.v === 'back' || (o.v === 'm0' && p.space === 'i0')) return 1;
   }
+  // 结局要求留在外面（诅咒教团：拦邪教徒），别进内域
+  if (endGoal(g, p) && (o.v === 'portal' || SPACE[o.v]?.region === 'inner' || o.v === 'crown')) return -1;
   if (o.v === 'portal') {
     const pw = power(g, p);
     const rival = g.s.crownReached && g.others(p).some((q) => q.space === 'crown');
@@ -195,6 +204,8 @@ function moveValue(g: Game, p: Player, o: Option): number {
   if (o.hint?.includes('经哨兵桥过河')) v += rival ? 0.1 : p.lives <= 2 ? -3 : strength(g.s, p, { battle: true }) >= 8 ? 0.1 : -0.9;
   // 目标是过桥：真正过到中域的落点比停在哨兵格更好
   if (p.space.startsWith('o') && o.v.startsWith('m') && goal(g, p) === 'o4') v += 5;
+  // 目标在外域：经桥回到外域
+  if (p.space.startsWith('m') && o.v.startsWith('o') && goal(g, p) === 'm3') v += 5;
   return v;
 }
 

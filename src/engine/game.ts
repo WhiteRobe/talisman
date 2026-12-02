@@ -402,6 +402,7 @@ export class Game {
   discard(c: CardInst) {
     const d = CARD[c.id];
     if (!d) return;
+    if (REG.hooks.some((h) => h.redirectDiscard?.(this, c))) return;
     for (const h of REG.hooks) h.onDiscard?.(this, c);
     // 牌上放着的东西（当铺、骗子的物品，通缉名单上的通缉令）一并归还
     for (const o of c.on ?? []) this.discard(o);
@@ -425,6 +426,18 @@ export class Game {
     else this.s.advDiscard.push(c.id);
   }
 
+  /** 牌被弃掉后进哪个弃牌堆（与 discard 的去向一致；不进弃牌堆的牌返回 null） */
+  discardPile(id: string): string[] | null {
+    const d = CARD[id];
+    if (!d) return null;
+    if (d.deck === 'spell') return this.s.spellDiscard;
+    if (d.deck === 'dungeon') return this.s.dungeonDiscard;
+    if (d.deck === 'city') return this.s.cityDiscard;
+    if (PILE_DECKS[d.deck]) return (this.s.decks[`${d.deck}_discard`] ??= []);
+    if (['purchase', 'talisman', 'treasure', 'path', 'destiny', 'terrain', 'relic', 'alignment', 'ending'].includes(d.deck) || SHOP_DECKS.includes(d.deck)) return null;
+    return this.s.advDiscard;
+  }
+
   /** 从商店牌堆拿牌：id 指定任选，不指定拿牌堆顶 */
   takeShop(deck: string, id?: string): CardInst | null {
     const d = this.s.decks[deck];
@@ -434,18 +447,31 @@ export class Game {
     return this.inst(d.splice(i, 1)[0]);
   }
 
+  /** 现在还能不能拿到护符（护符牌堆、基础护符，或唯一护符在别人手里 / 格子上） */
+  talismanLeft(taker: Player = this.cur): boolean {
+    const deck = this.s.decks.ctalisman;
+    if (!deck) return this.s.talismans > 0;
+    return deck.length > 0 || REG.hooks.some((h) => h.talismanReachable?.(this, taker));
+  }
+
   takePurchase(id: string): CardInst | null {
     if (!this.s.purchase[id]) return null;
     this.s.purchase[id]--;
     return this.inst(id);
   }
 
-  takeTalisman(): CardInst | null {
+  /** 拿 1 张护符（taker：拿到护符的角色，缺省为当前角色） */
+  takeTalisman(taker: Player = this.cur): CardInst | null {
     // 大灾变：护符改为面朝下的护符牌堆，每张不同
     const deck = this.s.decks.ctalisman;
     if (deck) {
-      if (!deck.length) return null;
-      return this.inst(deck.splice(this.rand(deck.length), 1)[0]);
+      if (deck.length) return this.inst(deck.splice(this.rand(deck.length), 1)[0]);
+      // 唯一护符：不在牌堆里时，从持有它的角色手里或它所在的格子上拿走
+      for (const h of REG.hooks) {
+        const t = h.seizeTalisman?.(this, taker);
+        if (t !== undefined) return t;
+      }
+      return null;
     }
     if (this.s.talismans <= 0) return null;
     this.s.talismans--;

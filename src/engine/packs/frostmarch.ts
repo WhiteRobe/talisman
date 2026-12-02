@@ -15,8 +15,16 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 const ringOf = (space: string) => (space.startsWith('o') ? OUTER : space.startsWith('m') ? MIDDLE : null);
 const clockwise = (space: string, n: number) => {
   const r = ringOf(space);
-  return r ? r[(r.indexOf(space) + n) % r.length] : space;
+  return r ? r[(r.indexOf(space) + n + r.length) % r.length] : space;
 };
+/** 黑冰：角色这次移动的方向（1 顺时针，-1 逆时针）。只认本回合掷骰移动的起点，同一环才算 */
+function iceDir(g: Game, p: Player): 1 | -1 {
+  const r = ringOf(p.space);
+  const from = g.s.ext.hopTurn === g.s.turn && g.s.active === p.seat ? (g.s.ext.hopFrom as string | undefined) : undefined;
+  if (!r || !from || !r.includes(from) || from === p.space) return 1;
+  const i = r.indexOf(p.space);
+  return (r.indexOf(from) - i + r.length) % r.length <= r.length / 2 ? -1 : 1;
+}
 const allQuests = (p: Player) => [p.quest, ...(p.moreQuests ?? [])].filter(Boolean);
 /** 弃掉角色的全部任务（放回任务牌堆重洗） */
 function dropQuests(g: Game, p: Player, why: string) {
@@ -602,10 +610,10 @@ register({
             g.log(`${p.name} 在城堡甩掉了伪圣杯`, { seat: p.seat });
           }
         }
-        // 黑冰：滑到下一格（顺时针）
+        // 黑冰：沿这次移动的方向滑到下一格（不是本回合掷骰走过来的，比如被传送来的，按顺时针）
         const bi = g.s.ext.blackIce as { space: string } | undefined;
         if (bi && bi.space === p.space) {
-          const to = clockwise(p.space, 1);
+          const to = clockwise(p.space, iceDir(g, p));
           g.moveTo(p, to, '在黑冰上滑到');
           throw new Moved(true);
         }

@@ -50,7 +50,32 @@ export function* missTurn(g: Game, q: Player, rest: boolean): Gen {
 
 const inRegion = (g: Game, region: string) => g.living().filter((q) => regionOf(q.space) === region);
 
+/** 遭遇之前：记下这些牌所属弃牌堆的长度（奇迹之地要从弃牌堆里取回刚弃掉的那张） */
+export function pileMarks(g: Game, cards: CardInst[]): number[] {
+  return cards.map((c) => g.discardPile(c.id)?.length ?? 0);
+}
+/** 遭遇完一张（一组）牌之后：扩展钩子（奇迹之地）。回合因此结束 / 角色被移走时也照样询问 */
+export function* encountered(g: Game, p: Player, cards: CardInst[], marks: number[]): Gen {
+  if (!alive(p)) return;
+  for (const h of REG.hooks) if (h.afterEncounter) yield* h.afterEncounter(g, p, cards, marks);
+}
+/** 包一层：结算 body，然后（含回合因此结束时）触发 encountered */
+function* withEncountered(g: Game, p: Player, c: CardInst, body: Gen): Gen {
+  const marks = pileMarks(g, [c]);
+  try {
+    yield* body;
+  } catch (e) {
+    if (e instanceof EndTurn || e instanceof Moved) yield* encountered(g, p, [c], marks);
+    throw e;
+  }
+  yield* encountered(g, p, [c], marks);
+}
+
 export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
+  yield* withEncountered(g, p, c, eventBody(g, p, c, rest));
+}
+
+function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
   const s = g.s;
   const d = CARD[c.id];
   if (d.type === 'follower') {
@@ -188,6 +213,10 @@ export function* wish(g: Game, p: Player, who: string): Gen {
 }
 
 export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
+  yield* withEncountered(g, p, c, strangerBody(g, p, c));
+}
+
+function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `卢格的斗篷：不受【${cardName(c.id)}】影响？`, '避开', '照常遭遇', [0, 0.1]))) return;
@@ -252,6 +281,10 @@ export function* hermitVisit(g: Game, p: Player, c: CardInst): Gen {
 const POOLS: Record<string, string> = { fountain_of_wisdom: 'craft', magic_stream: 'str', pool_of_life: 'life' };
 
 export function* resolvePlace(g: Game, p: Player, c: CardInst): Gen {
+  yield* withEncountered(g, p, c, placeBody(g, p, c));
+}
+
+function* placeBody(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`来到地点【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   if (REG.place[c.id]) return yield* REG.place[c.id](g, p, c);

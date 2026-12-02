@@ -102,7 +102,7 @@ describe('先驱者 K11', () => {
     g.s.spaces[MIDDLE[5]].cards.push({ uid: 9101, id: 'dragon' });
     q.spells.push({ uid: 9102, id: 'terra_shift' });
     q.cast = 0;
-    const r = drive(g, hook('afterMove')[0](g, p));
+    const r = drive(g, (function* () { for (const f of hook('afterMove')) yield* f(g, p); })());
     expect(r.thrown).toBeUndefined();
     expect(g.s.spaces[p.space].cards.map((c) => c.id)).toContain('dragon');
     expect(g.s.spaces[MIDDLE[5]].cards).toHaveLength(0);
