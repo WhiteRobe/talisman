@@ -30,6 +30,7 @@ import { AskSettings, RespBar, SkipNote, answered, askOpen, useAutoResponder } f
 import { Hand } from './Hand';
 import { SpaceInfo } from './SpacePeek';
 import { CharPick } from './CharPick';
+import { LuxRoot, afterFinale } from './lux/LuxRoot';
 
 /** 背景音乐跟着镜头：正在行动的角色在哪个区域就放哪首（他阵亡时跟着你）；血月的夜里外域换成夜曲 */
 function trackFor(v: GameView): Track {
@@ -250,8 +251,10 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   const over = view?.phase === 'over';
   useEffect(() => {
     if (!over) return setSumOpen(false);
-    const t = setTimeout(() => setSumOpen(true), 1600 * (prefs.value.speed || 0.3));
-    return () => clearTimeout(t);
+    // 结局过场（lux）在播时等它放完再弹出总结
+    let cancel: (() => void) | undefined;
+    const t = setTimeout(() => (cancel = afterFinale(() => setSumOpen(true))), 1600 * (prefs.value.speed || 0.3));
+    return () => { clearTimeout(t); cancel?.(); };
   }, [over]);
 
   const track = view ? trackFor(view) : 'menu';
@@ -419,7 +422,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
               </div>
             </div>
           )}
-          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}>
+          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}>
             {(cam, setLock) => <>
               <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
             {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
@@ -465,6 +468,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
         </div>}
       </aside>
       <TableFx session={session} view={view} />
+      <LuxRoot session={session} view={view} fx={fx} />
       <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} />
       {/* 对局总结放在卡牌预览、手册、悬停卡片之前，让它们能叠在总结上面 */}
       {view.phase === 'over' && sumOpen && (
@@ -553,7 +557,9 @@ function boardFrame(geo: Geo, b: BoardId): Rect | undefined {
   return [Math.min(...rs.map((r) => r[0])), Math.min(...rs.map((r) => r[1])), Math.max(...rs.map((r) => r[2])), Math.max(...rs.map((r) => r[3]))];
 }
 /** 版图镜头：跟随正在操作的角色，或锁定在玩家自己调好的位置（滚轮缩放、拖动平移） */
-function CamView({ geo, focus, frame, aspect, inset, camKey, extra, children }: {
+function CamView({ geo, focus, frame, aspect, inset, camKey, turn, extra, children }: {
+  /** 回合标识：换人时镜头缓入缓出、轻轻推拉 */
+  turn?: number;
   geo: Geo;
   /** 全景里单看一块扩展版图：跟随时整块框住；锁定时没调过就从整块开始 */
   frame?: Rect;
@@ -577,7 +583,7 @@ function CamView({ geo, focus, frame, aspect, inset, camKey, extra, children }: 
         : camFollow(geo.w, geo.h, focus, aspect, inset);
   const instant = userCam.current;
   userCam.current = false;
-  const cam = useAnimatedCam(target, instant);
+  const cam = useAnimatedCam(target, instant, turn);
   const setLock = (l: CamLock, fromUser = true) => {
     userCam.current = fromUser;
     setPrefs({ camMode: 'lock', cams: { ...prefs.value.cams, [camKey]: l } });

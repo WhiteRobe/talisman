@@ -1,6 +1,8 @@
 // 版图镜头：跟随模式聚焦正在操作的角色；锁定模式由玩家自己缩放、拖动，位置固定不变
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { prefs } from '../store';
+import { fxLevel } from '../fxlevel';
+import { quietSeat } from './lux/core';
 
 /** 视口（版图坐标）：宽高比永远和整张版图一致 */
 export type Cam = { x: number; y: number; w: number; h: number };
@@ -55,12 +57,15 @@ export function camFit(W: number, H: number, r: Rect, A = W / H, f = 0, pad = 1.
   return camFrom(W, H, z, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2 + ((h0 / z) * f) / 2, A, f);
 }
 
-/** 镜头平滑移动；instant 时直接跳过去（拖动、滚轮时） */
-export function useAnimatedCam(target: Cam, instant: boolean): Cam {
+/** 镜头平滑移动；instant 时直接跳过去（拖动、滚轮时）。turn：回合标识，换人时这一段缓入缓出、中途轻轻拉远再推近（turn 强度） */
+export function useAnimatedCam(target: Cam, instant: boolean, turn?: unknown): Cam {
   const [cam, setCam] = useState(target);
   const cur = useRef(target);
   const raf = useRef(0);
+  const lastTurn = useRef(turn);
   useEffect(() => {
+    const turned = turn !== lastTurn.current;
+    lastTurn.current = turn;
     cancelAnimationFrame(raf.current);
     const from = cur.current;
     const same = Math.abs(from.x - target.x) + Math.abs(from.y - target.y) + Math.abs(from.w - target.w) < 1;
@@ -74,11 +79,21 @@ export function useAnimatedCam(target: Cam, instant: boolean): Cam {
       return;
     }
     const t0 = performance.now();
-    const dur = 650 * k;
+    // 换人：缓入缓出，时长略长；推拉幅度按 turn 强度（中途视口放大一点再收回，像镜头往后退半步）
+    const push = turned && !quietSeat() ? fxLevel('turn') : 0;
+    const dur = (push ? 650 + 350 * push : 650) * k;
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / dur);
-      const e = 1 - Math.pow(1 - k, 3);
+      const e = push ? (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2) : 1 - Math.pow(1 - k, 3);
       const c = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, w: from.w + (target.w - from.w) * e, h: from.h + (target.h - from.h) * e };
+      if (push) {
+        // 以当前中心为轴拉远：最多放大 7% 的视口
+        const z = 1 + 0.07 * push * Math.sin(Math.PI * k);
+        c.x -= (c.w * (z - 1)) / 2;
+        c.y -= (c.h * (z - 1)) / 2;
+        c.w *= z;
+        c.h *= z;
+      }
       cur.current = c;
       setCam(c);
       if (k < 1) raf.current = requestAnimationFrame(step);

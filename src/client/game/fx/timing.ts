@@ -2,6 +2,7 @@
 import { CARD } from '../../../data';
 import type { LogEntry } from '../../../engine/types';
 import { prefs } from '../../store';
+import { fxLevel } from '../../fxlevel';
 
 /** 战斗动画的时间线（毫秒，×1 倍速）：入场 → 冲撞 → 掷骰 → 亮出点数 → 分出胜负 → 结束 */
 export const FIGHT_T = { clash: 450, dice: 700, total: 1650, result: 2000, end: 3200 };
@@ -17,6 +18,13 @@ export const FLY_MS = 760;
 export const FLY_GAP = 110;
 /** 棋子走格（粗略） */
 export const MOVE_MS = 800;
+/** 阵亡：画面褪成黑白、心跳暗角（lux，cinematic） */
+export const DEATH_MS = 1100;
+/** 结局过场：压暗 → 王冠与胜者立绘浮现 → 金色粒子 → 过渡到对局总结（lux，cinematic）；倍速再快也至少按 ×2 播 */
+export const FINALE_MS = 4600;
+export const finaleMs = (sp = prefs.value.speed) => (sp && fxLevel('cinematic') > 0 ? FINALE_MS * Math.max(0.5, sp) : 0);
+/** 阵亡的那条日志 */
+export const isDeath = (e: LogEntry) => e.kind === 'warn' && e.seat !== undefined && e.t.includes('阵亡了');
 
 /** 动画队列里的一项；ms 是这一项按 ×1 倍速要播多久 */
 export type Fx =
@@ -93,6 +101,11 @@ export function fxTime(log: LogEntry[], from: number): number {
   if (fresh.some((e) => e.kind === 'move')) t += MOVE_MS;
   // 属性、卡牌飞进左侧角色卡（队列放完之后才飞）
   if (fresh.some((e) => e.kind === 'gain' || e.kind === 'loss')) t += FLY_MS + 2 * FLY_GAP;
+  // 大场面（lux）：阵亡的黑白心跳、结局过场
+  if (fxLevel('cinematic') > 0) {
+    if (fresh.some(isDeath)) t += DEATH_MS;
+    if (fresh.some((e) => e.kind === 'end')) return Math.min(t * sp, 20000) + finaleMs(sp);
+  }
   // 只是预估：单机 AI 等完这段时间还会再等动画队列真正放完（fx/core 的 whenIdle）
   return Math.min(t, 20000) * sp;
 }

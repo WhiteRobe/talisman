@@ -4,6 +4,7 @@ import type { CardInst, Option } from '../../engine/types';
 import type { GameView, PlayerView } from '../../engine/view';
 import { TYPE_ICON, cardArt, hasCardArt, hideOnError } from '../art';
 import { hoverCard, hoverCardProps } from './Panels';
+import { isRare } from './lux/rare';
 
 /** 小卡：插画 + 名字，悬停看大卡面（版图下的手牌、格子悬停卡里的冒险牌共用） */
 export function MiniCard({ id, n, hot, tag, onClick, title, cls = '' }: {
@@ -22,7 +23,7 @@ export function MiniCard({ id, n, hot, tag, onClick, title, cls = '' }: {
   if (!d) return null;
   const stat = d.str !== undefined ? d.str : d.craft !== undefined ? d.craft : undefined;
   return (
-    <button type="button" class={`mc type-${d.type} ${hot ? 'hot' : ''} ${cls}`} data-card={id} title={title} {...hoverCardProps(id)} onClick={onClick}>
+    <button type="button" class={`mc type-${d.type} ${hot ? 'hot' : ''} ${isRare(id) ? 'lux-rare' : ''} ${cls}`} data-card={id} title={title} {...hoverCardProps(id)} onClick={onClick}>
       <span class="mc-art">
         <i class="mc-ph">{TYPE_ICON[d.type] ?? '✦'}</i>
         {hasCardArt(id) && <img src={cardArt(id, true)} alt="" loading="lazy" onError={hideOnError} />}
@@ -31,6 +32,7 @@ export function MiniCard({ id, n, hot, tag, onClick, title, cls = '' }: {
       {n !== undefined && <i class="mc-n">{n}</i>}
       <span class="mc-name">{d.name}</span>
       {tag && <span class="mc-tag">{tag}</span>}
+      <i class="lux-sheen" aria-hidden="true" />
     </button>
   );
 }

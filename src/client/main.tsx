@@ -12,6 +12,9 @@ import { Cards } from './pages/Cards';
 import { Rules } from './pages/Rules';
 import { Replay } from './pages/Replay';
 import { Stats } from './pages/Stats';
+import { installLux } from './game/lux/global';
+
+installLux();
 
 function OfflineGame({ id }: { id: string }) {
   const [session, setSession] = useState<GameSession | null>(null);

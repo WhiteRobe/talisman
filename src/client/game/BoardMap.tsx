@@ -15,6 +15,9 @@ import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodla
 import { CHALLENGE_TOWER_RECTS, TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { VfxLayer } from './vfx/VfxLayer';
+import { LuxBoard } from './lux/LuxBoard';
+import { LuxHeat } from './lux/Heat';
+import { luxTokenMove } from './lux/token';
 import { unionPath } from './outline';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
@@ -335,6 +338,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
               );
             })}
           </g>}
+        {board === 'main' && <LuxHeat view={view} rects={RECTS} imgs={geo.imgs} imgTransform={geo.imgTransform} />}
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
           const cur = view.players[view.active]?.space === id;
@@ -565,6 +569,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
         })()}
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
+      <LuxBoard view={view} rects={RECTS} cam={cam} board={board} />
       {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} pctX={pctX} pctY={pctY} />}
     </div>
   );
@@ -616,7 +621,9 @@ function Token({ x, y, sc, cls, children, path = [] }: { x: number; y: number; s
           frames.push({ transform: `translate(${(q[0] + n[0]) / 2}px, ${(q[1] + n[1]) / 2 - lift}px) scale(${sc * (segs > 1 ? 1.12 : 1.3)})`, offset: (i + 0.5) / segs });
         }
       });
-      el.animate(frames, { duration: Math.min(3200, (segs > 1 ? 300 : 750) * segs) * k, easing: segs > 1 ? 'linear' : 'cubic-bezier(.4,0,.3,1)' });
+      const dur = Math.min(3200, (segs > 1 ? 300 : 750) * segs) * k;
+      el.animate(frames, { duration: dur, easing: segs > 1 ? 'linear' : 'cubic-bezier(.4,0,.3,1)' });
+      luxTokenMove(el, pts, sc, dur, cls);
     }
     prev.current = [x, y];
   }, [x, y, sc]);
