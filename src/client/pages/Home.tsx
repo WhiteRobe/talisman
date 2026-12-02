@@ -1,14 +1,14 @@
 import { useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
-import { SEAT_COLORS, charArt, hideOnError } from '../art';
+import { SEAT_COLORS } from '../art';
 import { deleteSave, listSaves, newSave } from '../game/offline';
 import { go, prefs, setPrefs } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
 import { AudioMenu } from '../game/AudioMenu';
 import { setMusicTrack } from '../audio';
+import { HeroBanner, SaveAvatars } from './HomeBanner';
 
-const HERO = ['wizard', 'warrior', 'elf', 'troll', 'prophetess'];
 const AI_NAMES = ['阿尔德', '贝琳', '卡斯帕', '黛芙妮', '埃德蒙', '菲奥娜'];
 
 export function Home() {
@@ -28,14 +28,13 @@ export function Home() {
 
   return (
     <div class="page home">
-      <section class="hero-banner">
-        <div class="hero-arts">{HERO.map((id) => <img src={charArt(id)} alt="" onError={hideOnError} />)}</div>
+      <HeroBanner>
         <div class="hero-title">
           <h1>圣符国度</h1>
           <p>Talisman · 修订第四版 网页复刻</p>
         </div>
         <div class="hero-audio"><AudioMenu /></div>
-      </section>
+      </HeroBanner>
 
       <div class="home2">
         <section class="panel newgame">
@@ -99,12 +98,18 @@ export function Home() {
               {saves.slice(0, 12).map((s) => (
                 <div class="save2">
                   <button type="button" class="save-main" onClick={() => go(s.summary.over ? `/replay/local:${s.id}` : `/offline/${s.id}`)}>
+                    <span class="sv-top">
+                      <SaveAvatars chars={s.summary.chars} names={s.seats.map((x) => x.name)} winner={s.summary.over ? s.summary.winner : null} />
+                      {s.summary.over
+                        ? <span class="sv-badge over">{s.summary.winner ? `♛ ${s.summary.winner} 获胜` : '已结束'}</span>
+                        : <span class="sv-badge">第 {s.summary.round} 轮</span>}
+                    </span>
                     <span class="save-who">
                       {s.seats.map((x, i) => (
                         <span class="save-p" style={{ color: SEAT_COLORS[i] }}>{s.summary.chars[i] ? CHARACTER[s.summary.chars[i]!]?.name : x.name}</span>
                       ))}
                     </span>
-                    <small>{s.summary.over ? `已结束 · ${s.summary.winner ?? ''}赢了 · 点开看回放` : `打到第 ${s.summary.round} 轮`} · {new Date(s.updatedAt).toLocaleString()}</small>
+                    <small>{s.summary.over ? '点开看回放' : '点击继续'} · {new Date(s.updatedAt).toLocaleString()}</small>
                   </button>
                   <button type="button" class="save-del" title="删除存档" onClick={() => { if (confirm('删除这个存档？')) { deleteSave(s.id); setSaves(listSaves()); } }}>✕</button>
                 </div>

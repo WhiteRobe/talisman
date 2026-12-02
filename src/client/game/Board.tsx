@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS, SPACE, TOWER_TOP } from '../../data';
-import type { GameState, LogEntry } from '../../engine/types';
+import type { LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
-import { alive, spaceAt } from '../../engine/stats';
+import { alive } from '../../engine/stats';
 import { SEAT_COLORS } from '../art';
 import { go, prefs, setPrefs } from '../store';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
@@ -21,6 +21,9 @@ import { nextTip } from '../tutorial';
 import { Summary } from './Summary';
 import { heraldFor, type Herald } from './explain';
 import { AskSettings, RespBar, SkipNote, answered, askOpen, useAutoResponder } from './respond';
+import { Hand } from './Hand';
+import { SpaceInfo } from './SpacePeek';
+import { CharPick } from './CharPick';
 
 /** 动画队列里的一项 */
 type Fx = { kind: 'dice'; e: LogEntry } | { kind: 'card'; e: LogEntry } | { kind: 'fight'; e: LogEntry };
@@ -270,8 +273,10 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
 
   // 操作面板贴在版图下沿（选角色那种大面板仍放在右栏）
   const docked = !!d && d.tag !== 'pickChar' && !auto;
-  // 右栏收起时只留一条竖边；要在右栏做选择（选角色）时强制展开
-  const sideClosed = !!prefs.value.logClosed && !(d && !docked);
+  // 选角色：铺满屏幕的翻牌仪式（CharPick），不占右栏
+  const picking = !!d && d.tag === 'pickChar' && !auto;
+  // 右栏收起时只留一条竖边；要在右栏做选择时强制展开
+  const sideClosed = !!prefs.value.logClosed && !(d && !docked && !picking);
   const compact = prefs.value.compactPlayers !== false;
   const active = view.players[view.active];
   const shownBoard: BoardId = anyBoard ? boardTab : 'main';
@@ -380,6 +385,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
           </CamView>
           {view.options.packs.includes('blood_moon') && <SkyLayer night={!!view.ext.night} />}
           <SkipNote onOpen={() => (askOpen.value = true)} />
+          <Hand view={view} pick={pick} onCard={(id) => setPeek({ card: id })} />
           {!d && aiPeek && aiPeek.options.length <= 24 && view.phase === 'play' && (
             <DecisionWheel key={'ai' + aiPeek.prompt + aiPeek.seat} view={view} choose={() => {}} open setOpen={() => {}} onCard={(id) => setPeek({ card: id })}
               peek={aiPeek} who={view.players[aiPeek.seat]?.name} color={SEAT_COLORS[aiPeek.seat]} />
@@ -397,7 +403,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
       </main>
       <aside class="g-right">
         {extra && <div class="g-extra">{extra}</div>}
-        {!docked && !auto && <DecisionPanel view={view} choose={pick} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
+        {!docked && !auto && !picking && <DecisionPanel view={view} choose={pick} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
         <div class="side-tabs">
           <button class={sideTab === 'log' ? 'on' : ''} title="冒险日志" onClick={() => { setSideTab('log'); setPrefs({ logClosed: false }); }}>📜<span> 日志</span></button>
           <button class={sideTab === 'state' ? 'on' : ''} title="牌堆、昼夜、预兆、巨龙等全局状态" onClick={() => { setSideTab('state'); setPrefs({ logClosed: false }); }}>🧭<span> 局势</span></button>
@@ -424,35 +430,13 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
           <div class="modal-card" onClick={(e) => e.stopPropagation()}>
             {peek.card && <CardView id={peek.card} size="lg" />}
             {peek.char && <CharacterCard id={peek.char} />}
-            {peek.space && <SpaceDetail id={peek.space} view={view} onCard={(id) => setPeek({ card: id })} />}
+            {peek.space && <div class="space-detail"><SpaceInfo id={peek.space} view={view} full onCard={(id) => setPeek({ card: id })} /></div>}
           </div>
         </div>
       )}
-      <HoverCard />
+      {picking && <CharPick key={`${d!.seat}:${d!.options.map((o) => o.v).join()}`} view={view} d={d!} choose={pick} />}
+      <HoverCard view={view} />
       {manual && <ManualModal packs={view.options.packs} start={manual} onClose={() => setManual(null)} />}
-    </div>
-  );
-}
-
-/** 格子详情：格子文字、格上的全部牌、在这里的角色 */
-function SpaceDetail({ id, view, onCard }: { id: string; view: GameView; onCard: (id: string) => void }) {
-  // 地形牌 / 大灾变版图 / 覆盖板改写后的格子
-  const sp = spaceAt(view as unknown as GameState, id);
-  const st = view.spaces[id];
-  const here = view.players.filter((p) => alive(p) && p.space === id);
-  return (
-    <div class="space-detail">
-      <h2>{sp.name}</h2>
-      <p class="sd-text">{sp.text}</p>
-      {here.length > 0 && <p>在这里：{here.map((p) => <b style={{ color: SEAT_COLORS[p.seat] }}>{p.name} </b>)}</p>}
-      {st.gold > 0 && <p>格上金币：{st.gold}</p>}
-      {st.cards.length > 0 && (
-        <div class="sd-cards">
-          {st.cards.map((c) => (c.id === 'hex'
-            ? <div class="flag bad">妖咒（还剩 {c.n} 轮）</div>
-            : <div onClick={() => onCard(c.id)}><CardView id={c.id} size="sm" extra={c.n !== undefined ? `剩余 ${c.n}` : undefined} /></div>))}
-        </div>
-      )}
     </div>
   );
 }
@@ -483,7 +467,7 @@ function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClic
 }
 
 /** 悬停预览的卡面（跟着鼠标，贴边时换到另一侧） */
-function HoverCard() {
+function HoverCard({ view }: { view: GameView }) {
   const h = hoverCard.value;
   if (!h) return null;
   const w = h.char ? 320 : 250;
@@ -504,8 +488,9 @@ function HoverCard() {
     return <div class="hover-card hc-space" style={{ left: `${Math.min(left, window.innerWidth - 280)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 220))}px` }}><b>{f?.icon} {f?.name}</b><p>{f?.text}</p></div>;
   }
   if (h.space) {
-    const sp = SPACE[h.id];
-    return <div class="hover-card hc-space" style={{ left: `${Math.min(left, window.innerWidth - 280)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 220))}px` }}><b>📍 {sp?.name}</b><p>{sp?.text}</p></div>;
+    // 和版图悬停同一张格子信息卡
+    const sl = h.x + 18 + 320 > window.innerWidth ? h.x - 334 : h.x + 18;
+    return <div class="hover-card hc-spk" style={{ left: `${Math.max(8, sl)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 340))}px` }}><SpaceInfo id={h.id} view={view} /></div>;
   }
   return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${left}px`, top: `${top}px` }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
 }

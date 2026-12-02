@@ -14,6 +14,7 @@ import { HIGHLAND_EXTRA, HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highla
 import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { CHALLENGE_TOWER_RECTS, TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
+import { SpaceInfo } from './SpacePeek';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
 const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
@@ -573,18 +574,13 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
 }
 
 function SpaceTip({ id, view, rect: r, pctX, pctY }: { id: string; view: GameView; rect: [number, number, number, number]; pctX: (x: number) => number; pctY: (y: number) => number }) {
-  const sp = spaceAt(view as unknown as GameState, id);
-  const st = view.spaces[id];
   const left = pctX((r[0] + r[2]) / 2);
   // 下半张版图的格子把说明弹到格子上方，免得被底部操作面板和屏幕下沿挡住
   const up = pctY((r[1] + r[3]) / 2) > 50;
   const pos = up ? { bottom: `${100 - pctY(r[1])}%` } : { top: `${pctY(r[3])}%` };
   return (
-    <div class={`sp-tip ${up ? 'up' : ''}`} style={{ left: `${Math.min(80, Math.max(20, left))}%`, ...pos }}>
-      <b>{sp.name}</b>
-      <div class="sp-tip-text">{sp.text}</div>
-      {st.cards.length > 0 && <div class="sp-tip-cards">格上：{st.cards.map((c) => (c.id === 'hex' ? '妖咒' : CARD[c.id]?.name)).join('、')}</div>}
-      {st.gold > 0 && <div class="sp-tip-cards">金币 {st.gold}</div>}
+    <div class={`sp-tip ${up ? 'up' : ''}`} style={{ left: `clamp(166px, ${left}%, calc(100% - 166px))`, ...pos }}>
+      <SpaceInfo id={id} view={view} />
     </div>
   );
 }
