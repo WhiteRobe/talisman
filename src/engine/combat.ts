@@ -144,7 +144,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
         opts.push({ v: 'bspell:' + c.uid, label: `施放【${cardName(c.id)}】`, rate: def.rate ?? 0 });
       }
     }
-    for (const h of REG.hooks) if (h.fightMenu) opts.push(...h.fightMenu(g, p, psychic, vs, prep.tags));
+    for (const h of REG.hooks) if (h.fightMenu) opts.push(...h.fightMenu(g, p, psychic, vs, prep.tags, ctx));
     if (canAssassinate && isChar(p, 'assassin') && p.space !== 'crown') opts.push({ v: 'assassinate', label: prep.assassinate ? '取消暗杀' : '暗杀（对方不掷骰）', rate: prep.assassinate ? -1 : 0.6 });
     const v = yield* g.ask(p.seat, 'fight', `与${vsName}${psychic ? '进行灵能战斗' : '战斗'}`, opts);
     if (v === 'roll') break;
@@ -561,9 +561,13 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
         }
       }
     }
-    // 扩展：改攻击骰点数（蛛后的爬蛛）、重掷敌人的攻击骰（玛布的护身符）
-    if (dice[0] && prep.proxy === undefined) {
-      for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(g, p, dice, '攻击骰', (x) => best(x));
+    // 扩展：改攻击骰点数（蛛后的爬蛛、神灯、弯刀）、重掷敌人的攻击骰（玛布的护身符）。rate 按能否胜过敌人估值
+    if (dice[0] && prep.proxy === undefined) for (const h of REG.hooks) if (h.adjustRoll) {
+      const ft = foeTotal;
+      yield* h.adjustRoll(g, p, dice, '攻击骰', (d) => {
+        const t = base + Math.max(1, best(d) - pen);
+        return t > ft ? 1 : t === ft ? 0 : -1;
+      }, { psychic: foe.psychic });
       total = base + myRoll();
     }
     if (foeRoll.length) for (const h of REG.hooks) if (h.foeRoll) {
@@ -961,10 +965,17 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
         }
       }
     }
-    // 扩展：改攻击骰点数（蛛后的爬蛛）
-    for (const [who, dice, pr] of [[a, da, pa], [b, db, pb]] as const) {
-      if (!dice.length || !dice[0] || pr.proxy !== undefined) continue;
-      for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(g, who, dice as number[], '攻击骰', (x) => best(x));
+    // 扩展：改攻击骰点数（蛛后的爬蛛、神灯、弯刀）。rate 按能否胜过对手估值
+    for (const [who, dice, base, pen, prx] of [[a, da, baseA, penA, pa.proxy], [b, db, baseB, penB, pb.proxy]] as const) {
+      if (!dice.length || !dice[0] || prx !== undefined) continue;
+      for (const h of REG.hooks) if (h.adjustRoll) {
+        [ta, tb] = tot();
+        const theirs = who === a ? tb : ta;
+        yield* h.adjustRoll(g, who, dice as number[], '攻击骰', (d) => {
+          const t = base + Math.max(1, best(d) - pen);
+          return t > theirs ? 1 : t === theirs ? 0 : -1;
+        }, { psychic });
+      }
     }
     // 真理之剑、怒生魔杖、月之咒、荒野之赐：看过双方的攻击骰再改
     for (const [who, mine, theirs, pr] of [[a, da, db, pa], [b, db, da, pb]] as const) {

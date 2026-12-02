@@ -388,6 +388,15 @@ export const FIRELANDS_PLACES_TERRAIN: Record<string, string[]> = {
   verdant_growth: ['forest', 'woods'],
 };
 
+/**
+ * 军阀的“被征召的随从”：不在任何牌堆里，只在引擎中代替被征召的随从牌（原牌放在它下面，`CardInst.on`）。
+ * 无视原牌的全部文字，视作“战斗中你的力量 +1”；离开军阀时原牌回到各自的弃牌堆（军阀阵亡时原牌留在格上）。
+ */
+export const FIRELANDS_CONSCRIPT: CardDef = {
+  id: 'conscripted_follower', pack: 'firelands', deck: 'alignment', type: 'follower', name: '被征召的随从', en: 'Conscripted Follower', copies: 0,
+  text: '战斗中你的力量 +1。',
+};
+
 // ======================= 角色（4） =======================
 /** 起始格不固定的角色：游牧民可从外域任意一格开始（start 字段只是缺省值） */
 export const FIRELANDS_START_ANY: Record<string, RegionId> = { nomad: 'outer' };

@@ -118,8 +118,8 @@ export interface Hooks {
   onDeath?: (g: Game, p: Player) => Gen;
   /** 要失去回合时：返回 true 表示取消（沙漏） */
   skipTurn?: (g: Game, p: Player) => Gen<boolean>;
-  /** 战斗前菜单的额外选项；tags 记录本场已经用过的（弓每场一次等） */
-  fightMenu?: (g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined, tags: string[]) => Option[];
+  /** 战斗前菜单的额外选项；tags 记录本场已经用过的（弓每场一次等）；ctx 是本场战斗的上下文（能否回避等） */
+  fightMenu?: (g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined, tags: string[], ctx?: FightCtx) => Option[];
   /** 处理战斗前菜单选项：null 不是我的选项 */
   fightAction?: (g: Game, p: Player, v: string, psychic: boolean, vs: Foe | Player | undefined, tags: string[]) => Gen<FightMod | null>;
   /** 攻击点数的固定加成 */
@@ -170,7 +170,7 @@ export interface Hooks {
   attackRolled?: (g: Game, p: Player, roll: AttackRoll) => Gen;
   /** 战斗落败或平手之后、结算之前（报复术）：返回 true 表示无视结果重打一次（沿用本场的加成） */
   refight?: (g: Game, p: Player, result: FightResult, psychic: boolean, vs: Foe | Player) => Gen<boolean>;
-  /** 即将失去 1 条生命（牧师弃命运、自画像的替身生命）：返回 true 表示这条生命不失去 */
+  /** 即将失去 1 条生命（牧师弃命运、自画像的替身生命、军阀弃征召随从、忠诚维齐尔改失技巧）：返回 true 表示这条生命不失去 */
   saveLife?: (g: Game, p: Player, why: string) => Gen<boolean>;
   /** 随从即将被杀死（牧师弃命运、女武神复活）：返回 true 表示随从留下 */
   followerKilled?: (g: Game, p: Player, f: CardInst) => Gen<boolean>;
@@ -211,8 +211,11 @@ export interface Hooks {
   fateReroll?: (g: Game, spender: Player, side: 'light' | 'dark', owner: Player | null) => Gen<boolean>;
   /** 花命运重掷出新点数之后（小精灵伙伴）：返回最终点数。rate 估计点数对 owner 的好坏 */
   afterReroll?: (g: Game, spender: Player, side: 'light' | 'dark', owner: Player | null, die: number, rate?: (d: number) => number) => Gen<number>;
-  /** 角色掷完骰（含重掷）之后可以改点数（蛛后的爬蛛）：直接改 dice。rate 估计结果对掷骰者的好坏 */
-  adjustRoll?: (g: Game, p: Player, dice: number[], why: string, rate?: (dice: number[]) => number) => Gen;
+  /**
+   * 角色掷完骰（含重掷）、结算之前可以改点数（蛛后的爬蛛、神灯、弯刀）：直接改 dice。rate 估计结果对掷骰者的好坏；
+   * fight 只在战斗的攻击骰上给出（此时 why 为“攻击骰”，rate 是胜 1 / 平 0 / 负 -1）
+   */
+  adjustRoll?: (g: Game, p: Player, dice: number[], why: string, rate?: (dice: number[]) => number, fight?: { psychic: boolean }) => Gen;
   /** 与生物战斗时，敌人的攻击骰掷出后（玛布的护身符）：返回新的攻击骰点数，null 表示不变 */
   foeRoll?: (g: Game, p: Player, foe: Foe, roll: number, mine: number, foeBase: number) => Gen<number | null>;
   /** 一场战斗分出结果之后（厄运者、勇者）：dice 是 p 本人的攻击骰（代打时为空） */
@@ -228,7 +231,7 @@ export interface Hooks {
   moveChoice?: (g: Game, p: Player, steps: number, reach: (k: number, dir: 1 | -1) => Dest[]) => Gen<Dest | null>;
   /** 角色完成移动、移动后法术之后、遭遇之前（地貌转移：别人可以对他施放） */
   afterMove?: (g: Game, p: Player) => Gen;
-  /** 遭遇外域 / 中域等格子时代替格子文字（旧世界的碎片）：返回 true 表示已处理 */
+  /** 遭遇外域 / 中域等格子时代替格子文字（旧世界的碎片、游牧民当抽牌格）：返回 true 表示已处理 */
   spaceOverride?: (g: Game, p: Player) => Gen<boolean>;
   /** 代替角色作战的随从（忠犬、佣兵剑客……）的额外数值（勇武战旗：战斗 +3） */
   proxyBonus?: (g: Game, p: Player, f: CardInst, psychic: boolean) => number;
@@ -270,6 +273,24 @@ export interface Hooks {
   portalDice?: (g: Game, p: Player) => number;
   /** 这次掷骰移动可以走 1 到点数之间任意格（车夫） */
   moveUpTo?: (g: Game, p: Player) => boolean;
+  /** 格上的敌人被击杀、领完战利品之后（喀新风弯刀、苦行僧的战后移动）：可以抛出 Moved */
+  afterKill?: (g: Game, p: Player, killed: CardInst[], psychic: boolean) => Gen;
+  /** 拿取阶段的额外选项（军阀征召随从）；items 是格上全部可拿的物品 / 随从（不按能否拥有过滤） */
+  pickupMenu?: (g: Game, p: Player, items: CardInst[]) => Option[];
+  /** 处理拿取阶段的额外选项：true 表示已处理 */
+  pickupAction?: (g: Game, p: Player, v: string) => Gen<boolean>;
+  /** 此刻能否施法（伊夫利特女术士：没有别的法术可焚毁就不能施法）；false 表示不能 */
+  mayCast?: (g: Game, p: Player) => boolean;
+  /** 施放法术之前、离手之前（伊夫利特女术士：先焚毁另一个法术和法术牌堆顶） */
+  beforeCast?: (g: Game, p: Player, c: CardInst) => Gen;
+  /** 别人对某角色施放法术、生效之前（镇尼血裔约束法术）：返回 true 表示法术不生效 */
+  spellTargeted?: (g: Game, caster: Player, target: Player, id?: string) => Gen<boolean>;
+  /** 反制窗口里可以用来抵消法术的扩展法术（焚咒术） */
+  counterSpell?: (g: Game, q: Player) => CardInst | undefined;
+  /** 用扩展法术抵消了别人的法术之后（焚咒术：焚毁被抵消的法术） */
+  afterCounter?: (g: Game, caster: Player, by: CardInst, id?: string) => Gen;
+  /** 遭遇地点牌之前：返回 true 表示忽略这张地点牌（游牧民） */
+  beforePlace?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
 }
 
 /** 战斗中双方的攻击骰（attackRolled 钩子用） */
@@ -334,6 +355,8 @@ export interface EndingDef {
   crownShared?: boolean;
   /** 角色要改变阵营时：返回 true 表示阵营不变（持光者：改为失去生命） */
   onAlign?: (g: Game, p: Player, a: Alignment) => boolean;
+  /** 命运已满时“恢复命运”改为获得 1 点（英雄崛起） */
+  fateOverflow?: boolean;
 }
 
 export const REG = {

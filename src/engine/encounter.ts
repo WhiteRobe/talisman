@@ -102,7 +102,7 @@ function* rogueRoll(g: Game, p: Player, why: string, rate: (d: number) => number
 }
 
 export function* encounterSpace(g: Game, p: Player): Gen {
-  // 扩展：格子文字被替换（旧世界的碎片）
+  // 扩展：格子文字被替换（旧世界的碎片）、改按抽牌格遭遇（游牧民）
   for (const h of REG.hooks) if (h.spaceOverride && (yield* h.spaceOverride(g, p))) return;
   const sp = spaceAt(g.s, p.space);
   const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' || sp.kind === 'terrain_outpost' };
@@ -298,6 +298,10 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   // 5. 地点
   for (const c of vis().filter((x) => type(x) === 'place')) {
     if (!st.cards.includes(c)) continue;
+    // 扩展：可以忽略地点牌（游牧民）
+    let skip = false;
+    for (const h of REG.hooks) if (!skip && h.beforePlace) skip = yield* h.beforePlace(g, p, c);
+    if (skip) continue;
     g.s.focus = c.id;
     yield* resolvePlace(g, p, c);
   }
@@ -460,6 +464,8 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     q.kills = (q.kills ?? 0) + fighters.length;
     for (const c of fighters) (q.killed ??= []).push(CARD[c.id].sub ?? '');
   }
+  // 扩展：击杀之后（战后移动）
+  for (const h of REG.hooks) if (h.afterKill) yield* h.afterKill(g, p, fighters, psychic);
 }
 
 /** 杀死敌人后：留作战利品，或（食尸鬼）复活成随从 */
@@ -514,10 +520,18 @@ export function* pickup(g: Game, p: Player): Gen {
       const label = kindOf(c.id) === 'mercenary' || c.id === 'porter' || c.id === 'mendicant' ? `付 1 金币雇佣【${cardName(c.id)}】` : c.id === 'familiar' ? '失去 1 条生命收下【魔宠】' : `拿走【${cardName(c.id)}】`;
       opts.push({ v: String(c.uid), label, rate: itemValue(g, p, c) });
     }
+    // 扩展：军阀征召随从
+    for (const h of REG.hooks) if (h.pickupMenu) opts.push(...h.pickupMenu(g, p, items));
     if (!opts.length) return;
     opts.push({ v: 'done', label: '不拿了', rate: 0 });
     const v = yield* g.ask(p.seat, 'take', `${spaceName(p.space)}上有可以拿的东西`, opts, { spaces: [p.space] });
     if (v === 'done') return;
+    let hooked = false;
+    for (const h of REG.hooks) if (!hooked && h.pickupAction) hooked = yield* h.pickupAction(g, p, v);
+    if (hooked) {
+      if (!alive(p)) return;
+      continue;
+    }
     if (v === 'gold') {
       g.gainGold(p, st.gold);
       st.gold = 0;

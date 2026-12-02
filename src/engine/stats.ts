@@ -251,7 +251,7 @@ export function canOwn(p: Player, id: string): boolean {
   return true;
 }
 
-export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman' || o.id === 'stygian_talisman' || o.id === 'ageless_talisman'
+export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman' || o.id === 'stygian_talisman' || o.id === 'ageless_talisman' || o.id === 'eternal_talisman'
   // 大灾变的护符牌（伪护符不算）
   || (CARD[o.id]?.deck === 'talisman' && o.id !== 'false_talisman'));
 
