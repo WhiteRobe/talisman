@@ -1239,3 +1239,100 @@ select option { background: #241710; color: var(--parch); }
 .card-sm .art-ph::before { font-size: 26px; }
 .card-lg .art-ph::before { font-size: 64px; }
 .badge-ph { font: 700 34px var(--serif); fill: #8a5a1c; text-anchor: middle; opacity: 0.7; }
+
+/* ---------- 卡面 v2：类型色金属边框 + 名牌彩带 + 盾形数值 + 横幅类型栏 + 羊皮纸文字区 ---------- */
+.card { --tc: #8a6a3a; --tc2: #4a3418; --tl: #d8b878; }
+.card.type-enemy { --tc: #a3342b; --tc2: #5a1610; --tl: #e88a6a; }
+.card.type-event { --tc: #6c4ca6; --tc2: #331f5e; --tl: #b8a0e8; }
+.card.type-stranger { --tc: #2a7d8c; --tc2: #0f3f48; --tl: #8ad0dc; }
+.card.type-object { --tc: #a87a26; --tc2: #5a3c0c; --tl: #f0cc78; }
+.card.type-magic { --tc: #b8862a; --tc2: #5c3a08; --tl: #ffe08a; }
+.card.type-follower { --tc: #3a8a4a; --tc2: #14451e; --tl: #9ad8a4; }
+.card.type-place { --tc: #7a6a3a; --tc2: #3a3014; --tl: #d8c890; }
+.card.type-spell { --tc: #3a5ab0; --tc2: #152a64; --tl: #9ab4f0; }
+.card.type-character { --tc: #9a6a24; --tc2: #4a2c08; --tl: #f0c870; }
+.card {
+  position: relative; isolation: isolate;
+  border: 0; padding: 9px; gap: 6px; border-radius: 12px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #fff8e0 0%, transparent 60%),
+    repeating-linear-gradient(37deg, #0000 0 7px, #8a5a2008 7px 8px),
+    repeating-linear-gradient(-53deg, #0000 0 11px, #8a5a2006 11px 12px),
+    linear-gradient(#f4e4bc, #e2c98e);
+  box-shadow:
+    inset 0 0 0 2px var(--tc2), inset 0 0 0 4px var(--tc), inset 0 0 0 5px #f6d98a,
+    inset 0 0 0 6px var(--tc2), inset 0 0 24px #7a4a1a33,
+    0 6px 18px #000a, 0 1px 0 #fff3 ;
+}
+.card.type-spell { background: radial-gradient(120% 70% at 50% 0%, #f4f6ff 0%, transparent 60%), linear-gradient(#e6ebf8, #c4cfe8); }
+/* 四角花饰 */
+.card::before {
+  content: ''; position: absolute; inset: 3px; z-index: 3; pointer-events: none; border-radius: 10px;
+  background:
+    radial-gradient(circle at 0 0, var(--tl) 0 3px, var(--tc2) 3px 4px, transparent 4.5px) top left / 14px 14px no-repeat,
+    radial-gradient(circle at 100% 0, var(--tl) 0 3px, var(--tc2) 3px 4px, transparent 4.5px) top right / 14px 14px no-repeat,
+    radial-gradient(circle at 0 100%, var(--tl) 0 3px, var(--tc2) 3px 4px, transparent 4.5px) bottom left / 14px 14px no-repeat,
+    radial-gradient(circle at 100% 100%, var(--tl) 0 3px, var(--tc2) 3px 4px, transparent 4.5px) bottom right / 14px 14px no-repeat;
+}
+/* 文字区下方的类型水印，填补空白 */
+.card::after {
+  content: attr(data-wm); position: absolute; left: 0; right: 0; bottom: 14px; z-index: 0; pointer-events: none;
+  text-align: center; font-size: 54px; line-height: 1; color: var(--tc); opacity: 0.09; font-family: var(--serif);
+}
+.card > * { position: relative; z-index: 1; }
+/* 名牌彩带 */
+.card-head {
+  margin: -2px -2px 0; padding: 4px 8px 4px 10px; min-height: 30px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 82%, #fff) 0%, var(--tc) 45%, var(--tc2) 100%);
+  border-radius: 7px 7px 3px 3px;
+  box-shadow: inset 0 1px 0 #fff6, inset 0 -1px 0 #0006, 0 0 0 1px var(--tc2), 0 2px 4px #0005;
+  padding-bottom: 5px; overflow: visible;
+}
+.card-name { color: #fff6df; text-shadow: 0 1px 0 var(--tc2), 0 0 6px #0008; letter-spacing: 1px; }
+/* 盾形数值 */
+.card-stat {
+  min-width: 0; width: 32px; height: 32px; border-radius: 50%; margin: -4px -6px -10px 0; flex: none;
+  font-family: var(--serif); font-size: 18px; color: #fff; text-shadow: 0 1px 2px #000c;
+  box-shadow: 0 0 0 2px #f6d98a, 0 0 0 3.5px var(--tc2), 0 3px 6px #000a, inset 0 2px 3px #fff6, inset 0 -3px 4px #0006;
+}
+.card-stat.st-str { background: radial-gradient(circle at 50% 30%, #ff8a70, #c0302a 55%, #6a1008); }
+.card-stat.st-craft { background: radial-gradient(circle at 50% 30%, #8ac8ff, #2a78c8 55%, #0c3468); }
+/* 插画：金色内框 + 暗角 */
+.card-art {
+  border-radius: 4px; box-shadow: 0 0 0 1px var(--tc2), 0 0 0 3px #e8c870, 0 0 0 4px var(--tc2), 0 3px 6px #0006;
+  margin: 3px 3px 0;
+}
+.card-art::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 18px #0007; border-radius: 4px; }
+/* 类型横幅 */
+.card-type {
+  margin: 1px 6px 0; padding: 2px 8px; min-height: 22px; font-size: 11px; color: #fff3d8; letter-spacing: 1px;
+  background: linear-gradient(90deg, transparent, var(--tc2) 8%, var(--tc) 50%, var(--tc2) 92%, transparent);
+  justify-content: center; text-shadow: 0 1px 1px #0008;
+}
+.card-type-ic { color: var(--tl); font-size: 12px; }
+/* 遭遇编号：蜡封 */
+.card-enc {
+  position: absolute; right: -6px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e0584a, #8a1a12 60%, #4a0a06); color: #ffe8c8;
+  font-family: var(--serif); font-weight: 700; font-size: 12px; box-shadow: 0 0 0 2px #6a120c55, 0 2px 4px #0007;
+}
+/* 文字区：顶部花饰分隔线 */
+.card-text { padding: 8px 6px 2px; margin: 0 2px; position: relative; }
+.card-text::before {
+  content: '❦'; display: block; text-align: center; color: var(--tc); opacity: 0.7; font-size: 12px; line-height: 1;
+  margin: -6px 0 4px; background: linear-gradient(90deg, transparent, var(--tc) 20%, transparent 46%, transparent 54%, var(--tc) 80%, transparent) center / 100% 1px no-repeat;
+}
+.card-text p { text-align: justify; }
+.card-fixed .card-text.over::after { background: linear-gradient(#0000, #e6cf98); }
+.char-stats { justify-content: center; margin: 0 4px; padding: 3px 0; border-block: 1px solid color-mix(in srgb, var(--tc) 40%, transparent); }
+/* 小尺寸：收敛装饰 */
+.card-sm { padding: 6px; gap: 4px; }
+.card-sm .card-head { min-height: 22px; padding: 2px 6px 5px; }
+.card-sm .card-stat { width: 22px; height: 22px; font-size: 13px; margin: -2px -3px -6px 0; }
+.card-sm .card-type { font-size: 9.5px; min-height: 17px; letter-spacing: 0; }
+.card-sm .card-enc { width: 18px; height: 18px; font-size: 10px; }
+.card-sm::after, .tray-card .card::after, .hc-grid .card::after, .w-card .card::after { display: none; }
+.card-sm .card-art { margin: 2px 2px 0; }
+.card-fixed:hover { box-shadow:
+    inset 0 0 0 2px var(--tc2), inset 0 0 0 4px var(--tc), inset 0 0 0 5px #f6d98a, inset 0 0 0 6px var(--tc2),
+    0 0 0 2px var(--gold), 0 8px 22px #000c; }

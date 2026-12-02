@@ -21,7 +21,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
   if (!d) return null;
   const stat = d.str !== undefined ? { k: '力量', v: d.str } : d.craft !== undefined ? { k: '技巧', v: d.craft } : null;
   return (
-    <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}`}>
+    <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}`} data-wm={TYPE_ICON[d.type] ?? '✦'}>
       <div class="card-head">
         <span class="card-name">{d.name}</span>
         {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={stat.k}>{stat.v}</span>}
@@ -32,6 +32,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
         {hasCardArt(id) && <img src={cardArt(id, size === 'sm')} alt="" loading="lazy" onError={hideOnError} />}
       </div>
       <div class="card-type">
+        <span class="card-type-ic">{TYPE_ICON[d.type] ?? '✦'}</span>
         <span>{typeLine(id)}</span>
         {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先结算">{d.enc}</span>}
       </div>
@@ -65,7 +66,7 @@ function ClampText({ fixed, children }: { fixed?: boolean; children: preact.Comp
 export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
   const c = CHARACTER[id];
   return (
-    <div class={`card ${fixed ? 'card-md card-fixed' : 'card-lg'} type-character`}>
+    <div class={`card ${fixed ? 'card-md card-fixed' : 'card-lg'} type-character`} data-wm="♛">
       <div class="card-head"><span class="card-name">{c.name}</span></div>
       <div class="card-art tall">
         <span class={`art-ph ${hasCharArt(id) ? 'loading' : 'missing'}`} data-ic={c.name.slice(0, 1)} />
