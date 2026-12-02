@@ -1,7 +1,7 @@
 // 内容包注册表：扩展包把卡牌效果、敌人规则、法术、任务、角色钩子登记在这里，
 // 引擎结算时先查注册表，没有再走基础版的内置处理。基础版本身不需要注册。
 import type { AdvDeck, Game, Gen } from './game';
-import type { CardInst, Option, Player } from './types';
+import type { Alignment, CardInst, Option, Player } from './types';
 import type { Foe, FightCtx, FightResult } from './combat';
 
 export type EventFx = (g: Game, p: Player, c: CardInst, rest: boolean) => Gen;
@@ -96,8 +96,8 @@ export interface Hooks {
   spaceVisit?: (g: Game, p: Player, kind: string) => Gen;
   /** 抽牌格要多抽几张（预言、屠魔者） */
   extraDraw?: (g: Game, p: Player) => number;
-  /** 击杀敌人或战胜角色并让其失去生命后 */
-  afterVictory?: (g: Game, p: Player, loser: Player | null) => Gen;
+  /** 击杀敌人或战胜角色并让其失去生命后（击杀敌人时 foe 是被杀的生物） */
+  afterVictory?: (g: Game, p: Player, loser: Player | null, foe?: Foe) => Gen;
   /** 开局（选角色之前）：洗扩展牌堆、摆放标记 */
   setup?: (g: Game) => Gen;
   /** 新角色登场后（起始物品、起点改选） */
@@ -158,6 +158,20 @@ export interface Hooks {
   noTrophy?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 战斗中掷完攻击骰（鲜血连枷：改掷 2 颗相加，对子自动落败）：返回 true 表示自动落败 */
   attackDice?: (g: Game, p: Player, dice: number[], psychic: boolean) => boolean;
+  /** 与生物战斗、准备完毕之后：返回生物攻击骰的固定点数（野性饥渴：自动视为 6） */
+  fixCreatureRoll?: (g: Game, p: Player, foe: Foe) => Gen<number | void>;
+  /** 双方攻击点数算出之后：返回 true 迫使生物重掷攻击骰（法老之冠） */
+  creatureReroll?: (g: Game, p: Player, foe: Foe, me: number, them: number, roll: number) => Gen<boolean>;
+  /** 被格上的敌人击败之后：返回 true 表示立即再战一次（持火炬者） */
+  fightAgain?: (g: Game, p: Player, cards: CardInst[]) => Gen<boolean>;
+  /** 每失去 1 条生命之前：返回 true 表示已用别的东西抵消（自画像） */
+  saveLife?: (g: Game, p: Player, why: string) => Gen<boolean>;
+  /** 卡牌被弃掉时（鬼木魔杖：灵体进弃牌堆） */
+  onDiscard?: (g: Game, c: CardInst) => void;
+  /** 抽牌格从牌堆抽牌之前：返回先拿到的牌，计入要抽的张数（盗墓贼抽弃牌堆顶） */
+  beforeDraw?: (g: Game, p: Player, k: number) => Gen<CardInst[]>;
+  /** 经由桥、木筏或渡船渡过风暴河时（缠身骚灵） */
+  crossRiver?: (g: Game, p: Player) => void;
 }
 
 /** 扩展的战斗前行动的效果 */
@@ -208,6 +222,8 @@ export interface EndingDef {
   requires?: string[];
   /** 王冠上有多名角色时也走 crownTurn（盗贼公会：王冠上的角色不互相遭遇） */
   crownShared?: boolean;
+  /** 角色要改变阵营时：返回 true 表示阵营不变（持光者：改为失去生命） */
+  onAlign?: (g: Game, p: Player, a: Alignment) => boolean;
 }
 
 export const REG = {

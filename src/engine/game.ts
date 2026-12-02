@@ -341,6 +341,7 @@ export class Game {
   discard(c: CardInst) {
     const d = CARD[c.id];
     if (!d) return;
+    for (const h of REG.hooks) h.onDiscard?.(this, c);
     // 牌上放着的东西（当铺、骗子的物品，通缉名单上的通缉令）一并归还
     for (const o of c.on ?? []) this.discard(o);
     c.on = undefined;
@@ -595,6 +596,10 @@ export class Game {
         }
         continue;
       }
+      // 扩展的替身生命（自画像）
+      let saved = false;
+      for (const h of REG.hooks) if (!saved && h.saveLife) saved = yield* h.saveLife(this, p, why);
+      if (saved) continue;
       if (yield* preserve(this, p, why)) continue;
       // 凤凰药水：失去最后一条生命时恢复全部生命
       const phoenix = p.lives === 1 ? p.objects.find((o) => o.id === 'phoenix_potion') : undefined;
@@ -765,6 +770,8 @@ export class Game {
   /** 改变阵营（每回合最多一次）；阵营不允许的物品立即丢下 */
   setAlign(p: Player, a: Alignment): boolean {
     if (p.align === a) return false;
+    // 结局锁定阵营（持光者）
+    if (REG.ending[this.s.ending]?.onAlign?.(this, p, a)) return false;
     // 天界使者始终善良、附身者始终邪恶：变向另一极时还要失去 1 条生命（回合结束时结算）
     const fixed = isChar(p, 'celestial') ? 'good' : isChar(p, 'possessed') ? 'evil' : null;
     if (fixed) {

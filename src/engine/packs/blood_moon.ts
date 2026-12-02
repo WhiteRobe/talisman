@@ -3,15 +3,15 @@
 import {
   BLOOD_MOON_FLIP_TO, BLOOD_MOON_LUNAR, CARD, CHARACTER, DAY, NIGHT, SPACE, SPACES, WEREWOLF_START, WEREWOLF_STR,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
 import {
-  alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, regionOf, spellLimit, strength,
+  alive, craft, fateValue, hasFol, hasObj, isChar, isCursed, kindOf, lifeValue, magicUsable, regionOf, spaceAt, spellLimit, strength,
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { REG, register } from '../registry';
-import { characterBattle, enemyValue, fightCreature, type Foe } from '../combat';
+import { PSYCHIC_ATTACKERS, characterBattle, enemyValue, fightCreature, type Foe } from '../combat';
 import { drawCards, itemValue, keepTrophy, pray, resolveCards, spaceEffect } from '../encounter';
-import { missTurn } from '../effects';
+import { missTurn, relocate } from '../effects';
 import { destinations, pickSpace, regionSpaces } from '../turn';
 
 const on = (g: Game) => g.s.options.packs.includes('blood_moon');
@@ -34,6 +34,26 @@ const dropCard = (g: Game, p: Player, o: CardInst) => {
 };
 /** 卡面上白天 / 夜晚两段文字里，此刻适用哪段 */
 const dn = (g: Game, id: string, side: 'day' | 'night') => (side === 'night' ? night(g) : !night(g)) && (CARD[id]?.text.includes(side === 'night' ? NIGHT : DAY) ?? false);
+const lightbearers = (g: Game) => g.s.ending === 'end_lightbearers';
+/** 不能主动丢下的牌（活人偶、缠身骚灵）：丢下后回合结束时回到身上 */
+const STICKY = ['living_doll', 'haunting_poltergeist'];
+/** AI 用：抽到这张牌有多好（敌人按打不打得过估计） */
+function drawRate(g: Game, p: Player, id: string): number {
+  const d = CARD[id];
+  if (!d) return 0;
+  if (d.type === 'enemy') return Math.max(-1, Math.min(0.5, ((d.sub === 'spirit' || d.str === undefined ? craft(g.s, p) : strength(g.s, p, { battle: true })) - (d.str ?? d.craft ?? 0)) / 4));
+  if (d.type === 'object' || d.type === 'magic' || d.type === 'follower') return 0.5;
+  return d.type === 'event' ? -0.1 : 0.2;
+}
+/** 座位顺序上的下一名存活角色 */
+function nextLiving(g: Game, p: Player): Player {
+  const n = g.s.players.length;
+  for (let i = 1; i < n; i++) {
+    const q = g.s.players[(p.seat + i) % n];
+    if (alive(q)) return q;
+  }
+  return p;
+}
 
 // ---------- 时间 ----------
 
@@ -115,14 +135,24 @@ function* werewolfChart(g: Game, q: Player, depth = 0): Gen {
     g.log(`狼人扑向了 ${t.name}`, { kind: 'warn', space: t.space });
     return yield* werewolfChart(g, t, depth + 1);
   }
+  // 版图上正面朝上的冒险牌（弃掉 1 张）：AI 只想弃掉挡路的敌人
+  const board = Object.entries(g.s.spaces).flatMap(([sp, st]) => st.cards.filter((c) => CARD[c.id]?.deck === 'adventure' && !c.jailed).map((c) => ({ sp, c })));
+  const threat = (x: { sp: string; c: CardInst }) => (CARD[x.c.id].type === 'enemy' ? -drawRate(g, q, x.c.id) + (regionOf(x.sp) === regionOf(q.space) ? 0.2 : 0) : -0.5);
   const v = yield* g.ask(q.seat, 'choice', '狼人表 6：选择一项', [
     { v: 'life', label: '将生命全部恢复', rate: (lifeValue(q) - q.lives) / 3 },
     { v: 'fate', label: '将命运全部恢复', rate: (fateValue(q) - q.fate) / 4 },
+    ...(board.length ? [{ v: 'discard', label: '弃掉版图上任意 1 张冒险牌', rate: Math.min(0.6, Math.max(...board.map(threat)) - 0.2) }] : []),
     { v: 'tp', label: '下一次移动时传送到本区域任意一格', rate: 0.2 },
   ]);
   if (v === 'life') g.heal(q);
   else if (v === 'fate') g.replenishFate(q);
-  else q.next = 'teleport';
+  else if (v === 'discard') {
+    const pick = yield* g.ask(q.seat, 'target', '弃掉版图上的哪张冒险牌？', board.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的【${cardName(x.c.id)}】`, rate: threat(x) })), { spaces: [...new Set(board.map((x) => x.sp))] });
+    const hit = board.find((x) => String(x.c.uid) === pick)!;
+    removeAt(g, hit.sp, hit.c);
+    g.discard(hit.c);
+    g.log(`${spaceName(hit.sp)}的【${cardName(hit.c.id)}】被弃掉了`, { seat: q.seat });
+  } else q.next = 'teleport';
 }
 
 /** 狼人人偶移动 d 格（mover 决定落点），落到有角色的格子就查狼人表 */
@@ -156,6 +186,110 @@ function* stockCard(g: Game, c: CardInst, type: string) {
     if (!x) break;
     if (CARD[x.id]?.type === type) c.on.push(x);
     else g.discard(x);
+  }
+}
+
+// ---------- 抽牌 ----------
+
+/** 抽到一批冒险牌：遭遇之前翻转时间（每次抽牌只翻一次）；末日预言者的触发 */
+function* revealed(g: Game, p: Player, batch: CardInst[]): Gen {
+  // 抽到事件：翻到另一面；月相事件 / 部分牌翻到指定一面
+  const fixed = batch.map((c) => BLOOD_MOON_FLIP_TO[c.id]).filter(Boolean);
+  const lunarSide = batch.find((c) => BLOOD_MOON_LUNAR.includes(c.id));
+  if (lunarSide) flip(g, BLOOD_MOON_FLIP_TO[lunarSide.id]);
+  else if (batch.some((c) => CARD[c.id]?.type === 'event')) flip(g);
+  for (const side of fixed) if (!lunarSide) flip(g, side);
+  // 末日预言者：有人抽到敌人恢复命运、抽到事件得法术
+  for (const q of g.living()) {
+    if (!isChar(q, 'doomsayer')) continue;
+    if (batch.some((c) => CARD[c.id]?.type === 'enemy') && q.fate < fateValue(q)) g.replenishFate(q, 1);
+    if (batch.some((c) => CARD[c.id]?.type === 'event') && q.spells.length < spellLimit(g.s, q)) yield* g.gainSpell(q, 1);
+  }
+}
+
+/** 额外抽 1 张冒险牌放到所在格（守夜人、调查、猎巫人、末日预言者）：照常结算“抽到时”的效果 */
+function* drawExtra(g: Game, p: Player, why: string): Gen {
+  const x = g.drawAdventure(g.deckFor(p));
+  if (!x) return;
+  g.log(`${why}：${p.name} 抽到【${cardName(x.id)}】`, { kind: 'card', seat: p.seat, card: x.id, space: p.space });
+  if (!(yield* relocate(g, p, x))) g.s.spaces[p.space].cards.push(x);
+  yield* revealed(g, p, [x]);
+}
+
+/** 活人偶：遭遇到它就必须拿走 */
+function* forceDoll(g: Game, p: Player): Gen {
+  const doll = g.s.spaces[p.space].cards.find((c) => c.id === 'living_doll' && !c.jailed && !p.ditched.includes(c.uid));
+  if (!doll || !alive(p)) return;
+  removeAt(g, p.space, doll);
+  g.log(`${p.name} 必须拿走活人偶`, { kind: 'warn', seat: p.seat, card: doll.id });
+  yield* g.give(p, doll);
+}
+
+/** 提灯精灵放在角色面前的牌：放回冒险牌堆顶（藏在 decks 里，别人只看得到张数） */
+function returnLantern(g: Game, seat: number) {
+  const k = `lantern${seat}`;
+  const held = g.s.decks[k];
+  // 本回合刚放下的不算（要等到那名角色的下一个回合）
+  if (!held || g.s.ext[k] === g.s.turn) return;
+  delete g.s.decks[k];
+  delete g.s.ext[k];
+  if (!held.length) return;
+  g.s.adventure.push(...held);
+  g.log(`${g.p(seat).name} 把面前的冒险牌放回了牌堆顶`, { seat });
+}
+
+/** 鬼木魔杖：有灵体进了弃牌堆，持有者可以获得法术（弃牌时只记数，在这里询问） */
+function* ghostwood(g: Game): Gen {
+  for (const q of g.living()) {
+    const k = `ghostwood${q.seat}`;
+    let n = (g.s.ext[k] as number | undefined) ?? 0;
+    delete g.s.ext[k];
+    while (n-- > 0 && hasObj(q, 'ghostwood_wand') && magicUsable(g.s) && q.spells.length < spellLimit(g.s, q)) {
+      if (!(yield* g.yesNo(q.seat, '鬼木魔杖：有灵体进了弃牌堆，获得 1 个法术？', '获得', '不要', [0.6, 0]))) break;
+      yield* g.gainSpell(q, 1);
+    }
+  }
+}
+
+/** 夜里施放的野性饥渴：施法者的下一个回合开始（或被跳过）时失效 */
+function endFeral(g: Game, p: Player) {
+  const fh = g.s.ext.feral as { seat: number; turn: number } | undefined;
+  if (fh && ((fh.seat === p.seat && g.s.turn > fh.turn) || !alive(g.p(fh.seat)))) {
+    delete g.s.ext.feral;
+    g.log('野性饥渴平息了');
+  }
+}
+
+/** 持光者：相遇的两名角色自由交换金币、物品和随从（从对方拿要对方同意） */
+function* exchange(g: Game, a: Player, b: Player): Gen {
+  const movable = (c: CardInst) => !c.raised && !c.charmed && !c.bound && !c.jailed && !isCursed(c.id) && !STICKY.includes(c.id) && c.id !== 'cursed_by_a_hag' && c.id !== 'poltergeist';
+  // 对整队的好处：拿到的人比交出的人更用得上
+  const gain = (to: Player, from: Player, c: CardInst) => itemValue(g, to, c) - itemValue(g, from, c);
+  const moved = new Set<number>();
+  for (let i = 0; i < 12; i++) {
+    const opts: Option[] = [{ v: 'done', label: '交换完毕', rate: 0 }];
+    if (a.gold > 0) opts.push({ v: 'ga', label: `给 ${b.name} 1 金币`, rate: -0.3 });
+    if (b.gold > 0) opts.push({ v: 'gb', label: `向 ${b.name} 要 1 金币`, rate: -0.3 });
+    for (const c of [...a.objects, ...a.followers]) if (movable(c) && !moved.has(c.uid)) opts.push({ v: `a:${c.uid}`, label: `把【${cardName(c.id)}】交给 ${b.name}`, rate: gain(b, a, c) - 0.1 });
+    for (const c of [...b.objects, ...b.followers]) if (movable(c) && !moved.has(c.uid)) opts.push({ v: `b:${c.uid}`, label: `向 ${b.name} 要【${cardName(c.id)}】`, rate: gain(a, b, c) - 0.1 });
+    const v = yield* g.ask(a.seat, 'choice', `持光者：与 ${b.name} 交换金币、物品和随从`, opts);
+    if (v === 'done') return;
+    const [from, to] = v === 'ga' || v.startsWith('a:') ? [a, b] : [b, a];
+    if (v === 'ga' || v === 'gb') {
+      if (from === b && !(yield* g.yesNo(b.seat, `${a.name} 想要你的 1 金币，给他吗？`, '给', '不给', [0, 0.1]))) continue;
+      from.gold--;
+      to.gold++;
+      g.log(`${from.name} 把 1 金币交给了 ${to.name}`, { seat: from.seat });
+      continue;
+    }
+    const c = [...from.objects, ...from.followers].find((x) => String(x.uid) === v.slice(2))!;
+    moved.add(c.uid);
+    if (from === b && !(yield* g.yesNo(b.seat, `${a.name} 想要你的【${cardName(c.id)}】，给他吗？`, '给', '不给', [gain(a, b, c), 0]))) continue;
+    from.objects = from.objects.filter((x) => x !== c);
+    from.followers = from.followers.filter((x) => x !== c);
+    g.log(`${from.name} 把【${cardName(c.id)}】交给了 ${to.name}`, { seat: from.seat, card: c.id });
+    yield* g.give(to, c);
+    yield* g.fixSpells(from);
   }
 }
 
@@ -230,8 +364,14 @@ register({
     },
     end_lightbearers: {
       id: 'end_lightbearers', pack: 'blood_moon', name: '持光者', revealedOnly: true, requires: ['blood_moon'], noPvp: true,
-      text: '合作模式：只能用善良角色，角色之间不能互相攻击。开局每人放 2 点命运到牌上，每次夜幕降临弃 1 点，耗尽则所有人都输；在此之前有人登上谕令王冠，所有人都获胜。',
+      text: '合作模式：只能用善良角色，阵营始终是善良（要改变阵营时改为失去 1 条生命）。角色之间不能互相攻击，相遇时可以自由交换金币、物品和随从；同格的角色战斗时可以把力量值或技巧值相加。开局每人放 2 点命运到牌上，每次夜幕降临弃 1 点，耗尽则所有人都输；在此之前有人登上谕令王冠，所有人都获胜。',
       charFilter: (id) => CHARACTER[id]?.align === 'good',
+      onAlign(g, p) {
+        // 阵营不变，回合结束时失去 1 条生命
+        g.s.ext[`lightHurt${p.seat}`] = ((g.s.ext[`lightHurt${p.seat}`] as number | undefined) ?? 0) + 1;
+        g.log(`持光者：${p.name} 的阵营始终是善良，改为失去 1 条生命`, { kind: 'warn', seat: p.seat });
+        return true;
+      },
       *setup(g) {
         g.s.ext.lightPool = g.s.players.length * 2;
       },
@@ -583,8 +723,20 @@ register({
       st.cards.push(c);
     },
     *lantern_sprite(g, p) {
+      // 偷看冒险牌堆顶，把它面朝下放在任意一名角色面前；该角色下回合开始时放回牌堆顶
       const top = g.s.adventure[g.s.adventure.length - 1];
-      if (top) g.log(`（只有你看得到）冒险牌堆顶是【${cardName(top)}】`, { seat: p.seat, to: p.seat, card: top });
+      if (!top) return;
+      g.log(`（只有你看得到）冒险牌堆顶是【${cardName(top)}】`, { seat: p.seat, to: p.seat, card: top });
+      // AI：好牌放在自己面前（下回合回到堆顶，自己先抽到），坏牌塞给下一位（他回合开始时回到堆顶）
+      const good = drawRate(g, p, top) > 0;
+      const next = nextLiving(g, p);
+      const t = g.p(Number(yield* g.ask(p.seat, 'target', `提灯精灵：把【${cardName(top)}】面朝下放在谁面前？（他下回合开始时放回冒险牌堆顶）`, g.living().map((q) => ({
+        v: String(q.seat), label: q === p ? '自己' : q.name, rate: good ? (q === p ? 0.5 : 0) : q === next ? 0.5 : q === p ? 0.1 : 0.2,
+      })))));
+      g.s.adventure.pop();
+      (g.s.decks[`lantern${t.seat}`] ??= []).push(top);
+      g.s.ext[`lantern${t.seat}`] = g.s.turn;
+      g.log(`${p.name} 把冒险牌堆顶的牌面朝下放在了${t === p ? '自己' : ` ${t.name} `}面前`, { seat: p.seat });
     },
   },
 
@@ -761,12 +913,37 @@ register({
         else g.discard(pick.c);
       },
     },
+    // 随时施放：自己回合开始 / 移动后在菜单里；战斗前在战斗菜单里；别人回合开始时另有窗口（见钩子）
     solstice_ritual: {
-      when: ['start'],
+      when: ['start', 'afterMove'],
       rate: -0.2,
       *cast(g) {
         flip(g);
       },
+    },
+    haunting_poltergeist: {
+      when: ['other'],
+      rate: 0.2,
+      usable: (g, p, t) => !!t && 'seat' in t && t !== p && !hasFol(t, 'haunting_poltergeist'),
+      *castOn(g, p, t, c) {
+        // 法术牌本身成为随从：从法术弃牌堆取回（九头蛇咒复制时牌已被拿走，不再生效）
+        const i = g.s.spellDiscard.lastIndexOf(c.id);
+        if (i < 0) return;
+        g.s.spellDiscard.splice(i, 1);
+        t.followers.push(c);
+        g.log(`${t.name} 被缠身骚灵缠上了，每回合只能走 1 格`, { kind: 'warn', seat: t.seat, card: c.id });
+      },
+    },
+    // 野性饥渴（战斗前，任何角色对生物施放）、复活术（杀死敌人后）在钩子里询问，不进菜单
+    feral_hunger: { when: [] },
+    reanimate: { when: [] },
+  },
+
+  onGain: {
+    *living_doll(g, p, c) {
+      // 抛弃其他所有物品（受诅咒的物品丢不掉）
+      for (const o of p.objects.filter((x) => x !== c && !isCursed(x.id))) g.ditch(p, o);
+      yield* g.fixSpells(p);
     },
   },
 
@@ -778,30 +955,44 @@ register({
         g.s.ext.night = false;
         g.s.ext.werewolf = WEREWOLF_START;
       },
+      // 暗夜之子：抽牌格多抽 1 张（同一次抽牌）
+      extraDraw: (g) => (lunarOn(g, 'children_of_the_night') ? 1 : 0),
+      *beforeDraw(g, p) {
+        // 盗墓贼：先抽冒险弃牌堆顶的 1 张，其余照常从牌堆抽（每回合一次）
+        if (!on(g) || !isChar(p, 'grave_robber') || g.s.ext[`robber${p.seat}`] === g.s.turn || g.deckFor(p) !== 'adventure') return [];
+        const top = g.s.advDiscard[g.s.advDiscard.length - 1];
+        if (!top || !(yield* g.yesNo(p.seat, `盗墓贼：先抽冒险弃牌堆顶的【${cardName(top)}】？`, '抽它', '照常抽牌', [drawRate(g, p, top), 0.1]))) return [];
+        g.s.ext[`robber${p.seat}`] = g.s.turn;
+        g.s.advDiscard.pop();
+        return [g.inst(top)];
+      },
       *afterDraw(g, p, drawn) {
         if (!on(g) || !drawn.length) return;
-        // 抽到事件：遭遇之前翻转时间；月相事件 / 部分牌翻到指定一面
-        const fixed = drawn.map((c) => BLOOD_MOON_FLIP_TO[c.id]).filter(Boolean);
-        const lunarSide = drawn.find((c) => BLOOD_MOON_LUNAR.includes(c.id));
-        if (lunarSide) flip(g, BLOOD_MOON_FLIP_TO[lunarSide.id]);
-        else if (drawn.some((c) => CARD[c.id]?.type === 'event')) flip(g);
-        for (const side of fixed) if (!lunarSide) flip(g, side);
-        // 末日预言者：有人抽到敌人恢复命运、抽到事件得法术
-        for (const q of g.living()) {
-          if (!isChar(q, 'doomsayer')) continue;
-          if (drawn.some((c) => CARD[c.id]?.type === 'enemy') && q.fate < fateValue(q)) g.replenishFate(q, 1);
-          if (drawn.some((c) => CARD[c.id]?.type === 'event') && q.spells.length < spellLimit(g.s, q)) yield* g.gainSpell(q, 1);
-        }
-        // 暗夜之子：多抽 1 张（在钩子里补抽）
-        if (lunarOn(g, 'children_of_the_night')) {
-          const x = g.drawAdventure(g.deckFor(p));
-          if (x) {
-            g.s.spaces[p.space].cards.push(x);
-            g.log(`暗夜之子：多抽到【${cardName(x.id)}】`, { kind: 'card', card: x.id });
+        yield* revealed(g, p, drawn);
+        const st = g.s.spaces[p.space];
+        // 守夜人：可以弃掉刚抽到的 1 张，另抽 1 张代替（必须遭遇），随后守夜人离开
+        const keeper = p.followers.find((f) => f.id === 'keeper_of_the_vigil');
+        const fresh = drawn.filter((c) => st.cards.includes(c));
+        if (keeper && fresh.length) {
+          const v = yield* g.ask(p.seat, 'choice', '守夜人：弃掉 1 张刚抽到的牌，另抽 1 张代替（必须遭遇，之后守夜人离开）？', [
+            { v: 'none', label: '不换', rate: 0 },
+            ...fresh.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: -drawRate(g, p, c.id) - 0.25 })),
+          ]);
+          const c = fresh.find((x) => String(x.uid) === v);
+          if (c) {
+            discardHere(g, p, c);
+            dropCard(g, p, keeper);
+            g.log('守夜人守望完毕，离开了你', { seat: p.seat });
+            yield* drawExtra(g, p, '守夜人');
           }
         }
-        // 吸血鬼猎人：调查——弃 1 张不是敌人的牌，换 1 张
-        const st = g.s.spaces[p.space];
+        // 末日预言者：抽到不是敌人也不是事件的牌，可以多抽 1 张（每回合一次）
+        if (isChar(p, 'doomsayer') && g.s.ext[`doom${p.seat}`] !== g.s.turn && drawn.some((c) => !['enemy', 'event'].includes(CARD[c.id]?.type ?? 'event'))
+          && (yield* g.yesNo(p.seat, '末日预言者：多抽 1 张冒险牌？', '多抽', '不必', [0.2, 0]))) {
+          g.s.ext[`doom${p.seat}`] = g.s.turn;
+          yield* drawExtra(g, p, '末日预言者');
+        }
+        // 吸血鬼猎人：调查——弃 1 张不是敌人的牌，换 1 张（必须遭遇）
         if (isChar(p, 'vampire_hunter')) {
           const cands = st.cards.filter((c) => CARD[c.id]?.type !== 'enemy' && CARD[c.id]?.deck === 'adventure' && !c.jailed);
           if (cands.length) {
@@ -809,16 +1000,14 @@ register({
             const c = cands.find((x) => String(x.uid) === v);
             if (c) {
               discardHere(g, p, c);
-              const x = g.drawAdventure(g.deckFor(p));
-              if (x) st.cards.push(x);
+              yield* drawExtra(g, p, '调查');
             }
           }
         }
-        // 猎巫人：格上没有敌人时多抽 1 张
-        if (hasFol(p, 'witch_finder') && !st.cards.some((c) => CARD[c.id]?.type === 'enemy')) {
-          const x = g.drawAdventure(g.deckFor(p));
-          if (x) st.cards.push(x);
-        }
+        // 猎巫人：格上没有敌人时可以多抽 1 张
+        if (hasFol(p, 'witch_finder') && !st.cards.some((c) => CARD[c.id]?.type === 'enemy') && (yield* g.yesNo(p.seat, '猎巫人：格上没有敌人，多抽 1 张冒险牌？', '多抽', '不必', [0.3, 0]))) yield* drawExtra(g, p, '猎巫人');
+        // 活人偶：抽到就必须拿走
+        yield* forceDoll(g, p);
       },
       *turnStart(g, p) {
         if (!on(g)) return;
@@ -833,13 +1022,47 @@ register({
           else g.replenishFate(p, 1);
         }
         if (lunarOn(g, 'witching_hour') && p.spells.length < spellLimit(g.s, p)) yield* g.fillSpells(p);
+        // 提灯精灵放在面前的牌：回合开始时放回牌堆顶（不在了的角色面前的牌也放回去）
+        returnLantern(g, p.seat);
+        for (const q of g.s.players) if (!alive(q)) returnLantern(g, q.seat);
+        endFeral(g, p);
         if (hasFol(p, 'fortune_teller')) {
           const top = g.s.adventure[g.s.adventure.length - 1];
           if (top) g.log(`（只有你看得到）冒险牌堆顶是【${cardName(top)}】`, { seat: p.seat, to: p.seat, card: top });
         }
+        // 至日仪式可以随时施放：其他角色在这里也有机会（AI 只在自己战斗前用）
+        const holders = g.others(p).filter((q) => canCastNow(g, q) && q.spells.some((c) => c.id === 'solstice_ritual'));
+        if (holders.length) {
+          const ans = yield* g.askAll(holders.map((q) => ({
+            seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始：施放【至日仪式】把时间翻到${night(g) ? '白天' : '夜晚'}？`,
+            options: [{ v: 'no', label: '不施放', rate: 0 }, { v: 'yes', label: '施放', rate: -0.5 }],
+          })));
+          const i = ans.indexOf('yes');
+          if (i >= 0 && (yield* castSpell(g, holders[i], holders[i].spells.find((c) => c.id === 'solstice_ritual')!))) flip(g);
+        }
+        yield* ghostwood(g);
       },
       *turnEnd(g, p) {
         if (!on(g)) return;
+        returnLantern(g, p.seat);
+        endFeral(g, p);
+        yield* ghostwood(g);
+        delete g.s.ext.reanim;
+        // 持光者：被迫改变阵营的角色失去生命
+        for (const q of g.living()) {
+          const k = `lightHurt${q.seat}`;
+          const n = g.s.ext[k] as number | undefined;
+          if (!n) continue;
+          delete g.s.ext[k];
+          yield* g.loseLife(q, n, '持光者');
+        }
+        // 活人偶、缠身骚灵不能主动丢下：回到丢下它的角色身上
+        if (alive(p)) for (const [sp, st] of Object.entries(g.s.spaces)) for (const c of st.cards.filter((x) => STICKY.includes(x.id) && p.ditched.includes(x.uid))) {
+          removeAt(g, sp, c);
+          g.log(`【${cardName(c.id)}】又回到了 ${p.name} 身上`, { kind: 'warn', seat: p.seat, card: c.id });
+          if (c.id === 'haunting_poltergeist') p.followers.push(c);
+          else yield* g.give(p, c);
+        }
         // 掷出 1 的玩家移动狼人
         if (p.rolledOne && alive(p)) yield* moveWerewolf(g, p);
         // 饥渴神器：回合结束弃掉所在格的冒险牌
@@ -888,6 +1111,17 @@ register({
           const book = p.objects.find((o) => o.id === 'book_of_the_dead');
           if (book?.on?.length && !tags.includes('book')) opts.push({ v: 'bm:book', label: `亡者之书：用上书里的 ${book.on.length} 个敌人（+${book.on.reduce((a, x) => a + enemyValue(x), 0)}）`, rate: 0.3 });
         }
+        // 持光者：同格的其他角色把力量值 / 技巧值加进来
+        const mates = lightbearers(g) && foe ? g.others(p).filter((q) => q.space === p.space) : [];
+        if (mates.length && !tags.includes('light')) {
+          const n = mates.reduce((a, q) => a + (psychic ? craft(g.s, q) : strength(g.s, q)), 0);
+          opts.push({ v: 'bm:light', label: `持光者：${mates.map((q) => q.name).join('、')} 一起作战（+${n}）`, rate: 0.8 });
+        }
+        // 至日仪式（随时）：夜里与生物战斗前翻到白天最划算
+        if (foe && canCastNow(g, p) && p.spells.some((c) => c.id === 'solstice_ritual')) {
+          const swing = 2 * Math.max(1, foe.cards?.length ?? 1) - (lycan(g, p) ? 2 : 0);
+          opts.push({ v: 'bm:solstice', label: `施放【至日仪式】，把时间翻到${night(g) ? '白天' : '夜晚'}`, rate: night(g) ? swing / 5 : -0.5 });
+        }
         return opts;
       },
       *fightAction(g, p, v, psychic, vs, tags) {
@@ -914,6 +1148,18 @@ register({
             book.on = [];
             return { extra: n };
           }
+          case 'bm:light': {
+            tags.push('light');
+            const mates = g.others(p).filter((q) => q.space === p.space);
+            const n = mates.reduce((a, q) => a + (psychic ? craft(g.s, q) : strength(g.s, q)), 0);
+            g.log(`${mates.map((q) => q.name).join('、')} 与 ${p.name} 并肩作战（+${n}）`, { seat: p.seat });
+            return { extra: n };
+          }
+          case 'bm:solstice': {
+            const c = p.spells.find((x) => x.id === 'solstice_ritual')!;
+            if (yield* castSpell(g, p, c)) flip(g);
+            return {};
+          }
         }
         return null;
       },
@@ -933,6 +1179,12 @@ register({
       *fightResult(g, p, result, psychic, vs) {
         if (!on(g)) return result;
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
+        // 末日之剑：攻击骰掷出 1 自动落败（与生物战斗时；记录在 lastFight 的是扣除减值后的点数）
+        const lf = g.s.ext.lastFight as { myRoll?: number } | undefined;
+        if (result !== 'lose' && !psychic && foe && lf?.myRoll === 1 && hasObj(p, 'doomsword') && magicUsable(g.s)) {
+          g.log('末日之剑：攻击骰掷出 1，你自动落败', { kind: 'warn', seat: p.seat });
+          result = 'lose';
+        }
         if (result === 'lose' && foe && lunarOn(g, 'aegis_of_daylight')) return 'tie';
         if (result === 'lose' && hasObj(p, 'sun_shield')) {
           const [d0] = yield* g.roll(p, 1, '太阳盾', { rate: (x) => (x[0] >= 6 ? 1 : -1) });
@@ -942,13 +1194,33 @@ register({
         if (result === 'lose' && foe && lunarOn(g, 'midnight_howl')) yield* werewolfChart(g, p);
         return result;
       },
-      *afterVictory(g, p, loser) {
+      *afterVictory(g, p, loser, foe) {
         if (!on(g)) return;
         if (!loser && lunarOn(g, 'vampiric_thirst')) g.gainLife(p, 1);
         if (!loser && lunarOn(g, 'divine_retribution') && g.s.active === p.seat && g.s.ext[`retrib${p.seat}`] !== g.s.round) {
           g.s.ext[`retrib${p.seat}`] = g.s.round;
           g.s.extraTurns++;
         }
+        // 复活术：对刚杀死的敌人施放，它成为一次性助战的随从（敌人随后由 takeKill 收走）
+        const sp = p.spells.find((c) => c.id === 'reanimate');
+        const dead = (foe?.cards ?? []).filter((c) => CARD[c.id]?.type === 'enemy' && g.s.spaces[p.space].cards.includes(c));
+        if (loser || !sp || !dead.length || !canCastNow(g, p)) return;
+        const v = yield* g.ask(p.seat, 'spell', '施放【复活术】，让刚杀死的敌人成为随从（在一场战斗中助战一次）？', [
+          { v: 'no', label: '不施放', rate: 0 },
+          ...dead.map((c) => ({ v: String(c.uid), label: `复活${cardName(c.id)}（+${enemyValue(c)}）`, rate: (enemyValue(c) - 2) / 4 })),
+        ]);
+        const c = dead.find((x) => String(x.uid) === v);
+        if (!c || !(yield* castSpell(g, p, sp))) return;
+        ((g.s.ext.reanim ??= []) as number[]).push(c.uid);
+      },
+      takeKill(g, p, c) {
+        const list = g.s.ext.reanim as number[] | undefined;
+        if (!list?.includes(c.uid)) return false;
+        g.s.ext.reanim = list.filter((x) => x !== c.uid);
+        c.bound = CARD[c.id].str !== undefined ? 'str' : 'craft';
+        p.followers.push(c);
+        g.log(`${cardName(c.id)}被复活，成了 ${p.name} 的随从`, { seat: p.seat, card: c.id });
+        return true;
       },
       *beforeReward(g, win, lose) {
         if (!on(g)) return false;
@@ -1002,11 +1274,201 @@ register({
           else if (v === 'fate') g.gainFate(p, 1);
           else yield* g.gainSpell(p, 1);
         }
+        // 活人偶：格上躺着的人偶也必须拿走
+        yield* forceDoll(g, p);
       },
       drawBase(g, p) {
         // 南瓜王之夜：田野格补足到 3 张
         if (lunarOn(g, 'night_of_the_pumpkin_king') && SPACE[p.space]?.kind === 'fields') return Math.max(0, 3 - g.s.spaces[p.space].cards.length);
         return null;
+      },
+      // ---- 移动 ----
+      // 缠身骚灵：每回合只能走 1 格；经由桥、木筏或渡船渡河时弃掉
+      oneStep: (g, p) => hasFol(p, 'haunting_poltergeist'),
+      crossRiver(g, p) {
+        const pg = p.followers.find((f) => f.id === 'haunting_poltergeist');
+        if (!pg) return;
+        dropCard(g, p, pg);
+        g.log(`${p.name} 渡过风暴河，甩掉了缠身骚灵`, { seat: p.seat });
+      },
+      *landOverride(g, p) {
+        // 小红帽：完成移动后，把本区域离你最近的敌人移到你的格子（距离相同由你选）
+        if (!on(g) || !hasFol(p, 'red_riding_hood') || g.s.active !== p.seat || g.s.ext[`hood${p.seat}`] === g.s.turn) return false;
+        g.s.ext[`hood${p.seat}`] = g.s.turn;
+        const ring = regionSpaces(p.space);
+        const i = ring.indexOf(p.space);
+        if (i < 0) return false;
+        // 外域、中域是环形，其他区域按路线前后算
+        const loop = /^[om]\d/.test(p.space);
+        const dist = (x: string) => {
+          const d = Math.abs(ring.indexOf(x) - i);
+          return loop ? Math.min(d, ring.length - d) : d;
+        };
+        const foes = ring.flatMap((x) => (g.s.spaces[x]?.cards ?? []).filter((c) => CARD[c.id]?.type === 'enemy' && !c.jailed && c.hiddenBy === undefined).map((c) => ({ sp: x, c, d: dist(x) })));
+        if (!foes.length) return false;
+        const near = Math.min(...foes.map((x) => x.d));
+        if (near === 0) return false;
+        const list = foes.filter((x) => x.d === near);
+        const v = list.length === 1 ? String(list[0].c.uid) : yield* g.ask(p.seat, 'target', '小红帽：把哪个敌人引到你这里？', list.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: drawRate(g, p, x.c.id) })), { spaces: list.map((x) => x.sp) });
+        const pick = list.find((x) => String(x.c.uid) === v)!;
+        removeAt(g, pick.sp, pick.c);
+        g.s.spaces[p.space].cards.push(pick.c);
+        g.log(`小红帽把${spaceName(pick.sp)}的${cardName(pick.c.id)}引了过来`, { kind: 'warn', seat: p.seat, card: pick.c.id });
+        return false;
+      },
+      // ---- 战斗 ----
+      *fixCreatureRoll(g, p, foe) {
+        if (!on(g) || foe.inner) return;
+        // 夜里施放的野性饥渴：直到施法者下回合开始，所有生物的攻击骰都是 6
+        endFeral(g, g.cur);
+        if (g.s.ext.feral) return 6;
+        // 野性饥渴：任何角色都可以在有人即将与生物战斗时施放（AI 对领先者、合作结局下不用）
+        const holders = g.others(p).filter((q) => canCastNow(g, q) && q.spells.some((c) => c.id === 'feral_hunger'));
+        if (!holders.length) return;
+        const lead = p.space === 'crown' || regionOf(p.space) === 'inner' ? 0.6 : -0.2;
+        const ans = yield* g.askAll(holders.map((q) => ({
+          seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 即将与${foe.name}战斗：施放【野性饥渴】让它的攻击骰自动视为 6？${night(g) ? '（夜晚：直到你下回合开始，所有生物都是 6）' : ''}`,
+          options: [{ v: 'no', label: '不施放', rate: 0 }, { v: 'yes', label: '施放', rate: lightbearers(g) ? -1 : lead + (night(g) ? 0.1 : 0) }],
+        })));
+        const i = ans.indexOf('yes');
+        if (i < 0) return;
+        const q = holders[i];
+        if (!(yield* castSpell(g, q, q.spells.find((c) => c.id === 'feral_hunger')!))) return;
+        if (night(g)) g.s.ext.feral = { seat: q.seat, turn: g.s.turn };
+        g.log(`${foe.name}陷入野性饥渴，攻击骰自动视为 6`, { kind: 'warn' });
+        return 6;
+      },
+      *creatureReroll(g, p, foe, me, them, roll) {
+        // 法老之冠：迫使生物重掷攻击骰（每回合一次）；已经赢了就不问
+        if (me > them || !hasObj(p, 'pharaohs_crown') || !magicUsable(g.s) || g.s.ext[`pharaoh${p.seat}`] === g.s.turn) return false;
+        if (!(yield* g.yesNo(p.seat, `你 ${me} 对 ${foe.name} ${them}：用法老之冠迫使它重掷攻击骰（掷出 ${roll}）？`, '重掷', '不用', [(roll - 3.5) / 3 + 0.1, 0]))) return false;
+        g.s.ext[`pharaoh${p.seat}`] = g.s.turn;
+        return true;
+      },
+      *fightAgain(g, p, cards) {
+        // 持火炬者：被生物击败、承受惩罚后可以立即再战（每回合一次）
+        if (!hasFol(p, 'torchbearer') || g.s.ext[`torch${p.seat}`] === g.s.turn) return false;
+        if (!(yield* g.yesNo(p.seat, `持火炬者：立即再次攻击${cards.map((c) => cardName(c.id)).join('、')}？`, '再战', '结束回合', [p.lives >= 3 ? 0.4 : p.lives === 2 ? 0 : -0.5, 0.1]))) return false;
+        g.s.ext[`torch${p.seat}`] = g.s.turn;
+        return true;
+      },
+      *saveLife(g, p) {
+        // 自画像：翻开时放 4 条生命，失去生命时可以改弃画上的生命
+        const sp = p.objects.find((o) => o.id === 'self_portrait');
+        if (!sp || !magicUsable(g.s)) return false;
+        const left = sp.n ?? 4;
+        if (!(yield* g.yesNo(p.seat, `用自画像上的生命代替？（还剩 ${left}）`, '用自画像', '不用', [1, 0]))) return false;
+        sp.n = left - 1;
+        if (sp.n <= 0) {
+          dropCard(g, p, sp);
+          g.log('自画像上的生命用完了，画布碎裂', { seat: p.seat });
+        }
+        return true;
+      },
+      onDiscard(g, c) {
+        // 鬼木魔杖：灵体进弃牌堆，持有者稍后可以获得法术
+        if (!on(g) || CARD[c.id]?.type !== 'enemy' || CARD[c.id].sub !== 'spirit') return;
+        for (const q of g.living()) if (hasObj(q, 'ghostwood_wand')) g.s.ext[`ghostwood${q.seat}`] = ((g.s.ext[`ghostwood${q.seat}`] as number | undefined) ?? 0) + 1;
+      },
+      *onDeath(g, p) {
+        // 缠身骚灵是法术牌，回到法术弃牌堆
+        const pg = p.followers.find((f) => f.id === 'haunting_poltergeist');
+        if (pg) dropCard(g, p, pg);
+      },
+      *beforeGain(g, p, c) {
+        if (!on(g)) return true;
+        const st = g.s.spaces[p.space];
+        const refuse = (why: string) => {
+          st.cards.push(c);
+          p.ditched.push(c.uid);
+          g.log(why, { seat: p.seat, card: c.id });
+          return false;
+        };
+        if (c.id === 'wolf_slayer' && lycan(g, p)) return refuse('狼化者不能拥有屠狼者');
+        const t = CARD[c.id]?.type;
+        if ((t === 'object' || t === 'magic') && c.id !== 'living_doll' && hasObj(p, 'living_doll')) return refuse(`活人偶不许 ${p.name} 拥有其他物品`);
+        if (c.id === 'the_bride') {
+          // 新娘：要弃掉 1 张战利品才会跟随你
+          if (!p.trophies.length) return refuse('新娘要你先献上 1 张战利品');
+          st.cards.push(c);
+          const v = yield* g.ask(p.seat, 'choice', '新娘：弃掉 1 张战利品，让她成为你的随从？', [
+            { v: 'no', label: '算了', rate: 0 },
+            ...p.trophies.map((x) => ({ v: String(x.uid), label: `弃掉${cardName(x.id)}（${enemyValue(x)}）`, rate: 0.25 - enemyValue(x) / 10 })),
+          ]);
+          st.cards = st.cards.filter((x) => x !== c);
+          const tr = p.trophies.find((x) => String(x.uid) === v);
+          if (!tr) return refuse('新娘没有跟你走');
+          p.trophies = p.trophies.filter((x) => x !== tr);
+          g.discard(tr);
+        }
+        return true;
+      },
+      // ---- 遭遇角色 ----
+      pvpMenu(g, a, b) {
+        const opts: Option[] = [];
+        if (!on(g)) return opts;
+        // 新娘：攻击角色时可以改为灵能战斗
+        const knightHold = isChar(a, 'knight') && b.align === 'good' && a.space !== 'crown';
+        const psychicAlready = a.toad === 0 && (PSYCHIC_ATTACKERS.includes(a.char!) || (hasObj(a, 'crystal_sceptre') && magicUsable(g.s)));
+        if (hasFol(a, 'the_bride') && !knightHold && !psychicAlready) opts.push({ v: 'psychic', label: `对 ${b.name} 发动灵能攻击（新娘）`, rate: 0.3 });
+        // 不给糖就捣蛋：拿走对方 1 件物品，把此牌交给他
+        if (hasObj(a, 'tricks_and_treats') && b.objects.some((o) => !STICKY.includes(o.id) && !isCursed(o.id) && o.id !== 'concealed_pouch' && !o.pouched)) opts.push({ v: 'bm:treat', label: `不给糖就捣蛋：拿走 ${b.name} 1 件物品，把此牌交给他`, rate: 0.6 });
+        // 持光者：相遇时自由交换
+        if (lightbearers(g)) opts.push({ v: 'bm:swap', label: `与 ${b.name} 交换金币、物品和随从`, rate: 0.2 });
+        return opts;
+      },
+      *pvpAction(g, a, b, v) {
+        if (v === 'bm:swap') {
+          yield* exchange(g, a, b);
+          return true;
+        }
+        if (v !== 'bm:treat') return false;
+        const list = b.objects.filter((o) => !STICKY.includes(o.id) && !isCursed(o.id) && o.id !== 'concealed_pouch' && !o.pouched);
+        const pick = yield* g.ask(a.seat, 'take', `从 ${b.name} 那里拿走哪件物品？`, list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: itemValue(g, a, o) })));
+        const o = list.find((x) => String(x.uid) === pick)!;
+        b.objects = b.objects.filter((x) => x !== o);
+        g.log(`${a.name} 拿走了 ${b.name} 的【${cardName(o.id)}】，留下了“不给糖就捣蛋”`, { seat: a.seat, card: o.id });
+        const tt = a.objects.find((x) => x.id === 'tricks_and_treats');
+        if (tt) {
+          a.objects = a.objects.filter((x) => x !== tt);
+          yield* g.give(b, tt);
+        }
+        yield* g.give(a, o);
+        yield* g.fixSpells(b);
+        return true;
+      },
+      // ---- 回合开始的其他行动、施法、祈祷 ----
+      turnMenu(g, p) {
+        const opts: Option[] = [];
+        if (!on(g)) return opts;
+        if (night(g) && hasFol(p, 'champion_of_light')) opts.push({ v: 'bm:dawn', label: '弃掉光明勇士，把时间翻到白天', rate: -0.3 });
+        if (!night(g) && hasFol(p, 'disciple_of_darkness')) opts.push({ v: 'bm:dusk', label: '弃掉黑暗信徒，把时间翻到夜晚', rate: -0.3 });
+        return opts;
+      },
+      *turnAction(g, p, v) {
+        if (v !== 'bm:dawn' && v !== 'bm:dusk') return false;
+        const f = p.followers.find((x) => x.id === (v === 'bm:dawn' ? 'champion_of_light' : 'disciple_of_darkness'));
+        if (f) {
+          dropCard(g, p, f);
+          flip(g, v === 'bm:dawn' ? 'day' : 'night');
+        }
+        return true;
+      },
+      *afterCast(g, p) {
+        // 黑暗信徒：夜里用掉最后一个法术就再得 1 个
+        if (on(g) && night(g) && hasFol(p, 'disciple_of_darkness') && !p.spells.length && spellLimit(g.s, p) > 0) yield* g.gainSpell(p, 1);
+      },
+      *prayRoll(g, p, sum) {
+        // 圣日（月相事件）、祈祷书：祈祷掷骰后可以加至多 3（两者都有就各加一次）
+        const n = (lunarOn(g, 'holy_day') ? 3 : 0) + (hasObj(p, 'prayer_book') ? 3 : 0);
+        if (!n) return sum;
+        const temple = spaceAt(g.s, p.space).kind === 'temple';
+        const val = (x: number) => (temple ? ({ 2: -1, 3: -0.7, 4: -0.4, 5: -0.8, 6: 0.5, 7: 0.5, 8: 0.5, 9: 0.5, 10: 0.7, 11: 0.6 } as Record<number, number>)[x] ?? 0.8 : x >= 5 ? 0.8 : 0);
+        const k = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${sum}：可以加 0–${n}`, Array.from({ length: n + 1 }, (_, k) => ({
+          v: String(k), label: k ? `+${k}（${Math.min(12, sum + k)}）` : `保持 ${sum}`, rate: val(Math.min(12, sum + k)) - k * 0.01,
+        }))));
+        if (k) g.log(`祈祷结果 +${k}：${Math.min(12, sum + k)}`, { seat: p.seat });
+        return Math.min(12, sum + k);
       },
     },
   ],

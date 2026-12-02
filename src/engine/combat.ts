@@ -441,6 +441,9 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     g.s.ext.lastFight = { me: 0, foe: 0 };
     return yield* settle(g, p, foe, ctx, prep.result);
   }
+  // 扩展：生物攻击骰固定为某点数（野性饥渴）
+  let foeFixed: number | undefined;
+  for (const h of REG.hooks) if (foeFixed === undefined && h.fixCreatureRoll) foeFixed = (yield* h.fixCreatureRoll(g, p, foe)) ?? undefined;
   // 召唤物代打：用它的数值，输了不掉血
   const wctx = { ...ctx, magicWeaponsOnly: rule?.magicWeaponsOnly };
   const base = prep.proxy ?? attackBase(g, p, foe.psychic, wctx, foe) + prep.extra + hookBonus(g, p, foe.psychic, foe);
@@ -471,6 +474,10 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       foeRoll = [Math.max(a, b)];
       deadly = !!rule.deadlyDoubles && a === b;
     } else foeRoll = [g.d6()];
+    if (foeFixed !== undefined && foeRoll.length) {
+      foeRoll = [foeFixed];
+      deadly = false;
+    }
     // 怒生系列：攻击骰低于其数值时再掷 1 骰加上
     if (foeRoll.length && rule?.bonusDie?.(foeRoll[0])) {
       const extra = g.d6();
@@ -484,6 +491,13 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     const myRoll = () => (dice[0] === 0 ? 0 : Math.max(1, best(dice) - pen));
     total = base + myRoll();
     g.log(`${p.name} ${base}+${myRoll()}=${total}　对　${foe.name} ${foeBase}${foeRoll.length ? '+' + foeRoll[0] : '（被暗杀，不掷骰）'}=${foeTotal}`, { seat: p.seat, dice: dice[0] ? [...dice] : undefined });
+    // 扩展：迫使生物重掷攻击骰（法老之冠）；固定点数的攻击骰不能重掷
+    if (foeRoll.length && foeFixed === undefined) for (const h of REG.hooks) if (h.creatureReroll && (yield* h.creatureReroll(g, p, foe, total, foeTotal, foeRoll[0]))) {
+      foeRoll = [rule?.extraDie ? Math.max(g.d6(), g.d6()) : g.d6()];
+      foeTotal = Math.max(1, foeBase + foeRoll[0]);
+      g.log(`${foe.name}重掷攻击骰：${foeRoll[0]}，攻击 ${foeTotal}`, { seat: p.seat, dice: [...foeRoll] });
+      break;
+    }
     // 獠牙：每场战斗可以免费重掷一次攻击骰
     if (total <= foeTotal && dice[0] !== 0 && prep.proxy === undefined && hasFol(p, 'fang') && !prep.tags.includes('fang')
       && (yield* g.yesNo(p.seat, `你 ${total} 对 ${foe.name} ${foeTotal}：让獠牙帮你免费重掷攻击骰？`, '重掷', '接受', [0.5, 0]))) {
@@ -631,7 +645,7 @@ function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResul
   if (result === 'win' && foe.cards?.length) {
     if (!foe.psychic && runeswordUsable(g, p, ctx)) g.gainLife(p, 1);
     if (!foe.psychic && hasObj(p, 'fate_stealer') && magicUsable(g.s, ctx)) g.gainFate(p, 1);
-    for (const h of REG.hooks) if (h.afterVictory) yield* h.afterVictory(g, p, null);
+    for (const h of REG.hooks) if (h.afterVictory) yield* h.afterVictory(g, p, null, foe);
   }
   return result;
 }
