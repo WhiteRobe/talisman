@@ -5,6 +5,14 @@ import type { LiveVfx, VfxTarget } from './bus';
 
 type Pt = [number, number];
 
+/** 这一项特效的强度（0–1，来自设置里的“法术光效 / 稀有时刻”）：所有透明度、粒子数都乘它。VfxLayer 画每一项之前设好 */
+let K = 1;
+export function setFxStrength(k: number) {
+  K = Math.max(0, Math.min(1, k));
+}
+/** 粒子数按强度缩减（至少留几颗） */
+const cnt = (n: number) => Math.max(3, Math.round(n * K));
+
 export interface FxCtx {
   g: CanvasRenderingContext2D;
   now: number;
@@ -33,7 +41,7 @@ const prand = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.545
 
 function glow(g: CanvasRenderingContext2D, color: string, x: number, y: number, r: number, a: number, hard = 0.15) {
   if (a <= 0 || r <= 0) return;
-  g.globalAlpha = Math.min(1, a);
+  g.globalAlpha = K * Math.min(1, a);
   g.drawImage(sprite(color, hard), x - r, y - r, r * 2, r * 2);
 }
 
@@ -50,7 +58,7 @@ function bolt(g: CanvasRenderingContext2D, a: Pt, b: Pt, seed: number, alpha: nu
   g.lineJoin = 'round';
   g.lineCap = 'round';
   for (const [w, c, al] of [[width * 3.2, color, 0.25], [width, color, 0.85], [width * 0.35, '#ffffff', 1]] as const) {
-    g.globalAlpha = alpha * al;
+    g.globalAlpha = K * (alpha * al);
     g.strokeStyle = c;
     g.lineWidth = w;
     g.beginPath();
@@ -64,7 +72,7 @@ function burst(g: CanvasRenderingContext2D, at: Pt, p: number, color: string, r 
   const e = ease(p);
   glow(g, color, at[0], at[1], r * (0.6 + e), (1 - p) * 1, 0.25);
   glow(g, 'rgba(255,255,230,1)', at[0], at[1], r * 0.45 * (1 - p), (1 - p), 0.3);
-  g.globalAlpha = (1 - p) * 0.8;
+  g.globalAlpha = K * ((1 - p) * 0.8);
   g.strokeStyle = color;
   g.lineWidth = 8 * (1 - p) + 1;
   g.beginPath();
@@ -74,8 +82,8 @@ function burst(g: CanvasRenderingContext2D, at: Pt, p: number, color: string, r 
 
 /** 粒子环：n 个点从中心向外（out）或从外向里（in） */
 function ring(g: CanvasRenderingContext2D, at: Pt, p: number, n: number, r: number, color: string, out: boolean, seed: number) {
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * 6.283 + prand(seed + i) * 0.8;
+  for (let i = 0, m = cnt(n); i < m; i++) {
+    const a = (i / m) * 6.283 + prand(seed + i) * 0.8;
     const d = (out ? ease(p) : 1 - ease(p)) * r * (0.6 + prand(seed + i * 7) * 0.6);
     glow(g, color, at[0] + Math.cos(a) * d, at[1] + Math.sin(a) * d - (out ? p * 40 : 0), 20 + 16 * prand(seed + i * 3), (out ? 1 - p : p), 0.3);
   }
@@ -171,7 +179,7 @@ export function drawVfx(c: FxCtx, e: LiveVfx): boolean {
         grd.addColorStop(0, 'rgba(140,200,255,0)');
         grd.addColorStop(0.75, 'rgba(140,200,255,0.18)');
         grd.addColorStop(1, 'rgba(200,235,255,0.6)');
-        g.globalAlpha = a;
+        g.globalAlpha = K * (a);
         g.fillStyle = grd;
         g.beginPath();
         g.arc(T[0], T[1], Math.max(1, r), 0, 6.283);
@@ -189,7 +197,7 @@ export function drawVfx(c: FxCtx, e: LiveVfx): boolean {
       }
       if (e.kind === 'heal') {
         glow(g, 'rgba(90,255,120,0.9)', T[0], T[1] + 30, 160, env(p) * 0.8, 0.08);
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0, m = cnt(14); i < m; i++) {
           const ph = prand(e.id + i);
           const q = clamp(p * 1.4 - ph * 0.4);
           if (q <= 0 || q >= 1) continue;
@@ -221,7 +229,7 @@ export function drawVfx(c: FxCtx, e: LiveVfx): boolean {
         const a = env(p);
         const r = 115;
         glow(g, 'rgba(190,130,255,1)', T[0], T[1] + 40, 150, a * 0.55, 0.1);
-        g.globalAlpha = a;
+        g.globalAlpha = K * (a);
         g.strokeStyle = 'rgba(255,215,140,1)';
         g.lineWidth = 9;
         g.beginPath();
@@ -256,12 +264,12 @@ export function drawVfx(c: FxCtx, e: LiveVfx): boolean {
       grd.addColorStop(0.5, 'rgba(255,250,220,0.95)');
       grd.addColorStop(0.65, 'rgba(255,210,90,0.55)');
       grd.addColorStop(1, 'rgba(255,200,60,0)');
-      g.globalAlpha = a;
+      g.globalAlpha = K * (a);
       g.fillStyle = grd;
       const h = (at[1] - top) * ease(clamp(p / 0.18));
       g.fillRect(at[0] - w, at[1] - h, w * 2, h);
       glow(g, 'rgba(255,220,110,1)', at[0], at[1], 190, a * 0.9, 0.1);
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0, m = cnt(16); i < m; i++) {
         const q = (p * 1.6 + prand(e.id + i)) % 1;
         glow(g, 'rgba(255,240,170,1)', at[0] + (prand(e.id + i * 4) - 0.5) * w * 1.6, at[1] - q * Math.min(900, at[1] - top), 9, a * Math.sin(q * Math.PI), 0.35);
       }
@@ -276,7 +284,7 @@ export function drawVfx(c: FxCtx, e: LiveVfx): boolean {
       g.save();
       g.translate(at[0], at[1]);
       g.rotate(p * 0.9);
-      g.globalAlpha = a * 0.55;
+      g.globalAlpha = K * (a * 0.55);
       g.fillStyle = 'rgba(255,230,140,1)';
       const R = 330 * ease(clamp(p / 0.5));
       for (let i = 0; i < 16; i++) {
@@ -288,7 +296,7 @@ export function drawVfx(c: FxCtx, e: LiveVfx): boolean {
         g.fill();
       }
       g.restore();
-      g.globalAlpha = a;
+      g.globalAlpha = K * (a);
       g.strokeStyle = 'rgba(255,240,180,1)';
       g.lineWidth = 7;
       g.beginPath();
@@ -326,7 +334,7 @@ export function drawVfx(c: FxCtx, e: LiveVfx): boolean {
         g.fillStyle = grd;
         g.fillRect(rx, ry, rw, rh);
       };
-      g.globalAlpha = a;
+      g.globalAlpha = K * (a);
       edge(0, 0, 0, d, 0, 0, W, d);
       edge(0, H, 0, H - d, 0, H - d, W, d);
       edge(0, 0, d, 0, 0, 0, d, H);

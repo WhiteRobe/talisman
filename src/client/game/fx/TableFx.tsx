@@ -11,6 +11,7 @@ import {
   type Pt, type StatKey,
 } from './core';
 import { FLY_GAP, FLY_MS, planFx } from './timing';
+import { fxLevel } from '../../fxlevel';
 
 const STATS: [key: 'lives' | 'gold' | 'fate' | 'str' | 'craft', el: StatKey, icon: string, color: string][] = [
   ['lives', 'life', '♥', '#ff6a5a'], ['str', 'str', '⚔', '#ff9a6a'], ['craft', 'craft', '✦', '#7ab8ff'], ['fate', 'fate', '★', '#c9a0ff'], ['gold', 'gold', '●', '#ffd84a'],
@@ -122,15 +123,16 @@ export function TableFx({ session, view }: { session: GameSession; view: GameVie
       return;
     }
 
-    // ---- 换人：左侧角色卡高亮滑出（和回合横幅同时） ----
-    if (view.phase === 'play' && lastActive.current !== null && lastActive.current !== view.active) {
+    // ---- 换人：左侧角色卡高亮滑出（和回合横幅同时）；幅度跟着“回合切换”的强度 ----
+    const turnLv = fxLevel('turn');
+    if (turnLv && view.phase === 'play' && lastActive.current !== null && lastActive.current !== view.active) {
       const el = seatPanel(view.active);
       el?.animate([
         { transform: 'translateX(0)', boxShadow: '0 0 0 0 #e8b83000' },
-        { transform: 'translateX(12px)', boxShadow: '0 0 22px 4px #e8b830cc', offset: 0.35 },
+        { transform: `translateX(${12 * turnLv}px)`, boxShadow: `0 0 ${22 * turnLv}px ${4 * turnLv}px #e8b830cc`, offset: 0.35 },
         { transform: 'translateX(0)', boxShadow: '0 0 0 0 #e8b83000' },
       ], { duration: 900 * k, easing: 'cubic-bezier(.3,1.4,.5,1)' });
-      if (el) {
+      if (el && turnLv >= 0.5) {
         // 一道金光从左往右扫过角色卡
         const r = el.getBoundingClientRect();
         const sw = document.createElement('div');
@@ -142,6 +144,8 @@ export function TableFx({ session, view }: { session: GameSession; view: GameVie
     }
     lastActive.current = view.active;
 
+    // 设置 → 动画：卡牌飞行 / 属性飞行，关掉的那类不飞（数值直接显示新值）
+    const cardOn = fxLevel('cardFly') > 0, statOn = fxLevel('statFly') > 0;
     const add: Job[] = [];
     for (const p of view.players) {
       const a = before.get(p.seat), b = now.get(p.seat)!;
@@ -163,10 +167,10 @@ export function TableFx({ session, view }: { session: GameSession; view: GameVie
         const ds = b.spellCount - a.spellCount;
         for (let i = 0; i < Math.min(3, Math.abs(ds)); i++) cardJobs.push(cardJob(seat, null, ds > 0 ? 'in' : 'out', true));
       }
-      add.push(...cardJobs.slice(0, 4));
+      if (cardOn) add.push(...cardJobs.slice(0, 4));
 
       // ---- 属性 ----
-      for (const [key, sk, icon, color] of STATS) {
+      if (statOn) for (const [key, sk, icon, color] of STATS) {
         const dv = b[key] - a[key];
         if (!dv) continue;
         const el = statEl(seat, sk);
@@ -189,16 +193,18 @@ export function TableFx({ session, view }: { session: GameSession; view: GameVie
             if (rect) {
               // 战斗里输了：一颗颗心从立绘里掉出来飞向生命值
               const src = centerOf(rect);
-              const n = Math.min(3, Math.abs(dv));
+              const sl = fxLevel('statFly');
+              const n = sl < 0.5 ? 1 : Math.min(3, Math.abs(dv));
               let left = n;
               const one = () => { if (--left === 0) arrive(); };
               for (let i = 0; i < n; i++) {
-                const ok = fly(statChip(i === 0 ? text : icon, color, i === 0), { x: src.x + (i - (n - 1) / 2) * 26, y: src.y }, to, { dur: FLY_MS + 100, delay: i * FLY_GAP, arc: 120, s0: 1.3, s1: 0.6, pop: true, onArrive: one });
+                const ok = fly(statChip(i === 0 ? text : icon, color, i === 0), { x: src.x + (i - (n - 1) / 2) * 26, y: src.y }, to, { dur: FLY_MS + 100, delay: i * FLY_GAP, arc: 120 * sl, s0: 0.9 + 0.4 * sl, s1: 0.6, pop: sl >= 0.5, onArrive: one });
                 if (!ok) one();
               }
               return;
             }
-            if (!fly(statChip(text, color, true), fromToken(seat), to, { dur: FLY_MS, arc: 90, s0: 1.1, s1: 0.6, pop: true, onArrive: arrive })) arrive();
+            const sl = fxLevel('statFly');
+            if (!fly(statChip(text, color, true), fromToken(seat), to, { dur: FLY_MS, arc: 90 * sl, s0: 0.8 + 0.3 * sl, s1: 0.6, pop: sl >= 0.5, onArrive: arrive })) arrive();
           },
         });
       }
@@ -231,14 +237,15 @@ function cardJob(seat: number, id: string | null, dir: 'in' | 'out' | 'space', s
       const d = id ? CARD[id] : undefined;
       const el = miniCard(d ? id : null, id && hasCardArt(id) ? cardArt(id, true) : null, d?.name ?? '', TYPE_ICON[d?.type ?? 'spell'] ?? '✦');
       const slot = bagEl(seat, spell);
+      const cl = fxLevel('cardFly');
       if (dir === 'in') {
         if (!slot) return;
-        fly(el, fromToken(seat), centerOf(slot.getBoundingClientRect()), { dur: FLY_MS + 120, arc: 110, s0: 1, s1: 0.35, pop: true, spin: -8, onArrive: () => bump(slot, true) });
+        fly(el, fromToken(seat), centerOf(slot.getBoundingClientRect()), { dur: FLY_MS + 120, arc: 110 * cl, s0: 0.7 + 0.3 * cl, s1: 0.35, pop: cl >= 0.5, spin: -8 * cl, onArrive: () => bump(slot, true) });
         return;
       }
       const src = slot ? centerOf(slot.getBoundingClientRect()) : fromToken(seat);
       const to = dir === 'space' ? spacePt(space) ?? fromToken(seat) : deckPt('discard');
-      fly(el, src, to, { dur: FLY_MS + 200, arc: 70, s0: 0.45, s1: dir === 'space' ? 0.3 : 0.55, o1: 0, spin: dir === 'out' ? 14 : 0 });
+      fly(el, src, to, { dur: FLY_MS + 200, arc: 70 * cl, s0: 0.45, s1: dir === 'space' ? 0.3 : 0.55, o1: 0, spin: dir === 'out' ? 14 : 0 });
     },
   };
 }

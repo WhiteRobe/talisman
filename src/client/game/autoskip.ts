@@ -11,6 +11,8 @@ export type SrcRule = 'ask' | 'skip';
 export interface AskPrefs {
   level: AskLevel;
   src: Record<string, SrcRule>;
+  /** 只有一个选项时自动确认（设置 → 游戏性；缺省开） */
+  single?: boolean;
 }
 
 export const DEFAULT_ASK: AskPrefs = { level: 'smart', src: {} };
@@ -109,7 +111,7 @@ export function autoAnswer(d: Decision | undefined | null, ap: AskPrefs): AutoPi
  */
 const SINGLE_OK = new Set(['fight', 'pvp', 'drop', 'encounter', 'target', 'take', 'reward', 'choice', 'buy', 'spell', 'yesno', 'reroll']);
 export function autoSingle(d: Decision | undefined | null, ap: AskPrefs): AutoPick | null {
-  if (!d || d.options.length !== 1 || ap.level === 'always' || !SINGLE_OK.has(d.tag)) return null;
+  if (!d || d.options.length !== 1 || ap.level === 'always' || ap.single === false || !SINGLE_OK.has(d.tag)) return null;
   return { v: d.options[0].v, name: d.options[0].label, src: '', why: 'single' };
 }
 

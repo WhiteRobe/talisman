@@ -5,6 +5,7 @@ import type { LogEntry } from '../../../engine/types';
 import { kindOf } from '../../../engine/stats';
 import { prefs } from '../../store';
 import { attackStyle, spellFxOf, type AttackStyle, type SpellFxKind } from './spell-types';
+import { fxOn, type VfxKey } from '../../fxlevel';
 
 /** 特效指向：某名角色（跟着棋子），或某个格子（badge：格上的牌 / 敌人那一角） */
 export type VfxTarget = { seat: number } | { space: string; badge?: boolean };
@@ -33,7 +34,11 @@ export function onVfx(f: () => void): () => void {
   return () => void wakers.delete(f);
 }
 
+/** 特效属于设置里的哪一项：法术光效，其余（护符光柱、王冠、谕令、结局揭晓）是稀有时刻 */
+export const vfxKeyOf = (e: VfxEvent): VfxKey => (e.k === 'spell' ? 'spells' : 'rare');
+
 function add(e: VfxEvent, delay = 0) {
+  if (!fxOn(vfxKeyOf(e))) return;
   const k = prefs.value.speed;
   const base = e.k === 'spell' ? DUR[e.kind] : DUR[e.k];
   live.push({ ...e, id: ++seq, t0: performance.now() + delay * k, dur: base * k } as LiveVfx);

@@ -16,8 +16,16 @@ export interface AudioPrefs {
   sfx: boolean;
   musicVol: number;
   sfxVol: number;
+  /** 主音量（乘在音乐、音效、环境音上） */
+  masterVol: number;
+  /** 环境音：风声、虫鸣、水滴、人声……跟着正在行动的角色所在区域换 */
+  ambient: boolean;
+  ambientVol: number;
+  /** 按区域切换背景音乐（关掉时对局里一直放外域的曲子） */
+  regional: boolean;
 }
-const DEFAULT_PREFS: AudioPrefs = { music: true, sfx: true, musicVol: 0.55, sfxVol: 0.8 };
+export const DEFAULT_AUDIO: AudioPrefs = { music: true, sfx: true, musicVol: 0.55, sfxVol: 0.8, masterVol: 1, ambient: true, ambientVol: 0.5, regional: true };
+const DEFAULT_PREFS = DEFAULT_AUDIO;
 export const audioPrefs = signal<AudioPrefs>((() => {
   try {
     return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
@@ -30,6 +38,7 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let musicBus: GainNode | null = null;
 let sfxBus: GainNode | null = null;
+let ambBus: GainNode | null = null;
 let reverb: ConvolverNode | null = null;
 let reverbSend: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
@@ -38,6 +47,9 @@ let unlocked = false;
 const MUSIC_MAX = 0.4;
 const musicLevel = () => MUSIC_MAX * audioPrefs.value.musicVol;
 const sfxLevel = () => audioPrefs.value.sfxVol;
+const AMB_MAX = 0.5;
+const ambLevel = () => (audioPrefs.value.ambient ? AMB_MAX * audioPrefs.value.ambientVol : 0);
+const masterLevel = () => 0.9 * audioPrefs.value.masterVol;
 const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 function ac(): AudioContext | null {
@@ -45,7 +57,7 @@ function ac(): AudioContext | null {
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.gain.value = 0.9;
+    master.gain.value = masterLevel();
     master.connect(ctx.destination);
     // 石厅混响：衰减的噪声脉冲响应
     reverb = ctx.createConvolver();
@@ -66,6 +78,9 @@ function ac(): AudioContext | null {
     sfxBus = ctx.createGain();
     sfxBus.gain.value = sfxLevel();
     sfxBus.connect(master);
+    ambBus = ctx.createGain();
+    ambBus.gain.value = ambLevel();
+    ambBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -77,9 +92,12 @@ function ac(): AudioContext | null {
 export function setAudioPrefs(p: Partial<AudioPrefs>) {
   audioPrefs.value = { ...audioPrefs.value, ...p };
   localStorage.setItem(KEY, JSON.stringify(audioPrefs.value));
-  if (p.music !== undefined) syncMusic();
+  if (p.music !== undefined || p.regional !== undefined) syncMusic();
   if (ctx && sfxBus && p.sfxVol !== undefined) sfxBus.gain.setTargetAtTime(sfxLevel(), ctx.currentTime, 0.05);
   if (ctx && musicBus && p.musicVol !== undefined && current) musicBus.gain.setTargetAtTime(musicLevel(), ctx.currentTime, 0.1);
+  if (ctx && master && p.masterVol !== undefined) master.gain.setTargetAtTime(masterLevel(), ctx.currentTime, 0.05);
+  if (ctx && ambBus && (p.ambientVol !== undefined || p.ambient !== undefined)) ambBus.gain.setTargetAtTime(ambLevel(), ctx.currentTime, 0.1);
+  if (p.ambient !== undefined) syncAmbience();
 }
 
 function unlock() {
@@ -87,6 +105,7 @@ function unlock() {
   unlocked = true;
   ac();
   syncMusic();
+  syncAmbience();
 }
 if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { once: true, capture: true });
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
@@ -637,7 +656,9 @@ export function setMusicTrack(t: Track | null) {
 }
 
 function syncMusic() {
-  const target = audioPrefs.value.music ? want : null;
+  // 不按区域切换：对局里一直放外域的曲子（首页仍是首页的曲子）
+  const pick = want && !audioPrefs.value.regional && want !== 'menu' ? 'outer' : want;
+  const target = audioPrefs.value.music ? pick : null;
   if (!unlocked) return;
   const c = ac();
   if (!c || !musicBus) return;
@@ -675,4 +696,102 @@ function tick() {
     nextTime += dur;
     stepIdx = (stepIdx + 1) % (8 * def.chords.length);
   }
+}
+
+// ---------------------------------------------------------------------------
+// 环境音：一层持续的底噪（风、洞穴回响、城里的人声嘈杂）+ 隔一会儿冒出来的点缀（鸟叫、虫鸣、水滴、火星）
+// 跟着背景音乐的区域走（Board 调 setMusicTrack 时一起换），走单独的 ambBus
+// ---------------------------------------------------------------------------
+
+type AmbDef = { freq: number; q: number; vol: number; type: BiquadFilterType; spark?: (t: number) => void; every?: number };
+const AMB: Partial<Record<Track, AmbDef>> = {
+  outer: { freq: 520, q: 0.5, vol: 0.35, type: 'lowpass', every: 3.2, spark: (t) => { const f = 2600 + Math.random() * 900; tone(f, 0.09, { type: 'sine', vol: 0.03, slide: 1.25, at: t, dest: ambBus! }); tone(f * 1.1, 0.08, { type: 'sine', vol: 0.025, slide: 0.9, at: t + 0.13, dest: ambBus! }); } },
+  middle: { freq: 380, q: 0.6, vol: 0.4, type: 'lowpass', every: 5, spark: (t) => noise(1.6, { freq: 900, q: 0.4, vol: 0.12, at: t, dest: ambBus!, attack: 0.6 }) },
+  inner: { freq: 140, q: 0.7, vol: 0.55, type: 'lowpass', every: 2.4, spark: (t) => noise(0.05, { freq: 3200, q: 3, vol: 0.06, at: t, dest: ambBus! }) },
+  crown: { freq: 160, q: 0.6, vol: 0.5, type: 'lowpass' },
+  dungeon: { freq: 220, q: 1.2, vol: 0.4, type: 'bandpass', every: 2.6, spark: (t) => tone(1400 + Math.random() * 600, 0.18, { type: 'sine', vol: 0.05, slide: 0.55, at: t, dest: ambBus! }) },
+  city: { freq: 700, q: 0.8, vol: 0.3, type: 'bandpass', every: 4, spark: (t) => noise(0.6, { freq: 1100, q: 2, vol: 0.06, at: t, dest: ambBus!, attack: 0.15 }) },
+  highland: { freq: 900, q: 0.3, vol: 0.4, type: 'lowpass', every: 6, spark: (t) => noise(2.2, { freq: 1600, q: 0.6, vol: 0.1, at: t, dest: ambBus!, attack: 0.9 }) },
+  woodland: { freq: 600, q: 0.5, vol: 0.3, type: 'lowpass', every: 2.2, spark: (t) => { for (let i = 0; i < 3; i++) tone(3200 + Math.random() * 500, 0.06, { type: 'sine', vol: 0.02, at: t + i * 0.09, dest: ambBus! }); } },
+  deep: { freq: 120, q: 1, vol: 0.5, type: 'lowpass', every: 3.5, spark: (t) => tone(90, 1.4, { type: 'sine', vol: 0.06, slide: 0.7, at: t, dest: ambBus! }) },
+  night: { freq: 300, q: 0.5, vol: 0.3, type: 'lowpass', every: 1.4, spark: (t) => { for (let i = 0; i < 4; i++) tone(4200, 0.03, { type: 'sine', vol: 0.025, at: t + i * 0.06, dest: ambBus! }); } },
+};
+
+let ambWant: Track | null = null;
+type AmbCur = { track: Track; src: AudioBufferSourceNode; lfo: OscillatorNode; g: GainNode; timer?: ReturnType<typeof setInterval> };
+let ambCur: AmbCur | null = null;
+
+function syncAmbience() {
+  const target = audioPrefs.value.ambient && ambWant && AMB[ambWant] ? ambWant : null;
+  if (!unlocked) return;
+  const c = ac();
+  if (!c || !ambBus || !noiseBuf) return;
+  if (ambCur?.track === target) return;
+  if (ambCur) {
+    const old = ambCur;
+    clearInterval(old.timer);
+    old.g.gain.setTargetAtTime(0, c.currentTime, 0.5);
+    setTimeout(() => { try { old.src.stop(); old.lfo.stop(); } catch { /* 已停 */ } }, 2500);
+    ambCur = null;
+  }
+  if (!target) return;
+  const d = AMB[target]!;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = true;
+  const f = c.createBiquadFilter();
+  f.type = d.type;
+  f.frequency.value = d.freq;
+  f.Q.value = d.q;
+  // 风声起伏：慢速 LFO 推动滤波频率
+  const lfo = c.createOscillator();
+  const lg = c.createGain();
+  lfo.frequency.value = 0.08 + Math.random() * 0.05;
+  lg.gain.value = d.freq * 0.35;
+  lfo.connect(lg).connect(f.frequency);
+  lfo.start();
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, c.currentTime);
+  g.gain.linearRampToValueAtTime(d.vol, c.currentTime + 2);
+  src.connect(f).connect(g).connect(ambBus);
+  src.start();
+  const cur: AmbCur = { track: target, src, lfo, g };
+  if (d.spark && d.every) cur.timer = setInterval(() => {
+    if (!ctx || ctx.state !== 'running' || ambCur !== cur) return;
+    if (Math.random() < 0.6) d.spark!(ctx.currentTime + Math.random() * 0.5);
+  }, d.every * 1000);
+  ambCur = cur;
+}
+
+/** 环境音跟着哪个区域（null = 不放，例如首页） */
+export function setAmbience(t: Track | null) {
+  ambWant = t === 'menu' ? null : t;
+  syncAmbience();
+}
+
+let lastPreview = 0;
+/**
+ * 设置面板里调音量时的示范音：master / sfx 播一个音效，ambient 放一小段风声，music 本身就在放（首页没在放时补一个和弦）。
+ * 限频：拖动滑条时最多每 260 毫秒一次
+ */
+export function previewSound(kind: 'master' | 'music' | 'sfx' | 'ambient') {
+  const now = performance.now();
+  if (now - lastPreview < 260) return;
+  lastPreview = now;
+  unlock();
+  const c = ac();
+  if (!c) return;
+  if (kind === 'ambient') {
+    if (ambBus && audioPrefs.value.ambient) noise(1.1, { freq: 600, q: 0.5, vol: 0.5, type: 'lowpass', dest: ambBus, attack: 0.3 });
+    return;
+  }
+  if (kind === 'music') {
+    if (!current && musicBus && audioPrefs.value.music) {
+      musicBus.gain.setTargetAtTime(musicLevel(), c.currentTime, 0.02);
+      for (const m of [57, 60, 64]) pluck(m, c.currentTime, 0.08, musicBus);
+      musicBus.gain.setTargetAtTime(0, c.currentTime + 1.2, 0.2);
+    }
+    return;
+  }
+  sfx(kind === 'master' ? 'chime' : 'coin');
 }

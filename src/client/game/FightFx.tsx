@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FightInfo, FightSideInfo } from '../../engine/types';
 import { cardArt, charArt, hideOnError } from '../art';
 import { Die, scaleCss } from './fx/Dice';
-import { emitFightHit } from './fx/core';
-import { FIGHT_T, fightTimes } from './fx/timing';
+import { emitFightHit, shakeBoard } from './fx/core';
+import { FIGHT_STD, FIGHT_T, fightTimes } from './fx/timing';
 import { rollUsed } from './explain';
+import { fxLevel } from '../fxlevel';
 
 /** 战斗动画的时间线（毫秒）：入场 → 冲撞 → 掷骰 → 亮出点数 → 分出胜负（有命运重掷时掷骰之后整体后移，见 fightTimes） */
 export { FIGHT_T };
@@ -26,7 +27,13 @@ function Count({ from, to, at, k }: { from: number; to: number; at: number; k: n
   const [n, setN] = useState<number | null>(null);
   useEffect(() => {
     const ts: ReturnType<typeof setTimeout>[] = [];
-    const steps = Math.max(1, Math.min(8, Math.abs(to - from)));
+    // 设置 → 数值滚动：0 时到点直接亮出总点数，中间值时滚的步数少一些
+    const lv = fxLevel('numbers');
+    const steps = lv ? Math.max(1, Math.min(Math.round(8 * lv), Math.abs(to - from))) : 0;
+    if (!steps) {
+      ts.push(setTimeout(() => setN(to), at * k));
+      return () => ts.forEach(clearTimeout);
+    }
     for (let i = 0; i <= steps; i++) ts.push(setTimeout(() => setN(Math.round(from + ((to - from) * i) / steps)), (at + i * 40) * k));
     return () => ts.forEach(clearTimeout);
   }, []);
@@ -48,7 +55,7 @@ function Calc({ s, psychic }: { s: FightSideInfo; psychic: boolean }) {
   );
 }
 
-function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef }: { s: FightSideInfo; side: 'l' | 'r'; outcome: 'win' | 'lose' | 'tie'; color?: string; k: number; psychic: boolean; at: number; kill?: boolean; pRef?: preact.Ref<HTMLDivElement> }) {
+function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards = true }: { s: FightSideInfo; side: 'l' | 'r'; outcome: 'win' | 'lose' | 'tie'; color?: string; k: number; psychic: boolean; at: number; kill?: boolean; pRef?: preact.Ref<HTMLDivElement>; shards?: boolean }) {
   const art = s.char ? charArt(s.char) : s.card ? cardArt(s.card) : null;
   return (
     <div class={`ff-side ff-${side} ff-${outcome} ${kill ? 'ff-kill' : ''}`} style={color ? { '--fc': color } as Record<string, string> : undefined}>
@@ -60,7 +67,7 @@ function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef }: { s: F
         <div class="ff-redflash" />
       </div>
       {/* 击杀：立绘碎成几块、带着火星飞散 */}
-      {kill && <div class="ff-shards">
+      {kill && shards && <div class="ff-shards">
         {SHARDS.map(([poly, dx, dy, r]) => (
           <div class="ff-shard" style={{ clipPath: `polygon(${poly})`, '--dx': `${dx}%`, '--dy': `${dy}%`, '--r': `${r}deg` } as Record<string, string>}>
             <div class="ff-fallback">{s.name.slice(0, 1)}</div>
@@ -78,41 +85,91 @@ function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef }: { s: F
 
 /** 两边立绘从左右冲进来撞在一起，各自掷出 3D 骰子（命运重掷时原骰拍回再掷），点数滚动；
  *  败者震动泛红、掉的心飞向生命值，被击杀的敌人碎裂燃尽；平手双方弹开 */
-/** k：时间倍率（动画“快”档为 0.5），所有 CSS 与 3D 骰子动画一起按倍率播放；pre：A 方被命运重掷掉的原攻击骰 */
-export function FightFx({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre }: { f: FightInfo; text: string; colorA?: string; colorB?: string; k?: number; seatA?: number; seatB?: number; pre?: number[] }) {
+/**
+ * k：时间倍率（动画“快”档为 0.5），所有 CSS 与 3D 骰子动画一起按倍率播放；pre：A 方被命运重掷掉的原攻击骰。
+ * tier（设置 → 动画 → 战斗动画）：
+ * - cinema 电影：完整演出（拖影、冲撞震屏、碎裂燃尽、受击时版图震动）；
+ * - standard 标准：时间线缩短到 FIGHT_STD，入场不冲撞、火花减半、击杀只淡出不碎裂、受击抖得轻；
+ * - simple 简洁：只亮出两边的点数和胜负（FightSimple）。
+ * 时长与 fx/timing 的 fightTimes(reroll, tier) 一致（Board 的动画队列、单机 AI 的等待都按它算）
+ */
+type FightProps = { f: FightInfo; text: string; colorA?: string; colorB?: string; k?: number; seatA?: number; seatB?: number; pre?: number[]; tier?: 'cinema' | 'standard' | 'simple' };
+export function FightFx(p: FightProps) {
+  return p.tier === 'simple' ? <FightSimple f={p.f} text={p.text} colorA={p.colorA} colorB={p.colorB} k={p.k ?? 1} /> : <FightFull {...p} />;
+}
+
+function FightFull({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre, tier = 'cinema' }: FightProps) {
   const root = useRef<HTMLDivElement>(null);
   const pa = useRef<HTMLDivElement>(null);
   const pb = useRef<HTMLDivElement>(null);
   const re = !!pre && pre.length === f.a.roll.length;
+  const std = tier === 'standard';
+  // 标准档：整条时间线（CSS、骰子、点数滚动）按 FIGHT_STD 加速；里面仍按电影档的 ×1 时间排，再整体乘倍率
+  const kk = (k || 1) * (std ? FIGHT_STD : 1);
   const T = fightTimes(re);
   const outA = f.result;
   const outB = f.result === 'win' ? 'lose' : f.result === 'lose' ? 'win' : 'tie';
+  // 战斗焦点（暗角 / 虚化）的强度
+  const focus = fxLevel('focus');
   useEffect(() => {
-    scaleCss(root.current, k);
-    // 分出胜负那一刻：输家（是角色时）掉的心从立绘飞向左侧角色卡的生命值
-    const t = setTimeout(() => {
+    scaleCss(root.current, kk);
+    const ts: ReturnType<typeof setTimeout>[] = [];
+    // 冲撞的一下：版图轻震（只有电影档）
+    if (!std) ts.push(setTimeout(() => shakeBoard(0.35), T.clash * kk));
+    // 分出胜负那一刻：输家（是角色时）掉的心从立绘飞向左侧角色卡的生命值；有人输了版图震一下
+    ts.push(setTimeout(() => {
       if (outA === 'lose' && seatA >= 0 && pa.current) emitFightHit(seatA, pa.current.getBoundingClientRect());
       if (outB === 'lose' && seatB >= 0 && pb.current) emitFightHit(seatB, pb.current.getBoundingClientRect());
-    }, (T.result + 150) * (k || 1));
-    return () => clearTimeout(t);
+    }, (T.result + 150) * kk));
+    if (f.result !== 'tie') ts.push(setTimeout(() => shakeBoard(std ? 0.3 : 0.7), T.result * kk));
+    return () => ts.forEach(clearTimeout);
   }, []);
   const dice = (roll: number[], x: number, dx: number, red: boolean, prev?: number[]) => roll.map((v, i) => (
-    <Die key={`${x}-${i}`} value={v} prev={prev?.[i]} red={red} size={60} from={[x, 42]} to={[x + dx + i * dx * 0.55, 66 + (i % 2) * 5]} delay={FIGHT_T.dice + i * 90} />
+    <Die key={`${x}-${i}`} value={v} prev={prev?.[i]} red={red} size={60} from={[x, 42]} to={[x + dx + i * dx * 0.55, 66 + (i % 2) * 5]} delay={FIGHT_T.dice + i * 90} k={kk} amp={std ? 0.7 : 1} />
   ));
-  // 打赢了生物（不是角色）：敌人卡牌碎裂燃尽
+  // 打赢了生物（不是角色）：敌人卡牌碎裂燃尽（标准档只淡出）
   const kill = outB === 'lose' && !f.b.char && seatB < 0;
+  const sparks = std ? 5 : 10;
   return (
-    <div class={`ff ${re ? 'ff-rr' : ''}`} ref={root} style={{ '--rr': `${T.rr}ms` } as Record<string, string>}>
+    <div class={`ff ff-focus ${std ? 'ff-std' : 'ff-cine'} ${re ? 'ff-rr' : ''}`} ref={root}
+      style={{ '--rr': `${T.rr}ms`, '--ff-focus': String(focus), '--ff-blur': `${(std ? 1.2 : 2.5) * focus}px` } as Record<string, string>}>
       <div class="ff-title">{f.psychic ? '✦ 灵能战斗 ✦' : '⚔ 战斗 ⚔'}</div>
       <div class="ff-burst" />
-      <div class="ff-sparks">{Array.from({ length: 10 }, (_, i) => <span style={{ '--a': `${i * 36}deg` } as Record<string, string>} />)}</div>
-      <Fighter s={f.a} side="l" outcome={outA} color={colorA} k={k} psychic={f.psychic} at={T.total} pRef={pa} />
-      <Fighter s={f.b} side="r" outcome={outB} color={colorB} k={k} psychic={f.psychic} at={T.total} pRef={pb} kill={kill} />
+      <div class="ff-sparks">{Array.from({ length: sparks }, (_, i) => <span style={{ '--a': `${(i * 360) / sparks}deg` } as Record<string, string>} />)}</div>
+      <Fighter s={f.a} side="l" outcome={outA} color={colorA} k={kk} psychic={f.psychic} at={T.total} pRef={pa} />
+      <Fighter s={f.b} side="r" outcome={outB} color={colorB} k={kk} psychic={f.psychic} at={T.total} pRef={pb} kill={kill} shards={!std} />
       <div class="tdice-layer">
         {dice(f.a.roll, 24, 9, false, re ? pre : undefined)}
         {dice(f.b.roll, 76, -9, true)}
       </div>
       <div class={`ff-result r-${f.result}`}>{text}</div>
+    </div>
+  );
+}
+
+/** 简洁档：不演出，只把两边的攻击点数并排亮出来、标出胜负（时长见 FIGHT_SIMPLE） */
+function FightSimple({ f, text, colorA, colorB, k }: { f: FightInfo; text: string; colorA?: string; colorB?: string; k: number }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => scaleCss(root.current, k || 1), []);
+  const T = fightTimes(false, 'simple');
+  const outB = f.result === 'win' ? 'lose' : f.result === 'lose' ? 'win' : 'tie';
+  const side = (s: FightSideInfo, out: string, color?: string) => (
+    <div class={`ffs-side ffs-${out}`} style={color ? { '--fc': color } as Record<string, string> : undefined}>
+      <div class="ffs-name">{s.name}</div>
+      <Count from={s.base} to={s.total} at={T.total} k={k || 1} />
+    </div>
+  );
+  return (
+    <div class="ffs" ref={root}>
+      <div class="ffs-box">
+        <div class="ffs-title">{f.psychic ? '✦ 灵能战斗' : '⚔ 战斗'}</div>
+        <div class="ffs-row">
+          {side(f.a, f.result, colorA)}
+          <div class="ffs-vs">{f.result === 'win' ? '>' : f.result === 'lose' ? '<' : '='}</div>
+          {side(f.b, outB, colorB)}
+        </div>
+        <div class={`ffs-result r-${f.result}`}>{text}</div>
+      </div>
     </div>
   );
 }

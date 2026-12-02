@@ -11,10 +11,14 @@ import { hoverCard, hoverCardProps } from './Panels';
 import type { GameSession, RespAhead } from './session';
 import { whenIdle } from './fx/core';
 
-export const askPrefs = (): AskPrefs => ({ ...DEFAULT_ASK, ...prefs.value.ask, src: { ...prefs.value.ask?.src } });
+/** 询问设置：档位与按来源的规则（prefs.ask）+ “只有一个选项时自动确认”（prefs.autoSingle） */
+export const askPrefs = (): AskPrefs => ({ ...DEFAULT_ASK, ...prefs.value.ask, src: { ...prefs.value.ask?.src }, single: prefs.value.autoSingle !== false });
+
+/** 存进 prefs.ask 的部分（single 另存在 prefs.autoSingle） */
+const askOnly = ({ single: _s, ...a }: AskPrefs) => a;
 
 export function setAskLevel(level: AskLevel) {
-  setPrefs({ ask: { ...askPrefs(), level } });
+  setPrefs({ ask: askOnly({ ...askPrefs(), level }) });
 }
 
 /** 按来源设置；rule 为 null 时恢复成跟随档位 */
@@ -22,11 +26,8 @@ export function setSrcRule(src: string, rule: SrcRule | null) {
   const a = askPrefs();
   if (rule) a.src[src] = rule;
   else delete a.src[src];
-  setPrefs({ ask: a });
+  setPrefs({ ask: askOnly(a) });
 }
-
-/** 齿轮 → 询问 面板是否打开（“已自动跳过”的提示也能打开它） */
-export const askOpen = signal(false);
 
 /** 最近自动跳过的询问（本次打开页面期间，设置面板里能看到、能改回“总是问”） */
 export const skipLog = signal<(AutoPick & { at: number; prompt: string })[]>([]);
@@ -165,7 +166,7 @@ export function RespBar({ view, d, ahead, choose, onCard }: { view: GameView; d:
       )}
       <span class="rb-btns">
         {(next.length > 0 || view.me === null || ahead === undefined) && <button onClick={skipAll} title="这个以及紧接着弹出的可发动询问都选“不发动”（生死关头仍会问）">全部跳过</button>}
-        {r.stakes !== 'high' && <button onClick={never} title={`以后不再问【${name}】（生死关头仍会问），可在 ⚙ → 询问 里恢复`}>这类不再问</button>}
+        {r.stakes !== 'high' && <button onClick={never} title={`以后不再问【${name}】（生死关头仍会问），可在 ⚙ 设置 → 游戏性 → 询问 里恢复`}>这类不再问</button>}
       </span>
     </div>
   );
@@ -184,7 +185,7 @@ export function SkipNote({ onOpen }: { onOpen: () => void }) {
 
 const RULE_NAME: Record<SrcRule, string> = { ask: '总是问', skip: '不再问' };
 
-/** 齿轮 → 询问：全局档位、按来源设置、最近自动跳过的记录 */
+/** 询问设置（设置面板 → 游戏性）：全局档位、按来源设置、最近自动跳过的记录 */
 export function AskSettings() {
   const a = askPrefs();
   const srcs = Object.entries(a.src);

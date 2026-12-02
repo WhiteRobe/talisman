@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameView, PlayerView } from '../../../engine/view';
 import { prefs } from '../../store';
+import { fxLevel } from '../../fxlevel';
 
 export type Form = 'toad' | 'wolf' | 'xform' | null;
 
@@ -25,8 +26,8 @@ export function TokenForm({ p, view }: { p: PlayerView; view: GameView }) {
   useEffect(() => {
     const was = prev.current;
     prev.current = form;
-    // 刚挂上（进局、换版图）不冒烟
-    if (was === undefined || was === form || !prefs.value.speed) return;
+    // 刚挂上（进局、换版图）不冒烟；设置里关掉“变身”时也不冒烟（形态的图标和滤镜照常显示）
+    if (was === undefined || was === form || !prefs.value.speed || !fxLevel('morph')) return;
     setPuff((n) => n + 1);
     const t = setTimeout(() => setPuff(0), 1100 * prefs.value.speed);
     return () => clearTimeout(t);
@@ -50,7 +51,7 @@ export function TokenForm({ p, view }: { p: PlayerView; view: GameView }) {
       )}
       {form === 'toad' && <circle r="57" class="vf-tint vf-tint-toad" />}
       {puff > 0 && (
-        <g key={puff} class="vf-puff">
+        <g key={puff} class="vf-puff" style={{ opacity: 0.35 + 0.65 * fxLevel('morph') }}>
           {PUFFS.map(([x, y, r], i) => <circle cx={x} cy={y} r={r} style={{ animationDelay: `${i * 40}ms` }} />)}
         </g>
       )}

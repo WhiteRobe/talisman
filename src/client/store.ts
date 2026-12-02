@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import type { Me } from '../shared/protocol';
 import type { AskPrefs } from './game/autoskip';
+import { migratePrefs } from './prefs-migrate';
 
 export const me = signal<Me | null | undefined>(undefined);
 
@@ -60,7 +61,7 @@ export interface Prefs {
   compactPlayers?: boolean;
   /** 右侧日志栏是否收起 */
   logClosed?: boolean;
-  /** 版图环境特效（氛围粒子、血月夜色）：开 / 简 / 关，缺省开 */
+  /** 旧版的版图环境特效档位（开 / 简 / 关）。已由 fx 取代：读取时迁移到 fx，fxPrefs() 也兼容读取 */
   ambient?: 'full' | 'lite' | 'off';
   /** 响应类询问的自动跳过：全局档位 + 按来源（卡牌 / 能力）单独设置；缺省“有意义时询问” */
   ask?: AskPrefs;
@@ -68,9 +69,39 @@ export interface Prefs {
   tokenStyle?: 'standee' | 'disc';
   /** 动画 / 特效的开关与强度（见 fxlevel.ts；缺省为标准预设） */
   fx?: import('./fxlevel').FxPrefs;
+  /** 单机 AI 是否在托盘上演示它面前的选项和它的选择（缺省开；关掉时仍等动画放完再走） */
+  aiDemo?: boolean;
+  /** 只有一个选项、选了也不会错过什么的询问自动确认（缺省开） */
+  autoSingle?: boolean;
+  /** 悔棋前要再点一次确认（缺省关） */
+  undoConfirm?: boolean;
+  /** 版图画风：经典（现有版图图）/ 重绘（还没画） */
+  boardStyle?: 'classic' | 'redraw';
+  /** 悬停卡牌的放大倍数（缺省 1） */
+  hoverZoom?: number;
+  /** 日志字号（px，缺省 12.5） */
+  logFont?: number;
+  /** 界面整体缩放（左右两栏、右下角菜单、各页面；版图本身不缩放），缺省 1 */
+  uiScale?: number;
+  /** 高对比配色 */
+  contrast?: boolean;
+  /** 色弱友好：座位颜色换一组，阵营 / 力量 / 技巧 / 增减加形状提示 */
+  cbSafe?: boolean;
 }
 const PREF_KEY = 'tl.prefs.v1';
-export const prefs = signal<Prefs>({ speed: 1, sound: true, ...(JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as Partial<Prefs>) });
+function loadPrefs(): Prefs {
+  let raw: Partial<Prefs> = {};
+  try {
+    raw = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') as Partial<Prefs>;
+  } catch {
+    raw = {};
+  }
+  const { prefs: p, changed } = migratePrefs(raw);
+  const out: Prefs = { speed: 1, sound: true, ...p };
+  if (changed) localStorage.setItem(PREF_KEY, JSON.stringify(out));
+  return out;
+}
+export const prefs = signal<Prefs>(loadPrefs());
 export function setPrefs(p: Partial<Prefs>) {
   prefs.value = { ...prefs.value, ...p };
   localStorage.setItem(PREF_KEY, JSON.stringify(prefs.value));

@@ -7,6 +7,7 @@ import type { LogEntry } from '../../../engine/types';
 import { CardView } from '../CardView';
 import { bagEl, centerOf, deckPt, fxK, fxLayer, mapRect, spacePt, tokenPt, type Pt } from './core';
 import { CARD_MS } from './timing';
+import { fxLevel } from '../../fxlevel';
 
 /** 时间线（占 CARD_MS 的比例）：飞到中央 → 翻面 → 停留 → 飞走 */
 const T = { arrive: 0.16, flipEnd: 0.28, leave: 0.8 };
@@ -30,11 +31,13 @@ export function CardDraw({ e, color }: { e: LogEntry; color: string }) {
     const dst: Pt = cast ? deckPt('discard') : spacePt(e.space) ?? (e.seat !== undefined ? tokenPt(e.seat) : null) ?? mid;
     const bw = el.offsetWidth, bh = el.offsetHeight;
     // 卡太高时缩小一点，免得超出版图
-    const fit = Math.min(1, (m.height * 0.8) / bh, (m.width * 0.6) / bw);
+    // 强度低时卡亮得小一些、飞得平一些
+    const cl = fxLevel('cardFly') || 1;
+    const fit = Math.min(1, (m.height * 0.8) / bh, (m.width * 0.6) / bw) * (0.7 + 0.3 * cl);
     const at = (p: Pt, s: number, r = 0) => `translate(${p.x - bw / 2}px, ${p.y - bh / 2}px) scale(${s}) rotate(${r}deg)`;
     const opt = { duration: CARD_MS * k, fill: 'both' as FillMode };
     const ease = 'cubic-bezier(.25,.8,.35,1)';
-    const lift = { x: (mid.x + dst.x) / 2, y: Math.min(mid.y, dst.y) - 60 };
+    const lift = { x: (mid.x + dst.x) / 2, y: Math.min(mid.y, dst.y) - 60 * cl };
     const anims = [
       el.animate([
         { transform: at(src, 0.2, -16), opacity: 0, easing: ease },

@@ -6,14 +6,16 @@ import type { GameView } from '../../../engine/view';
 import { alive } from '../../../engine/stats';
 import { prefs } from '../../store';
 import type { Cam } from '../camera';
-import { Ambient, sprite, type AmbientLevel, type Rect } from './Ambient';
-import { live, onVfx } from './bus';
-import { drawVfx, type FxCtx } from './SpellFx';
+import { Ambient, sprite, type Rect } from './Ambient';
+import { live, onVfx, vfxKeyOf } from './bus';
+import { drawVfx, setFxStrength, type FxCtx } from './SpellFx';
+import { fxLevel } from '../../fxlevel';
+import { shakeBoard } from '../fx/core';
 
 type Pt = [number, number];
 
-/** 当前的环境特效档位（缺省“开”） */
-export const ambientLevel = (): AmbientLevel => prefs.value.ambient ?? 'full';
+/** 环境氛围的强度 0–1（设置 → 特效 → 环境氛围；兼容旧的 ambient 开 / 简 / 关） */
+export const ambientLevel = () => fxLevel('ambient');
 
 /** 棋子在格子里的实际位置（和 BoardMap 里棋子的排布一致：1 个居中、2 个并排、3–6 个两行） */
 function tokenSpots(view: GameView, rects: Record<string, Rect>): Map<number, Pt> {
@@ -60,7 +62,7 @@ interface S {
 export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: Record<string, Rect>; cam: Cam; board: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const sRef = useRef<S | null>(null);
-  if (!sRef.current) sRef.current = { view, rects, cam, board, amb: new Ambient(), ambKey: '', pos: new Map(), spots: new Map(), lastSpace: new Map(), moves: new Map(), nightA: view.ext.night ? 1 : 0, raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 } };
+  if (!sRef.current) sRef.current = { view, rects, cam, board, amb: new Ambient(), ambKey: '', pos: new Map(), spots: new Map(), lastSpace: new Map(), moves: new Map(), nightA: view.ext.night ? fxLevel('night') : 0, raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 } };
   const S = sRef.current;
   S.view = view;
   S.rects = rects;
@@ -97,7 +99,7 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
     if (!cv || !map || !svg) return;
     const fit = () => {
       const a = map.getBoundingClientRect(), b = svg.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, ambientLevel() === 'lite' ? 1 : 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, ambientLevel() < 0.5 ? 1 : 1.5);
       Object.assign(cv.style, { left: `${b.left - a.left}px`, top: `${b.top - a.top}px`, width: `${b.width}px`, height: `${b.height}px` });
       cv.width = Math.max(1, Math.round(b.width * dpr));
       cv.height = Math.max(1, Math.round(b.height * dpr));
@@ -120,8 +122,9 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
     const cv = ref.current;
     if (!cv) return;
     const lvl = ambientLevel();
+    const nightLv = fxLevel('night');
     const k = prefs.value.speed;
-    const moving = lvl !== 'off' && k > 0 && !document.hidden;
+    const moving = lvl > 0 && k > 0 && !document.hidden;
     // 最多 30 帧
     if (S.last && ts - S.last < 31 && (moving || live.length)) { S.raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.06, S.last ? (ts - S.last) / 1000 : 0.016);
@@ -148,10 +151,10 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
 
     // 血月夜色：整体压暗，棋子周围留一圈暖光
     const v = S.view;
-    const nightT = lvl !== 'off' && v.options.packs.includes('blood_moon') && v.ext.night ? 1 : 0;
+    const nightT = nightLv > 0 && v.options.packs.includes('blood_moon') && v.ext.night ? nightLv : 0;
     const fading = Math.abs(S.nightA - nightT) > 0.01;
     S.nightA = fading ? S.nightA + Math.sign(nightT - S.nightA) * Math.min(Math.abs(nightT - S.nightA), dt / 1.6) : nightT;
-    cv.classList.toggle('night', S.nightA > 0.5);
+    cv.classList.toggle('night', S.nightA > 0.5 * Math.max(nightLv, 0.01));
     if (S.nightA > 0.01) {
       g.globalAlpha = 0.62 * S.nightA;
       g.fillStyle = '#05071a';
@@ -176,9 +179,9 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
       g.globalAlpha = 1;
     }
     const vis: [number, number, number, number] = [cam.x - 100, cam.y - 100, cam.x + cam.w + 100, cam.y + cam.h + 100];
-    if (lvl !== 'off') {
+    if (lvl > 0) {
       if (moving) S.amb.step(dt, lvl, vis);
-      S.amb.draw(g, ts / 1000);
+      S.amb.draw(g, ts / 1000, 0.5 + 0.5 * lvl);
     }
 
     // 法术与稀有时刻
@@ -196,18 +199,19 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
           const el = cv.parentElement?.querySelector(`.tok-p.seat-${seat}`);
           el?.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: ms });
         },
-        shake: () => {
-          const svg = cv.parentElement?.querySelector(':scope > svg');
-          const a = 7;
-          svg?.animate([0, 1, 2, 3, 4, 5, 6].map((i) => ({ transform: i === 6 ? 'none' : `translate(${(i % 2 ? -1 : 1) * a * (1 - i / 6)}px, ${(i % 3 - 1) * a * 0.6 * (1 - i / 6)}px)` })), { duration: 480 * (prefs.value.speed || 1) });
-        },
+        shake: () => shakeBoard(0.8),
       };
       for (let i = 0; i < live.length; i++) {
         const e = live[i];
+        // 设置里关掉的类别：直接丢掉；其余按强度调透明度和粒子数
+        const lv = fxLevel(vfxKeyOf(e));
+        if (!lv) { live.splice(i--, 1); continue; }
+        setFxStrength(lv);
         // 光效用叠加混合更亮；诅咒的黑雾要正常混合才压得暗
         g.globalCompositeOperation = e.k === 'spell' && e.kind === 'curse' ? 'source-over' : 'lighter';
         if (!drawVfx(ctx, e)) live.splice(i--, 1);
       }
+      setFxStrength(1);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
     }

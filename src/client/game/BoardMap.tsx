@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../../data';
 import { prefs } from '../store';
+import { fxLevel } from '../fxlevel';
 import { camBase, type Cam, type CamLock } from './camera';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
@@ -603,7 +604,9 @@ function Token({ x, y, sc, cls, children, path = [] }: { x: number; y: number; s
     const el = ref.current;
     const p = prev.current;
     const k = prefs.value.speed;
-    if (el && p && k && (Math.abs(p[0] - x) > 1 || Math.abs(p[1] - y) > 1)) {
+    // 设置 → 动画 → 棋子移动：0 时直接落到新位置；中间值时跳得低一些、拿起来时放大得少一些
+    const a = fxLevel('token');
+    if (el && p && k && a && (Math.abs(p[0] - x) > 1 || Math.abs(p[1] - y) > 1)) {
       // 途经的格子中心（最后一个换成棋子在目标格里的实际位置），每一段一个小跳
       const pts: [number, number][] = [p, ...path.slice(0, -1), [x, y]];
       const frames: Keyframe[] = [];
@@ -612,8 +615,8 @@ function Token({ x, y, sc, cls, children, path = [] }: { x: number; y: number; s
         frames.push({ transform: `translate(${q[0]}px, ${q[1]}px) scale(${sc})`, offset: i / segs });
         if (i < segs) {
           const n = pts[i + 1];
-          const lift = Math.min(segs > 1 ? 70 : 180, Math.hypot(n[0] - q[0], n[1] - q[1]) * (segs > 1 ? 0.25 : 0.3));
-          frames.push({ transform: `translate(${(q[0] + n[0]) / 2}px, ${(q[1] + n[1]) / 2 - lift}px) scale(${sc * (segs > 1 ? 1.12 : 1.3)})`, offset: (i + 0.5) / segs });
+          const lift = a * Math.min(segs > 1 ? 70 : 180, Math.hypot(n[0] - q[0], n[1] - q[1]) * (segs > 1 ? 0.25 : 0.3));
+          frames.push({ transform: `translate(${(q[0] + n[0]) / 2}px, ${(q[1] + n[1]) / 2 - lift}px) scale(${sc * (1 + a * (segs > 1 ? 0.12 : 0.3))})`, offset: (i + 0.5) / segs });
         }
       });
       el.animate(frames, { duration: Math.min(3200, (segs > 1 ? 300 : 750) * segs) * k, easing: segs > 1 ? 'linear' : 'cubic-bezier(.4,0,.3,1)' });
