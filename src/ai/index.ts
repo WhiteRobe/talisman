@@ -109,6 +109,11 @@ function spaceValue(g: Game, p: Player, id: string): number {
   const sp = SPACE[id];
   const st = g.s.spaces[id];
   const pw = power(g, p);
+  // 深渊国度：进去就停下，之后要连闯桥牌、隧道牌和统治者；够强、生命够多才下去
+  if (sp.region === 'rat_lair' || sp.region === 'wraith_domain') {
+    const tough = strength(g.s, p, { battle: true }) + craft(g.s, p);
+    return p.lives >= 3 && tough >= 12 && !rivalOnCrown(g, p) ? 0.3 + Math.min(0.6, (tough - 12) * 0.1) : -0.8;
+  }
   // 火焰之地：别在着火的格子停下
   let v = (g.s.ext.fire as Record<string, number> | undefined)?.[id] ? -0.8 : 0;
   if (sp.draw) {

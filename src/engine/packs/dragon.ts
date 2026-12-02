@@ -4,6 +4,7 @@
 import {
   BRIDGE, CARD, DRACONIC_LORDS, DRAGON_BREATH, DRAGON_CARD_LORD, DRAGON_CULTIST_LORD, DRAGON_HATCHLING_CRAFT, DRAGON_KING_ENDING_STATS,
   DRAGON_ON_REVEAL, DRAGON_SLEEP_TOKENS, DRAGON_TOKENS, DRAGON_TOWER_SPACES, PLAIN, PORTAL, SCALES_TO_CROWN, SLEEP_PENALTY, SPACE, SPACES,
+  TOWER_BASE, TOWER_TOP,
   type LordId,
 } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
@@ -26,10 +27,12 @@ const overlay = (g: Game) => (g.s.ext.dragonOverlay as 'realm' | 'tower' | null 
 const king = (g: Game) => (g.s.ext.dragonKing as LordId | undefined) ?? 'varthrax';
 /** 可选规则（开局选项） */
 const variant = (g: Game, v: 'dragonWrath' | 'dragonChallenge' | 'dragonSpawn') => on(g) && g.s.options.variants.includes(v);
-/** 王冠挑战：龙之塔放在主版图旁，主版图内域照常；角色在塔里的位置记在 ext（与所在格一致才算在塔里） */
+/** 王冠挑战：龙之塔放在主版图旁，主版图内域照常；塔底 / 塔顶是塔上独立的格子 TOWER_BASE / TOWER_TOP（rulings G12） */
 const challenge = (g: Game) => !!g.s.ext.dragonChallenge;
-const towerKey = (p: Player) => `tower${p.seat}`;
-const inTower = (g: Game, p: Player) => !challenge(g) || g.s.ext[towerKey(p)] === p.space;
+/** 龙之塔的塔底 / 塔顶：覆盖板模式下就是主版图的危难平原 / 谕令王冠 */
+const towerBase = (g: Game) => (challenge(g) ? TOWER_BASE : PLAIN);
+const towerTop = (g: Game) => (challenge(g) ? TOWER_TOP : 'crown');
+const inTower = (g: Game, p: Player) => p.space === towerBase(g) || p.space === towerTop(g) || /^dt\d/.test(p.space);
 const lordScales = (g: Game) => (g.s.ext.lordScales ??= { varthrax: 0, cadorus: 0, grilipus: 0 }) as Record<LordId, number>;
 const lordLives = (g: Game) => (g.s.ext.lordLives ??= { varthrax: 5, cadorus: 5, grilipus: 5 }) as Record<LordId, number>;
 /** 版图上的龙鳞：格子 → 龙主 */
@@ -128,7 +131,7 @@ function* resolveToken(g: Game, p: Player, t: string): Gen {
 }
 /** 龙主集满龙鳞：加冕为龙王（有人在王冠上时不换），并把 1 枚龙鳞放到角色所在格 */
 function* crownLord(g: Game, p: Player, l: LordId) {
-  const onCrown = g.living().some((q) => q.space === 'crown');
+  const onCrown = g.living().some((q) => q.space === towerTop(g));
   if (!onCrown && king(g) !== l) {
     g.s.ext.dragonKing = l;
     g.log(`👑 ${LORD[l].name}成为了新的龙王！`, { kind: 'warn' });
@@ -365,8 +368,7 @@ function* confrontKing(g: Game, p: Player, stats?: { str: number; craft: number 
 }
 /** 王冠挑战：走到主版图的谕令王冠时被移到龙之塔底层（塔的危难平原），之后在塔里攀登 */
 function toTowerBase(g: Game, p: Player) {
-  g.moveTo(p, PLAIN, '登上谕令王冠，被召唤到龙之塔底层的');
-  g.s.ext[towerKey(p)] = PLAIN;
+  g.moveTo(p, TOWER_BASE, '登上谕令王冠，被召唤到龙之塔底层的');
   p.inner = { done: true };
   // 还没有人在塔顶与龙王对决过：主版图的王冠不算“抵达谕令王冠”
   if (!g.s.ext.kingFought) g.s.crownReached = false;
@@ -406,7 +408,8 @@ register({
       text: '在谕令王冠上与龙王对决：每击败他一次移除 1 条生命并再战；移除最后一条生命的角色获胜。落败还要遭受龙怒。',
       crownReady: kingReady,
       *crownArrive(g, p) {
-        if (!inTower(g, p)) {
+        // 王冠挑战：主版图的谕令王冠只是通往龙之塔的入口；塔顶的对决在 landOverride / moveOverride 里
+        if (challenge(g)) {
           toTowerBase(g, p);
           throw new Moved(false);
         }
@@ -414,7 +417,7 @@ register({
         yield* confrontKing(g, p);
       },
       *crownTurn(g, p) {
-        if (!inTower(g, p)) {
+        if (challenge(g)) {
           toTowerBase(g, p);
           return true;
         }
@@ -1168,9 +1171,6 @@ register({
       *charStart(g, p) {
         if (g.s.phase === 'setup' && variant(g, 'dragonSpawn')) yield* spawnScales(g, p);
       },
-      *onDeath(g, p) {
-        delete g.s.ext[towerKey(p)];
-      },
       *turnEnd(g, p) {
         if (!on(g)) return;
         if (alive(p)) yield* claimScale(g, p);
@@ -1184,7 +1184,7 @@ register({
         }
         // 龙之塔：回合结束时弃掉塔上所有的牌
         if (overlay(g) === 'tower') for (const t of DRAGON_TOWER_SPACES) {
-          const id = t.id === 'dt0' ? PLAIN : t.id;
+          const id = t.id === 'dt0' ? towerBase(g) : t.id;
           if (id === 'crown' || !g.s.spaces[id]) continue;
           for (const c of [...g.s.spaces[id].cards]) if (DRAGON_CARD_LORD[c.id]) {
             removeAt(g, id, c);
@@ -1194,6 +1194,14 @@ register({
       },
       *landOverride(g, p) {
         if (!on(g) || p.seat !== g.s.active) return false;
+        // 王冠挑战：登上塔顶的谕令王冠才算真正抵达王冠，立即与龙王对决
+        if (p.space === TOWER_TOP && challenge(g)) {
+          g.s.crownReached = true;
+          g.s.ext.kingFought = true;
+          g.log(`${p.name} 登上了龙之塔顶的谕令王冠`, { kind: 'warn', seat: p.seat });
+          yield* confrontKing(g, p);
+          return true;
+        }
         const l = boardScales(g)[p.space];
         if (!l || !outerish(p.space)) return false;
         const must = l === king(g);
@@ -1542,7 +1550,7 @@ register({
         return s;
       },
       *innerMove(g, p) {
-        if (overlay(g) !== 'tower' || (p.space !== PLAIN && !p.space.startsWith('dt')) || !inTower(g, p)) return null;
+        if (overlay(g) !== 'tower' || !inTower(g, p)) return null;
         return yield* towerTurn(g, p);
       },
       *afterVictory() {},
@@ -1673,13 +1681,18 @@ function* slayerTurn(g: Game, p: Player): Gen {
 }
 /** 龙之塔：从龙王牌堆抽格子上写的张数并遭遇，再前进 1 格 + 杀敌数；在阶梯被击败则后退 1 格 */
 function* towerTurn(g: Game, p: Player): Gen<boolean> {
-  const idx = p.space === PLAIN ? 0 : Number(p.space.slice(2));
+  // 王冠挑战的塔顶：回合开始照常与龙王对决（覆盖板模式下塔顶就是谕令王冠，走结局的 crownTurn）
+  if (p.space === TOWER_TOP) {
+    yield* confrontKing(g, p);
+    return false;
+  }
+  const idx = p.space === towerBase(g) ? 0 : Number(p.space.slice(2));
   const ts = DRAGON_TOWER_SPACES[idx];
   // 在危难平原可以离开内域
   if (idx === 0 && !(yield* g.yesNo(p.seat, challenge(g) ? '龙之塔：向上攀登，还是回到主版图的危难平原？' : '龙之塔：向上攀登，还是回到威能之门？', '攀登', '离开', [kingReady(g, p) ? 0.6 : -0.5, kingReady(g, p) ? 0 : 0.6]))) {
     if (challenge(g)) {
-      delete g.s.ext[towerKey(p)];
-      g.log(`${p.name} 离开龙之塔，回到主版图的危难平原`, { kind: 'move', seat: p.seat, space: PLAIN });
+      g.moveTo(p, PLAIN, '离开龙之塔，回主版图，来');
+      p.inner = { done: true };
       return false;
     }
     g.moveTo(p, PORTAL, '离开龙之塔，回到');
@@ -1702,25 +1715,21 @@ function* towerTurn(g: Game, p: Player): Gen<boolean> {
     yield* resolveCards(g, p, ctx);
   } catch (e) {
     // 巨门把角色传送到了危难平原 / 谕令王冠：塔里这一步到此为止，按 Moved 决定要不要遭遇新格
-    if (e instanceof Moved) {
-      if (challenge(g) && alive(p)) g.s.ext[towerKey(p)] = p.space;
-      return e.encounter;
-    }
+    // （王冠挑战时指的是主版图内域的格子，规则书原文）
+    if (e instanceof Moved) return e.encounter;
     if (!(e instanceof EndTurn) || !alive(p)) throw e;
     lost = true;
   }
   kills = Math.max(0, p.trophies.length + p.followers.length - before);
   if (lost && ts.stairway) {
-    const back = idx <= 1 ? PLAIN : `dt${idx - 1}`;
-    g.moveTo(p, back, '从阶梯上跌落到');
-    if (challenge(g)) g.s.ext[towerKey(p)] = back;
+    const back = idx <= 1 ? towerBase(g) : `dt${idx - 1}`;
+    g.moveTo(p, back, '从阶梯上跌落，退');
     return false;
   }
   const to = idx + 1 + kills;
-  const dest = to >= DRAGON_TOWER_SPACES.length - 1 ? 'crown' : `dt${to}`;
-  g.moveTo(p, dest, '向上攀登到');
-  if (challenge(g)) g.s.ext[towerKey(p)] = dest;
-  if (dest === 'crown') {
+  const dest = to >= DRAGON_TOWER_SPACES.length - 1 ? towerTop(g) : `dt${to}`;
+  g.moveTo(p, dest, '向上攀登，来');
+  if (dest === towerTop(g)) {
     p.inner = { done: true };
     return true;
   }

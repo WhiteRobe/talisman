@@ -3,6 +3,7 @@ import {
   BRIDGE, CARD, CITY_ENTRANCE, CITY_GATE, CITY_JAIL, CITY_NEXT, CITY_SHOP_STREET, CITY_SHOPS, CITY_STREET_SHOPS, CITY_STREETS, DUNGEON, DUNGEON_GATE,
   EYRIE, HIGHLAND, HIGHLAND_GATE, HIGHLAND_GEMS, MEETING_WITH_DESTINY, WOODLAND, WOODLAND_GATE, INNER_PATHS, MIDDLE, OUTER, PLAIN, PORTAL, RAFT_OPPOSITE, SPACE, TREASURE_CHAMBER, VALLEY,
 } from '../data';
+import { DEEP_REALMS_ENTRANCES, deepRealmExit, isDeepRealmSpace } from '../data';
 import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, charName, counterWindow, fateRerollGate, spaceName } from './game';
 import {
   alive, darkFate, craft, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, regionOf, spaceAt, strength, timerSeat, trophyPoints,
@@ -418,11 +419,29 @@ const PATH_BOARDS = [
 const PATH_OF: Record<string, (typeof PATH_BOARDS)[number]> = Object.fromEntries(PATH_BOARDS.flatMap((b) => b.path.map((x) => [x, b])));
 
 /**
+ * 深渊国度接进移动图（rulings D1）：
+ *   进入：走到城市北侧小巷 / 盗贼巷、地下城隧道 / 洞窟时，可以再花 1 步沿箭头走进相邻的国度格，进入即停（剩余步数作废）；
+ *   逃离：在国度格开始移动时，第 1 步逆箭头回到相邻的城市 / 地下城格，再按那块版图的走法走完点数（本次移动不能再进国度）。
+ *   国度里“继续深入”不掷骰，由 packs/deep_realms.ts 的 moveOverride 处理。
+ * 返回 true 表示这一格已处理完（国度格本身不再往下走）。
+ */
+function deepRealmStep(space: string, start: string, left: number, blocked: Set<string>, add: (x: string) => void, escape: (link: string) => void): boolean {
+  if (isDeepRealmSpace(space)) {
+    if (space === start) escape(deepRealmExit(space));
+    return true;
+  }
+  const x = DEEP_REALMS_ENTRANCES[space];
+  if (x && left > 0 && !isDeepRealmSpace(start) && !blocked.has(x)) add(x);
+  return false;
+}
+
+/**
  * boards：启用的角落版图（true 等同于只启用地下城，兼容旧调用）
  */
 export function destinations(start: string, steps: number, canPortal: boolean, blocked: Set<string> = new Set(), boards: boolean | string[] = false, onlyDir?: 1 | -1, city = false, stops: Set<string> = new Set()): Dest[] {
   const on = (pack: string) => (Array.isArray(boards) ? boards.includes(pack) : boards && pack === 'dungeon');
   if (on('city')) city = true;
+  const deep = on('deep_realms') && on('city') && on('dungeon');
   const found = new Map<string, Dest>();
   const add = (d: Dest) => {
     const prev = found.get(d.v);
@@ -439,6 +458,7 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
       add({ v: space, space, via });
       return;
     }
+    if (deep && deepRealmStep(space, start, left, blocked, (x) => add({ v: x, space: x, via }), (link) => at(link, left - 1, dirs, crossed, via, dg, cg))) return;
     if (SPACE[space].region === 'city') {
       if (space === CITY_JAIL) return;
       // 在商店里开始：先花 1 步回到相邻街道
@@ -475,7 +495,8 @@ export function destinations(start: string, steps: number, canPortal: boolean, b
   return [...found.values()];
 }
 
-function* rollMove(g: Game, p: Player): Gen<boolean> {
+/** 掷骰移动（深渊国度的“逃离”也直接走这里）；返回 true 表示落在某格、需要遭遇 */
+export function* rollMove(g: Game, p: Player): Gen<boolean> {
   g.s.ext.hopFrom = p.space;
   let steps = 1;
   let locked = false;
@@ -654,6 +675,7 @@ function spaceHint(g: Game, p: Player, id: string): string {
   const sp = SPACE[id];
   const st = g.s.spaces[id];
   const parts: string[] = [];
+  if (isDeepRealmSpace(id) && !isDeepRealmSpace(p.space)) parts.push('进入深渊国度，进入即停');
   if (sp.draw) parts.push(st.cards.length >= sp.draw ? '不用抽牌' : `抽 ${sp.draw - st.cards.length} 张`);
   else parts.push(sp.text.split(/[。\n]/)[0].slice(0, 18));
   const named = st.cards.filter((c) => c.id !== 'hex').map((c) => cardName(c.id));

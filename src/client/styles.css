@@ -407,6 +407,7 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
 .rule-grid > label { color: var(--muted); }
 .rule-grid > .seg, .rule-grid > .chips { justify-self: start; }
 .rule-grid select.input { max-width: 420px; width: 100%; }
+.opt-note { font-size: 13px; line-height: 1.6; color: var(--muted); border-left: 3px solid #e8b830; padding: 4px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* 开始栏：吸底 */
 .start-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 14px; justify-content: space-between; flex-wrap: wrap;

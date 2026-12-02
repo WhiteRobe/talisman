@@ -1,7 +1,7 @@
 // 扩展包：血月（The Blood Moon）。白天 / 夜晚与月相事件、狼人人偶与狼化者、3 张结局、3 名角色和卡牌效果。
 // 生物攻击按时间 ±1 在 combat.ts；狼化者夜里强制攻击在 encounter.ts。
 import {
-  BLOOD_MOON_FLIP_TO, BLOOD_MOON_LUNAR, CARD, CHARACTER, DAY, NIGHT, SPACE, SPACES, WEREWOLF_START, WEREWOLF_STR,
+  BLOOD_MOON_FLIP_TO, BLOOD_MOON_LUNAR, CARD, CHARACTER, DAY, NIGHT, SPACE, SPACES, WEREWOLF_START, WEREWOLF_STR, isDeepRealmSpace,
 } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
 import {
@@ -161,7 +161,7 @@ function* moveWerewolf(g: Game, mover: Player): Gen {
   const [d] = yield* g.roll(mover, 1, '移动狼人', { fate: false });
   const stops = new Set<string>();
   if (night(g)) for (const q of g.living()) stops.add(q.space);
-  const dests = destinations(from, d, false, new Set(), g.s.options.packs, undefined, false, stops).map((x) => x.space).filter((x) => SPACE[x] && !['inner', 'crown'].includes(SPACE[x].region));
+  const dests = destinations(from, d, false, new Set(), g.s.options.packs, undefined, false, stops).map((x) => x.space).filter((x) => SPACE[x] && !['inner', 'crown'].includes(SPACE[x].region) && !isDeepRealmSpace(x));
   if (!dests.length) return;
   let to = yield* g.ask(mover.seat, 'target', `狼人移动 ${d} 格：选择落点`, [...new Set(dests)].map((x) => ({ v: x, label: spaceName(x), rate: g.others(mover).some((q) => q.space === x) ? 0.5 : g.living().some((q) => q.space === x) ? -1 : 0 })), { spaces: dests });
   // 走到扩展版图的终点：改放到内域以外任意一格

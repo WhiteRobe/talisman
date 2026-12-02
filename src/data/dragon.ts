@@ -30,6 +30,7 @@
 //   - 同名不同效：Frost Drake（冰霜之地 S7 无喷吐；龙牌 S6 喷吐）→ frost_drake_dragon；Dragon Rider 随从与角色同名 → dragon_rider_follower。
 //   - Dragon Toad、Dracolich、Mist Dragon、Nether Drake、Storm Dragon 也出现在本项目尚未收录的 Nether Realm / Deep Realms，暂用本名 id。
 //   - 覆盖板格子：龙之国度沿用主版图内域 id（i0–i7、crown），pack 'dragon'；龙之塔 id 'dt0'–'dt14'，最后一格是 'crown'。
+//     王冠挑战时塔放在主版图旁，塔底 / 塔顶另用独立的格子 'dt0' / 'dt15'（TOWER_BASE / TOWER_TOP）。
 
 import type { CardDef, CardSub, CardType, CharacterDef, DeckId, SpaceDef } from './types';
 
@@ -640,10 +641,20 @@ export const DRAGON_REPRINTS: Record<string, string> = {
 /** 子类型：龙牌里只有“龙”和“邪教徒”两种敌人 */
 export const DRAGON_ENEMY_SUBS: CardSub[] = ['dragon', 'cultist'];
 
-/** 龙之塔 1–14 格作为版图格子（危难平原沿用主版图 i0，最后一格是谕令王冠）。gx / gy 是龙之塔标签页上的网格位置（螺旋） */
+/**
+ * 王冠挑战（可选规则）：龙之塔不盖住内域，而是放在主版图旁边，塔底的危难平原、塔顶的谕令王冠是塔上独立的两格
+ * （rulings G12）。覆盖板模式下塔就是内域，塔底 / 塔顶仍沿用主版图的 i0 / crown。
+ */
+export const TOWER_BASE = 'dt0';
+export const TOWER_TOP = 'dt15';
+/** 龙之塔 1–14 格作为版图格子，外加王冠挑战用的塔底 dt0 / 塔顶 dt15。gx / gy 是龙之塔标签页上的网格位置（螺旋） */
 const TOWER_GRID: [number, number][] = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3], [2, 3], [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [3, 2], [2, 2]];
-export const DRAGON_TOWER_SPACE_DEFS: SpaceDef[] = DRAGON_TOWER_SPACES.filter((x) => x.id !== 'dt0' && x.id !== 'crown').map((x, i) => ({
-  id: x.id, pack: 'dragon', region: 'inner', kind: 'dragon_tower', name: `${x.name}（${i + 1}）`, en: x.en, text: x.text, gx: TOWER_GRID[i + 1][0], gy: TOWER_GRID[i + 1][1],
-}));
-/** 龙之塔标签页的格子位置（含危难平原 i0 和谕令王冠） */
+export const DRAGON_TOWER_SPACE_DEFS: SpaceDef[] = DRAGON_TOWER_SPACES.map((x, i): SpaceDef => {
+  const base = { pack: 'dragon', region: 'inner' as const, en: x.en, text: x.text, gx: TOWER_GRID[i][0], gy: TOWER_GRID[i][1] };
+  if (x.id === 'dt0') return { ...base, id: TOWER_BASE, kind: 'dragon_tower', name: '危难平原（塔底）' };
+  if (x.id === 'crown') return { ...base, id: TOWER_TOP, kind: 'dragon_tower_crown', name: '谕令王冠（塔顶）' };
+  return { ...base, id: x.id, kind: 'dragon_tower', name: `${x.name}（${i}）` };
+});
+/** 龙之塔标签页的格子位置。覆盖板模式：塔底、塔顶是主版图的 i0 和谕令王冠；王冠挑战：塔底 dt0、塔顶 dt15 */
 export const DRAGON_TOWER_GRID: Record<string, [number, number]> = Object.fromEntries(DRAGON_TOWER_SPACES.map((x, i) => [x.id === 'dt0' ? 'i0' : x.id, TOWER_GRID[i]]));
+export const DRAGON_CHALLENGE_GRID: Record<string, [number, number]> = Object.fromEntries(DRAGON_TOWER_SPACES.map((x, i) => [x.id === 'dt0' ? TOWER_BASE : x.id === 'crown' ? TOWER_TOP : x.id, TOWER_GRID[i]]));

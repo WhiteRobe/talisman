@@ -12,9 +12,9 @@ import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-la
 import { CITY_EXTRA, CITY_H, CITY_RECTS, CITY_W } from './city-layout';
 import { HIGHLAND_EXTRA, HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
 import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
-import { TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
+import { CHALLENGE_TOWER_RECTS, TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
-import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES } from '../../data';
+import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
 const LORD_COLOR: Record<string, string> = { varthrax: '#c0392b', cadorus: '#d4a017', grilipus: '#2e8b57' };
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -25,7 +25,7 @@ export const boardOf = (space: string | undefined): BoardId | null => (!space ? 
 
 /** 龙之塔格子下方的简短说明 */
 const towerHint = (id: string) => {
-  if (id === 'crown') return '与龙王对决';
+  if (id === 'crown' || id === TOWER_TOP) return '与龙王对决';
   if (/^x\d/.test(id)) return ({ x1: '抽 2 张桥牌', x4: '抽 2 张桥牌', x2: '翻 3 张隧道牌', x5: '翻 3 张隧道牌', x3: '与鼠后战斗', x6: '与亡灵领主灵能战斗' } as Record<string, string>)[id] ?? '';
   const t = DRAGON_TOWER_SPACES.find((x) => x.id === (id === 'i0' ? 'dt0' : id));
   return t ? `抽 ${t.draw} 张${t.stairway ? ' · 败则退 1 格' : ''}` : '';
@@ -96,9 +96,10 @@ type Img = { href: string; w: number; h: number; transform: string; clip?: 'fram
 type Tile = { id: string; rect: Rect; realm: 'wraith' | 'rat' };
 type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: { rect: Rect; realm: 'wraith' | 'rat' }[]; X?: [string, Rect][] };
 
-/** 未旋转时的布局。开了角落扩展时主版图是“全景”：四块扩展拼在主版图四角 */
-function baseLayout(board: BoardId, packs: string[]): Layout {
+/** 未旋转时的布局。开了角落扩展时主版图是“全景”：四块扩展拼在主版图四角。challenge：王冠挑战（龙之塔的塔底 / 塔顶是独立格子） */
+function baseLayout(board: BoardId, packs: string[], challenge = false): Layout {
   const [R0, W0, H0] = LAYOUTS[board] as unknown as [Record<string, Rect>, number, number];
+  if (board === 'tower' && challenge) return { R: CHALLENGE_TOWER_RECTS, W: W0, H: H0, imgs: [] };
   if (board === 'main') {
     const on = CORNERS.filter((b) => packs.includes(b));
     if (!on.length) return { R: R0, W: W0, H: H0, imgs: [{ href: mainHref(), w: W0, h: H0, transform: '', clip: 'frame' }] };
@@ -157,8 +158,8 @@ function baseLayout(board: BoardId, packs: string[]): Layout {
 }
 
 /** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图整体用 imgTransform 转 */
-export function boardGeometry(board: BoardId, rot: number, packs: string[] = []): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: Layout['cards']; extra: [string, Rect][] } {
-  const { R, W, H, imgs, hole, tiles, cards, X = [] } = baseLayout(board, packs);
+export function boardGeometry(board: BoardId, rot: number, packs: string[] = [], challenge = false): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: Layout['cards']; extra: [string, Rect][] } {
+  const { R, W, H, imgs, hole, tiles, cards, X = [] } = baseLayout(board, packs, challenge);
   const k = ROTATABLE.includes(board) ? ((rot % 4) + 4) % 4 : 0;
   if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole, tiles, cards, extra: X };
   const f = (r: Rect): Rect => (k === 1 ? [H - r[3], r[0], H - r[1], r[2]] : k === 2 ? [W - r[2], H - r[3], W - r[0], H - r[1]] : [r[1], W - r[2], r[3], W - r[0]]);
@@ -189,7 +190,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   /** 版图旋转（顺时针 90° 的次数） */
   rot?: number;
 }) {
-  const geo = boardGeometry(board, rot, view.options.packs);
+  const geo = boardGeometry(board, rot, view.options.packs, !!view.ext.dragonChallenge);
   const RECTS = geo.rects;
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
@@ -290,7 +291,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             <rect width={BOARD_W} height={BOARD_H} fill="#2a1410" />
             {Object.entries(RECTS).map(([id, r]) => (
               <g key={'tw' + id} pointer-events="none">
-                <rect x={r[0] + 6} y={r[1] + 6} width={r[2] - r[0] - 12} height={r[3] - r[1] - 12} rx="18" fill={id === 'crown' || id === 'x3' || id === 'x6' ? '#6a4a10' : id.startsWith('dt') && Number(id.slice(2)) % 2 === 1 ? '#4a2a20' : '#3a2018'} stroke="#e8b830" stroke-width="4" />
+                <rect x={r[0] + 6} y={r[1] + 6} width={r[2] - r[0] - 12} height={r[3] - r[1] - 12} rx="18" fill={id === 'crown' || id === TOWER_TOP || id === 'x3' || id === 'x6' ? '#6a4a10' : id.startsWith('dt') && Number(id.slice(2)) % 2 === 1 ? '#4a2a20' : '#3a2018'} stroke="#e8b830" stroke-width="4" />
                 {/^x\d$/.test(id) && <svg x={r[0] + 8} y={r[1] + 8} width={r[2] - r[0] - 16} height={r[3] - r[1] - 16}><image href={`/art/board/deep/${id}.webp`} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /></svg>}
                 <text x={(r[0] + r[2]) / 2} y={r[1] + 70} class="badge-n">{SPACE[id]?.name ?? id}</text>
                 <text x={(r[0] + r[2]) / 2} y={r[3] - 40} class="badge-n small">{towerHint(id)}</text>
@@ -369,7 +370,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             </g>
           );
         })}
-        {board === 'main' && LANDMARKS.filter((l) => !l.pack || view.options.packs.includes(l.pack)).map((l) => {
+        {board === 'main' && LANDMARKS.filter((l) => (!l.pack || view.options.packs.includes(l.pack)) && (!l.ext || !!view.ext[l.ext])).map((l) => {
           const r = RECTS[l.at];
           if (!r) return null;
           // 区域入口旁标出在那块版图里的人数
@@ -589,7 +590,7 @@ function SpaceTip({ id, view, rect: r, pctX, pctY }: { id: string; view: GameVie
 }
 
 /** 主版图上常驻的指引徽章：区域入口、过河的桥、威能之门、烈焰谷 */
-const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: string; board?: BoardId }[] = [
+const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: string; board?: BoardId; ext?: string }[] = [
   { at: 'o20', icon: '🗝', label: '地下城', tip: '从这里下到地下城（点击查看地下城版图）', pack: 'dungeon', board: 'dungeon' },
   { at: 'o12', icon: '🏰', label: '城市', tip: '从这里走进城市（点击查看城市版图）', pack: 'city', board: 'city' },
   { at: 'o8', icon: '🦅', label: '高地', tip: '从这里上高地（点击查看高地版图）', pack: 'highland', board: 'highland' },
@@ -597,6 +598,8 @@ const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: 
   { at: 'o4', icon: '⚔', label: '过河', tip: '打赢守桥的哨兵就能过河到中圈' },
   { at: 'm0', icon: '⛩', label: '内圈入口', tip: '威能之门：掷骰开门进入内圈' },
   { at: 'i4', icon: '🔥', label: '要护符', tip: '烈焰谷：没有护符进不去' },
+  // 王冠挑战：龙之塔放在主版图旁，从谕令王冠上去
+  { at: 'crown', icon: '🐉', label: '龙之塔', tip: '王冠挑战：走到谕令王冠会被召唤到龙之塔底层，爬到塔顶才能挑战龙王（点击查看龙之塔）', pack: 'dragon', board: 'tower', ext: 'dragonChallenge' },
 ];
 
 /** 棋子：换格子时先“拿起来”再落下，而不是平移过去 */
@@ -661,6 +664,16 @@ function useStatFloats(view: GameView): Float[] {
 
 /** 两个格子之间的步行路线（不含起点、含终点）：同一圈走较短的方向；扩展版图按编号顺着走；其余直接跳 */
 function walkPath(from: string, to: string): string[] {
+  // 深渊国度：走进 / 逃出都经过相邻的城市 / 地下城格（城市北侧小巷 ↔ 鼠道之类）；传送之类跨版图的直接跳
+  const sameBoard = (a: string, b: string) => /^[cd]\d/.test(a) && /^[cd]\d/.test(b) && a[0] === b[0];
+  if (isDeepRealmSpace(from) && !isDeepRealmSpace(to) && sameBoard(deepRealmExit(from), to)) {
+    const link = deepRealmExit(from);
+    return link === to ? [to] : [link, ...walkPath(link, to)];
+  }
+  if (isDeepRealmSpace(to) && !isDeepRealmSpace(from) && sameBoard(deepRealmExit(to), from)) {
+    const link = deepRealmExit(to);
+    return link === from ? [to] : [...walkPath(from, link), to];
+  }
   const ring = OUTER.includes(from) && OUTER.includes(to) ? OUTER : MIDDLE.includes(from) && MIDDLE.includes(to) ? MIDDLE : null;
   if (ring) {
     const n = ring.length, a = ring.indexOf(from), b = ring.indexOf(to);

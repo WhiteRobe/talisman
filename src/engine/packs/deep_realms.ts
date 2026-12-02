@@ -1,18 +1,18 @@
 // 扩展包：深渊国度（The Deep Realms）。城市与地下城之间的 6 格：鼠后巢穴、亡灵领主领域；桥牌堆、隧道牌堆、陷阱、两位统治者。
-// 进入：站在入口格（城市 / 地下城与国度相邻的格子）时，回合开始可以选择进入（代替掷骰），进入即停下。
-// 在国度里每回合先选“逃离”（回到入口格，照常掷骰移动）或“继续深入”。
+// 进入：掷骰移动时从城市北侧小巷 / 盗贼巷、地下城隧道 / 洞窟沿箭头走进国度（花 1 步，进入即停），见 turn.ts 的 deepRealmStep。
+// 在国度里每回合先选“逃离”（照常掷骰，第 1 步逆箭头回到相邻的城市 / 地下城格）或“继续深入”（不掷骰）。
 import {
-  CARD, DEEP_REALMS_ENTRANCES, DEEP_REALMS_LINKS, DEEP_REALMS_LOOT, DEEP_REALMS_PRESS_ON, DEEP_REALMS_RULERS,
+  CARD, DEEP_REALMS_LOOT, DEEP_REALMS_PRESS_ON, DEEP_REALMS_RULERS,
   DEEP_REALMS_TUNNEL_STACK, OUTER, SPACE, TRAP, isRatEnemy,
 } from '../../data';
-import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from '../game';
+import { EndTurn, Moved, type Game, type Gen, cardName } from '../game';
 import { alive, craft, hasFol, hasObj, magicUsable, regionOf, strength } from '../stats';
-import type { CardInst, Option, Player } from '../types';
+import type { CardInst, Player } from '../types';
 import { register } from '../registry';
 import { fightCreature, type Foe } from '../combat';
 import { encounterSpace, itemValue, resolveCards } from '../encounter';
 import { resolveEvent } from '../effects';
-import { pickSpace } from '../turn';
+import { pickSpace, rollMove } from '../turn';
 
 const on = (g: Game) => g.s.options.packs.includes('deep_realms') && !!g.s.spaces.x1;
 const DEEP = ['rat_lair', 'wraith_domain'];
@@ -233,24 +233,11 @@ register({
           g.discard(c);
         }
       },
-      turnMenu(g, p) {
-        const opts: Option[] = [];
-        if (!on(g)) return opts;
-        const x = DEEP_REALMS_ENTRANCES[p.space];
-        if (x) opts.push({ v: 'dr:enter', label: `进入深渊国度：${spaceName(x)}`, hint: '代替掷骰移动，进入即停下', rate: strength(g.s, p) + craft(g.s, p) >= 12 ? 0.55 : -0.3 });
-        return opts;
-      },
-      *turnAction(g, p, v) {
-        if (v !== 'dr:enter') return false;
-        g.moveTo(p, DEEP_REALMS_ENTRANCES[p.space], '进入深渊国度');
-        return 'land';
-      },
       *moveOverride(g, p) {
         if (!on(g) || !inDeep(p.space)) return null;
         const must = !!g.s.ext[`mustFlee${p.seat}`];
         delete g.s.ext[`mustFlee${p.seat}`];
         const ahead = DEEP_REALMS_PRESS_ON[p.space];
-        const back = DEEP_REALMS_LINKS[p.space] ?? DEEP_REALMS_LINKS[p.space === 'x3' ? 'x2' : p.space === 'x6' ? 'x5' : p.space];
         const press = !must && ahead && (yield* g.yesNo(p.seat, '深渊国度：继续深入，还是逃离？', '继续深入', '逃离', [p.lives >= 3 ? 0.5 : -0.3, 0.2]));
         if (press) {
           // 隧道格：那叠隧道牌还没翻完就原地再翻
@@ -259,9 +246,10 @@ register({
           g.moveTo(p, ahead, '继续深入，来');
           return true;
         }
+        // 逃离：照常掷骰，第 1 步逆箭头回到相邻的城市 / 地下城格（destinations 里处理），然后按那块版图走完点数
         dropStack(g, p);
-        if (back && g.s.spaces[back]) g.moveTo(p, back, '逃离深渊国度，回');
-        return null;
+        g.log(`${p.name} 决定逃离深渊国度`, { seat: p.seat });
+        return yield* rollMove(g, p);
       },
       *landOverride(g, p) {
         if (!on(g) || !inDeep(p.space)) return false;

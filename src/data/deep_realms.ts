@@ -276,6 +276,10 @@ export type DeepRealmChoice = 'escape' | 'press_on';
 export const DEEP_REALMS_PRESS_ON: Record<string, string> = { x1: 'x4', x4: 'x1', x2: 'x3', x5: 'x6' };
 /** 逃离：照常掷移动骰，逆箭头直接移入相邻区域（城市 / 地下城）的 DEEP_REALMS_LINKS 格，并按该区域的移动规则走完点数 */
 export const DEEP_REALMS_ESCAPE_TO = DEEP_REALMS_LINKS;
+/** 逃离时第 1 步走进的格子；鼠巢 / 王座厅没有直接相连的格子，按同一国度的隧道格算 */
+export const deepRealmExit = (x: string): string => DEEP_REALMS_LINKS[x] ?? DEEP_REALMS_LINKS[x === 'x3' ? 'x2' : 'x5'];
+/** 是不是深渊国度的格子 */
+export const isDeepRealmSpace = (id: string): boolean => /^x[1-6]$/.test(id);
 /** 进入国度（从相邻格沿箭头移入）后必须立即结束移动 */
 export const DEEP_REALMS_ENTER_ENDS_MOVE = true;
 /** 桥格（鼠道 / 骷髅通道）：遭遇时抽 2 张桥牌（即使已有牌），回合结束把格上所有牌洗回桥牌堆 */

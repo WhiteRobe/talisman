@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CARD, CHARACTER, DRACONIC_LORDS, SPACE } from '../../data';
+import { CARD, CHARACTER, DRACONIC_LORDS, SPACE, TOWER_TOP } from '../../data';
 import type { GameState, LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
@@ -30,7 +30,7 @@ function trackFor(v: GameView): Track {
   const p = act && alive(act) ? act : me && alive(me) ? me : null;
   if (!p) return 'outer';
   const region = SPACE[p.space]?.region;
-  if (p.space === 'crown' || p.space === 'i4') return 'crown';
+  if (p.space === 'crown' || p.space === 'i4' || p.space === TOWER_TOP) return 'crown';
   if (region === 'inner' || region === 'crown') return 'inner';
   if (region === 'rat_lair' || region === 'wraith_domain') return 'deep';
   if (region === 'dungeon') return 'dungeon';
@@ -206,7 +206,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const shownBoard: BoardId = anyBoard ? boardTab : 'main';
   const rot = ((prefs.value.rot?.[shownBoard] ?? 0) % 4 + 4) % 4;
   const setRot = (r: number) => setPrefs({ rot: { ...prefs.value.rot, [shownBoard]: ((r % 4) + 4) % 4 } });
-  const geo = boardGeometry(shownBoard, rot, view.options.packs);
+  const geo = boardGeometry(shownBoard, rot, view.options.packs, !!view.ext.dragonChallenge);
   const pano = CORNERS.some((b) => view.options.packs.includes(b));
 
   // 镜头对准正在操作的角色，连同他能选的格子
@@ -253,7 +253,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
               ['deep', '深渊', deepOn],
               ['tower', '龙之塔', towerOn],
             ] as [BoardId, string, boolean][]).filter((x) => x[2]).map(([b, name]) => {
-              const n = b === 'main' ? 0 : view.players.filter((p) => alive(p) && (boardOf(p.space) === b || (b === 'tower' && p.space === 'i0'))).length;
+              const n = b === 'main' ? 0 : view.players.filter((p) => alive(p) && (boardOf(p.space) === b || (b === 'tower' && p.space === 'i0' && !view.ext.dragonChallenge))).length;
               return (
                 <button class={`bm ${boardTab === b ? 'on' : ''}`} title={b === 'main' ? '看整张拼好的版图' : `单独放大看${name}`} onClick={() => setBoardTab(b)}>
                   <span>{name}</span>{n > 0 && <i>{n}</i>}

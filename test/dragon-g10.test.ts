@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Game, ENGINE_VERSION, Moved, type Gen } from '../src/engine/game';
 import { aiChoose } from '../src/ai';
 import { DEFAULT_OPTIONS, type CardInst, type Decision, type FightInfo } from '../src/engine/types';
-import { PLAIN } from '../src/data';
+import { PLAIN, TOWER_BASE } from '../src/data';
 import { REG } from '../src/engine/registry';
 import { characterBattle, enemyValue, fightCreature } from '../src/engine/combat';
 import { fightGroup } from '../src/engine/encounter';
@@ -238,13 +238,13 @@ describe('龙 G10', () => {
     g.s.crownReached = true;
     const r = drive(g, REG.ending.dragon_overlay.crownArrive!(g, p));
     expect(r.thrown).toBeInstanceOf(Moved);
-    expect([p.space, g.s.ext[`tower${p.seat}`], g.s.crownReached]).toEqual([PLAIN, PLAIN, false]);
+    // 塔底是独立的格子（rulings G12），不再和主版图的危难平原共用
+    expect([p.space, g.s.crownReached]).toEqual([TOWER_BASE, false]);
     // 在塔里：回合开始攀登
     p.str = 30;
     p.craft = 30;
     drive(g, dragonHooks().innerMove!(g, p), (d) => (d.prompt.includes('向上攀登') ? 'yes' : d.tag === 'fight' ? 'roll' : undefined));
-    expect(p.space.startsWith('dt')).toBe(true);
-    expect(g.s.ext[`tower${p.seat}`]).toBe(p.space);
+    expect(/^dt([1-9]|1[0-5])$/.test(p.space)).toBe(true);
   });
 
   it('AI 整局能跑完（三个可选规则 + 先驱者）', () => {

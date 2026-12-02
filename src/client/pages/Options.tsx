@@ -50,6 +50,9 @@ const EXCLUSIVE: Record<string, string[]> = {
 
 const NAME = Object.fromEntries(PACKS.map((p) => [p.id, p.name]));
 
+/** 规则书建议王冠挑战配合的两条加速规则：起始奖励（开局 +1 力量或技巧）、力量与技巧（战利品 5 点换 1 点；已经更快就不动） */
+const CHALLENGE_SPEEDUP = (o: GameOptions): Pick<GameOptions, 'bonusStat' | 'trophy'> => ({ bonusStat: true, trophy: o.trophy > 5 ? 5 : o.trophy });
+
 /** 开局选项（单机和建房共用） */
 export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: GameOptions) => void; disabled?: boolean }) {
   const has = (id: string) => o.packs.includes(id);
@@ -64,8 +67,12 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
   };
   const toggleVariant = (v: string) => {
     const on = o.variants.includes(v);
-    set({ ...o, variants: on ? o.variants.filter((x) => x !== v) : [...o.variants.filter((x) => !(EXCLUSIVE[v] ?? []).includes(x)), v] });
+    const variants = on ? o.variants.filter((x) => x !== v) : [...o.variants.filter((x) => !(EXCLUSIVE[v] ?? []).includes(x)), v];
+    // 王冠挑战会让对局明显变长：按规则书建议顺手打开“起始奖励”“力量与技巧”两条加速规则（下方可以再改回去）
+    if (v === 'dragonChallenge' && !on) set({ ...o, variants, ...CHALLENGE_SPEEDUP(o) });
+    else set({ ...o, variants });
   };
+  const challengeOn = has('dragon') && o.variants.includes('dragonChallenge');
   const all = PACKS.filter((p) => p.id !== 'base').map((p) => p.id);
   const n = o.packs.filter((p) => p !== 'base').length;
   const ends = Object.values(REG.ending).filter((e) => has(e.pack) && (e.requires ?? []).every((x) => has(x)));
@@ -144,6 +151,15 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
             <button type="button" class={`chip ${o.bonusStat ? 'on' : ''}`} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</button>
             <button type="button" class={`chip ${o.raceToCrown ? 'on' : ''}`} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>快速局：谁先到王冠谁赢</button>
           </div>
+          {challengeOn && (
+            <>
+              <label />
+              <div class="opt-note">
+                🐉 王冠挑战要多爬一座龙之塔，对局会明显变长。规则书建议同时用“开局送 1 点力量或技巧”和“战利品 5 点换属性”{o.bonusStat && o.trophy <= 5 ? '，已经替你打开了' : ''}。
+                {!(o.bonusStat && o.trophy <= 5) && <button type="button" class="chip small" onClick={() => set({ ...o, ...CHALLENGE_SPEEDUP(o) })}>按建议打开</button>}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </fieldset>

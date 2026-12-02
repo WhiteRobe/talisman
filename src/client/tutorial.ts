@@ -85,8 +85,8 @@ export const TIPS: Tip[] = [
     text: '菱形标记就是龙鳞。停在那里可以去碰它，会抽到一张那条龙的牌（龙王的龙鳞必须碰）。打死牌上的敌人，龙鳞就归你。' },
   { id: 'cx_denizen', pack: 'cataclysm', title: '居民格', manual: 'cataclysm', when: (v) => /拜访哪一位居民|来了一位/.test(v.decision?.prompt ?? ''),
     text: '到这种格子时，会先来一位新居民，然后你挑一位拜访。居民会不会留下，看他牌上写的。' },
-  { id: 'deep_enter', pack: 'deep_realms', title: '这里能下到深渊国度', manual: 'deep_realms', when: (v) => hasOpt(v, /^dr:enter$/),
-    text: '下去以后，每回合选继续往深处走还是逃出去。陷阱躲不掉，最深处的统治者守着宝物。' },
+  { id: 'deep_enter', pack: 'deep_realms', title: '这里能下到深渊国度', manual: 'deep_realms', when: (v) => tag(v) === 'move' && !!v.decision?.spaces?.some((x) => /^x\d$/.test(x)),
+    text: '城市和地下城中间亮起的格子就是深渊国度，走进去就停下。之后每回合选继续往深处走还是逃出去。陷阱躲不掉，最深处的统治者守着宝物。' },
   { id: 'reaper_fig', pack: 'reaper', title: '死神在游荡', manual: 'reaper', when: (v) => !!v.reaper,
     text: '💀 谁移动时掷出 1，谁就要移动死神；死神停在谁那里，谁就要掷骰查死神表，最坏会直接死掉。离它远点。' },
 ];
