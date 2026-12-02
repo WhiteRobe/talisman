@@ -26,7 +26,6 @@ import {
   CATACLYSM_SHOP_PRICES,
   CATACLYSM_SPACES,
   CATACLYSM_STR_CRAFT,
-  CATACLYSM_SUBTYPE,
   CATACLYSM_TALISMANS,
   CATACLYSM_TERRAIN,
   CATACLYSM_TRAIT_SPACE,
@@ -102,13 +101,12 @@ describe('cataclysm expansion', () => {
   it('enemies: subtypes, encounter numbers, strength/craft', () => {
     const enemies = CATACLYSM_CARDS.filter((c) => c.type === 'enemy');
     for (const e of enemies) {
-      expect(!!e.sub !== !!CATACLYSM_SUBTYPE[e.id], e.id).toBe(true);
+      expect(e.sub, e.id).toBeTruthy();
       if (e.enc === 2) expect([e.str !== undefined, e.craft === undefined], e.id).toEqual([true, true]);
       if (e.enc === 3) expect([e.craft !== undefined, e.str === undefined], e.id).toEqual([true, true]);
     }
-    const sub = (s: string) => enemies.filter((e) => (e.sub ?? CATACLYSM_SUBTYPE[e.id]) === s).reduce((n, e) => n + e.copies, 0);
+    const sub = (s: string) => enemies.filter((e) => e.sub === s).reduce((n, e) => n + e.copies, 0);
     expect(['demon', 'undead', 'outlaw', 'cultist', 'spirit', 'animal', 'monster', 'construct', 'fae', 'dragon'].map(sub)).toEqual([3, 2, 5, 3, 2, 2, 1, 1, 1, 1]);
-    expect(Object.keys(CATACLYSM_SUBTYPE).every((id) => card(id).type === 'enemy')).toBe(true);
     expect(CATACLYSM_STR_CRAFT).toEqual(['void_demon']);
     expect([card('void_demon').enc, card('void_demon').str, card('void_demon').craft]).toEqual([1, 5, 5]);
     for (const [id, sp] of Object.entries(CATACLYSM_PLACED_ON_DRAW)) expect(card(id).text, id).toContain(`放到${cxEn(sp) === 'Oasis' ? '绿洲' : '森林'}`);

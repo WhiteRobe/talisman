@@ -505,7 +505,7 @@ export class Game {
       // 每次失去生命只能用一件盔甲掷骰
       let armourTried = false;
       if (opts.armour && n === 1 && !isChar(p, 'monk') && !isChar(p, 'minotaur')) {
-        const best = bestArmour(p);
+        const best = bestArmour(this, p);
         if (best) {
           armourTried = true;
           // 角斗士、圣油长袍：护甲检定 +1
@@ -680,6 +680,7 @@ export class Game {
       this.log(`${p.name} 获得 1 个法术`, { kind: 'gain', seat: p.seat });
       this.log(`你获得了法术【${cardName(got.id)}】`, { to: p.seat, card: got.id });
     }
+    for (const h of REG.hooks) if (h.afterGainSpell) yield* h.afterGainSpell(this, p, n);
     yield* this.fixSpells(p);
   }
 
@@ -952,10 +953,12 @@ function charHint(id: string) {
 const ARMOUR_NEED: Record<string, number> = { armour: 4, shield: 5, helmet: 6, magic_shield: 4, magic_helmet: 5, armour_of_humility: 3 };
 export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 
-function bestArmour(p: Player): CardInst | null {
+function bestArmour(g: Game, p: Player): CardInst | null {
   let best: CardInst | null = null;
   if (isChar(p, 'ancient_oak')) return null;
-  for (const o of p.objects) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))) best = o;
+  for (const o of p.objects) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))
+    // 扩展：这件盔甲此刻不能用（黑龙：只能用魔法盔甲）
+    && REG.hooks.every((h) => h.armourOk?.(g, p, o) ?? true)) best = o;
   return best;
 }
 

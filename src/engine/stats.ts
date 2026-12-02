@@ -1,5 +1,5 @@
 // 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
-import { CARD, CATACLYSM_SPACES, CHARACTER, CURSED, DRAGON_REALM_SPACES, FIRELANDS_TERRAIN_KIND, HARBINGER_SUBTYPE, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
+import { CARD, CATACLYSM_SPACES, CHARACTER, CURSED, DRAGON_REALM_SPACES, FIRELANDS_TERRAIN_KIND, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
 
 const REALM: Record<string, SpaceDef> = Object.fromEntries(DRAGON_REALM_SPACES.map((x) => [x.id, x]));
 const CX: Record<string, SpaceDef> = Object.fromEntries(CATACLYSM_SPACES.map((x) => [x.id, x]));
@@ -22,8 +22,8 @@ export const hasFol = (p: Player, id: string) => has(p.followers, id);
 export const charDef = (p: Player) => (p.char ? CHARACTER[p.char] : null);
 /** 先驱者：受诅咒的物品 / 随从（必须拿取、不能抛弃） */
 export const isCursed = (id: string) => !!CARD[id]?.text.startsWith(CURSED);
-/** 灵体或亡灵（先驱者的亡灵子类型记在 HARBINGER_SUBTYPE） */
-export const isUndeadOrSpirit = (id: string) => CARD[id]?.sub === 'spirit' || HARBINGER_SUBTYPE[id] === 'undead';
+/** 灵体或亡灵 */
+export const isUndeadOrSpirit = (id: string) => CARD[id]?.sub === 'spirit' || CARD[id]?.sub === 'undead';
 /** 战利品兑换时一张战利品值几点：复仇幽魂每张 -1；躁动的亡者让灵体和亡灵 +1 */
 export function trophyPoints(s: GameState, p: Player, c: CardInst, kind: 'str' | 'craft'): number {
   const d = CARD[c.id];

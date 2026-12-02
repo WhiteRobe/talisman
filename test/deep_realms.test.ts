@@ -16,7 +16,6 @@ import {
   DEEP_REALMS_RULER_TEXT,
   DEEP_REALMS_SPACES,
   DEEP_REALMS_SPAN,
-  DEEP_REALMS_SUBTYPE,
   DEEP_REALMS_TRAPS,
   DEEP_REALMS_TRAP_IGNORE,
   DEEP_REALMS_TUNNEL_SPACES,
@@ -83,7 +82,7 @@ describe('deep realms', () => {
     expect(DEEP_REALMS_TRAPS.reduce((s, id) => s + card(id).copies, 0)).toBe(7);
     for (const id of Object.keys(DEEP_REALMS_TRAP_IGNORE)) expect(card(id).text).toContain('当你抽到陷阱时');
     for (const c of DEEP_REALMS_CARDS) expect(c.text.indexOf(TRAP), c.id).toBeLessThanOrEqual(0);
-    for (const id of Object.keys(DEEP_REALMS_SUBTYPE)) expect([card(id).type, card(id).sub], id).toEqual(['enemy', undefined]);
+    expect([card('zombie_knight').sub, card('rage_demon').sub]).toEqual(['undead', 'demon']);
     for (const [id, v] of Object.entries(DEEP_REALMS_VARIABLE)) {
       expect(card(id)[v.stat], id).toBe(0);
       expect(card(id).text, id).toContain(`掷 ${v.dice} 颗骰决定`);

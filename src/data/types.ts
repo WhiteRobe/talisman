@@ -29,7 +29,9 @@ export type CardType = 'event' | 'enemy' | 'stranger' | 'object' | 'magic' | 'fo
 /** 敌人子类型；物品关键字（weapon / armour） */
 export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | 'construct' | 'elemental' | 'law' | 'weapon' | 'armour'
   // 林地：妖精（Fae）、诺伦（Norn）
-  | 'fae' | 'norn';
+  | 'fae' | 'norn'
+  // 先驱者 / 大灾变 / 深渊国度：恶魔（Demon）、亡灵（Undead）；大灾变：亡命徒（Outlaw）
+  | 'demon' | 'undead' | 'outlaw';
 
 /** 物品 / 随从提供的固定加成（引擎据此统一计算属性，不用逐张写代码） */
 export interface CardMods {

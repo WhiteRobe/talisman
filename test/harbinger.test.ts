@@ -23,7 +23,6 @@ import {
   HARBINGER_SHEET_ID,
   HARBINGER_STAT_FROM,
   HARBINGER_STR_CRAFT,
-  HARBINGER_SUBTYPE,
   HARBINGER_TERRAIN,
   HARBINGER_TERRAIN_KIND,
   RISE_OF_THE_DEAD_SPACE,
@@ -92,14 +91,13 @@ describe('harbinger expansion', () => {
   it('enemy subtypes, strength/craft enemies', () => {
     const enemies = HARBINGER_CARDS.filter((c) => c.type === 'enemy');
     for (const e of enemies) {
-      // 每个敌人要么有已有的子类型，要么记在 HARBINGER_SUBTYPE
-      expect(!!e.sub !== !!HARBINGER_SUBTYPE[e.id], e.id).toBe(true);
+      // 每个敌人都有子类型（恶魔 / 亡灵已收进 CardSub）
+      expect(e.sub, e.id).toBeTruthy();
       if (e.enc === 2) expect([e.str !== undefined, e.craft === undefined], e.id).toEqual([true, true]);
       if (e.enc === 3) expect([e.craft !== undefined, e.str === undefined], e.id).toEqual([true, true]);
     }
-    const sub = (s: string) => enemies.filter((e) => (e.sub ?? HARBINGER_SUBTYPE[e.id]) === s).reduce((n, e) => n + e.copies, 0);
+    const sub = (s: string) => enemies.filter((e) => e.sub === s).reduce((n, e) => n + e.copies, 0);
     expect([sub('demon'), sub('undead'), sub('spirit'), sub('animal'), sub('cultist'), sub('monster'), sub('elemental')]).toEqual([14, 6, 3, 4, 4, 1, 1]);
-    expect(Object.keys(HARBINGER_SUBTYPE).every((id) => card(id).type === 'enemy')).toBe(true);
     expect(HARBINGER_STR_CRAFT.sort()).toEqual(['horseman_of_death', 'horseman_of_disease', 'horseman_of_famine', 'horseman_of_war', 'the_beast']);
     for (const id of HARBINGER_STR_CRAFT) {
       const c = card(id);

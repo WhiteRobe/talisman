@@ -17,7 +17,7 @@
 // 约定：
 //   - 诅咒（Cursed）关键字：文字前加【受诅咒】（CURSED）。受诅咒的物品 / 随从必须拿取（即使已达携带上限）且不能抛弃。
 //   - 力量 / 技巧敌人（四骑士、末日之兽）：either: true，str 与 craft 都有值；作为战利品可换力量或技巧。
-//   - 恶魔（Demon）、亡灵（Undead）两种敌人子类型 CardSub 里还没有，暂不写 sub，记在 HARBINGER_SUBTYPE（⚠ 需要在 types.ts 加上后迁移）。
+//   - 恶魔（Demon）、亡灵（Undead）两种敌人子类型直接写在 sub 里（力量 / 技巧敌人四骑士、末日之兽是恶魔）。
 //   - “先驱者表”见 HARBINGER_CHART；“顶部预兆”= 预兆牌堆最上面那张。
 //   - 先驱者卡（Harbinger sheet，放人偶、印有先驱者表）没有自己的 DeckId，和预兆牌一起放在 'omen'（id HARBINGER_SHEET_ID），
 //     组预兆牌堆时按 HARBINGER_OMEN_SETS 取，不包括它。
@@ -70,7 +70,7 @@ function enemy(id: string, name: string, en: string, sub: CardSub | undefined, c
 }
 /** 力量 / 技巧敌人：遭遇编号 1，可选战斗或灵能战斗 */
 function either(id: string, name: string, en: string, val: number, text: string): CardDef {
-  return c(HB, id, 'enemy', name, en, 1, text, { str: val, craft: val, either: true, enc: 1 });
+  return c(HB, id, 'enemy', name, en, 1, text, { sub: 'demon', str: val, craft: val, either: true, enc: 1 });
 }
 function stranger(id: string, name: string, en: string, text: string): CardDef {
   return c(HB, id, 'stranger', name, en, 1, text, { enc: 4 });
@@ -166,31 +166,31 @@ const HARBINGER_DECK: CardDef[] = [
   either('the_beast', '末日之兽', 'The Beast', 18, `启示录之兽已经崛起。角色必须支付 2 条生命才能进入谕令王冠。${REMAIN}`),
 
   // ---- 敌人：力量（遭遇编号 2） ----
-  enemy('skeleton', '骷髅', 'Skeleton', undefined, 3, 'str', 1, '只要你拥有此牌作为战利品，与你进行战斗或灵能战斗的灵体和亡灵攻击点数 +1。'),
+  enemy('skeleton', '骷髅', 'Skeleton', 'undead', 3, 'str', 1, '只要你拥有此牌作为战利品，与你进行战斗或灵能战斗的灵体和亡灵攻击点数 +1。'),
   enemy('swarm_of_flies', '蝇群', 'Swarm of Flies', 'animal', 2, 'str', 2, '密密麻麻的蝇群正给这片土地带来毁灭。只要你拥有此牌作为战利品，你的携带上限 -1。'),
-  enemy('skeleton_king', '骷髅王', 'Skeleton King', undefined, 1, 'str', 3, `骷髅王统治着一个白骨与腐朽的王国。你每有 1 点战利品点数，他的攻击点数 +1。${HE_REMAINS}`),
+  enemy('skeleton_king', '骷髅王', 'Skeleton King', 'undead', 1, 'str', 3, `骷髅王统治着一个白骨与腐朽的王国。你每有 1 点战利品点数，他的攻击点数 +1。${HE_REMAINS}`),
   // talismanwiki 缺页，按波兰语页（Padlinożerne bestie）翻译、俄语页核对（⚠ 见文档）
   enemy('scavenging_beasts', '食腐兽群', 'Scavenging Beasts', 'animal', 2, 'str', 3, `这些饥饿的生物嗅到了你身上的死亡气息。当你击败它们，必须弃掉你的 1 张其他战利品。${THEY_REMAIN}`),
   enemy('possessed_cultist', '附身邪教徒', 'Possessed Cultist', 'cultist', 1, 'str', 3, `这名邪教徒被一股巨大的邪恶附身。预兆弃牌堆中每有 1 张预兆，他的攻击点数 +1。${HE_REMAINS}`),
-  enemy('putrid_zombie', '腐烂僵尸', 'Putrid Zombie', undefined, 1, 'str', 3, '即使最坚忍的英雄也受不了这只丑恶生物的恶臭。只要你拥有此牌作为战利品，你就不能拥有随从。'),
-  enemy('herald_of_war', '战争使者', 'Herald of War', undefined, 1, 'str', 4, `与战争使者战斗时，若你的任意一颗骰掷出 4、5 或 6，他的攻击点数 +2。${HE_REMAINS}`),
+  enemy('putrid_zombie', '腐烂僵尸', 'Putrid Zombie', 'undead', 1, 'str', 3, '即使最坚忍的英雄也受不了这只丑恶生物的恶臭。只要你拥有此牌作为战利品，你就不能拥有随从。'),
+  enemy('herald_of_war', '战争使者', 'Herald of War', 'demon', 1, 'str', 4, `与战争使者战斗时，若你的任意一颗骰掷出 4、5 或 6，他的攻击点数 +2。${HE_REMAINS}`),
   enemy('nephilim', '拿非利人', 'Nephilim', 'monster', 1, 'str', 5, `当你击败拿非利人，选择另一名角色，他获得 1 点力量和 1 点技巧。拿非利人会留在这里，直到被杀死。`),
-  enemy('bone_giant', '骸骨巨人', 'Bone Giant', undefined, 1, 'str', 5, `若你击败骸骨巨人，掷 1 颗骰。若掷出 4、5 或 6，此次攻击改为视为平局。${REMAIN}`),
-  enemy('demon_of_pride', '傲慢恶魔', 'Demon of Pride', undefined, 1, 'str', 6, `当你击败傲慢恶魔，把你的全部技巧点数换成力量点数。${REMAIN}`),
+  enemy('bone_giant', '骸骨巨人', 'Bone Giant', 'undead', 1, 'str', 5, `若你击败骸骨巨人，掷 1 颗骰。若掷出 4、5 或 6，此次攻击改为视为平局。${REMAIN}`),
+  enemy('demon_of_pride', '傲慢恶魔', 'Demon of Pride', 'demon', 1, 'str', 6, `当你击败傲慢恶魔，把你的全部技巧点数换成力量点数。${REMAIN}`),
 
   // ---- 敌人：技巧（遭遇编号 3） ----
-  enemy('herald_of_death', '死亡使者', 'Herald of Death', undefined, 1, 'craft', 2, `与死亡使者进行灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 条生命。${REMAIN}`),
-  enemy('demon_of_sloth', '懒惰恶魔', 'Demon of Sloth', undefined, 1, 'craft', 2, '只要你拥有此牌作为战利品，若你的移动骰掷出 1，你的回合立即结束。'),
+  enemy('herald_of_death', '死亡使者', 'Herald of Death', 'demon', 1, 'craft', 2, `与死亡使者进行灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 条生命。${REMAIN}`),
+  enemy('demon_of_sloth', '懒惰恶魔', 'Demon of Sloth', 'demon', 1, 'craft', 2, '只要你拥有此牌作为战利品，若你的移动骰掷出 1，你的回合立即结束。'),
   // 俄语页写“力量 3”，英文、波兰语页都是技巧 3、遭遇编号 3
   enemy('doomsday_prophet', '末日先知', 'Doomsday Prophet', 'cultist', 3, 'craft', 3, `小心骗子和假先知。当你击败这个敌人，掷 1 颗骰。若掷出 1 或 2，弃掉${TOP_OMEN}。${SHE_REMAINS}`),
   enemy('vengeful_ghosts', '复仇幽魂', 'Vengeful Ghosts', 'spirit', 2, 'craft', 3, '它们的死亡哀嚎永不停息。只要你拥有此牌作为战利品，你每张战利品的点数 -1。'),
-  enemy('herald_of_disease', '疫病使者', 'Herald of Disease', undefined, 1, 'craft', 3, `与疫病使者进行灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 点力量或 1 点技巧。${REMAIN}`),
-  enemy('herald_of_famine', '饥荒使者', 'Herald of Famine', undefined, 1, 'craft', 4, `与饥荒使者进行灵能战斗时，若你的任意一颗骰掷出 4、5 或 6，你必须杀死你的 1 名随从。${SHE_REMAINS}`),
-  enemy('infernal_corruptor', '地狱腐化者', 'Infernal Corruptor', undefined, 1, 'craft', 4, `若你击败地狱腐化者，选择另一名角色，然后把你的 1 名随机随从交给该角色。${HE_REMAINS}`),
+  enemy('herald_of_disease', '疫病使者', 'Herald of Disease', 'demon', 1, 'craft', 3, `与疫病使者进行灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 点力量或 1 点技巧。${REMAIN}`),
+  enemy('herald_of_famine', '饥荒使者', 'Herald of Famine', 'demon', 1, 'craft', 4, `与饥荒使者进行灵能战斗时，若你的任意一颗骰掷出 4、5 或 6，你必须杀死你的 1 名随从。${SHE_REMAINS}`),
+  enemy('infernal_corruptor', '地狱腐化者', 'Infernal Corruptor', 'demon', 1, 'craft', 4, `若你击败地狱腐化者，选择另一名角色，然后把你的 1 名随机随从交给该角色。${HE_REMAINS}`),
   enemy('crypt_horror', '墓穴恐魔', 'Crypt Horror', 'spirit', 1, 'craft', 4, `它承载着千年的厄运与绝望。当你击败墓穴恐魔，失去你的全部命运，并弃掉你的全部法术。${REMAIN}`),
-  enemy('essence_eater', '噬魂者', 'Essence Eater', undefined, 1, 'craft', 5, `它收集了上千个灵魂的生命精华。当你击败噬魂者，其他所有角色将生命全部恢复。${REMAIN}`),
+  enemy('essence_eater', '噬魂者', 'Essence Eater', 'demon', 1, 'craft', 5, `它收集了上千个灵魂的生命精华。当你击败噬魂者，其他所有角色将生命全部恢复。${REMAIN}`),
   enemy('insane_elemental', '疯狂元素', 'Insane Elemental', 'elemental', 1, 'craft', 5, `当你遭遇疯狂元素，在你所在的格子放 1 张随机地形牌。${REMAIN}`),
-  enemy('demon_of_gluttony', '暴食恶魔', 'Demon of Gluttony', undefined, 1, 'craft', 6, `当你击败暴食恶魔，杀死你的全部随从，每杀死 1 名获得 1 条生命。${REMAIN}`),
+  enemy('demon_of_gluttony', '暴食恶魔', 'Demon of Gluttony', 'demon', 1, 'craft', 6, `当你击败暴食恶魔，杀死你的全部随从，每杀死 1 名获得 1 条生命。${REMAIN}`),
 
   // ---- 陌生人（3） ----
   stranger('crossroads_devil', '十字路口恶魔', 'Crossroads Devil', `这个恶魔想做一笔交易。第一个拜访他并选择弃掉${TOP_OMEN}的角色，可以从以下愿望中实现两个，随后恶魔消失，前往弃牌堆：获得 1 个法术、1 金币、1 点力量、1 点技巧、1 条生命或 1 点命运；或传送到本区域内任意另一格。`),
@@ -358,13 +358,6 @@ export const HARBINGER_OMEN_STACK_SIZE = 8;
 export const HARBINGER_CURSED: string[] = HARBINGER_CARDS.filter((x) => x.text.startsWith(CURSED)).map((x) => x.id);
 /** 力量 / 技巧敌人 */
 export const HARBINGER_STR_CRAFT: string[] = HARBINGER_CARDS.filter((x) => x.either).map((x) => x.id);
-/** CardSub 里还没有的敌人子类型：恶魔（Demon）、亡灵（Undead） */
-export const HARBINGER_SUBTYPE: Record<string, 'demon' | 'undead'> = {
-  horseman_of_war: 'demon', horseman_of_disease: 'demon', horseman_of_famine: 'demon', horseman_of_death: 'demon', the_beast: 'demon',
-  herald_of_war: 'demon', herald_of_death: 'demon', herald_of_disease: 'demon', herald_of_famine: 'demon',
-  demon_of_pride: 'demon', demon_of_sloth: 'demon', demon_of_gluttony: 'demon', infernal_corruptor: 'demon', essence_eater: 'demon',
-  skeleton: 'undead', skeleton_king: 'undead', putrid_zombie: 'undead', bone_giant: 'undead',
-};
 /** 地形牌 id */
 export const HARBINGER_TERRAIN: string[] = TERRAIN_DECK.map((x) => x.id);
 /** 与版图格子同名同文字的地形牌 → 格子种类（主版图 board.ts；泥沼是林地版图 woodland-board.ts 的 bog） */

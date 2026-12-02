@@ -82,6 +82,7 @@ export function* turn(g: Game, p: Player): Gen {
       if (landed) {
         yield* questCheck(g, p);
         yield* afterMoveSpells(g, p);
+        for (const h of REG.hooks) if (h.afterMove) yield* h.afterMove(g, p);
         yield* encounterPhase(g, p);
       }
     }
@@ -526,6 +527,15 @@ function* rollMove(g: Game, p: Player): Gen<boolean> {
         dests = sets.find((x) => String(x.d) === v)!.list;
       }
       rerolled = true;
+    }
+    // 扩展：由别人决定方向和落点（黑暗束缚）
+    let chosen: Dest | null = null;
+    const reach = (k: number, d: 1 | -1) => destinations(p.space, k, portalOk, barriers(g), g.s.options.packs, d, false, mustStop(g, p)).filter((x) => REG.hooks.every((h) => h.moveFilter?.(g, p, x) ?? true));
+    for (const h of REG.hooks) if (!chosen && h.moveChoice) chosen = yield* h.moveChoice(g, p, steps, reach);
+    if (chosen) {
+      dests = [chosen];
+      v = chosen.v;
+      break;
     }
     const opts: Option[] = dests.map((d) => ({
       v: d.v,

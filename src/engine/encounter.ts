@@ -102,6 +102,8 @@ function* rogueRoll(g: Game, p: Player, why: string, rate: (d: number) => number
 }
 
 export function* encounterSpace(g: Game, p: Player): Gen {
+  // 扩展：格子文字被替换（旧世界的碎片）
+  for (const h of REG.hooks) if (h.spaceOverride && (yield* h.spaceOverride(g, p))) return;
   const sp = spaceAt(g.s, p.space);
   const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' || sp.kind === 'terrain_outpost' };
   if (ctx.glade) yield* g.fixSpells(p, true);

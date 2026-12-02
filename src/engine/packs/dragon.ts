@@ -13,8 +13,8 @@ import {
 import type { CardInst, Option, Player } from '../types';
 import { REG, register, type EnemyRule } from '../registry';
 import { enemyValue, fightCreature, type Foe } from '../combat';
-import { itemValue, pray, resolveCards, type EncCtx } from '../encounter';
-import { missTurn, resolveEvent, wish } from '../effects';
+import { itemValue, keepTrophy, pray, resolveCards, type EncCtx } from '../encounter';
+import { arrangeTop, cardAppeal, missTurn, resolveEvent, wish } from '../effects';
 import { pickSpace, regionSpaces } from '../turn';
 import { shuffle } from '../rng';
 
@@ -24,6 +24,12 @@ const on = (g: Game) => g.s.options.packs.includes('dragon');
 /** 覆盖板：'realm' 龙之国度、'tower' 龙之塔、null 不用 */
 const overlay = (g: Game) => (g.s.ext.dragonOverlay as 'realm' | 'tower' | null | undefined) ?? null;
 const king = (g: Game) => (g.s.ext.dragonKing as LordId | undefined) ?? 'varthrax';
+/** 可选规则（开局选项） */
+const variant = (g: Game, v: 'dragonWrath' | 'dragonChallenge' | 'dragonSpawn') => on(g) && g.s.options.variants.includes(v);
+/** 王冠挑战：龙之塔放在主版图旁，主版图内域照常；角色在塔里的位置记在 ext（与所在格一致才算在塔里） */
+const challenge = (g: Game) => !!g.s.ext.dragonChallenge;
+const towerKey = (p: Player) => `tower${p.seat}`;
+const inTower = (g: Game, p: Player) => !challenge(g) || g.s.ext[towerKey(p)] === p.space;
 const lordScales = (g: Game) => (g.s.ext.lordScales ??= { varthrax: 0, cadorus: 0, grilipus: 0 }) as Record<LordId, number>;
 const lordLives = (g: Game) => (g.s.ext.lordLives ??= { varthrax: 5, cadorus: 5, grilipus: 5 }) as Record<LordId, number>;
 /** 版图上的龙鳞：格子 → 龙主 */
@@ -130,7 +136,55 @@ function* crownLord(g: Game, p: Player, l: LordId) {
   const n = lordScales(g)[l];
   lordScales(g)[l] = 0;
   for (let i = 0; i < n - 1; i++) gone(g).push('scale:' + l);
+  // 龙王之怒（可选规则）：已是龙王的龙主再次加冕，在放龙鳞之前结算
+  if (king(g) === l && variant(g, 'dragonWrath')) {
+    try {
+      yield* kingsWrath(g, p, l);
+    } catch (e) {
+      gone(g).push('scale:' + l);
+      throw e;
+    }
+  }
   if (!(yield* placeBoardScale(g, p, p.space, l))) gone(g).push('scale:' + l);
+}
+/** 龙王之怒：每个有龙王龙鳞的格子，格上所有角色遭受龙怒，然后弃掉格上所有的牌（龙鳞留下） */
+function* kingsWrath(g: Game, p: Player, l: LordId): Gen {
+  const spots = Object.keys(boardScales(g)).filter((sp) => boardScales(g)[sp] === l);
+  if (!spots.length) return;
+  g.log(`🔥 龙王之怒：${LORD[l].name}的怒火降临在有他龙鳞的 ${spots.length} 个格子上`, { kind: 'warn' });
+  for (const sp of spots) {
+    for (const q of fromSeat(g, p).filter((x) => x.space === sp)) yield* dragonRage(g, q, l);
+    const st = g.s.spaces[sp];
+    for (const c of st.cards.filter((x) => !x.jailed)) {
+      removeAt(g, sp, c);
+      g.discard(c);
+    }
+  }
+}
+/** 龙之孵化（可选规则）：开局每名角色翻龙标记直到出现龙鳞，掷骰放到起始格顺时针相应格数处；再来一枚放到逆时针方向 */
+function* spawnScales(g: Game, p: Player): Gen {
+  const aside = (g.s.ext.spawnAside ??= []) as string[];
+  const ring = regionSpaces(p.space);
+  if (outerish(p.space) && ring.includes(p.space)) {
+    for (const dir of [1, -1]) {
+      let t = popToken(g);
+      while (t && !t.startsWith('scale:')) {
+        aside.push(t);
+        t = popToken(g);
+      }
+      if (!t) break;
+      const l = t.slice(6) as LordId;
+      const [d] = yield* g.roll(p, 1, `龙之孵化：${LORD[l].name}的龙鳞往${dir > 0 ? '顺' : '逆'}时针放几格`, { fate: false });
+      const at = ring[(ring.indexOf(p.space) + dir * d + ring.length * 6) % ring.length];
+      if (!(yield* placeBoardScale(g, p, at, l))) gone(g).push(t);
+    }
+  }
+  // 最后一名角色放完后，翻开的其他标记洗回池中
+  if (p.seat === g.s.players.length - 1) {
+    pool(g).push(...aside.splice(0));
+    shuffle(g.s, pool(g));
+    delete g.s.ext.spawnAside;
+  }
 }
 /** 把龙鳞放到某格（已有龙鳞就放到逆时针方向下一格没有龙鳞的格子）；整个区域都满了就遭受龙怒。返回是否放下 */
 function* placeBoardScale(g: Game, p: Player, sp: string, l: LordId): Gen<boolean> {
@@ -309,6 +363,14 @@ function* confrontKing(g: Game, p: Player, stats?: { str: number; craft: number 
     throw new EndTurn('龙王');
   }
 }
+/** 王冠挑战：走到主版图的谕令王冠时被移到龙之塔底层（塔的危难平原），之后在塔里攀登 */
+function toTowerBase(g: Game, p: Player) {
+  g.moveTo(p, PLAIN, '登上谕令王冠，被召唤到龙之塔底层的');
+  g.s.ext[towerKey(p)] = PLAIN;
+  p.inner = { done: true };
+  // 还没有人在塔顶与龙王对决过：主版图的王冠不算“抵达谕令王冠”
+  if (!g.s.ext.kingFought) g.s.crownReached = false;
+}
 const kingReady = (g: Game, p: Player) => {
   const L = LORD[king(g)];
   return Math.max(strength(g.s, p, { battle: true }) - L.str, craft(g.s, p, { psychic: true }) - L.craft) + myScales(p, king(g)) >= -1;
@@ -344,9 +406,18 @@ register({
       text: '在谕令王冠上与龙王对决：每击败他一次移除 1 条生命并再战；移除最后一条生命的角色获胜。落败还要遭受龙怒。',
       crownReady: kingReady,
       *crownArrive(g, p) {
+        if (!inTower(g, p)) {
+          toTowerBase(g, p);
+          throw new Moved(false);
+        }
+        g.s.ext.kingFought = true;
         yield* confrontKing(g, p);
       },
       *crownTurn(g, p) {
+        if (!inTower(g, p)) {
+          toTowerBase(g, p);
+          return true;
+        }
         yield* confrontKing(g, p);
         return true;
       },
@@ -582,7 +653,42 @@ register({
         g.discard(x);
       }
     }),
-    dragon_toad: { *afterFight(g, p, c, result) { if (result === 'lose' && alive(p)) g.toadify(p); void c; } },
+    // 龙蟾：攻击骰低于它的攻击骰，战斗结算后变成蟾蜍（标记在 fightResult 钩子里做）
+    dragon_toad: {
+      *replaceLoss(g, p) {
+        if (g.s.ext.dtoad !== p.seat) return false;
+        delete g.s.ext.dtoad;
+        yield* g.loseLife(p, 1, '龙蟾', { armour: true, fight: true });
+        if (alive(p)) g.toadify(p);
+        return true;
+      },
+      *afterFight(g, p, c, result) {
+        if (result !== 'tie' || g.s.ext.dtoad !== p.seat) return;
+        delete g.s.ext.dtoad;
+        if (alive(p)) g.toadify(p);
+        void c;
+      },
+      *onKill(g, p, c) {
+        yield* keepTrophy(g, p, c, false);
+        if (g.s.ext.dtoad !== p.seat) return;
+        delete g.s.ext.dtoad;
+        g.toadify(p);
+      },
+    },
+    // 黑龙：这场战斗只能用魔法盔甲（armourOk 钩子）
+    black_dragon: {
+      *before(g, p) {
+        g.s.ext.blackDragon = p.seat;
+      },
+    },
+    // 冥界幼龙：花命运重掷攻击骰掷得更低，角色被杀死
+    nether_drake: {
+      *afterReroll(g, p, before, after) {
+        if (after >= before) return;
+        g.log(`重掷出 ${after}，比原来的 ${before} 还低——冥界幼龙吞噬了 ${p.name}`, { kind: 'warn', seat: p.seat });
+        yield* g.loseLife(p, p.lives, '冥界幼龙');
+      },
+    },
     inferno_dragon: {
       *before(g, p, c) {
         for (const q of g.living().filter((x) => x.space === p.space)) {
@@ -723,7 +829,8 @@ register({
       },
     },
     arboreal_dragon: { *onKill(g, p, c) { p.trophies.push(c); yield* g.fillSpells(p); } },
-    mist_dragon: { hinder: true, extraDie: true },
+    // 雾龙：战前掷 2 颗骰，角色用较低的、龙用较高的
+    mist_dragon: { pairRoll: true },
     spectral_dragon: breath('str', function* (g, p) {
       for (const s of p.spells) g.discard(s);
       p.spells = [];
@@ -770,8 +877,7 @@ register({
       if (c.n <= 0) discardHere(g, p, c);
     },
     *dragon_speaker(g, p) {
-      const d = (g.s.decks[king(g)] ??= []);
-      g.log(`龙王牌堆顶：${d.slice(-5).reverse().map(cardName).join('、')}`, { to: p.seat });
+      yield* arrangeTop(g, p, (g.s.decks[king(g)] ??= []), 5, `龙语者（${LORD[king(g)].name}牌堆）`, cardAppeal);
     },
     *martial_artist(g, p) {
       for (const l of LORDS) while (myScales(p, l) > 0 && (yield* g.yesNo(p.seat, `武术大师：弃掉 1 枚${LORD[l].name}的龙鳞换 1 点力量或技巧？`, '换', '不换', [myScales(p, l) > 1 ? 0.3 : -0.2, 0]))) {
@@ -1033,12 +1139,14 @@ register({
         s.ext.dsleep = [];
         s.ext.dragonKing = LORDS[g.rand(3)];
         const v = s.options.variants;
-        s.ext.dragonOverlay = v.includes('dragonNoOverlay') ? null : v.includes('dragonTower') ? 'tower' : 'realm';
+        // 王冠挑战：龙之塔放在主版图旁（主版图内域照常），优先于“不换内圈”
+        s.ext.dragonChallenge = v.includes('dragonChallenge');
+        s.ext.dragonOverlay = s.ext.dragonChallenge || v.includes('dragonTower') ? 'tower' : v.includes('dragonNoOverlay') ? null : 'realm';
         // 完整使用覆盖板时不能同时用替代结局：胜利条件改为与龙王对决
         if (s.ext.dragonOverlay) {
           s.ending = 'dragon_overlay';
           s.endingRevealed = true;
-          g.log(`覆盖板：${s.ext.dragonOverlay === 'tower' ? '龙之塔' : '龙之国度'}。在谕令王冠上击败龙王者获胜`, { kind: 'warn' });
+          g.log(s.ext.dragonChallenge ? '王冠挑战：走到谕令王冠后进入龙之塔，在塔顶击败龙王者获胜' : `覆盖板：${s.ext.dragonOverlay === 'tower' ? '龙之塔' : '龙之国度'}。在谕令王冠上击败龙王者获胜`, { kind: 'warn' });
         }
         g.log(`当前的龙王是${LORD[king(g)].name}`, { kind: 'warn' });
       },
@@ -1057,11 +1165,23 @@ register({
         const banner = p.objects.find((o) => o.id === 'banner_of_valour');
         if (banner && !p.followers.length) g.ditch(p, banner);
       },
+      *charStart(g, p) {
+        if (g.s.phase === 'setup' && variant(g, 'dragonSpawn')) yield* spawnScales(g, p);
+      },
+      *onDeath(g, p) {
+        delete g.s.ext[towerKey(p)];
+      },
       *turnEnd(g, p) {
         if (!on(g)) return;
         if (alive(p)) yield* claimScale(g, p);
         delete g.s.ext.dkill;
         delete g.s.ext.shadowMinus;
+        delete g.s.ext.blackDragon;
+        // 龙蟾：没在战斗里结算掉（例如被俘获）就在回合结束时变成蟾蜍
+        if (g.s.ext.dtoad === p.seat) {
+          delete g.s.ext.dtoad;
+          if (alive(p)) g.toadify(p);
+        }
         // 龙之塔：回合结束时弃掉塔上所有的牌
         if (overlay(g) === 'tower') for (const t of DRAGON_TOWER_SPACES) {
           const id = t.id === 'dt0' ? PLAIN : t.id;
@@ -1131,6 +1251,9 @@ register({
           if (i >= 0) sleeping(g).splice(i, 1);
         }
         delete g.s.ext.shadowMinus;
+        // 龙蟾：比较双方的攻击骰（不是攻击点数）
+        const lf = g.s.ext.lastFight as { myRoll?: number; foeRoll?: number } | undefined;
+        if (foe?.cards?.some((c) => kindOf(c.id) === 'dragon_toad') && lf?.foeRoll && (lf.myRoll ?? 0) < lf.foeRoll) g.s.ext.dtoad = p.seat;
         // 龙鳞衫：落败时弃 1 枚龙鳞改为平局
         if (result === 'lose' && hasObj(p, 'dragonscale_shirt') && totalMine(p) && (yield* g.yesNo(p.seat, '龙鳞衫：弃掉 1 枚龙鳞，这次落败改为平局？', '弃龙鳞', '不用', [0.4, 0]))) {
           takeScale(g, p, LORDS.find((l) => myScales(p, l))!);
@@ -1213,6 +1336,8 @@ register({
       *beforeFight(g, p, c) {
         if (!on(g)) return;
         delete g.s.ext.fireblast;
+        delete g.s.ext.blackDragon;
+        delete g.s.ext.dtoad;
         // 宝藏窃贼：遭遇敌人得 2 金币（每回合一次）
         if (hasFol(p, 'hoard_thief') && g.s.ext[`hoard${p.seat}`] !== g.s.turn) {
           g.s.ext[`hoard${p.seat}`] = g.s.turn;
@@ -1417,10 +1542,32 @@ register({
         return s;
       },
       *innerMove(g, p) {
-        if (overlay(g) !== 'tower' || (p.space !== PLAIN && !p.space.startsWith('dt'))) return null;
+        if (overlay(g) !== 'tower' || (p.space !== PLAIN && !p.space.startsWith('dt')) || !inTower(g, p)) return null;
         return yield* towerTurn(g, p);
       },
       *afterVictory() {},
+      armourOk(g, p, c) {
+        // 黑龙：战斗中只能用魔法盔甲
+        return g.s.ext.blackDragon !== p.seat || CARD[c.id]?.type === 'magic';
+      },
+      *afterGainSpell(g, p, n) {
+        // 翠绿女巫：每次抽法术可以多抽 1 张，然后弃掉 1 个不想要的法术
+        if (!hasFol(p, 'verdant_witch') || p.toad > 0 || !alive(p) || !n) return;
+        if (!(yield* g.yesNo(p.seat, '翠绿女巫：多抽 1 个法术，然后弃掉 1 个你不想要的法术？', '多抽', '不用', [0.3, 0]))) return;
+        const c = g.drawSpellCard();
+        if (!c) return;
+        p.spells.push(c);
+        g.log(`你多抽到法术【${cardName(c.id)}】`, { to: p.seat, card: c.id });
+        const v = yield* g.ask(p.seat, 'drop', '翠绿女巫：弃掉 1 个法术', p.spells.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
+        const x = p.spells.find((y) => String(y.uid) === v)!;
+        p.spells = p.spells.filter((y) => y !== x);
+        g.discard(x);
+        g.log(`${p.name} 弃掉了 1 个法术（翠绿女巫）`, { seat: p.seat });
+      },
+      proxyBonus(g, p, f, psychic) {
+        // 勇武战旗：代替你战斗的随从力量 +3
+        return !psychic && hasObj(p, 'banner_of_valour') && magicUsable(g.s) ? 3 : 0;
+      },
     },
   ],
 });
@@ -1529,7 +1676,12 @@ function* towerTurn(g: Game, p: Player): Gen<boolean> {
   const idx = p.space === PLAIN ? 0 : Number(p.space.slice(2));
   const ts = DRAGON_TOWER_SPACES[idx];
   // 在危难平原可以离开内域
-  if (idx === 0 && !(yield* g.yesNo(p.seat, '龙之塔：向上攀登，还是回到威能之门？', '攀登', '离开', [kingReady(g, p) ? 0.6 : -0.5, kingReady(g, p) ? 0 : 0.6]))) {
+  if (idx === 0 && !(yield* g.yesNo(p.seat, challenge(g) ? '龙之塔：向上攀登，还是回到主版图的危难平原？' : '龙之塔：向上攀登，还是回到威能之门？', '攀登', '离开', [kingReady(g, p) ? 0.6 : -0.5, kingReady(g, p) ? 0 : 0.6]))) {
+    if (challenge(g)) {
+      delete g.s.ext[towerKey(p)];
+      g.log(`${p.name} 离开龙之塔，回到主版图的危难平原`, { kind: 'move', seat: p.seat, space: PLAIN });
+      return false;
+    }
     g.moveTo(p, PORTAL, '离开龙之塔，回到');
     p.inner = null;
     return true;
@@ -1556,11 +1708,13 @@ function* towerTurn(g: Game, p: Player): Gen<boolean> {
   if (lost && ts.stairway) {
     const back = idx <= 1 ? PLAIN : `dt${idx - 1}`;
     g.moveTo(p, back, '从阶梯上跌落到');
+    if (challenge(g)) g.s.ext[towerKey(p)] = back;
     return false;
   }
   const to = idx + 1 + kills;
   const dest = to >= DRAGON_TOWER_SPACES.length - 1 ? 'crown' : `dt${to}`;
   g.moveTo(p, dest, '向上攀登到');
+  if (challenge(g)) g.s.ext[towerKey(p)] = dest;
   if (dest === 'crown') {
     p.inner = { done: true };
     return true;

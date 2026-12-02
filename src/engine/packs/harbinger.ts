@@ -5,16 +5,16 @@ import {
   END_OF_DAYS_SPACES, HARBINGER_CHART, HARBINGER_EVENT_TERRAIN, HARBINGER_OMEN_SET_NAMES, HARBINGER_OMEN_SETS, PLAIN,
   RISE_OF_THE_DEAD_SPACE, SPACE, type OmenSet,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, spaceName, takeReflected } from '../game';
 import {
-  alive, craft, fateValue, hasFol, hasObj, hasTalisman, isChar, isCursed, isUndeadOrSpirit, kindOf, lifeValue, regionOf, spaceAt, spellLimit, strength, topOmen,
+  alive, craft, fateValue, hasAmulet, hasFol, hasObj, hasTalisman, isChar, isCursed, isUndeadOrSpirit, kindOf, lifeValue, regionOf, spaceAt, spellLimit, strength, topOmen,
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { REG, register } from '../registry';
 import { enemyValue, characterBattle, fightCreature, type Foe } from '../combat';
 import { drawCards, encounterSpace, itemValue, resolveCards } from '../encounter';
-import { missTurn, resolveEvent } from '../effects';
-import { pickSpace, regionSpaces } from '../turn';
+import { arrangeTop, cardAppeal, missTurn, resolveEvent } from '../effects';
+import { pickSpace, regionSpaces, type Dest } from '../turn';
 import { castFromMenu, spellMenu } from '../spells';
 import { shuffle } from '../rng';
 
@@ -908,24 +908,23 @@ register({
       when: ['start'],
       rate: -0.3,
       *cast(g, p) {
-        const ds = [...advDecks(g), ...(g.s.decks.harbinger ? [{ id: 'harbinger' as AdvDeck, name: '先驱者牌堆', list: g.s.decks.harbinger }] : [])];
-        const v = ds.length === 1 ? ds[0].id : yield* g.ask(p.seat, 'choice', '预卜术：查看哪个牌堆？', ds.map((d) => ({ v: d.id, label: d.name, rate: d.id === g.deckFor(p) ? 0.2 : 0 })));
-        const d = ds.find((x) => x.id === v)!;
-        const top = d.list.slice(-4).reverse();
-        g.log(`${d.name}顶的 4 张：${top.map(cardName).join('、')}`, { to: p.seat });
-        // 把最想遇到的放在最上面
-        if (top.length > 1) {
-          const best = yield* g.ask(p.seat, 'choice', '把哪一张放到最上面？', top.map((id, i) => ({ v: String(i), label: cardName(id), rate: ['object', 'magic', 'follower'].includes(CARD[id]?.type) ? 0.5 : CARD[id]?.type === 'enemy' ? -0.2 : 0 })));
-          const id = top[Number(best)];
-          d.list.splice(d.list.lastIndexOf(id), 1);
-          d.list.push(id);
-        }
+        // “任意一个牌堆”：冒险类牌堆、先驱者牌堆、法术牌堆，以及龙牌堆（启用龙扩展时）
+        const ds: { id: string; name: string; list: string[] }[] = [...advDecks(g)];
+        if (g.s.decks.harbinger) ds.push({ id: 'harbinger', name: '先驱者牌堆', list: g.s.decks.harbinger });
+        ds.push({ id: 'spell', name: '法术牌堆', list: g.s.spellDeck });
+        for (const [k, name] of [['varthrax', '瓦斯拉克斯牌堆'], ['cadorus', '卡多鲁斯牌堆'], ['grilipus', '格里利普斯牌堆']] as const) if (g.s.decks[k]) ds.push({ id: k, name, list: g.s.decks[k] });
+        const live = ds.filter((d) => d.list.length > 1);
+        if (!live.length) return;
+        const v = live.length === 1 ? live[0].id : yield* g.ask(p.seat, 'choice', '预卜术：查看哪个牌堆？', live.map((d) => ({ v: d.id, label: d.name, rate: d.id === g.deckFor(p) ? 0.2 : 0 })));
+        const d = live.find((x) => x.id === v)!;
+        yield* arrangeTop(g, p, d.list, 4, `预卜术（${d.name}）`, (id) => (d.id === 'spell' ? 0 : cardAppeal(id)));
       },
     },
     dark_binding: {
       when: ['other'],
       rate: -0.2,
-      usable: (g, p, t) => !!t && 'seat' in t && outerOrMiddle((t as Player).space),
+      // 目标要掷移动骰才有用：内域、谕令王冠不掷骰
+      usable: (g, p, t) => !!t && 'seat' in t && !['inner', 'crown'].includes(regionOf((t as Player).space)) && !(t as Player).enslaved,
       *castOn(g, p, t) {
         g.s.ext[`bind${t.seat}`] = p.seat;
         g.log(`${p.name} 用黑暗束缚操纵了 ${t.name} 的移动`, { kind: 'warn', seat: p.seat });
@@ -949,24 +948,13 @@ register({
         yield* g.fixSpells(p);
       },
     },
+    // 对自己施放走移动后的法术菜单；对别人施放见 afterMove 钩子
     terra_shift: {
       when: ['afterMove'],
       rate: -0.4,
-      usable: (g, p) => regionSpaces(p.space).some((x) => x !== p.space && (terrainMap(g)[x] || g.s.spaces[x]?.cards.length)),
+      usable: (g, p) => shiftSources(g, p).length > 0,
       *cast(g, p) {
-        const list = regionSpaces(p.space).filter((x) => x !== p.space && (terrainMap(g)[x] || g.s.spaces[x]?.cards.length));
-        const from = yield* pickSpace(g, p, list, '地貌转移：把哪一格的地形牌和冒险牌移过来？');
-        const tm = terrainMap(g);
-        if (tm[from] && terrainOk(g, p.space)) {
-          if (tm[p.space]) (g.s.decks.terrain ??= []).unshift(tm[p.space]);
-          tm[p.space] = tm[from];
-          delete tm[from];
-        }
-        const st = g.s.spaces[from];
-        const move = st.cards.filter((c) => !c.jailed && ADV_FAMILY.includes(CARD[c.id]?.deck));
-        st.cards = st.cards.filter((c) => !move.includes(c));
-        g.s.spaces[p.space].cards.push(...move);
-        g.log(`${spaceName(from)}的地形和牌被挪到了${spaceName(p.space)}`, { seat: p.seat });
+        yield* terraShift(g, p, p);
       },
     },
   },
@@ -1060,14 +1048,6 @@ register({
           const near = nearestNoTerrain(g, p.space);
           if (near.length) placeTerrain(g, near.length === 1 ? near[0] : yield* pickSpace(g, p, near, '破碎的世界：在哪一格放地形牌？'));
         }
-        // 旧世界的碎片：内域以外、没有地形牌的格子：失去 1 条生命，然后抽 1 张牌
-        if (omenOf(g, p) === 'omen_shards_of_the_old_world' && outerOrMiddle(p.space) && !terrainMap(g)[p.space] && !g.others(p).some((q) => q.space === p.space)) {
-          yield* g.loseLife(p, 1, '旧世界的碎片');
-          if (!alive(p)) return true;
-          yield* drawCards(g, p, 1);
-          yield* resolveCards(g, p, { blocked: false });
-          return true;
-        }
         // 没有魔法的世界：内域中除危难平原和谕令王冠以外都是空白格
         if (omenOf(g, p) === 'omen_world_without_magic' && regionOf(p.space) === 'inner' && p.space !== PLAIN) {
           g.log(`${spaceName(p.space)}失去了魔力，什么也没有发生`, { seat: p.seat });
@@ -1093,19 +1073,51 @@ register({
         }
         return steps;
       },
-      *moveOverride(g, p) {
-        // 黑暗束缚：施法者决定移动方向和停在哪一格
+      *moveChoice(g, p, steps, reach) {
+        // 黑暗束缚：掷出移动骰后，由施法者决定方向，并可以让他在途中任意一格停下
         const k = `bind${p.seat}`;
         if (g.s.ext[k] === undefined) return null;
         const caster = g.p(g.s.ext[k] as number);
         delete g.s.ext[k];
-        const ring = regionSpaces(p.space);
-        if (!ring.length || !alive(caster)) return null;
-        const [d] = yield* g.roll(p, 1, '移动（黑暗束缚）', { fate: false });
-        const i = ring.indexOf(p.space);
-        const opts = [...new Set(Array.from({ length: d }, (_, j) => [ring[(i + j + 1) % ring.length], ring[(i - j - 1 + ring.length * 7) % ring.length]]).flat())].filter((x) => x !== p.space);
-        const to = yield* g.ask(caster.seat, 'target', `黑暗束缚：让 ${p.name} 停在哪一格？`, opts.map((x) => ({ v: x, label: spaceName(x), rate: g.s.ext.harbinger === x ? 0.5 : 0 })), { spaces: opts });
-        g.moveTo(p, to, '被黑暗束缚牵引');
+        if (!alive(caster)) return null;
+        const all = new Map<string, Dest & { dir: number }>();
+        for (const dir of [1, -1] as const) for (let n = 1; n <= steps; n++) for (const d of reach(n, dir)) if (!all.has(d.v)) all.set(d.v, { ...d, dir });
+        const list = [...all.values()];
+        if (!list.length) return null;
+        const onPath = !!SPACE[p.space] && !['outer', 'middle'].includes(SPACE[p.space].region);
+        const v = list.length === 1 ? list[0].v : yield* g.ask(caster.seat, 'choice', `黑暗束缚：${p.name} 掷出 ${steps}，让他往哪个方向走、停在哪一格？`, list.map((d) => ({
+          v: d.v,
+          label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
+          hint: d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : onPath ? (d.dir > 0 ? '顺箭头' : '往回走') : d.dir > 0 ? '顺时针' : '逆时针',
+          rate: bindRate(g, p, d),
+        })), { spaces: list.map((d) => d.space) });
+        g.log(`${caster.name} 用黑暗束缚决定了 ${p.name} 的落点`, { kind: 'warn', seat: caster.seat });
+        return all.get(v)!;
+      },
+      *afterMove(g, p) {
+        // 地貌转移：其他角色可以对刚完成移动的角色施放
+        if (!on(g) || hasAmulet(g.s, p) || !shiftSources(g, p).length) return;
+        const holders = g.others(p).filter((q) => canCastNow(g, q) && q.spells.some((c) => c.id === 'terra_shift'));
+        if (!holders.length) return;
+        const best = Math.max(...shiftSources(g, p).map((sp) => shiftThreat(g, p, sp)));
+        const ans = yield* g.askAll(holders.map((q) => ({
+          seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 移动到了${spaceName(p.space)}，对他施放【地貌转移】？`,
+          options: [{ v: 'no', label: '不施放', rate: 0 }, { v: 'yes', label: '施放【地貌转移】', rate: best > 0 ? 0.1 + best / 8 : -1 }],
+        })));
+        const i = ans.indexOf('yes');
+        if (i < 0) return;
+        const q = holders[i];
+        if (!(yield* castSpell(g, q, q.spells.find((c) => c.id === 'terra_shift')!, false, p))) return;
+        yield* terraShift(g, q, takeReflected(g) ? q : p);
+      },
+      *spaceOverride(g, p) {
+        // 旧世界的碎片：主版图内域以外、没有地形牌的格子，文字换成“失去 1 条生命，然后抽 1 张牌（此格已有牌就不抽）”
+        if (omenOf(g, p) !== 'omen_shards_of_the_old_world' || !outerOrMiddle(p.space) || terrainMap(g)[p.space]) return false;
+        g.log(`${spaceName(p.space)}已经面目全非（旧世界的碎片）`, { seat: p.seat });
+        yield* g.loseLife(p, 1, '旧世界的碎片');
+        if (!alive(p)) return true;
+        yield* drawCards(g, p, 1);
+        yield* resolveCards(g, p, { blocked: false });
         return true;
       },
       fightBonus(g, p, psychic, vs) {
@@ -1286,6 +1298,8 @@ register({
         }
       },
       *turnEnd(g, p) {
+        // 黑暗束缚只管这一回合的移动（没有掷骰移动就作废）
+        delete g.s.ext[`bind${p.seat}`];
         syncAscendant(g);
         // 天界使者 / 附身者被迫变向另一极阵营：失去 1 条生命
         for (const q of g.living()) {
@@ -1346,6 +1360,53 @@ register({
     },
   ],
 });
+
+// ---------- 法术的辅助 ----------
+
+/** 地貌转移可以选的格子：目标所在区域里、有地形牌或冒险类牌的其他格 */
+function shiftSources(g: Game, t: Player): string[] {
+  return regionSpaces(t.space).filter((x) => x !== t.space && (terrainMap(g)[x] || g.s.spaces[x]?.cards.some((c) => !c.jailed && ADV_FAMILY.includes(CARD[c.id]?.deck))));
+}
+/** AI 用：把这一格的牌挪到 t 脚下对 t 有多不利（敌人比他强得越多越不利，物品算有利） */
+function shiftThreat(g: Game, t: Player, sp: string): number {
+  let n = 0;
+  for (const c of g.s.spaces[sp]?.cards ?? []) {
+    const d = CARD[c.id];
+    if (!d || c.jailed || !ADV_FAMILY.includes(d.deck)) continue;
+    if (d.type === 'enemy') n += enemyValue(c) - (d.str ? strength(g.s, t, { battle: true }) : craft(g.s, t, { psychic: true }));
+    else if (['object', 'magic', 'follower'].includes(d.type)) n -= 2;
+  }
+  return n;
+}
+/** 地貌转移：由施法者选目标所在区域的一格，把那一格的地形牌和冒险牌移到目标脚下 */
+function* terraShift(g: Game, caster: Player, t: Player): Gen {
+  const list = shiftSources(g, t);
+  if (!list.length) return;
+  const self = caster === t;
+  const from = list.length === 1 ? list[0] : yield* g.ask(caster.seat, 'choice', `地貌转移：把哪一格的地形牌和冒险牌移到${self ? '你' : ` ${t.name} `}所在的格子？`,
+    list.map((x) => ({ v: x, label: spaceName(x), hint: g.s.spaces[x].cards.map((c) => cardName(c.id)).join('、') || undefined, rate: ((self ? -1 : 1) * shiftThreat(g, t, x)) / 8 })), { spaces: list });
+  const tm = terrainMap(g);
+  if (tm[from] && terrainOk(g, t.space)) {
+    if (tm[t.space]) (g.s.decks.terrain ??= []).unshift(tm[t.space]);
+    tm[t.space] = tm[from];
+    delete tm[from];
+  }
+  const st = g.s.spaces[from];
+  const move = st.cards.filter((c) => !c.jailed && ADV_FAMILY.includes(CARD[c.id]?.deck));
+  st.cards = st.cards.filter((c) => !move.includes(c));
+  g.s.spaces[t.space].cards.push(...move);
+  g.log(`${spaceName(from)}的地形和牌被挪到了${spaceName(t.space)}`, { seat: caster.seat });
+}
+/** AI 用：黑暗束缚的施法者把目标放到哪里最好（先驱者、强敌、妖咒；别让他白拿东西或进内域） */
+function bindRate(g: Game, t: Player, d: Dest): number {
+  if (d.portal) return -0.6;
+  let r = hbSpace(g) === d.space ? 0.5 : 0;
+  if (d.via === 'out') r += 0.1;
+  const st = g.s.spaces[d.space];
+  if (st?.cards.some((c) => c.id === 'hex')) r += 0.4;
+  if (st) r += shiftThreat(g, t, d.space) / 10;
+  return r;
+}
 
 /** 获得物品 / 随从前的检查（牌此刻放在格上）：false 表示拿不了，留在格上 */
 function* gainCheck(g: Game, p: Player, c: CardInst): Gen<boolean> {
