@@ -2,7 +2,7 @@
 import { CARD, SPACE } from '../data';
 import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, counterWindow, fateRerollGate } from './game';
 import {
-  alive, darkFate, lightFate, spendDark, spendLight, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, strength, weaponBonus,
+  alive, darkFate, lightFate, spendDark, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, strength, weaponBonus,
 } from './stats';
 import type { CardInst, FightInfo, Option, Player } from './types';
 import { REG, type EnemyRule } from './registry';
@@ -63,6 +63,18 @@ interface Prep {
   proxyCard?: CardInst;
 }
 
+/** 这个法术不能对此目标施放（鞭风者） */
+const spellBlocked = (g: Game, id: string, t: Foe | Player | CardInst) => REG.hooks.some((h) => h.spellBlocked?.(g, id, t));
+
+/** 角色即将掷攻击骰（厄运术）：返回强制的点数 */
+function* forcedRoll(g: Game, p: Player, rate: (dice: number[]) => number): Gen<number | undefined> {
+  for (const h of REG.hooks) if (h.beforeRoll) {
+    const r = yield* h.beforeRoll(g, p, 1, '攻击骰', rate);
+    if (r !== undefined) return r;
+  }
+  return undefined;
+}
+
 /** 战斗前的准备：施放心灵冲击、喝力量药水、付钱给雇佣兵、派出复活 / 魅惑的随从、暗杀 */
 function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: string, canAssassinate: boolean, start: Option[] = [], foe?: { base: number; twoDice?: boolean; dragon?: boolean }, vs?: Foe | Player): Gen<Prep | 'evade' | 'auto'> {
   const s = g.s;
@@ -100,7 +112,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     const bound = p.followers.filter((x) => x.bound === (psychic ? 'craft' : 'str') && !prep.used.includes(x));
     if (bound.length) opts.push({ v: 'bound', label: `派出${bound.map((x) => cardName(x.id)).join('、')}助战（+${bound.reduce((a, x) => a + (CARD[x.id].str ?? CARD[x.id].craft ?? 0), 0)}）`, rate: 0.1 });
     // 冻结：对手不能掷攻击骰
-    if (castOk && vs && !prep.freeze && p.spells.some((c) => c.id === 'freeze')) opts.push({ v: 'freeze', label: '施放【冰冻】：对手不能掷攻击骰', rate: 0.3 });
+    if (castOk && vs && !prep.freeze && p.spells.some((c) => c.id === 'freeze') && !spellBlocked(g, 'freeze', vs)) opts.push({ v: 'freeze', label: '施放【冰冻】：对手不能掷攻击骰', rate: 0.3 });
     // 忠犬代你作战；龙焰魔杖
     const proxyFol = p.followers.find((f) => f.id === 'faithful_hound' || f.id === 'champion');
     if (!psychic && proxyFol && !ctx.noProxy && prep.proxy === undefined) opts.push({ v: 'hound', label: `让${cardName(proxyFol.id)}替你作战（力量 3）`, rate: -0.1 });
@@ -113,7 +125,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (vs && prep.proxy === undefined && !ctx.glade && s.destroyMagic === null) for (const f of p.followers.filter((x) => x.id === 'genie' && x.held?.length)) {
       for (const id of new Set(f.held)) {
         const def = REG.spell[id];
-        const ok = id === 'psionic_blast' ? !psychic : !!def?.when.includes('battle') && (!def.usable || def.usable(g, p, vs)) && !(ctx.noProxy && def.proxy);
+        const ok = id === 'psionic_blast' ? !psychic : !!def?.when.includes('battle') && (!def.usable || def.usable(g, p, vs)) && !(ctx.noProxy && def.proxy) && !spellBlocked(g, id, vs);
         if (ok) opts.push({ v: `gspell:${f.uid}:${id}`, label: `让灯神施放【${cardName(id)}】`, rate: def?.rate ?? 0.2 });
       }
     }
@@ -123,7 +135,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       for (const c of p.spells) {
         const def = REG.spell[c.id];
         if (!def?.when.includes('battle') || seen.has(c.id) || (ctx.noProxy && def.proxy)) continue;
-        if (def.usable && !def.usable(g, p, vs)) continue;
+        if ((def.usable && !def.usable(g, p, vs)) || spellBlocked(g, c.id, vs)) continue;
         seen.add(c.id);
         opts.push({ v: 'bspell:' + c.uid, label: `施放【${cardName(c.id)}】`, rate: def.rate ?? 0 });
       }
@@ -334,9 +346,8 @@ function* attackRoll(g: Game, p: Player, psychic: boolean, rule?: EnemyRule, sel
     g.discard(sd);
     if (p.followers.length) {
       const f = p.followers[g.rand(p.followers.length)];
-      p.followers = p.followers.filter((x) => x !== f);
-      g.discard(f);
-      g.log(`饮魂剑吞噬了${cardName(f.id)}，然后融化了`, { kind: 'warn', seat: p.seat });
+      if (yield* g.killFollower(p, f)) g.log('饮魂剑融化了', { kind: 'warn', seat: p.seat });
+      else g.log(`饮魂剑吞噬了${cardName(f.id)}，然后融化了`, { kind: 'warn', seat: p.seat });
     } else g.log('饮魂剑融化了', { kind: 'warn', seat: p.seat });
   }
   return dice;
@@ -430,7 +441,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     if (canCastNow(g, p) && !ctx.glade) {
       if (p.spells.some((c) => c.id === 'invisibility')) start.push({ v: 'evade:invis', label: '施放【隐身】回避', rate: 0 });
       if (p.spells.some((c) => c.id === 'cloak_of_shadows')) start.push({ v: 'evade:cloak', label: '施放【暗影斗篷】回避', rate: 0 });
-      if (p.spells.some((c) => c.id === 'immobility')) start.push({ v: 'evade:immob', label: '施放【定身】定住它，然后回避', rate: 0 });
+      if (p.spells.some((c) => c.id === 'immobility') && !spellBlocked(g, 'immobility', foe)) start.push({ v: 'evade:immob', label: '施放【定身】定住它，然后回避', rate: 0 });
     }
   }
   const value = () => (rule?.value ? rule.value(g, p, foe.psychic) : foe.value);
@@ -463,14 +474,17 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     // 雾龙：战前掷 2 颗骰，角色用较低的、敌人用较高的
     const pair = rule?.pairRoll && !noRoll ? [g.d6(), g.d6()] : null;
     if (pair) g.log(`${foe.name}：掷出 ${pair.join('、')}，你用较低的 ${Math.min(...pair)}，它用较高的 ${Math.max(...pair)}`, { kind: 'roll', dice: [...pair], seat: p.seat });
-    dice = pair ? [Math.min(...pair)] : prep.fixedRoll && !noRoll ? [prep.fixedRoll] : yield* attackRoll(g, p, foe.psychic, noRoll ? { ...rule, noRoll: true } : rule, prep.proxy === undefined);
+    // 厄运术：攻击骰直接为 1，不能重掷
+    const forced = pair || prep.fixedRoll || noRoll || prep.proxy !== undefined ? undefined : yield* forcedRoll(g, p, (x) => (base + Math.max(1, x[0] - pen) > value() + 3.5 ? 1 : -1));
+    const locked = forced !== undefined;
+    dice = pair ? [Math.min(...pair)] : locked ? [forced] : prep.fixedRoll && !noRoll ? [prep.fixedRoll] : yield* attackRoll(g, p, foe.psychic, noRoll ? { ...rule, noRoll: true } : rule, prep.proxy === undefined);
     // 淬毒匕首：战斗中攻击骰掷出 1 时再掷一颗加上
     if (!foe.psychic && dice.length === 1 && dice[0] === 1 && hasObj(p, 'poisoned_dagger')) {
       const d2 = g.d6();
       g.log(`淬毒匕首：再掷 ${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
       dice = [1 + d2];
     }
-    const flailDoubles = prep.proxy === undefined && !noRoll ? flail(g, p, prep, dice) : false;
+    const flailDoubles = prep.proxy === undefined && !noRoll && !locked ? flail(g, p, prep, dice) : false;
     // 鲜血连枷：改掷 2 颗骰相加，掷出对子自动落败
     const bloodDoubles = prep.proxy === undefined && !noRoll && !pair && dice[0] ? REG.hooks.some((h) => h.attackDice?.(g, p, dice, foe.psychic)) : false;
     let deadly = false;
@@ -507,7 +521,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       break;
     }
     // 獠牙：每场战斗可以免费重掷一次攻击骰
-    if (total <= foeTotal && dice[0] !== 0 && prep.proxy === undefined && hasFol(p, 'fang') && !prep.tags.includes('fang')
+    if (total <= foeTotal && dice[0] !== 0 && prep.proxy === undefined && !locked && hasFol(p, 'fang') && !prep.tags.includes('fang')
       && (yield* g.yesNo(p.seat, `你 ${total} 对 ${foe.name} ${foeTotal}：让獠牙帮你免费重掷攻击骰？`, '重掷', '接受', [0.5, 0]))) {
       prep.tags.push('fang');
       const lowI = dice.indexOf(Math.min(...dice));
@@ -515,13 +529,13 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       total = base + myRoll();
       g.log(`獠牙：重掷为 ${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
     }
-    if (total <= foeTotal && spendLight(p) > 0 && dice[0] !== 0 && !rule?.noFate) {
+    if (total <= foeTotal && g.fateToSpend(p) > 0 && dice[0] !== 0 && !rule?.noFate && !locked) {
       const lowI = dice.indexOf(Math.min(...dice));
       const need = foeTotal - base + 1;
       const pWin = Math.max(0, 7 - need) / 6;
       const again = yield* g.yesNo(p.seat, `你 ${total} 对 ${foe.name} ${foeTotal}，花 1 点命运重掷攻击骰？`, '重掷', '接受', [pWin - 0.25 + (total === foeTotal ? 0 : 0.2), 0]);
       if (again) {
-        p.fate--;
+        g.payFate(p);
         if (!(yield* fateRerollGate(g, p, 'light', p))) {
           const was = dice[lowI];
           dice[lowI] = yield* rerollDie(g, p);
@@ -543,6 +557,13 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       if (r === null) continue;
       foeRoll = [r];
       foeTotal = Math.max(1, foeBase + r);
+    }
+    // 真理之剑、怒生魔杖、月之咒、荒野之赐：看过双方的攻击骰再改
+    if (dice[0] && prep.proxy === undefined && alive(p)) {
+      const before = total;
+      for (const h of REG.hooks) if (h.attackRolled) yield* h.attackRolled(g, p, { mine: dice, theirs: foeRoll, psychic: foe.psychic, vs: foe, score: () => [base + myRoll(), foeTotal] });
+      total = base + myRoll();
+      if (total !== before) g.log(`${p.name} 的攻击骰改为 ${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
     }
     // 先驱者的使者们：看角色的攻击骰结算
     for (const c of foe.cards ?? []) {
@@ -581,6 +602,12 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     // 亚马逊：战斗失败或平手时可以重打一次
     if (result !== 'win' && attempt === 0 && !foe.psychic && isChar(p, 'amazon') && prep.proxy === undefined
       && (yield* g.yesNo(p.seat, `${result === 'lose' ? '战败' : '平手'}：亚马逊可以无视结果重打一次（必须接受第二次结果）`, '重打', '接受', [0.6, 0]))) continue;
+    // 报复术：无视结果再打一次
+    if (result !== 'win' && attempt === 0 && prep.proxy === undefined && alive(p)) {
+      let again = false;
+      for (const h of REG.hooks) if (!again && h.refight) again = yield* h.refight(g, p, result, foe.psychic, foe);
+      if (again) continue;
+    }
     break;
   }
   if (result === 'lose' && prep.proxy === undefined && (yield* rescueLoss(g, p))) result = 'tie';
@@ -602,9 +629,8 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   g.log(result === 'win' ? `${p.name} 击败了${foe.name}` : result === 'lose' ? `${p.name} 被${foe.name}击败` : `${p.name} 与${foe.name}打成平手`, { kind: 'fight', seat: p.seat, fight: info });
   if (result === 'lose' && prep.proxy !== undefined) {
     if (prep.proxyCard) {
-      p.followers = p.followers.filter((f) => f !== prep.proxyCard);
-      g.discard(prep.proxyCard);
-      g.log(`${cardName(prep.proxyCard.id)}战死了，你的回合结束`, { seat: p.seat });
+      // 代打的随从战死（女武神可以让它复活）
+      if (!(yield* g.killFollower(p, prep.proxyCard))) g.log(`${cardName(prep.proxyCard.id)}战死了，你的回合结束`, { seat: p.seat });
       throw new EndTurn('代打者战死');
     }
     if (prep.hound) {
@@ -618,7 +644,10 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     return 'tie';
   }
   for (const h of REG.hooks) if (h.fightOver) yield* h.fightOver(g, p, result, foe.psychic, prep.proxy === undefined && dice[0] ? dice : []);
-  return yield* settle(g, p, foe, ctx, result);
+  const fin = yield* settle(g, p, foe, ctx, result);
+  // 代打的随从赢了或打平（友善巨人）
+  if (prep.proxyCard && (fin === 'win' || fin === 'tie')) for (const h of REG.hooks) if (h.proxyResult) yield* h.proxyResult(g, p, prep.proxyCard, fin);
+  return fin;
 }
 
 /** 战斗结果的后续：失去生命、再生、符文剑 / 窃命刃、战胜奖励 */
@@ -644,7 +673,7 @@ function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResul
   }
   if (result === 'win' && foe.cards?.length) {
     // 复生 / 守护（施放于敌人）：别的角色可以让这场击杀算作平手
-    const saver = (q: Player) => q.spells.find((c) => c.id === 'resurrection' || c.id === 'preservation');
+    const saver = (q: Player) => q.spells.find((c) => (c.id === 'resurrection' || c.id === 'preservation') && !spellBlocked(g, c.id, foe));
     const holders = g.others(p).filter((q) => saver(q) && canCastNow(g, q));
     if (holders.length) {
       const ans = yield* g.askAll(holders.map((q) => ({ seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 即将杀死${foe.name}，施放【${cardName(saver(q)!.id)}】保住它（算作平手）？`, options: [{ v: 'yes', label: '施放', rate: -0.1 }, { v: 'no', label: '不施放', rate: 0 }] })));
@@ -699,8 +728,10 @@ export function* encounterCharacter(g: Game, a: Player, b: Player, forced = fals
   const opts: Option[] = [];
   // 骑士不攻击善良角色（谕令王冠上除外）
   const mayAttack = !(isChar(a, 'knight') && b.align === 'good' && a.space !== 'crown');
-  if (mayAttack) opts.push({ v: 'battle', label: `攻击 ${b.name}`, rate: 0.3 });
-  if (mayAttack && a.toad === 0 && (PSYCHIC_ATTACKERS.includes(a.char!) || (hasObj(a, 'crystal_sceptre') && magicUsable(g.s)))) opts.push({ v: 'psychic', label: `对 ${b.name} 发动灵能攻击`, rate: 0.3 });
+  // 扩展：侠义骑士不攻击力量低于自己的角色
+  const hookOk = (psy: boolean) => REG.hooks.every((h) => h.canAttack?.(g, a, b, psy) ?? true);
+  if (mayAttack && hookOk(false)) opts.push({ v: 'battle', label: `攻击 ${b.name}`, rate: 0.3 });
+  if (mayAttack && hookOk(true) && a.toad === 0 && (PSYCHIC_ATTACKERS.includes(a.char!) || (hasObj(a, 'crystal_sceptre') && magicUsable(g.s)))) opts.push({ v: 'psychic', label: `对 ${b.name} 发动灵能攻击`, rate: 0.3 });
   if ([a.quest, ...(a.moreQuests ?? [])].some((q) => q?.id === 'q_fm_give_gold') && a.gold >= 1) opts.push({ v: 'givegold', label: `给 ${b.name} 1 金币（任务）`, rate: 0.7 });
   if (isChar(a, 'merchant') && a.objects.some((x) => !protectedObj(x)) && b.objects.some((x) => !protectedObj(x))) opts.push({ v: 'trade', label: `和 ${b.name} 交换一件物品`, rate: 0.2 });
   if (isChar(a, 'thief') && (b.gold > 0 || b.objects.some((x) => !protectedObj(x)))) opts.push({ v: 'steal', label: `偷 ${b.name} 1 金币或 1 件物品`, rate: 0.6 });
@@ -835,72 +866,104 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   const avenger = hasFol(a, 'holy_avenger') && b.align === 'evil';
   const baseA = pa.proxy ?? attackBase(g, a, psychic, ctx) + pa.extra + (avenger ? 3 : 0) + hookBonus(g, a, psychic, b);
   const baseB = pb.proxy ?? attackBase(g, b, psychic, ctx) + pb.extra + hookBonus(g, b, psychic, a);
-  const da = pb.freeze ? [0] : yield* attackRoll(g, a, psychic);
-  const dbFlail = pa.proxy === undefined && !pb.freeze && flail(g, a, pa, da);
-  const db = pa.assassinate || pa.freeze || dbFlail ? [] : yield* attackRoll(g, b, psychic);
-  if (db.length && pb.proxy === undefined && !pa.freeze && flail(g, b, pb, db)) da.splice(0, da.length, 0);
-  // 扩展钩子改写攻击骰（鲜血连枷：2 颗相加、对子自动落败；被俘获的龙：2 颗取高）
-  const autoA = pa.proxy === undefined && !!da[0] && REG.hooks.some((h) => h.attackDice?.(g, a, da, psychic));
-  const autoB = pb.proxy === undefined && !!db[0] && REG.hooks.some((h) => h.attackDice?.(g, b, db, psychic));
   const penA = pa.proxy !== undefined ? 0 : rollPenalty(g, a);
   const penB = pb.proxy !== undefined ? 0 : rollPenalty(g, b);
+  let da: number[] = [];
+  let db: number[] = [];
   const tot = () => [baseA + (da[0] ? Math.max(1, best(da) - penA) : 0), baseB + (db.length ? Math.max(1, best(db) - penB) : 0)];
-  let [ta, tb] = tot();
-  g.log(`${a.name} ${baseA}+${best(da)}=${ta}　对　${b.name} ${baseB}${db.length ? '+' + best(db) : '（被暗杀）'}=${tb}`, { seat: a.seat });
-  // 先攻击方、后防守方决定是否重掷
-  for (const [who, dice, base] of [[a, da, baseA], [b, db, baseB]] as const) {
+  const flip = (r: FightResult): FightResult => (r === 'win' ? 'lose' : r === 'lose' ? 'win' : r);
+  let ta = 0;
+  let tb = 0;
+  let res: FightResult = 'tie';
+  let autoA = false;
+  let autoB = false;
+  for (let attempt = 0; ; attempt++) {
+    // 厄运术：攻击骰直接为 1，不能重掷
+    const fa = pb.freeze || pa.proxy !== undefined ? undefined : yield* forcedRoll(g, a, (x) => (baseA + x[0] > baseB + 3.5 ? 1 : -1));
+    da = pb.freeze ? [0] : fa !== undefined ? [fa] : yield* attackRoll(g, a, psychic);
+    const dbFlail = pa.proxy === undefined && !pb.freeze && fa === undefined && flail(g, a, pa, da);
+    const noB = pa.assassinate || pa.freeze || dbFlail;
+    const fb = noB || pb.proxy !== undefined ? undefined : yield* forcedRoll(g, b, (x) => (baseB + x[0] > baseA + 3.5 ? 1 : -1));
+    db = noB ? [] : fb !== undefined ? [fb] : yield* attackRoll(g, b, psychic);
+    if (db.length && fb === undefined && pb.proxy === undefined && !pa.freeze && flail(g, b, pb, db)) da.splice(0, da.length, 0);
+    // 扩展钩子改写攻击骰（鲜血连枷：2 颗相加、对子自动落败；被俘获的龙：2 颗取高）
+    autoA = pa.proxy === undefined && !!da[0] && REG.hooks.some((h) => h.attackDice?.(g, a, da, psychic));
+    autoB = pb.proxy === undefined && !!db[0] && REG.hooks.some((h) => h.attackDice?.(g, b, db, psychic));
     [ta, tb] = tot();
-    const mine = who === a ? ta : tb;
-    const theirs = who === a ? tb : ta;
-    if (!dice.length || spendLight(who) <= 0 || mine > theirs) continue;
-    const need = theirs - base + 1;
-    const again = yield* g.yesNo(who.seat, `你 ${mine} 对 ${theirs}，花 1 点命运重掷攻击骰？`, '重掷', '接受', [Math.max(0, 7 - need) / 6 - 0.2, 0]);
-    if (again) {
-      who.fate--;
-      if (!(yield* fateRerollGate(g, who, 'light', who))) {
-        const i = dice.indexOf(Math.min(...dice));
-        (dice as number[])[i] = yield* rerollDie(g, who);
-        (dice as number[])[i] = yield* afterFateReroll(g, who, 'light', who, dice[i], (d) => d);
-        g.log(`${who.name} 花 1 点命运重掷：${dice.join('、')}`, { seat: who.seat });
+    g.log(`${a.name} ${baseA}+${best(da)}=${ta}　对　${b.name} ${baseB}${db.length ? '+' + best(db) : '（被暗杀）'}=${tb}`, { seat: a.seat });
+    // 先攻击方、后防守方决定是否重掷
+    for (const [who, dice, base, locked] of [[a, da, baseA, fa !== undefined], [b, db, baseB, fb !== undefined]] as const) {
+      [ta, tb] = tot();
+      const mine = who === a ? ta : tb;
+      const theirs = who === a ? tb : ta;
+      if (!dice.length || locked || g.fateToSpend(who) <= 0 || mine > theirs) continue;
+      const need = theirs - base + 1;
+      const again = yield* g.yesNo(who.seat, `你 ${mine} 对 ${theirs}，花 1 点命运重掷攻击骰？`, '重掷', '接受', [Math.max(0, 7 - need) / 6 - 0.2, 0]);
+      if (again) {
+        g.payFate(who);
+        if (!(yield* fateRerollGate(g, who, 'light', who))) {
+          const i = dice.indexOf(Math.min(...dice));
+          (dice as number[])[i] = yield* rerollDie(g, who);
+          (dice as number[])[i] = yield* afterFateReroll(g, who, 'light', who, dice[i], (d) => d);
+          g.log(`${who.name} 花 1 点命运重掷：${dice.join('、')}`, { seat: who.seat });
+        }
       }
     }
-  }
-  // 林地：落后的一方可以花 1 点黑暗命运，迫使领先方重掷攻击骰
-  [ta, tb] = tot();
-  if (ta !== tb) {
-    const [lead, trail, dice] = ta > tb ? [a, b, da] : [b, a, db];
-    if (dice.length && dice[0] && spendDark(trail) > 0 && !(g.s.active === lead.seat && hasObj(lead, 'lucky_coin')) && (yield* g.yesNo(trail.seat, `花 1 点黑暗命运，迫使 ${lead.name} 重掷攻击骰？`, '迫使重掷', '不用', [0.4, 0]))) {
-      // 天选者没有黑暗命运时花光明命运
-      trail.dark = Math.max(0, darkFate(trail) - 1);
-      trail.fate--;
-      if (!(yield* fateRerollGate(g, trail, 'dark', lead))) {
-        const i = dice.indexOf(Math.max(...dice));
-        (dice as number[])[i] = g.d6();
-        (dice as number[])[i] = yield* afterFateReroll(g, trail, 'dark', lead, dice[i], (d) => d);
-        g.log(`${trail.name} 用黑暗命运迫使 ${lead.name} 重掷：${dice.join('、')}`, { seat: trail.seat });
+    // 林地：落后的一方可以花 1 点黑暗命运，迫使领先方重掷攻击骰
+    [ta, tb] = tot();
+    if (ta !== tb) {
+      const [lead, trail, dice, locked] = ta > tb ? [a, b, da, fa !== undefined] : [b, a, db, fb !== undefined];
+      if (dice.length && dice[0] && !locked && spendDark(trail) > 0 && !(g.s.active === lead.seat && hasObj(lead, 'lucky_coin')) && (yield* g.yesNo(trail.seat, `花 1 点黑暗命运，迫使 ${lead.name} 重掷攻击骰？`, '迫使重掷', '不用', [0.4, 0]))) {
+        // 天选者没有黑暗命运时花光明命运
+        trail.dark = Math.max(0, darkFate(trail) - 1);
+        trail.fate--;
+        if (!(yield* fateRerollGate(g, trail, 'dark', lead))) {
+          const i = dice.indexOf(Math.max(...dice));
+          (dice as number[])[i] = g.d6();
+          (dice as number[])[i] = yield* afterFateReroll(g, trail, 'dark', lead, dice[i], (d) => d);
+          g.log(`${trail.name} 用黑暗命运迫使 ${lead.name} 重掷：${dice.join('、')}`, { seat: trail.seat });
+        }
       }
     }
+    // 扩展：改攻击骰点数（蛛后的爬蛛）
+    for (const [who, dice, pr] of [[a, da, pa], [b, db, pb]] as const) {
+      if (!dice.length || !dice[0] || pr.proxy !== undefined) continue;
+      for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(g, who, dice as number[], '攻击骰', (x) => best(x));
+    }
+    // 真理之剑、怒生魔杖、月之咒、荒野之赐：看过双方的攻击骰再改
+    for (const [who, mine, theirs, pr] of [[a, da, db, pa], [b, db, da, pb]] as const) {
+      if (!mine[0] || pr.proxy !== undefined || !alive(who)) continue;
+      const before = tot().join();
+      const score = (): [number, number] => {
+        const [x, y] = tot();
+        return who === a ? [x, y] : [y, x];
+      };
+      for (const h of REG.hooks) if (h.attackRolled) yield* h.attackRolled(g, who, { mine, theirs, psychic, vs: who === a ? b : a, score });
+      if (tot().join() !== before) g.log(`${who.name} 的攻击骰改为 ${mine.join('、')}`, { seat: who.seat });
+    }
+    [ta, tb] = tot();
+    res = ta > tb ? 'win' : ta < tb ? 'lose' : 'tie';
+    // 报复术：落败或打平的一方无视结果再打一次（平手时攻击方先决定）
+    if (attempt === 0 && alive(a) && alive(b)) {
+      let again = false;
+      for (const [who, r, pr, opp] of [[a, res, pa, b], [b, flip(res), pb, a]] as const) {
+        if (again || r === 'win' || pr.proxy !== undefined) continue;
+        for (const h of REG.hooks) if (!again && h.refight) again = yield* h.refight(g, who, r, psychic, opp);
+      }
+      if (again) continue;
+    }
+    break;
   }
-  // 扩展：改攻击骰点数（蛛后的爬蛛）
-  for (const [who, dice, pr] of [[a, da, pa], [b, db, pb]] as const) {
-    if (!dice.length || !dice[0] || pr.proxy !== undefined) continue;
-    for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(g, who, dice as number[], '攻击骰', (x) => best(x));
-  }
-  [ta, tb] = tot();
-  // 全身板甲、赏金猎人等改写结果
-  let res: FightResult = ta > tb ? 'win' : ta < tb ? 'lose' : 'tie';
   // 鲜血连枷掷出对子：自动落败（双方都掷出对子算平手）
   if (autoA !== autoB) {
     g.log(`${(autoA ? a : b).name} 的攻击骰掷出对子，自动落败`, { kind: 'warn', seat: (autoA ? a : b).seat });
     res = autoA ? 'lose' : 'win';
   } else if (autoA) res = 'tie';
+  // 全身板甲、赏金猎人等改写结果
   g.s.ext.lastFight = { me: ta, foe: tb };
   for (const h of REG.hooks) if (h.fightResult) {
     if (pa.proxy === undefined) res = yield* h.fightResult(g, a, res, psychic, b);
-    if (pb.proxy === undefined) {
-      const flip = (r: FightResult): FightResult => (r === 'win' ? 'lose' : r === 'lose' ? 'win' : r);
-      res = flip(yield* h.fightResult(g, b, flip(res), psychic, a));
-    }
+    if (pb.proxy === undefined) res = flip(yield* h.fightResult(g, b, flip(res), psychic, a));
   }
   for (const [pl, pr] of [[a, pa], [b, pb]] as const) for (const f of pr.used) {
     pl.followers = pl.followers.filter((x) => x !== f);
@@ -923,6 +986,8 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   if (res !== 'win' && res !== 'lose') {
     g.log(`${a.name} 与 ${b.name} 打成平手`, { kind: 'fight', seat: a.seat, fight: info });
     yield* over('tie');
+    // 代打的随从打平（友善巨人）
+    for (const [pl, pr] of [[a, pa], [b, pb]] as const) if (pr.proxyCard) for (const h of REG.hooks) if (h.proxyResult) yield* h.proxyResult(g, pl, pr.proxyCard, 'tie');
     return;
   }
   const [win, lose] = res === 'win' ? [a, b] : [b, a];
@@ -944,15 +1009,14 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   }
   // 召唤物落败：对方不能领奖；佣兵剑客战死
   const lp = lose === a ? pa : pb;
-  if (lp.proxyCard) {
-    lose.followers = lose.followers.filter((f) => f !== lp.proxyCard);
-    g.discard(lp.proxyCard);
-    g.log(`${cardName(lp.proxyCard.id)}战死了`, { seat: lose.seat });
-  }
+  if (lp.proxyCard && !(yield* g.killFollower(lose, lp.proxyCard))) g.log(`${cardName(lp.proxyCard.id)}战死了`, { seat: lose.seat });
   if (lp.proxy !== undefined) return;
   // 佣兵剑客替你赢了：对方只失去 1 条生命
-  if ((win === a ? pa : pb).proxyCard) {
-    yield* g.loseLife(lose, 1, `败给 ${win.name} 的佣兵剑客`, { armour: !psychic, fight: true, psychic });
+  const wpc = (win === a ? pa : pb).proxyCard;
+  if (wpc) {
+    yield* g.loseLife(lose, 1, `败给 ${win.name} 的${cardName(wpc.id)}`, { armour: !psychic, fight: true, psychic });
+    // 代打的随从赢了（友善巨人：抛弃在所在格）
+    for (const h of REG.hooks) if (h.proxyResult) yield* h.proxyResult(g, win, wpc, 'win');
     return;
   }
   for (const h of REG.hooks) if (h.beforeReward && (yield* h.beforeReward(g, win, lose, psychic))) return;
@@ -976,9 +1040,7 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
   if (!psychic && isChar(lose, 'gladiator') && lose.followers.length && (yield* g.yesNo(win.seat, `角斗士的随从也参战了：要额外杀死他的一名随从吗？`, '杀死', '不必', [0.4, 0]))) {
     const v = yield* g.ask(win.seat, 'target', '杀死哪名随从？', lose.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
     const f = lose.followers.find((x) => String(x.uid) === v)!;
-    lose.followers = lose.followers.filter((x) => x !== f);
-    g.discard(f);
-    g.log(`${win.name} 杀死了 ${lose.name} 的${cardName(f.id)}`, { seat: win.seat });
+    if (!(yield* g.killFollower(lose, f))) g.log(`${win.name} 杀死了 ${lose.name} 的${cardName(f.id)}`, { seat: win.seat });
     yield* g.fixObjects(lose);
     yield* g.fixSpells(lose);
   }

@@ -151,8 +151,34 @@ export interface Hooks {
   afterLoseLife?: (g: Game, p: Player, n: number) => Gen;
   /** 获得 / 恢复生命之后（天界使者、冥府之钥） */
   afterGainLife?: (g: Game, p: Player, n: number, heal: boolean) => void;
-  /** 祈祷掷骰之后：返回新的点数和；'skip' 表示放弃结果（天界使者改为恢复命运） */
-  prayRoll?: (g: Game, p: Player, sum: number) => Gen<number | 'skip'>;
+  /** 祈祷掷骰之后：返回新的点数和；'skip' 表示放弃结果（天界使者改为恢复命运）。where：礼拜堂 / 墓地 / 神殿 */
+  prayRoll?: (g: Game, p: Player, sum: number, where?: string) => Gen<number | 'skip'>;
+  /** 即将祈祷（牧师恢复命运、虔敬术）：返回骰子表示直接取这个结果、不再掷骰。rate 估计结果好坏 */
+  beforePray?: (g: Game, p: Player, where: string, n: number, rate: (dice: number[]) => number) => Gen<number[] | void>;
+  /** 角色即将掷骰（厄运术）：返回点数表示第一颗骰直接取这个点数，且不能重掷 */
+  beforeRoll?: (g: Game, p: Player, n: number, why: string, rate?: (dice: number[]) => number) => Gen<number | void>;
+  /** 角色掷完骰、决定完重掷之后（月之咒、荒野之赐）：可以改 dice */
+  rolled?: (g: Game, p: Player, dice: number[], why: string, rate?: (dice: number[]) => number) => Gen;
+  /** 战斗中掷完攻击骰、决定完重掷之后（真理之剑、怒生魔杖、月之咒、荒野之赐）：可以改 roll.mine */
+  attackRolled?: (g: Game, p: Player, roll: AttackRoll) => Gen;
+  /** 战斗落败或平手之后、结算之前（报复术）：返回 true 表示无视结果重打一次（沿用本场的加成） */
+  refight?: (g: Game, p: Player, result: FightResult, psychic: boolean, vs: Foe | Player) => Gen<boolean>;
+  /** 即将失去 1 条生命（牧师弃命运、自画像的替身生命）：返回 true 表示这条生命不失去 */
+  saveLife?: (g: Game, p: Player, why: string) => Gen<boolean>;
+  /** 随从即将被杀死（牧师弃命运、女武神复活）：返回 true 表示随从留下 */
+  followerKilled?: (g: Game, p: Player, f: CardInst) => Gen<boolean>;
+  /** 牌上可以代替角色支付的命运（亡者之运、幸运石） */
+  spareFate?: (g: Game, p: Player) => number;
+  /** 从牌上付 1 点命运：返回 true 表示已付 */
+  paySpareFate?: (g: Game, p: Player) => boolean;
+  /** 能否用战斗 / 灵能战斗攻击这名角色（侠义骑士不打力量比自己低的角色） */
+  canAttack?: (g: Game, a: Player, b: Player, psychic: boolean) => boolean;
+  /** 掷骰移动时额外可停的格子（寻宝人：途经有物品的格子可以停下） */
+  moreDests?: (g: Game, p: Player, steps: number) => Dest[];
+  /** 这个法术不能对此目标施放（鞭风者） */
+  spellBlocked?: (g: Game, spell: string, target: Foe | Player | CardInst) => boolean;
+  /** 代打的随从赢了或打平之后（友善巨人：赢了要抛弃，平手被杀死） */
+  proxyResult?: (g: Game, p: Player, card: CardInst, result: FightResult) => Gen;
   /** 内域移动之前（龙之塔）：返回 null 表示照常；true 落到新格要遭遇；false 不遭遇 */
   innerMove?: (g: Game, p: Player) => Gen<boolean | null>;
   /** 击杀的敌人另有去处（驭龙者俘获龙）：返回 true 表示已处理 */
@@ -205,14 +231,24 @@ export interface Hooks {
   creatureReroll?: (g: Game, p: Player, foe: Foe, me: number, them: number, roll: number) => Gen<boolean>;
   /** 被格上的敌人击败之后：返回 true 表示立即再战一次（持火炬者） */
   fightAgain?: (g: Game, p: Player, cards: CardInst[]) => Gen<boolean>;
-  /** 每失去 1 条生命之前：返回 true 表示已用别的东西抵消（自画像） */
-  saveLife?: (g: Game, p: Player, why: string) => Gen<boolean>;
   /** 卡牌被弃掉时（鬼木魔杖：灵体进弃牌堆） */
   onDiscard?: (g: Game, c: CardInst) => void;
   /** 抽牌格从牌堆抽牌之前：返回先拿到的牌，计入要抽的张数（盗墓贼抽弃牌堆顶） */
   beforeDraw?: (g: Game, p: Player, k: number) => Gen<CardInst[]>;
   /** 经由桥、木筏或渡船渡过风暴河时（缠身骚灵） */
   crossRiver?: (g: Game, p: Player) => void;
+}
+
+/** 战斗中双方的攻击骰（attackRolled 钩子用） */
+export interface AttackRoll {
+  /** 自己的攻击骰（可以改） */
+  mine: number[];
+  /** 对手的攻击骰（没有掷骰为空） */
+  theirs: number[];
+  psychic: boolean;
+  vs: Foe | Player;
+  /** 按当前骰子算出的 [自己, 对手] 攻击点数 */
+  score: () => [number, number];
 }
 
 /** 扩展的战斗前行动的效果 */
