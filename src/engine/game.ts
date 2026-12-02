@@ -3,7 +3,7 @@
 import { CARD, CARDS, CATACLYSM_FROM_BASE, CATACLYSM_SPACES, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, bound, canOwn, capacity, charDef, darkFate, fateBlocked, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
+  alive, bound, canOwn, capacity, charDef, darkFate, fateBlocked, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, isTalismanId, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -11,6 +11,7 @@ import { turn } from './turn';
 import { rerollDie } from './combat';
 import { returnQuest } from './encounter';
 import { REG, type LoseOpts } from './registry';
+import { noteRegion, noteStats, tallyOf } from './tally';
 import './packs';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
@@ -199,7 +200,11 @@ export class Game {
   // =====================================================================
 
   log(t: string, extra: Partial<LogEntry> = {}) {
-    this.s.log.push({ t, ...extra });
+    const e: LogEntry = { t, ...extra };
+    // 获得 / 失去类条目：正在结算某张牌、且文字里没提到它时，记下来源（界面显示“← 某牌”，可悬停看卡）
+    const f = this.s.focus;
+    if ((e.kind === 'gain' || e.kind === 'loss') && f && !e.card && !e.src && e.seat === this.s.active && CARD[f] && !t.includes(CARD[f].name)) e.src = f;
+    this.s.log.push(e);
   }
 
   p(seat: number) {
@@ -304,6 +309,7 @@ export class Game {
 
   /** 支付 1 点命运：先用牌上的命运（亡者之运、幸运石），没有再用自己的 */
   payFate(p: Player) {
+    tallyOf(this.s, p.seat).fateSpent++;
     for (const h of REG.hooks) if (h.paySpareFate?.(this, p)) return;
     p.fate--;
   }
@@ -685,9 +691,10 @@ export class Game {
           const need = armourNeed(best.id) - plus;
           const [d] = yield* this.roll(p, 1, `${cardName(best.id)}抵挡${plus ? `（+${plus}）` : ''}`, { rate: (x) => (x[0] >= need ? 1 : -1) });
           if (d >= need) {
-            this.log(`${cardName(best.id)}挡住了这次伤害`, { seat: p.seat });
+            this.log(`【${cardName(best.id)}】挡住了这次伤害（掷出 ${d}，需要 ${need} 以上）`, { seat: p.seat });
             continue;
           }
+          this.log(`【${cardName(best.id)}】没能挡住（掷出 ${d}，需要 ${need} 以上）`, { seat: p.seat });
         }
       }
       // 护法头盔（6）/ 镜盾（5–6）：灵能战斗失败时的“盔甲”
@@ -698,16 +705,17 @@ export class Game {
           const need = kindOf(ps.id) === 'mirror_shield' ? 5 : 6;
           const [d] = yield* this.roll(p, 1, `${cardName(ps.id)}抵挡`, { rate: (x) => (x[0] >= need ? 1 : -1) });
           if (d >= need) {
-            this.log(`${cardName(ps.id)}挡住了这次伤害`, { seat: p.seat });
+            this.log(`【${cardName(ps.id)}】挡住了这次伤害（掷出 ${d}，需要 ${need} 以上）`, { seat: p.seat });
             continue;
           }
+          this.log(`【${cardName(ps.id)}】没能挡住（掷出 ${d}，需要 ${need} 以上）`, { seat: p.seat });
         }
       }
       // 殉道圣徒：战败时弃掉他代替失去生命
       const martyr = opts.fight && !noFol ? p.followers.find((f) => f.id === 'hieromartyr') : undefined;
       if (martyr && (yield* this.yesNo(p.seat, '让殉道圣徒代你承受这次伤害？', '让他牺牲', '不用', [p.lives <= 2 ? 1 : 0.3, 0]))) {
         yield* this.loseFollower(p, martyr, '殉道圣徒');
-        this.log('殉道圣徒代你牺牲了', { seat: p.seat });
+        this.log(`【${cardName(martyr.id)}】代 ${p.name} 牺牲了`, { seat: p.seat });
         continue;
       }
       // 信仰之盾（盔甲）：战斗或灵能战斗落败要失去生命时掷 5–6 免伤；这次已用别的盔甲掷过骰就不能再用
@@ -716,14 +724,16 @@ export class Game {
         const plus = (isChar(p, 'gladiator') ? 1 : 0) + (p.objects.some((o) => o.id === 'anointed_robe') ? 1 : 0);
         const [d] = yield* this.roll(p, 1, `信仰之盾抵挡${plus ? `（+${plus}）` : ''}`, { rate: (x) => (x[0] + plus >= 5 ? 1 : -1) });
         if (d + plus >= 5) {
-          this.log('信仰之盾挡住了这次伤害', { seat: p.seat });
+          this.log(`【${cardName(faith.id)}】挡住了这次伤害（掷出 ${d}${plus ? `+${plus}` : ''}，需要 5 以上）`, { seat: p.seat });
           continue;
         }
+        this.log(`【${cardName(faith.id)}】没能挡住（掷出 ${d}${plus ? `+${plus}` : ''}，需要 5 以上）`, { seat: p.seat });
       }
       // 生魂替身：弃掉它忽略这次失去生命
       const fetch = noFol ? undefined : p.followers.find((f) => f.id === 'fetch');
       if (fetch && (yield* this.yesNo(p.seat, '弃掉生魂替身，忽略这次失去生命？', '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0]))) {
         yield* this.loseFollower(p, fetch, '生魂替身');
+        this.log(`【${cardName(fetch.id)}】代 ${p.name} 承受了这次伤害`, { seat: p.seat });
         continue;
       }
       // 不朽者（天命）：每轮一次，花 1 点黑暗命运防止失去 1 条生命
@@ -733,6 +743,7 @@ export class Game {
         // 天选者没有黑暗命运时花光明命运
         p.dark = Math.max(0, darkFate(p) - 1);
         p.fate--;
+        this.log(`【${cardName('the_immortal')}】：${p.name} 花 1 点黑暗命运，没有失去生命`, { seat: p.seat });
         continue;
       }
       // 琉璃守卫（任务奖励）：用牌上的 4 条生命代替
@@ -741,6 +752,7 @@ export class Game {
         const left = (this.s.ext[k] as number | undefined) ?? 4;
         if (left > 0 && (yield* this.yesNo(p.seat, `用琉璃守卫上的生命代替？（还剩 ${left}）`, '用', '不用', [1, 0]))) {
           this.s.ext[k] = left - 1;
+          this.log(`【${cardName('qr_glass_guardians')}】代 ${p.name} 承受了这次伤害（还剩 ${left - 1}）`, { seat: p.seat });
           if (left - 1 <= 0) {
             p.rewards = p.rewards.filter((x) => x !== 'qr_glass_guardians');
             delete this.s.ext[k];
@@ -754,12 +766,14 @@ export class Game {
       if (ring && magicUsable(this.s) && (yield* this.yesNo(p.seat, '弃掉守护之戒，代替失去这条生命？', '弃掉戒指', '不用', [p.lives <= 2 ? 1 : 0.4, 0]))) {
         p.objects = p.objects.filter((o) => o !== ring);
         this.discard(ring, p);
+        this.log(`${p.name} 弃掉【${cardName(ring.id)}】，代替失去这条生命`, { seat: p.seat });
         continue;
       }
       // 晨曦石：用石上的 2 条生命代替
       const dawn = noObj ? undefined : p.objects.find((o) => o.id === 'dawnstone' && (o.n ?? 2) > 0);
       if (dawn && magicUsable(this.s) && (yield* this.yesNo(p.seat, `用晨曦石上的生命代替？（还剩 ${dawn.n ?? 2}）`, '用晨曦石', '不用', [1, 0]))) {
         dawn.n = (dawn.n ?? 2) - 1;
+        this.log(`【${cardName(dawn.id)}】代 ${p.name} 承受了这次伤害（还剩 ${dawn.n}）`, { seat: p.seat });
         if (dawn.n <= 0) {
           p.objects = p.objects.filter((o) => o !== dawn);
           this.discard(dawn, p);
@@ -810,6 +824,7 @@ export class Game {
     for (const h of REG.hooks) if (h.onDeath) yield* h.onDeath(this, p);
     const sp = this.s.spaces[p.space];
     this.log(`${p.name} 的${charName(p)}阵亡了（${why}）`, { kind: 'warn', seat: p.seat });
+    tallyOf(this.s, p.seat).deaths++;
     for (const o of p.objects) sp.cards.push(o);
     for (const f of p.followers) {
       if (f.raised || f.charmed || f.id === 'cursed_by_a_hag' || f.id === 'poltergeist') this.discard(f);
@@ -936,6 +951,7 @@ export class Game {
       p.followers.push(c);
     } else p.objects.push(c);
     this.log(`${p.name} 获得【${d.name}】`, { kind: 'gain', seat: p.seat, card: c.id });
+    if (isTalismanId(c.id)) tallyOf(this.s, p.seat).talismans++;
     if (REG.onGain[c.id]) yield* REG.onGain[c.id](this, p, c);
     for (const h of REG.hooks) if (h.afterGain) yield* h.afterGain(this, p, c);
     yield* this.fixObjects(p);
@@ -995,6 +1011,7 @@ export class Game {
     p.inner = null;
     p.back = false;
     this.log(`${p.name} ${how}到了${spaceName(space)}`, { kind: 'move', seat: p.seat, space });
+    noteRegion(this.s, p, space);
   }
 
   // =====================================================================
@@ -1025,7 +1042,11 @@ export class Game {
     for (;;) {
       const p = this.cur;
       s.turn++;
+      tallyOf(s, p.seat).turns++;
       yield* turn(this, p);
+      // 对局统计：回合结束时记下属性最高值和所在区域
+      for (const q of s.players) noteStats(s, q);
+      if (alive(p)) noteRegion(s, p, p.space);
       this.checkWin();
       if (s.extraTurns > 0) {
         s.extraTurns--;
@@ -1087,6 +1108,7 @@ export class Game {
     p.str = 0;
     p.craft = 0;
     this.log(`${p.name} 选择了${c.name}，从${spaceName(c.start)}出发`, { kind: 'turn', seat: p.seat, space: c.start });
+    noteRegion(this.s, p, p.space);
     if (this.s.options.bonusStat) {
       const v = yield* this.ask(p.seat, 'bonus', '开局额外获得 1 点', [
         { v: 'str', label: '力量', rate: c.str <= c.craft ? 0.1 : 0.2 },
@@ -1152,7 +1174,7 @@ function* preserve(g: Game, p: Player, why: string): Gen<boolean> {
   const ok = yield* g.yesNo(p.seat, `即将失去 1 点生命（${why}），施放【${cardName(sp.id)}】抵消？`, '施放', '不施放', [p.lives <= 1 ? 1 : 0.3, 0]);
   if (!ok) return false;
   if (!(yield* castSpell(g, p, sp))) return false;
-  g.log(`${cardName(sp.id)}保住了 ${p.name} 的生命`, { seat: p.seat });
+  g.log(`【${cardName(sp.id)}】保住了 ${p.name} 的生命`, { seat: p.seat });
   return true;
 }
 

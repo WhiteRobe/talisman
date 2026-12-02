@@ -67,7 +67,12 @@ export function magicUsable(s: GameState, ctx: StatCtx = {}) {
 
 /** 当前生效的物品 / 随从加成（武器另算） */
 function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): CardMods[] {
-  const out: CardMods[] = [];
+  return activeModsSrc(s, p, ctx, weapons).map((x) => x.mods);
+}
+
+/** 同 activeMods，但带上加成来自哪张牌（战斗明细用） */
+function activeModsSrc(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): { id: string; mods: CardMods }[] {
+  const out: { id: string; mods: CardMods }[] = [];
   const magic = magicUsable(s, ctx);
   // 工匠的自动随从：仍按物品计算加成
   if (!ctx.glade && !ctx.noObjects) for (const o of [...p.objects, ...p.followers.filter((f) => f.auto && CARD[f.id]?.type !== 'enemy')]) {
@@ -75,16 +80,16 @@ function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): Ca
     if (!d?.mods || (d.sub === 'weapon') !== weapons) continue;
     if (d.type === 'magic' && !magic) continue;
     if (weapons && ctx.magicWeaponsOnly && d.type !== 'magic' && !o.enchanted) continue;
-    out.push(o.enchanted && weapons ? { ...d.mods, battle: (d.mods.battle ?? 0) + 1 } : d.mods);
+    out.push({ id: o.id, mods: o.enchanted && weapons ? { ...d.mods, battle: (d.mods.battle ?? 0) + 1 } : d.mods });
   }
   // 林地：路途牌（法师之途、战士之途、重负之途……）和天命牌的固定加成
   if (!weapons) for (const id of [p.path, ...destiniesOf(p), ...(p.rewards ?? [])]) {
     const m = id ? CARD[id]?.mods : undefined;
-    if (m) out.push(m);
+    if (m) out.push({ id: id!, mods: m });
   }
   if (!weapons && !ctx.noFollowers) for (const f of p.followers) {
     const d = CARD[f.id];
-    if (d?.mods && !f.raised && !f.charmed && !f.auto) out.push(d.mods);
+    if (d?.mods && !f.raised && !f.charmed && !f.auto) out.push({ id: f.id, mods: d.mods });
   }
   return out;
 }
@@ -93,13 +98,18 @@ const sum = (list: CardMods[], f: (m: CardMods) => number | undefined) => list.r
 
 /** 当前武器加成（自动挑最好的；战士可用两件） */
 export function weaponBonus(s: GameState, p: Player, ctx: StatCtx): number {
-  if (ctx.glade || ctx.noObjects || ctx.noWeapons || isChar(p, 'monk') || isChar(p, 'priest') || isChar(p, 'ancient_oak')) return 0;
-  const vals = activeMods(s, p, ctx, true).map((m) => (ctx.psychic
+  return weaponPicks(s, p, ctx).reduce((a, w) => a + w.n, 0);
+}
+
+/** 实际计入的武器及其加成（同 weaponBonus 的挑法） */
+function weaponPicks(s: GameState, p: Player, ctx: StatCtx): { id: string; n: number }[] {
+  if (ctx.glade || ctx.noObjects || ctx.noWeapons || isChar(p, 'monk') || isChar(p, 'priest') || isChar(p, 'ancient_oak')) return [];
+  const vals = activeModsSrc(s, p, ctx, true).map(({ id, mods: m }) => ({ id, n: ctx.psychic
     ? (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0)
-    : (m.battle ?? 0) + (ctx.vsDragon ? m.vsDragon ?? 0 : 0))).filter((v) => v > 0);
-  vals.sort((a, b) => b - a);
+    : (m.battle ?? 0) + (ctx.vsDragon ? m.vsDragon ?? 0 : 0) })).filter((v) => v.n > 0);
+  vals.sort((a, b) => b.n - a.n);
   const n = isChar(p, 'warrior') || isChar(p, 'dervish') ? 2 : 1;
-  return vals.slice(0, n).reduce((a, b) => a + b, 0);
+  return vals.slice(0, n);
 }
 
 export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
@@ -138,6 +148,85 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   // 复仇誓约：在地下城中进行灵能战斗时 +2
   if (ctx.psychic && hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) n += 2;
   return n + (ctx.extra ?? 0);
+}
+
+/** 属性 / 攻击点数的一项来源（界面上的“为什么”明细） */
+export interface StatPart {
+  src: string;
+  n: number;
+  /** 来源卡牌（界面可以悬停看卡） */
+  card?: string;
+}
+
+const cardLabel = (id: string) => CARD[id]?.name ?? id;
+/** 把同一来源的加成合并、去掉 0 */
+function tidy(list: StatPart[]): StatPart[] {
+  const out: StatPart[] = [];
+  for (const x of list) {
+    if (!x.n) continue;
+    const same = out.find((y) => y.src === x.src && y.card === x.card);
+    if (same) same.n += x.n;
+    else out.push({ ...x });
+  }
+  return out;
+}
+const modParts = (list: { id: string; mods: CardMods }[], f: (m: CardMods) => number | undefined): StatPart[] =>
+  list.map(({ id, mods }) => ({ src: cardLabel(id), n: f(mods) ?? 0, card: id }));
+
+/** strength() 的逐项明细：各项之和恒等于 strength(s, p, ctx)（测试保证） */
+export function strengthParts(s: GameState, p: Player, ctx: StatCtx = {}): StatPart[] {
+  const c = charDef(p);
+  if (!c) return [];
+  const extra: StatPart = { src: '本场加成', n: ctx.extra ?? 0 };
+  if (p.toad > 0) return tidy([{ src: '蟾蜍', n: 1 }, { src: '力量标记', n: p.tStr }, extra]);
+  const bracelet = p.objects.find((o) => o.id === 'dragon_bracelet');
+  if (bracelet && magicUsable(s, ctx) && !ctx.noObjects) return tidy([{ src: `${cardLabel(bracelet.id)}（力量视为 7）`, n: 7, card: bracelet.id }, extra]);
+  const mods = activeModsSrc(s, p, ctx, false);
+  const out: StatPart[] = [
+    isChar(p, 'possessed') ? { src: '附身者（力量 = 生命）', n: p.lives } : { src: '基础', n: c.str },
+    { src: '力量标记', n: p.str },
+    ...modParts(mods, (m) => m.str),
+    { src: '力量药水', n: p.potion },
+    { src: '元素之力', n: isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0 },
+    { src: '生长标记', n: isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0 },
+    { src: cardLabel('leanan'), n: hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0, card: 'leanan' },
+  ];
+  if (ctx.battle) {
+    out.push(...weaponPicks(s, p, ctx).map((w) => ({ src: cardLabel(w.id), n: w.n, card: w.id })));
+    out.push(...modParts(mods, (m) => m.battle));
+    if (isChar(p, 'monk')) out.push({ src: '武僧（加上技巧）', n: c.craft });
+    if (hasFol(p, 'warhorse') && !ctx.noFollowers) out.push({ src: cardLabel('warhorse'), n: c.craft, card: 'warhorse' });
+    if (hasFol(p, 'tunnel_fighter') && p.space.startsWith('d') && !ctx.noFollowers) out.push({ src: cardLabel('tunnel_fighter'), n: 2, card: 'tunnel_fighter' });
+    if (hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) out.push({ src: cardLabel('oaths_of_vengeance'), n: 2, card: 'oaths_of_vengeance' });
+    if (isChar(p, 'gladiator') && !ctx.noFollowers) out.push({ src: '角斗士（每名随从 +1）', n: p.followers.filter((f) => !f.raised).length });
+    out.push(extra);
+  }
+  return tidy(out);
+}
+
+/** craft() 的逐项明细：各项之和恒等于 craft(s, p, ctx) */
+export function craftParts(s: GameState, p: Player, ctx: StatCtx = {}): StatPart[] {
+  const c = charDef(p);
+  if (!c) return [];
+  const extra: StatPart = { src: '本场加成', n: ctx.extra ?? 0 };
+  if (p.toad > 0) return tidy([{ src: '蟾蜍', n: 1 }, { src: '技巧标记', n: p.tCraft }, extra]);
+  const mods = activeModsSrc(s, p, ctx, false);
+  const out: StatPart[] = [
+    isChar(p, 'celestial') ? { src: '天界使者（技巧 = 命运）', n: p.fate } : { src: '基础', n: c.craft },
+    { src: '技巧标记', n: p.craft },
+    ...modParts(mods, (m) => m.craft),
+    { src: '盛怒药剂', n: p.boostCraft ?? 0 },
+    { src: '元素之力', n: isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0 },
+    { src: '生长标记', n: isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0 },
+    { src: cardLabel('leanan'), n: hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0, card: 'leanan' },
+  ];
+  if (ctx.psychic) {
+    out.push(...weaponPicks(s, p, ctx).map((w) => ({ src: cardLabel(w.id), n: w.n, card: w.id })));
+    out.push(...modParts(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0)));
+    if (hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) out.push({ src: cardLabel('oaths_of_vengeance'), n: 2, card: 'oaths_of_vengeance' });
+  }
+  out.push(extra);
+  return tidy(out);
 }
 
 /** 印刷的技巧值（武僧、心灵冲击用） */
@@ -261,9 +350,11 @@ export const timerSeat = (s: GameState, seat: number): number => {
   return seat;
 };
 
-export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) === 'talisman' || o.id === 'verdant_talisman' || o.id === 'stygian_talisman' || o.id === 'ageless_talisman' || o.id === 'eternal_talisman'
+export const hasTalisman = (p: Player) => p.objects.some((o) => isTalismanId(o.id));
+/** 这张牌算不算护符 */
+export const isTalismanId = (id: string) => kindOf(id) === 'talisman' || id === 'verdant_talisman' || id === 'stygian_talisman' || id === 'ageless_talisman' || id === 'eternal_talisman'
   // 大灾变的护符牌（伪护符不算）
-  || (CARD[o.id]?.deck === 'talisman' && o.id !== 'false_talisman'));
+  || (CARD[id]?.deck === 'talisman' && id !== 'false_talisman');
 
 /** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
 /** 护身符 / 魔法护壳：不能施法，也不受法术影响（谕令术除外） */

@@ -16,6 +16,8 @@ import { REG } from './registry';
 
 export function* turn(g: Game, p: Player): Gen {
   const s = g.s;
+  // 上一回合中途结束（战败、阵亡）时留下的“正在结算的牌”清掉，免得界面和日志来源指错牌
+  s.focus = undefined;
   for (const q of s.players) q.cast = 0;
   p.castMax = p.spells.length;
   p.potion = 0;

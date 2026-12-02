@@ -3,7 +3,7 @@ import { aiChoose } from '../../ai';
 import { Game, ENGINE_VERSION } from '../../engine/game';
 import type { Choice, GameOptions, LogEntry } from '../../engine/types';
 import { viewFor, type GameView } from '../../engine/view';
-import { prefs } from '../store';
+import { go, prefs } from '../store';
 import type { AiPeek, GameSession, OfflineSave } from './session';
 
 const KEY = 'tl.saves.v1';
@@ -173,6 +173,8 @@ export function offlineSession(save: OfflineSave): GameSession {
       publish();
       step();
     },
+    replay: () => go(`/replay/local:${save.id}`),
+    rematch: () => go(`/offline/${newSave(save.seats, save.options).id}`),
     close: () => {
       closed = true;
       clearTimeout(timer);

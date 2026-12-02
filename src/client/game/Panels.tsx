@@ -1,9 +1,10 @@
 import { signal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS, SPACE } from '../../data';
 import type { GameView, PlayerView } from '../../engine/view';
 import type { AiPeek } from './session';
-import { type GameState, type LogEntry } from '../../engine/types';
+import { type FightInfo, type FightSideInfo, type GameState, type LogEntry } from '../../engine/types';
+import { fightTip, rollWhy, sideLines, tableHit } from './explain';
 import { AlignBadge, EffectLine } from './Glyphs';
 import { spaceAt } from '../../engine/stats';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError, hasCharArt } from '../art';
@@ -266,25 +267,144 @@ function richLog(t: string, ents: { map: Map<string, Ent>; re: RegExp }) {
   return out;
 }
 
-export function LogPanel({ log, onCard, players = [] }: { log: LogEntry[]; onCard: (id: string) => void; players?: PlayerView[] }) {
+/** 日志的一组：一个回合（开局前的条目单独一组） */
+interface LogGroup { key: number; head?: LogEntry; items: { e: LogEntry; i: number }[] }
+type LogFilter = 'all' | 'me' | 'fight';
+/** 日志里每条掷骰命中的表格行（掷骰表） */
+function rollHits(log: LogEntry[]): (string | null)[] {
+  const hits: (string | null)[] = new Array(log.length).fill(null);
+  const lastWhy: Record<number, string | null> = {};
+  log.forEach((e, i) => {
+    if (e.kind !== 'roll' || !e.dice || e.seat === undefined) return;
+    const why = rollWhy(e.t) ?? (e.t.includes('重掷') ? lastWhy[e.seat] ?? null : null);
+    lastWhy[e.seat] = why;
+    if (!why) return;
+    hits[i] = tableHit(why, e.dice);
+    // 紧接着花命运重掷了：前一次的结果作废，只在最终那一条上显示
+    if (e.t.includes('重掷')) for (let j = i - 1; j >= Math.max(0, i - 4); j--) if (log[j].kind === 'roll' && log[j].seat === e.seat) { hits[j] = null; break; }
+  });
+  return hits;
+}
+
+/** 一组收起时的摘要：战斗、阵亡、获得 */
+function groupDigest(g: LogGroup): string {
+  const fights = g.items.filter((x) => x.e.fight).length;
+  const deaths = g.items.filter((x) => x.e.kind === 'warn' && x.e.t.includes('阵亡了')).length;
+  const gains = g.items.filter((x) => x.e.kind === 'gain').length;
+  return [fights && `⚔${fights}`, deaths && `☠${deaths}`, gains && `＋${gains}`, `${g.items.length} 条`].filter(Boolean).join(' · ');
+}
+
+export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEntry[]; onCard: (id: string) => void; players?: PlayerView[]; me?: number | null }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // 用户往上翻看旧日志时不强制滚到底，改为提示有几条新日志
+  const stick = useRef(true);
+  // 程序自己滚到底时触发的 scroll 事件不算“用户往上翻”（事件是异步的，到达时内容可能又变长了）
+  const autoAt = useRef(0);
+  const seenLen = useRef(log.length);
+  const [fresh, setFresh] = useState(0);
+  const [filter, setFilter] = useState<LogFilter>('all');
+  const [open, setOpen] = useState<Record<number, boolean>>({});
+  const [detail, setDetail] = useState<Record<number, boolean>>({});
+  const [limit, setLimit] = useState(30);
+  const ents = useEntities(players);
+  const groups = useMemo(() => {
+    const out: LogGroup[] = [{ key: -1, items: [] }];
+    log.forEach((e, i) => {
+      if (e.kind === 'turn' && /的回合/.test(e.t)) out.push({ key: i, head: e, items: [] });
+      else out[out.length - 1].items.push({ e, i });
+    });
+    return out.filter((g) => g.head || g.items.length);
+  }, [log.length, log[0]]);
+  const hits = useMemo(() => rollHits(log), [log.length, log[0]]);
+  const toBottom = () => {
     const el = ref.current;
     if (el) el.scrollTop = el.scrollHeight;
+    autoAt.current = performance.now();
+    stick.current = true;
+    setFresh(0);
+  };
+  useEffect(() => {
+    const added = log.length - seenLen.current;
+    seenLen.current = log.length;
+    if (stick.current) toBottom();
+    else if (added > 0) setFresh((n) => n + added);
   }, [log.length]);
-  const ents = useEntities(players);
-  const shown = log.slice(-300);
-  return (
-    <div class="log" ref={ref}>
-      {shown.map((e, i) => (
-        <div key={log.length - shown.length + i} class={`le le-${e.kind ?? 'info'} ${e.to !== undefined ? 'le-private' : ''}`} style={e.kind === 'turn' ? SEAT_TEXT(e) : undefined}>
-          {e.kind === 'turn' ? e.t : richLog(e.t, ents)}
-          {e.card && e.kind === 'card' && !e.t.includes('【') && <a class="ent ent-card" {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}> 【{CARD[e.card]?.name}】</a>}
-          {e.dice && <span class="le-dice">{e.dice.map((d) => DIE[d]).join('')}</span>}
-        </div>
-      ))}
+  useEffect(toBottom, [filter]);
+  // 日志条目被重绘或面板关掉时收不到 mouseleave：离开时把悬停卡片一起收掉
+  useEffect(() => () => { hoverCard.value = null; }, []);
+  const onScroll = () => {
+    const el = ref.current;
+    if (!el) return;
+    if (performance.now() - autoAt.current < 200) {
+      if (stick.current) el.scrollTop = el.scrollHeight;
+      return;
+    }
+    stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
+    if (stick.current && fresh) setFresh(0);
+  };
+  const keep = (e: LogEntry) => filter === 'all' || (filter === 'me' ? e.seat === me || e.to === me : !!e.fight);
+  const shown = groups.slice(-limit);
+  const latest = groups.length - 3;
+  const isOpen = (g: LogGroup, k: number) => filter !== 'all' || (open[g.key] ?? k >= latest);
+  const entry = ({ e, i }: { e: LogEntry; i: number }) => (
+    <div key={i} class={`le le-${e.kind ?? 'info'} ${e.to !== undefined ? 'le-private' : ''}`}>
+      {e.kind === 'turn' ? e.t : richLog(e.t, ents)}
+      {e.card && e.kind === 'card' && !e.t.includes('【') && <a class="ent ent-card" {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}> 【{CARD[e.card]?.name}】</a>}
+      {e.dice && <span class="le-dice">{e.dice.map((d) => DIE[d]).join('')}</span>}
+      {hits[i] && <span class="le-hit" title="掷骰表里命中的这一条">→ {hits[i]}</span>}
+      {e.src && CARD[e.src] && <a class="le-src" title="来源：点开看卡" {...hoverCardProps(e.src)} onClick={() => onCard(e.src!)}>← {CARD[e.src].name}</a>}
+      {e.fight && <button class={`le-why ${detail[i] ? 'on' : ''}`} {...hoverTipProps(`fight${i}`, fightTip(e.fight))} onClick={() => setDetail({ ...detail, [i]: !detail[i] })}>为什么</button>}
+      {e.fight && detail[i] && <FightDetail f={e.fight} onCard={onCard} />}
     </div>
   );
+  return (
+    <div class="logwrap">
+      <div class="log-bar">
+        {([['all', '全部'], ['me', '只看我'], ['fight', '只看战斗']] as [LogFilter, string][]).map(([k, label]) => (
+          <button class={filter === k ? 'on' : ''} disabled={k === 'me' && me === null} title={k === 'me' && me === null ? '观战 / 回放时没有“我”' : undefined} onClick={() => setFilter(k)}>{label}</button>
+        ))}
+        <span class="lb-gap" />
+        <button title="收起除最近 3 个回合外的全部回合" onClick={() => setOpen({})}>折叠旧回合</button>
+      </div>
+      <div class="log" ref={ref} onScroll={onScroll}>
+        {groups.length > limit && <button class="log-more" onClick={() => setLimit(limit + 30)}>显示更早的 {Math.min(30, groups.length - limit)} 个回合</button>}
+        {shown.map((g, k0) => {
+          const k = groups.length - shown.length + k0;
+          const items = g.items.filter((x) => keep(x.e));
+          if (filter !== 'all' && !items.length) return null;
+          const o = isOpen(g, k);
+          return (
+            <div key={g.key} class={`lg ${o ? 'open' : 'shut'}`}>
+              <div class="le le-turn lg-head" style={g.head ? SEAT_TEXT(g.head) : undefined} onClick={() => setOpen({ ...open, [g.key]: !o })} title={o ? '点击收起这个回合' : '点击展开这个回合'}>
+                <i class="lg-caret">{o ? '▾' : '▸'}</i>{g.head ? g.head.t.replace(/^—— | ——$/g, '') : '开局'}{!o && <small class="lg-digest">{groupDigest(g)}</small>}
+              </div>
+              {o && items.map(entry)}
+            </div>
+          );
+        })}
+      </div>
+      {fresh > 0 && <button class="log-fresh" onClick={toBottom}>↓ {fresh} 条新日志</button>}
+    </div>
+  );
+}
+
+/** 日志里展开的战斗明细：两边各自的攻击点数组成，来源牌可悬停 */
+function FightDetail({ f, onCard }: { f: FightInfo; onCard: (id: string) => void }) {
+  const side = (s: FightSideInfo) => {
+    const lines = sideLines(s, f.psychic);
+    return (
+      <div class="fd-side">
+        <b>{s.name}</b>
+        <div class="fd-parts">
+          {(s.parts ?? [{ src: f.psychic ? '技巧' : '力量', n: s.base }]).map((x) => (
+            <span class={`fd-part ${x.n < 0 ? 'neg' : ''} ${x.card ? 'link' : ''}`} {...(x.card ? hoverCardProps(x.card) : {})} onClick={() => x.card && onCard(x.card)}>{x.src}<i>{x.n > 0 ? '+' : '−'}{Math.abs(x.n)}</i></span>
+          ))}
+        </div>
+        <small>{lines[lines.length - 1]}</small>
+      </div>
+    );
+  };
+  return <div class="fight-detail">{side(f.a)}<span class="fd-vs">对</span>{side(f.b)}</div>;
 }
 
 export const DIE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];

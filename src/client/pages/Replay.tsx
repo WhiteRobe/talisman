@@ -8,6 +8,11 @@ import { Board } from '../game/Board';
 import { getSave } from '../game/offline';
 import type { GameSession } from '../game/session';
 import { go } from '../store';
+import { SEAT_COLORS } from '../art';
+import { CHARACTER } from '../../data';
+
+/** 回放速度：每步间隔（毫秒） */
+const RATES: [number, string][] = [[1400, '×0.5'], [700, '×1'], [350, '×2'], [150, '×4']];
 
 /** 复盘：按记录逐步重放（在线对局或本地存档） */
 export function Replay({ id }: { id: string }) {
@@ -26,20 +31,30 @@ export function Replay({ id }: { id: string }) {
 }
 
 function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] }) {
-  // 每一步之后的回合序号，用来按回合跳转
-  const turns = useMemo(() => {
+  // 每一步之后的回合序号（用来按回合跳转），以及每个回合是谁的
+  const { turns, starts } = useMemo(() => {
     const g = new Game(setup);
     const out = [g.s.turn];
+    // 每个回合的第一步：步数、轮次、行动者
+    const st: { step: number; turn: number; round: number; seat: number; char: string | null }[] = [];
+    const mark = (i: number) => {
+      if (g.s.turn > 0 && st[st.length - 1]?.turn !== g.s.turn) st.push({ step: i, turn: g.s.turn, round: g.s.round, seat: g.s.active, char: g.s.players[g.s.active]?.char ?? null });
+    };
+    mark(0);
     for (const h of history) {
       if (g.submit(h.seat, h.v)) break;
       out.push(g.s.turn);
+      mark(out.length - 1);
     }
-    return out;
+    return { turns: out, starts: st };
   }, [setup, history]);
   const total = turns.length - 1;
   const game = useRef<Game>(new Game(setup));
   const [k, setK] = useState(0);
+  // 游戏实际回放到的步数（同步更新：连按快捷键时 state 还没刷新，不能用 k 算）
+  const at = useRef(0);
   const [playing, setPlaying] = useState(false);
+  const [rate, setRate] = useState(700);
   const session = useMemo<GameSession>(() => ({ kind: 'offline', view: signal<GameView | null>(null), log: signal<LogEntry[]>([]), choose: () => {}, close: () => {} }), []);
 
   const publish = () => {
@@ -49,8 +64,9 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
   };
   const jump = (to: number) => {
     to = Math.max(0, Math.min(total, to));
-    if (to < k) game.current = Game.replay(setup, history.slice(0, to));
-    else for (let i = k; i < to; i++) game.current.submit(history[i].seat, history[i].v);
+    if (to < at.current) game.current = Game.replay(setup, history.slice(0, to));
+    else for (let i = at.current; i < to; i++) game.current.submit(history[i].seat, history[i].v);
+    at.current = to;
     setK(to);
   };
   useEffect(publish, [k]);
@@ -60,23 +76,50 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
       setPlaying(false);
       return;
     }
-    const t = setTimeout(() => jump(k + 1), 700);
+    const t = setTimeout(() => jump(k + 1), rate);
     return () => clearTimeout(t);
-  }, [playing, k]);
+  }, [playing, k, rate]);
 
-  const turnAt = turns[k];
   const prevTurn = () => {
-    let i = k - 1;
+    const turnAt = turns[at.current];
+    let i = at.current - 1;
     while (i > 0 && turns[i] >= turnAt) i--;
     while (i > 0 && turns[i - 1] === turns[i]) i--;
     jump(i);
   };
   const nextTurn = () => {
-    let i = k + 1;
+    const turnAt = turns[at.current];
+    let i = at.current + 1;
     while (i < total && turns[i] === turnAt) i++;
     jump(i);
   };
+  // 键盘：← → 一步，Shift + ← → 一个回合，P / 空格 播放暂停
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'ArrowLeft') e.shiftKey ? prevTurn() : jump(at.current - 1);
+      else if (e.key === 'ArrowRight') e.shiftKey ? nextTurn() : jump(at.current + 1);
+      else if (e.key === 'p' || e.key === 'P' || e.key === ' ') setPlaying(!playing);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  // 当前所在的回合
+  let curStart = -1;
+  for (let i = 0; i < starts.length && starts[i].step <= k; i++) curStart = i;
+  const cur = curStart >= 0 ? starts[curStart] : null;
+  const curName = cur ? setup.seats[cur.seat]?.name : '';
   const controls = (
+    <div class="replay-box">
+      <div class="replay-now">
+        {cur ? <><i style={{ background: SEAT_COLORS[cur.seat] }} />第 <b>{cur.round}</b> 轮 · <b style={{ color: SEAT_COLORS[cur.seat] }}>{curName}</b>{cur.char ? `（${CHARACTER[cur.char]?.name}）` : ''} 的回合</> : '开局：选择角色'}
+        <select class="replay-jump" value={curStart} title="跳到某个回合" onChange={(e) => { const i = Number((e.target as HTMLSelectElement).value); if (starts[i]) jump(starts[i].step); }}>
+          {curStart < 0 && <option value={-1}>开局</option>}
+          {starts.map((s0, i) => <option value={i}>第 {s0.round} 轮 · {setup.seats[s0.seat]?.name}{s0.char ? `（${CHARACTER[s0.char]?.name}）` : ''}</option>)}
+        </select>
+      </div>
     <span class="replay-ctl">
       <button class="btn small" onClick={() => jump(0)} title="开头">⏮</button>
       <button class="btn small" onClick={prevTurn} title="上一回合">◀ 回合</button>
@@ -87,7 +130,11 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
       <button class="btn small" onClick={() => jump(total)} title="结尾">⏭</button>
       <input type="range" min="0" max={total} value={k} onInput={(e) => jump(Number((e.target as HTMLInputElement).value))} />
       <span class="muted">{k}/{total} 步</span>
+      <select class="replay-rate" value={rate} title="播放速度" onChange={(e) => setRate(Number((e.target as HTMLSelectElement).value))}>
+        {RATES.map(([ms, label]) => <option value={ms}>{label}</option>)}
+      </select>
     </span>
+    </div>
   );
   return <Board session={session} extra={controls} />;
 }

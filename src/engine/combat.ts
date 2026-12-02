@@ -2,11 +2,12 @@
 import { CARD, SPACE } from '../data';
 import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, counterWindow, fateRerollGate } from './game';
 import {
-  alive, darkFate, lightFate, spendDark, canEvadeIn, canOwn, charDef, protectedObj, craft, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, spellImmune, strength, weaponBonus,
+  alive, darkFate, lightFate, spendDark, canEvadeIn, canOwn, charDef, protectedObj, craft, craftParts, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, spellImmune, strength, strengthParts, weaponBonus, type StatPart,
 } from './stats';
-import type { CardInst, FightInfo, Option, Player } from './types';
+import type { CardInst, FightInfo, FightPart, Option, Player } from './types';
 import { REG, type EnemyRule } from './registry';
 import { markVisit, questCheck } from './encounter';
+import { noteFight } from './tally';
 
 export interface Foe {
   name: string;
@@ -61,6 +62,14 @@ interface Prep {
   tags: string[];
   /** 代打的随从（佣兵剑客）：输了就死 */
   proxyCard?: CardInst;
+  /** extra 的逐项来源（战斗明细，只给界面看） */
+  why: StatPart[];
+}
+
+/** 战斗前准备里的加成：记进 extra，同时记下来源 */
+function addExtra(prep: Prep, n: number, src: string, card?: string) {
+  prep.extra += n;
+  if (n) prep.why.push(card ? { src, n, card } : { src, n });
 }
 
 /** 这个法术不能对此目标施放（鞭风者） */
@@ -78,7 +87,7 @@ function* forcedRoll(g: Game, p: Player, rate: (dice: number[]) => number): Gen<
 /** 战斗前的准备：施放心灵冲击、喝力量药水、付钱给雇佣兵、派出复活 / 魅惑的随从、暗杀 */
 function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: string, canAssassinate: boolean, start: Option[] = [], foe?: { base: number; twoDice?: boolean; dragon?: boolean }, vs?: Foe | Player): Gen<Prep | 'evade' | 'auto'> {
   const s = g.s;
-  const prep: Prep = { extra: 0, assassinate: false, used: [], tags: [] };
+  const prep: Prep = { extra: 0, assassinate: false, used: [], tags: [], why: [] };
   let charmedUsed = false;
   // 敌人禁止使用的东西（克雷尔：物品；布卡：随从；波尔杜、龙亡灵：法术）
   const rr = vs && !('seat' in vs) ? vs.rule : undefined;
@@ -88,7 +97,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
   if (!psychic && isChar(p, 'minstrel') && !noFol) {
     const best = p.followers.filter((f) => f.charmed).sort((a, b) => (CARD[b.id].str ?? 0) - (CARD[a.id].str ?? 0))[0];
     if (best) {
-      prep.extra += CARD[best.id].str ?? 0;
+      addExtra(prep, CARD[best.id].str ?? 0, `魅惑的${cardName(best.id)}`, best.id);
       charmedUsed = true;
       g.log(`魅惑的${cardName(best.id)}与 ${p.name} 并肩作战（+${CARD[best.id].str}）`, { seat: p.seat });
     }
@@ -155,7 +164,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     for (const h of REG.hooks) if (!mod && h.fightAction) mod = yield* h.fightAction(g, p, v, psychic, vs, prep.tags);
     if (mod) {
       if (mod.evade) return 'evade';
-      prep.extra += mod.extra ?? 0;
+      addExtra(prep, mod.extra ?? 0, (opts.find((o) => o.v === v)?.label ?? '战斗前行动').replace(/（.*$/, ''));
       if (mod.fixedRoll) prep.fixedRoll = mod.fixedRoll;
       if (mod.proxy !== undefined) {
         prep.proxy = mod.proxy + (mod.proxyCard ? proxyBonus(g, p, mod.proxyCard, psychic) : 0);
@@ -187,7 +196,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (v === 'bound') {
       for (const f of bound) {
         prep.used.push(f);
-        prep.extra += CARD[f.id].str ?? CARD[f.id].craft ?? 0;
+        addExtra(prep, CARD[f.id].str ?? CARD[f.id].craft ?? 0, cardName(f.id), f.id);
       }
       continue;
     }
@@ -211,8 +220,8 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
         g.discard(a, p);
         g.log('远古神器爆炸了', { kind: 'warn', seat: p.seat });
         if (d === 1) yield* g.loseLife(p, 1, '神器爆炸');
-      } else if (d === 5) prep.extra += 1;
-      else if (d === 6) prep.extra += 3;
+      } else if (d === 5) addExtra(prep, 1, cardName('ancient_artefact'), 'ancient_artefact');
+      else if (d === 6) addExtra(prep, 3, cardName('ancient_artefact'), 'ancient_artefact');
       continue;
     }
     if (v === 'charm') {
@@ -252,11 +261,11 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       g.log(`灯神施放【${cardName(id)}】`, { kind: 'card', seat: p.seat, card: id });
       if (yield* counterWindow(g, p, cardName(id))) continue;
       if (id === 'psionic_blast') {
-        prep.extra += craftValue(p);
+        addExtra(prep, craftValue(p), `灯神施放的${cardName(id)}`, id);
         continue;
       }
       const r = yield* REG.spell[id].battle!(g, p, g.inst(id), vs!, ctx);
-      if (r?.extra) prep.extra += r.extra;
+      if (r?.extra) addExtra(prep, r.extra, `灯神施放的${cardName(id)}`, id);
       if (r?.proxy !== undefined) prep.proxy = r.proxy;
       if (r?.result) {
         prep.result = r.result;
@@ -268,7 +277,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       const c = p.spells.find((x) => String(x.uid) === v.slice(7))!;
       if (!(yield* castSpell(g, p, c))) continue;
       const r = yield* REG.spell[c.id].battle!(g, p, c, vs!, ctx);
-      if (r?.extra) prep.extra += r.extra;
+      if (r?.extra) addExtra(prep, r.extra, cardName(c.id), c.id);
       if (r?.proxy !== undefined) prep.proxy = r.proxy;
       if (r?.result) {
         prep.result = r.result;
@@ -279,7 +288,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (v === 'assassinate') prep.assassinate = !prep.assassinate;
     else if (v.startsWith('psionic:')) {
       const c = p.spells.find((x) => String(x.uid) === v.slice(8))!;
-      if (yield* castSpell(g, p, c)) prep.extra += craftValue(p);
+      if (yield* castSpell(g, p, c)) addExtra(prep, craftValue(p), cardName(c.id), c.id);
     } else if (v === 'potion') {
       const c = p.objects.find((x) => kindOf(x.id) === 'potion_of_strength')!;
       p.objects = p.objects.filter((x) => x !== c);
@@ -293,7 +302,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     } else if (v.startsWith('raised:')) {
       const f = p.followers.find((x) => String(x.uid) === v.slice(7))!;
       prep.used.push(f);
-      prep.extra += CARD[f.id].str ?? 0;
+      addExtra(prep, CARD[f.id].str ?? 0, cardName(f.id), f.id);
     }
     void charmedUsed;
   }
@@ -347,6 +356,60 @@ function attackBase(g: Game, p: Player, psychic: boolean, ctx: FightCtx, foe?: F
   return psychic
     ? craft(g.s, p, { glade: ctx.glade, psychic: true, vsSpirit: foe?.spirit, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no })
     : strength(g.s, p, { battle: true, glade: ctx.glade, vsDragon: foe?.dragon, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no }) + (r?.noFollowers ? 0 : mercBonus(g, p));
+}
+
+/** attackBase 的逐项明细（界面“为什么”用；不参与结算） */
+function attackBaseParts(g: Game, p: Player, psychic: boolean, ctx: FightCtx, foe?: Foe): StatPart[] {
+  const r = foe?.rule;
+  const no = { noObjects: r?.noObjects, noFollowers: r?.noFollowers, noWeapons: r?.noWeapons };
+  if (psychic) return craftParts(g.s, p, { glade: ctx.glade, psychic: true, vsSpirit: foe?.spirit, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no });
+  const out = strengthParts(g.s, p, { battle: true, glade: ctx.glade, vsDragon: foe?.dragon, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no });
+  const m = r?.noFollowers ? 0 : mercBonus(g, p);
+  if (m) out.push({ src: cardName('mercenary'), n: m, card: 'mercenary' });
+  return out;
+}
+
+/** 扩展钩子给的加成合成一项（钩子不带名字） */
+function hookParts(g: Game, p: Player, psychic: boolean, vs: Foe | Player): StatPart[] {
+  const n = hookBonus(g, p, psychic, vs);
+  return n ? [{ src: '扩展效果', n }] : [];
+}
+
+/** 攻击骰减值的来源（弄臣、缠魂、泥沼、愚行之途），与 rollPenalty 一致 */
+function penParts(g: Game, p: Player): StatPart[] {
+  const out: StatPart[] = p.followers.filter((f) => f.id === 'jester' || f.id === 'haunt').map((f) => ({ src: cardName(f.id), n: 1, card: f.id }));
+  if (spaceAt(g.s, p.space).kind === 'bog') out.push({ src: '泥沼', n: 1 });
+  else if (p.path === 'path_of_folly') out.push({ src: cardName('path_of_folly'), n: 1, card: 'path_of_folly' });
+  return out;
+}
+
+/** 代打时的明细 */
+function proxyParts(prep: Prep): StatPart[] {
+  const who = prep.proxyCard ? cardName(prep.proxyCard.id) : prep.hound ? '忠犬' : '召唤物';
+  return [{ src: `${who}代打`, n: prep.proxy ?? 0, ...(prep.proxyCard ? { card: prep.proxyCard.id } : {}) }];
+}
+
+/** 收尾：保证各项之和等于 base（万一有漏算的来源，差额记为“其他”），并去掉 0 */
+function sideExtras(base: number, parts: StatPart[], pen: StatPart[], post: StatPart[]): { parts: FightPart[]; pen?: FightPart[]; post?: FightPart[] } {
+  return { parts: fitParts(base, parts), ...(pen.length ? { pen } : {}), ...(post.length ? { post } : {}) };
+}
+
+export function fitParts(base: number, list: StatPart[]): FightPart[] {
+  const out = list.filter((x) => x.n);
+  const sum = out.reduce((a, x) => a + x.n, 0);
+  return sum === base ? out : [...out, { src: '其他', n: base - sum }];
+}
+
+/** 生物一方的基础值明细：多张牌合体时逐张列出 */
+function foeValueParts(foe: Foe, now: number): StatPart[] {
+  const cards = foe.cards ?? [];
+  const stat = (id: string) => (foe.psychic ? CARD[id]?.craft : CARD[id]?.str) ?? CARD[id]?.str ?? CARD[id]?.craft ?? 0;
+  const split = cards.length > 1 && cards.reduce((a, c) => a + stat(c.id), 0) === foe.value;
+  const out: StatPart[] = split
+    ? cards.map((c) => ({ src: cardName(c.id), n: stat(c.id), card: c.id }))
+    : [{ src: '基础', n: foe.value, ...(cards[0] ? { card: cards[0].id } : {}) }];
+  if (now !== foe.value) out.push({ src: '特殊能力', n: now - foe.value });
+  return out;
 }
 
 function* attackRoll(g: Game, p: Player, psychic: boolean, rule?: EnemyRule, self = true): Gen<number[]> {
@@ -489,6 +552,11 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   const wctx = { ...ctx, magicWeaponsOnly: rule?.magicWeaponsOnly };
   const base = prep.proxy ?? attackBase(g, p, foe.psychic, wctx, foe) + prep.extra + hookBonus(g, p, foe.psychic, foe);
   const pen = prep.proxy !== undefined ? 0 : rollPenalty(g, p);
+  // 明细（只给界面看）：和 base 同一时刻算
+  const baseParts = prep.proxy !== undefined ? proxyParts(prep) : [...attackBaseParts(g, p, foe.psychic, wctx, foe), ...prep.why, ...hookParts(g, p, foe.psychic, foe)];
+  const pens = prep.proxy !== undefined ? [] : penParts(g, p);
+  let foeParts: StatPart[] = [];
+  let post: StatPart[] = [];
   const noRoll = rule?.noRoll || rule?.noRollIf?.(g, p);
   let dice: number[] = [];
   let foeRoll: number[] = [];
@@ -535,6 +603,8 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     // 血月：白天每个生物攻击 -1（最低 1），夜晚 +1
     const tmod = g.s.options.packs.includes('blood_moon') ? (g.s.ext.night ? 1 : -1) * Math.max(1, foe.cards?.length ?? 1) : 0;
     foeBase = value() + (ctx.runes && foeRoll.length ? 2 : 0) + tmod;
+    foeParts = [...foeValueParts(foe, foeBase - (ctx.runes && foeRoll.length ? 2 : 0) - tmod), { src: '符文', n: ctx.runes && foeRoll.length ? 2 : 0 }, { src: g.s.ext.night ? '夜晚' : '白天', n: tmod }];
+    post = [];
     foeTotal = Math.max(1, foeBase + (foeRoll[0] ?? 0));
     const myRoll = () => (dice[0] === 0 ? 0 : Math.max(1, best(dice) - pen));
     total = base + myRoll();
@@ -600,6 +670,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       const plus = yield* h.afterAttackRoll(g, p, total, foeTotal, foe.psychic, foe);
       if (plus) {
         total += plus;
+        post.push({ src: '攻击骰后的加成', n: plus });
         g.log(`${p.name} 攻击 +${plus}：${total}`, { seat: p.seat });
       }
     }
@@ -611,6 +682,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       if (plus) {
         foeBase += plus;
         foeTotal += plus;
+        foeParts.push({ src: cardName(c.id), n: plus, card: c.id });
         g.log(`${foe.name}攻击 +${plus}：${foeTotal}`, { seat: p.seat });
       }
     }
@@ -659,11 +731,12 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   g.s.ext.lastFight = { me: total, foe: foeTotal };
   const info: FightInfo = {
     psychic: foe.psychic,
-    a: { name: prep.proxy !== undefined ? '召唤物' : p.name, base, roll: dice[0] ? dice : [], total, ...(prep.proxy === undefined && p.char ? { char: p.char } : {}) },
-    b: { name: foe.name, base: foeBase, roll: foeRoll, total: foeTotal, ...(foe.cards?.[0] ? { card: foe.cards[0].id } : {}) },
+    a: { name: prep.proxy !== undefined ? '召唤物' : p.name, base, roll: dice[0] ? dice : [], total, ...(prep.proxy === undefined && p.char ? { char: p.char } : {}), ...sideExtras(base, baseParts, dice[0] ? pens : [], post) },
+    b: { name: foe.name, base: foeBase, roll: foeRoll, total: foeTotal, ...(foe.cards?.[0] ? { card: foe.cards[0].id } : {}), ...sideExtras(foeBase, foeParts, [], []) },
     result: result as FightInfo['result'],
   };
   g.log(result === 'win' ? `${p.name} 击败了${foe.name}` : result === 'lose' ? `${p.name} 被${foe.name}击败` : `${p.name} 与${foe.name}打成平手`, { kind: 'fight', seat: p.seat, fight: info });
+  noteFight(g.s, p, info.a, info.b, info.result, true);
   if (result === 'lose' && prep.proxy !== undefined) {
     if (prep.proxyCard) {
       // 代打的随从战死（女武神可以让它复活）
@@ -911,6 +984,11 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   const baseB = pb.proxy ?? attackBase(g, b, psychic, ctx) + pb.extra + hookBonus(g, b, psychic, a);
   const penA = pa.proxy !== undefined ? 0 : rollPenalty(g, a);
   const penB = pb.proxy !== undefined ? 0 : rollPenalty(g, b);
+  // 明细（只给界面看）
+  const partsA = pa.proxy !== undefined ? proxyParts(pa) : [...attackBaseParts(g, a, psychic, ctx), ...pa.why, ...(avenger ? [{ src: cardName('holy_avenger'), n: 3, card: 'holy_avenger' }] : []), ...hookParts(g, a, psychic, b)];
+  const partsB = pb.proxy !== undefined ? proxyParts(pb) : [...attackBaseParts(g, b, psychic, ctx), ...pb.why, ...hookParts(g, b, psychic, a)];
+  const pensA = pa.proxy !== undefined ? [] : penParts(g, a);
+  const pensB = pb.proxy !== undefined ? [] : penParts(g, b);
   let da: number[] = [];
   let db: number[] = [];
   // 扩展在攻击骰定下来之后给的加成（锈火铳）
@@ -1038,8 +1116,8 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   for (const [pl, pr] of [[a, pa], [b, pb]] as const) for (const f of pr.used) yield* g.loseFollower(pl, f, '助战后离去');
   const info: FightInfo = {
     psychic,
-    a: { name: a.name, base: baseA, roll: da, total: ta, ...(a.char ? { char: a.char } : {}) },
-    b: { name: b.name, base: baseB, roll: db, total: tb, ...(b.char ? { char: b.char } : {}) },
+    a: { name: a.name, base: baseA, roll: da, total: ta, ...(a.char ? { char: a.char } : {}), ...sideExtras(baseA, partsA, da[0] ? pensA : [], plusA ? [{ src: '攻击骰后的加成', n: plusA }] : []) },
+    b: { name: b.name, base: baseB, roll: db, total: tb, ...(b.char ? { char: b.char } : {}), ...sideExtras(baseB, partsB, db.length && db[0] ? pensB : [], plusB ? [{ src: '攻击骰后的加成', n: plusB }] : []) },
     result: res === 'evade' ? 'tie' : res,
   };
   // 扩展：战斗分出结果之后（厄运者、勇者）
@@ -1050,8 +1128,14 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
       yield* h.fightOver(g, b, flip(r), psychic, pb.proxy === undefined && db[0] ? db : []);
     }
   };
+  // 对局统计：双方各记一场
+  const tallyBoth = (r: 'win' | 'lose' | 'tie') => {
+    noteFight(g.s, a, info.a, info.b, r, false);
+    noteFight(g.s, b, info.b, info.a, r === 'win' ? 'lose' : r === 'lose' ? 'win' : 'tie', false);
+  };
   if (res !== 'win' && res !== 'lose') {
     g.log(`${a.name} 与 ${b.name} 打成平手`, { kind: 'fight', seat: a.seat, fight: info });
+    tallyBoth('tie');
     yield* over('tie');
     // 代打的随从打平（友善巨人）
     for (const [pl, pr] of [[a, pa], [b, pb]] as const) if (pr.proxyCard) for (const h of REG.hooks) if (h.proxyResult) yield* h.proxyResult(g, pl, pr.proxyCard, 'tie');
@@ -1060,11 +1144,13 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   const [win, lose] = res === 'win' ? [a, b] : [b, a];
   if ((lose === a ? pa : pb).proxy === undefined && (yield* rescueLoss(g, lose))) {
     g.log(`${a.name} 与 ${b.name} 打成平手`, { kind: 'fight', seat: a.seat, fight: { ...info, result: 'tie' } });
+    tallyBoth('tie');
     yield* over('tie');
     return;
   }
   yield* over(res);
   g.log(`${win.name} 战胜了 ${lose.name}`, { kind: 'fight', seat: win.seat, fight: info });
+  tallyBoth(res);
   if (!psychic) yield* swashbuckle(g, win);
   if (win === a && avenger) {
     const h = a.followers.find((f) => f.id === 'holy_avenger')!;

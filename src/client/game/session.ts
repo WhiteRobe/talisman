@@ -13,6 +13,10 @@ export interface GameSession {
   undo?(): void;
   /** AI 正在做的选择（单机）：先摆出选项，再亮出它选了哪个，然后才执行 */
   ai?: Signal<AiPeek | null>;
+  /** 对局结束后：打开这局的回放（单机存档有） */
+  replay?(): void;
+  /** 对局结束后：用同样的座位和设置再开一局（单机有） */
+  rematch?(): void;
   close(): void;
 }
 

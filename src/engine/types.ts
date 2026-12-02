@@ -224,6 +224,16 @@ export interface LogEntry {
   space?: string;
   /** 战斗明细 */
   fight?: FightInfo;
+  /** 获得 / 失去的来源卡（正在结算的那张牌；界面悬停看卡） */
+  src?: string;
+}
+
+/** 攻击点数的一项来源（战斗明细） */
+export interface FightPart {
+  src: string;
+  n: number;
+  /** 来源卡牌 id（界面悬停看卡） */
+  card?: string;
 }
 
 export interface FightSideInfo {
@@ -231,6 +241,12 @@ export interface FightSideInfo {
   base: number;
   roll: number[];
   total: number;
+  /** base 的逐项来源，各项之和等于 base（旧存档没有） */
+  parts?: FightPart[];
+  /** 攻击骰的减值来源（弄臣、泥沼……）：攻击骰按 max(1, 最大点 − 减值) 计 */
+  pen?: FightPart[];
+  /** 攻击骰定下之后再加的点数（锈火铳） */
+  post?: FightPart[];
   /** 立绘：角色 id 或卡牌 id（界面动画用） */
   char?: string;
   card?: string;
@@ -241,6 +257,37 @@ export interface FightInfo {
   a: FightSideInfo;
   b: FightSideInfo;
   result: 'win' | 'lose' | 'tie';
+}
+
+/** 每个座位的对局统计（对局总结用；旧状态没有，读时按缺省处理） */
+export interface SeatTally {
+  /** 进行过的回合数 */
+  turns: number;
+  fights: number;
+  wins: number;
+  losses: number;
+  /** 击败生物（敌人）的次数 */
+  kills: number;
+  /** 战胜其他角色的次数 */
+  pvpWins: number;
+  deaths: number;
+  /** 获得护符的次数 */
+  talismans: number;
+  maxStr: number;
+  maxCraft: number;
+  /** 到过的区域（SPACE.region） */
+  regions: string[];
+  /** 花掉的命运（重掷等） */
+  fateSpent: number;
+  /** 当前连胜 / 最长连胜 */
+  streak: number;
+  bestStreak: number;
+  /** 只剩 1 条命时赢下的战斗 */
+  clutch: number;
+  /** 攻击点数最高的一战 */
+  best?: { total: number; vs: string; them: number; round: number; result: 'win' | 'lose' | 'tie' };
+  /** 以弱胜强：赢下时对手攻击基础值比自己高出最多的一战 */
+  upset?: { gap: number; vs: string; round: number; me: number; them: number };
 }
 
 export interface GameState {
@@ -291,6 +338,8 @@ export interface GameState {
   focus?: string;
   winner?: number | null;
   winReason?: string;
+  /** 对局统计（按座位；可缺省） */
+  tally?: SeatTally[];
   log: LogEntry[];
 }
 

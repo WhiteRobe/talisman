@@ -3,7 +3,7 @@ import { CARD, CHARACTER, DRACONIC_LORDS, SPACE, TOWER_TOP } from '../../data';
 import type { GameState, LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
-import { SEAT_COLORS, charArt, hideOnError } from '../art';
+import { SEAT_COLORS } from '../art';
 import { go, prefs, setPrefs } from '../store';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
@@ -18,6 +18,8 @@ import { audioPrefs } from '../audio';
 import { REG } from '../../engine/registry';
 import { ManualModal } from './Manual';
 import { nextTip } from '../tutorial';
+import { Summary } from './Summary';
+import { heraldFor, type Herald } from './explain';
 
 /** 动画队列里的一项 */
 type Fx = { kind: 'dice'; e: LogEntry } | { kind: 'card'; e: LogEntry } | { kind: 'fight'; e: LogEntry };
@@ -90,6 +92,14 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
   const seen = useRef(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [sideTab, setSideTab] = useState<'log' | 'state' | 'players'>('log');
+  // 关键事件的醒目提示（获得护符、阵亡、变蟾蜍、登上王冠、结局揭晓）：排队一条条亮出
+  const [herald, setHerald] = useState<(Herald & { id: number }) | null>(null);
+  const heralds = useRef<(Herald & { id: number })[]>([]);
+  const heraldTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const heraldSeq = useRef(0);
+  const fxBusy = useRef(false);
+  // 对局总结：结束后稍等片刻再弹出（让最后的动画放完）；可以收起看棋盘，再点开
+  const [sumOpen, setSumOpen] = useState(false);
   const [boardTab, setBoardTab] = useState<BoardId>('main');
   const [dockMin, setDockMin] = useState(false);
   // 版图区域的实际宽高比：镜头按它取景，版图铺满中间一栏
@@ -124,7 +134,17 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     const fresh = log.slice(seen.current);
     seen.current = log.length;
     for (const s of soundsFor(fresh, view?.me ?? null)) sfx(s);
-    if (!prefs.value.speed) return;
+    const names = view?.players.map((p) => p.name) ?? [];
+    for (const e of fresh) {
+      const h = heraldFor(e, names);
+      if (h) heralds.current.push({ ...h, id: ++heraldSeq.current });
+    }
+    if (heralds.current.length > 4) heralds.current = heralds.current.slice(-4);
+    // 动画关闭时直接亮出提示；否则等排进动画队列之后再判断（有动画就等它放完）
+    if (!prefs.value.speed) {
+      if (!herald && heralds.current.length) nextHerald();
+      return;
+    }
     for (const e of fresh) {
       if (e.fight) queue.current.push({ kind: 'fight', e });
       else if (e.dice && e.kind === 'roll') queue.current.push({ kind: 'dice', e });
@@ -132,12 +152,14 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     }
     if (queue.current.length > 6) queue.current = queue.current.slice(-6);
     if (!fx) next();
+    if (!herald && heralds.current.length) nextHerald();
   }, [log.length]);
 
   const next = () => {
     clearTimeout(timer.current);
     const f = queue.current.shift() ?? null;
     setFx(f);
+    fxBusy.current = !!f;
     if (!f) return;
     if (f.kind === 'dice') sfx('dice');
     else if (f.kind === 'card') sfx('card');
@@ -150,10 +172,32 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     timer.current = setTimeout(next, (f.kind === 'fight' ? FIGHT_T.end : f.kind === 'dice' ? 1500 : 1100) * sp);
   };
 
+  const nextHerald = () => {
+    clearTimeout(heraldTimer.current);
+    // 战斗 / 掷骰动画还在放：等它放完再亮出提示，免得叠在一起
+    if (fxBusy.current && heralds.current.length) {
+      setHerald(null);
+      heraldTimer.current = setTimeout(nextHerald, 300);
+      return;
+    }
+    const h = heralds.current.shift() ?? null;
+    setHerald(h);
+    // 后面还排着别的提示时放快一点，免得拖
+    if (h) heraldTimer.current = setTimeout(nextHerald, heralds.current.length ? 1800 : 2800);
+  };
+
   useEffect(() => () => {
     clearTimeout(timer.current);
+    clearTimeout(heraldTimer.current);
     setMusicTrack('menu');
   }, []);
+
+  const over = view?.phase === 'over';
+  useEffect(() => {
+    if (!over) return setSumOpen(false);
+    const t = setTimeout(() => setSumOpen(true), 1600 * (prefs.value.speed || 0.3));
+    return () => clearTimeout(t);
+  }, [over]);
 
   const track = view ? trackFor(view) : 'menu';
   useEffect(() => setMusicTrack(track), [track]);
@@ -172,13 +216,29 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     if (view?.decision && view.decision.tag === 'turnMenu') sfx('turn');
   }, [view?.decision?.prompt, view?.seq]);
 
-  // 快捷键：1–9 选择选项，空格选第一个，Esc 关闭弹窗
+  // 快捷键：1–9 选择选项，空格选第一个，Esc 关闭弹窗 / 收起总结 / 收起托盘，L 开关日志，? 打开快捷键说明
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') {
-        setPeek(null);
-        setManual(null);
+        if (peek || manual) {
+          setPeek(null);
+          setManual(null);
+        } else if (sumOpen) setSumOpen(false);
+        else setDockMin(true);
+        return;
+      }
+      if (e.key === 'l' || e.key === 'L') {
+        const closed = !!prefs.value.logClosed;
+        if (closed || sideTab !== 'log') {
+          setSideTab('log');
+          setPrefs({ logClosed: false });
+        } else setPrefs({ logClosed: true });
+        return;
+      }
+      if (e.key === '?' || e.key === 'h' || e.key === 'H') {
+        setManual(manual ? null : 'keys');
         return;
       }
       const d = session.view.value?.decision;
@@ -191,7 +251,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [session, peek, manual]);
+  }, [session, peek, manual, sumOpen, sideTab]);
 
   if (!view) return <div class="hero"><div class="empty-hint">加载中…</div></div>;
   const names = view.players.map((p) => p.name);
@@ -235,6 +295,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           <button class="back-btn" title="回到首页（单机对局会自动存档）" onClick={() => go('/')}>←</button>
           <span class="g-round">第 <b>{view.round}</b> 轮</span>
           {view.crownReached && <span class="flag bad" title="有人登上了王冠：现在死了就直接出局">👑</span>}
+          <button class="pm-toggle" title="快捷键与日志说明（?）" onClick={() => setManual('keys')}>?</button>
           <button class="pm-toggle" title={compact ? '展开成完整角色卡' : '收成紧凑角色条，给版图更多空间'} onClick={() => setPrefs({ compactPlayers: !compact })}>{compact ? '▦' : '▤'}</button>
         </div>
         {view.players.map((p) => compact
@@ -271,6 +332,12 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           {active && view.phase === 'play' && (
             <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''}`}>
               <i class="tb-dot" style={{ background: SEAT_COLORS[active.seat], color: SEAT_COLORS[active.seat] }} />{myTurn ? '轮到你了' : `${active.name}${active.char ? '（' + CHARACTER[active.char].name + '）' : ''} 的回合`}
+            </div>
+          )}
+          {herald && (
+            <div key={herald.id} class={`herald h-${herald.tone}`} style={herald.seat !== undefined ? { '--seat': SEAT_COLORS[herald.seat] } as Record<string, string> : undefined} onClick={nextHerald} title="点击跳过">
+              <i class="hd-icon">{herald.icon}</i>
+              <div class="hd-text"><b>{herald.title}</b>{herald.sub && <small>{herald.sub}</small>}</div>
             </div>
           )}
           {tip && (
@@ -322,13 +389,21 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           <button class={`mobile-only ${sideTab === 'players' ? 'on' : ''}`} onClick={() => setSideTab('players')}>👥<span> 角色</span></button>
           <button class="side-fold" title={sideClosed ? '展开右栏' : '收起右栏，给版图更多空间'} onClick={() => setPrefs({ logClosed: !prefs.value.logClosed })}>{sideClosed ? '⟨' : '⟩'}</button>
         </div>
-        {!sideClosed && sideTab === 'log' && <LogPanel log={log} players={view.players} onCard={(id) => setPeek({ card: id })} />}
+        {!sideClosed && sideTab === 'log' && <LogPanel log={log} players={view.players} me={view.me} onCard={(id) => setPeek({ card: id })} />}
         {!sideClosed && sideTab === 'state' && <StatePanel view={view} onCard={(id) => setPeek({ card: id })} />}
         {!sideClosed && sideTab === 'players' && <div class="mobile-players show">
           {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
         </div>}
       </aside>
       <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} />
+      {/* 对局总结放在卡牌预览、手册、悬停卡片之前，让它们能叠在总结上面 */}
+      {view.phase === 'over' && sumOpen && (
+        <Summary view={view} log={log} onClose={() => setSumOpen(false)} onHome={() => go('/')}
+          onReplay={session.replay ? () => session.replay!() : undefined} onRematch={session.rematch ? () => session.rematch!() : undefined} />
+      )}
+      {view.phase === 'over' && !sumOpen && (
+        <button class="sum-reopen" onClick={() => setSumOpen(true)}>♛ {winner ? `${winner.name} 获胜` : '对局结束'} · 查看总结</button>
+      )}
       {peek && (
         <div class="modal" onClick={() => setPeek(null)}>
           <div class="modal-card" onClick={(e) => e.stopPropagation()}>
@@ -340,17 +415,6 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
       )}
       <HoverCard />
       {manual && <ManualModal packs={view.options.packs} start={manual} onClose={() => setManual(null)} />}
-      {view.phase === 'over' && (
-        <div class="modal over">
-          <div class="modal-box">
-            <h2>{winner ? `${winner.name} 获胜！` : '对局结束'}</h2>
-            {winner?.char && <img class="win-art" src={charArt(winner.char)} alt="" onError={hideOnError} />}
-            <p>{winner?.char ? CHARACTER[winner.char].name + ' · ' : ''}{view.winReason}</p>
-            <p class="muted">共 {view.round} 轮</p>
-            <button class="btn primary" onClick={() => go('/')}>回到首页</button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -418,7 +482,7 @@ function HoverCard() {
     </div>;
   }
   if (h.tip) {
-    return <div class="hover-card hc-tip" style={{ left: `${Math.min(h.x + 16, window.innerWidth - 270)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 140))}px` }}>{h.tip}</div>;
+    return <div class="hover-card hc-tip" style={{ left: `${Math.min(h.x + 16, window.innerWidth - 370)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 240))}px` }}>{h.tip}</div>;
   }
   if (h.figure) {
     const f = FIGURES[h.id];
