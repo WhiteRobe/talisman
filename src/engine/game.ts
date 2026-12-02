@@ -263,6 +263,8 @@ export class Game {
         this.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}`, { kind: 'roll', seat: p.seat, dice: [...dice] });
       }
     }
+    // 扩展：掷骰后改点数（神灯）
+    if (alive(p)) for (const h of REG.hooks) if (h.adjustRoll) yield* h.adjustRoll(this, p, dice, why, opts.rate);
     return dice;
   }
 
@@ -467,6 +469,10 @@ export class Game {
       p.dark = darkFate(p) + (this.fateSide(p, kind) === 'dark' ? k : 0);
       p.fate += k;
       this.log(`${p.name} 恢复 ${k} 点命运`, { kind: 'gain', seat: p.seat });
+    } else if (REG.ending[this.s.ending]?.fateOverflow && this.s.endingRevealed) {
+      // 英雄崛起：命运已满时改为获得 1 点
+      this.gainFate(p, 1, kind);
+      return 1;
     }
     return k;
   }
@@ -595,6 +601,10 @@ export class Game {
         }
         continue;
       }
+      // 扩展：弃掉征召随从、忠诚维齐尔改失技巧……
+      let prevented = false;
+      for (const h of REG.hooks) if (!prevented && h.preventLifeLoss) prevented = yield* h.preventLifeLoss(this, p, why);
+      if (prevented) continue;
       if (yield* preserve(this, p, why)) continue;
       // 凤凰药水：失去最后一条生命时恢复全部生命
       const phoenix = p.lives === 1 ? p.objects.find((o) => o.id === 'phoenix_potion') : undefined;
@@ -974,6 +984,8 @@ function* preserve(g: Game, p: Player, why: string): Gen<boolean> {
 export function canCastNow(g: Game, p: Player): boolean {
   const s = g.s;
   if (!alive(p) || p.toad > 0 || hasAmulet(s, p) || s.destroyMagic !== null || ((s.ext.deadMagic as number | undefined) ?? 0) > s.round) return false;
+  // 扩展：伊夫利特女术士（没有别的法术可焚毁就不能施法）
+  if (REG.hooks.some((h) => h.mayCast && !h.mayCast(g, p))) return false;
   if (p.seat === s.active) return p.cast < Math.max(p.castMax, 0);
   return p.cast < 1;
 }
@@ -983,6 +995,7 @@ export function canCastNow(g: Game, p: Player): boolean {
  * 女先知、巫师、魔杖：用掉最后一个法术后补一个。
  */
 export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target?: Player): Gen<boolean> {
+  for (const h of REG.hooks) if (h.beforeCast) yield* h.beforeCast(g, p, c);
   p.spells = p.spells.filter((x) => x !== c);
   p.cast++;
   // 抄写员：有 2 个以上法术时，施放后可以留下这个法术，改为弃掉另一个
@@ -1011,7 +1024,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
     }
   }
   delete g.s.ext.reflected;
-  const countered = yield* counterWindow(g, p, cardName(c.id), target);
+  const countered = yield* counterWindow(g, p, cardName(c.id), target, c.id);
   if (kept) p.spells.push(c);
   if (!countered) for (const h of REG.hooks) if (h.afterCast) yield* h.afterCast(g, p, c);
   if (!keep) yield* grabSpell(g, p, c);
@@ -1054,10 +1067,13 @@ function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
 }
 
 /** 反制窗口：持有反制法术的其他角色可以抵消刚施放的法术（含谕令术） */
-export function* counterWindow(g: Game, caster: Player, what: string, target?: Player): Gen<boolean> {
+export function* counterWindow(g: Game, caster: Player, what: string, target?: Player, id?: string): Gen<boolean> {
+  // 扩展：被施法的角色可以先处理（镇尼血裔约束法术）
+  if (target && target !== caster) for (const h of REG.hooks) if (h.spellTargeted && (yield* h.spellTargeted(g, caster, target, id))) return true;
   // 反制法术：抵消；反射：只对有目标的法术，把效果转回施法者身上
-  // 驱散术（先驱者）：抵消，除非施法者弃掉 1 件魔法物品
-  const counterOf = (q: Player) => q.spells.find((c) => c.id === 'counterspell') ?? q.spells.find((c) => c.id === 'dispellation');
+  // 驱散术（先驱者）：抵消，除非施法者弃掉 1 件魔法物品；扩展的反制法术（焚咒术）
+  const counterOf = (q: Player) => q.spells.find((c) => c.id === 'counterspell') ?? q.spells.find((c) => c.id === 'dispellation')
+    ?? REG.hooks.reduce<CardInst | undefined>((a, h) => a ?? h.counterSpell?.(g, q), undefined);
   const reflectOf = (q: Player) => (target && target !== caster ? q.spells.find((c) => c.id === 'reflection') : undefined);
   const holders = g.others(caster).filter((q) => (counterOf(q) || reflectOf(q)) && canCastNow(g, q));
   if (!holders.length) return false;
@@ -1094,6 +1110,7 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
     }
   }
   g.log(`${q.name} 施放【${cardName(c.id)}】，抵消了【${what}】`, { kind: 'card', seat: q.seat, card: c.id });
+  for (const h of REG.hooks) if (h.afterCounter) yield* h.afterCounter(g, caster, c, id);
   return true;
 }
 

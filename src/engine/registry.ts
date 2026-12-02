@@ -106,8 +106,8 @@ export interface Hooks {
   onDeath?: (g: Game, p: Player) => Gen;
   /** 要失去回合时：返回 true 表示取消（沙漏） */
   skipTurn?: (g: Game, p: Player) => Gen<boolean>;
-  /** 战斗前菜单的额外选项；tags 记录本场已经用过的（弓每场一次等） */
-  fightMenu?: (g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined, tags: string[]) => Option[];
+  /** 战斗前菜单的额外选项；tags 记录本场已经用过的（弓每场一次等）；ctx 是本场战斗的上下文（能否回避等） */
+  fightMenu?: (g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined, tags: string[], ctx?: FightCtx) => Option[];
   /** 处理战斗前菜单选项：null 不是我的选项 */
   fightAction?: (g: Game, p: Player, v: string, psychic: boolean, vs: Foe | Player | undefined, tags: string[]) => Gen<FightMod | null>;
   /** 攻击点数的固定加成 */
@@ -158,6 +158,30 @@ export interface Hooks {
   noTrophy?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 战斗中掷完攻击骰（鲜血连枷：改掷 2 颗相加，对子自动落败）：返回 true 表示自动落败 */
   attackDice?: (g: Game, p: Player, dice: number[], psychic: boolean) => boolean;
+  /** 掷骰（含攻击骰）之后、结算之前，可以改动骰子（神灯、弯刀）：直接改 dice；rate 估计结果好坏；fight 表示这是攻击骰 */
+  adjustRoll?: (g: Game, p: Player, dice: number[], why: string, rate?: (dice: number[]) => number, fight?: { psychic: boolean }) => Gen;
+  /** 格上的敌人被击杀、领完战利品之后（喀新风弯刀、苦行僧的战后移动）：可以抛出 Moved */
+  afterKill?: (g: Game, p: Player, killed: CardInst[], psychic: boolean) => Gen;
+  /** 即将失去 1 条生命时：返回 true 表示防止这次失去（军阀弃征召随从、忠诚维齐尔） */
+  preventLifeLoss?: (g: Game, p: Player, why: string) => Gen<boolean>;
+  /** 拿取阶段的额外选项（军阀征召随从）；items 是格上全部可拿的物品 / 随从（不按能否拥有过滤） */
+  pickupMenu?: (g: Game, p: Player, items: CardInst[]) => Option[];
+  /** 处理拿取阶段的额外选项：true 表示已处理 */
+  pickupAction?: (g: Game, p: Player, v: string) => Gen<boolean>;
+  /** 此刻能否施法（伊夫利特女术士：没有别的法术可焚毁就不能施法）；false 表示不能 */
+  mayCast?: (g: Game, p: Player) => boolean;
+  /** 施放法术之前、离手之前（伊夫利特女术士：先焚毁另一个法术和法术牌堆顶） */
+  beforeCast?: (g: Game, p: Player, c: CardInst) => Gen;
+  /** 别人对某角色施放法术、生效之前（镇尼血裔约束法术）：返回 true 表示法术不生效 */
+  spellTargeted?: (g: Game, caster: Player, target: Player, id?: string) => Gen<boolean>;
+  /** 反制窗口里可以用来抵消法术的扩展法术（焚咒术） */
+  counterSpell?: (g: Game, q: Player) => CardInst | undefined;
+  /** 用扩展法术抵消了别人的法术之后（焚咒术：焚毁被抵消的法术） */
+  afterCounter?: (g: Game, caster: Player, by: CardInst, id?: string) => Gen;
+  /** 遭遇外域 / 中域等格子之前：返回 true 表示已按别的方式遭遇（游牧民当抽牌格） */
+  spaceOverride?: (g: Game, p: Player) => Gen<boolean>;
+  /** 遭遇地点牌之前：返回 true 表示忽略这张地点牌（游牧民） */
+  beforePlace?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
 }
 
 /** 扩展的战斗前行动的效果 */
@@ -208,6 +232,8 @@ export interface EndingDef {
   requires?: string[];
   /** 王冠上有多名角色时也走 crownTurn（盗贼公会：王冠上的角色不互相遭遇） */
   crownShared?: boolean;
+  /** 命运已满时“恢复命运”改为获得 1 点（英雄崛起） */
+  fateOverflow?: boolean;
 }
 
 export const REG = {

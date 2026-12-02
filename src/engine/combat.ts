@@ -128,7 +128,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
         opts.push({ v: 'bspell:' + c.uid, label: `施放【${cardName(c.id)}】`, rate: def.rate ?? 0 });
       }
     }
-    for (const h of REG.hooks) if (h.fightMenu) opts.push(...h.fightMenu(g, p, psychic, vs, prep.tags));
+    for (const h of REG.hooks) if (h.fightMenu) opts.push(...h.fightMenu(g, p, psychic, vs, prep.tags, ctx));
     if (canAssassinate && isChar(p, 'assassin') && p.space !== 'crown') opts.push({ v: 'assassinate', label: prep.assassinate ? '取消暗杀' : '暗杀（对方不掷骰）', rate: prep.assassinate ? -1 : 0.6 });
     const v = yield* g.ask(p.seat, 'fight', `与${vsName}${psychic ? '进行灵能战斗' : '战斗'}`, opts);
     if (v === 'roll') break;
@@ -505,6 +505,15 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
         g.log(`${p.name} 花 1 点命运重掷：${dice.join('、')}，攻击 ${total}`, { seat: p.seat, dice: [...dice] });
       }
     }
+    // 扩展：攻击骰改点数（神灯、弯刀）
+    if (dice[0] && prep.proxy === undefined) for (const h of REG.hooks) if (h.adjustRoll) {
+      const ft = foeTotal;
+      yield* h.adjustRoll(g, p, dice, '攻击骰', (d) => {
+        const t = base + Math.max(1, best(d) - pen);
+        return t > ft ? 1 : t === ft ? 0 : -1;
+      }, { psychic: foe.psychic });
+      total = base + myRoll();
+    }
     // 先驱者的使者们：看角色的攻击骰结算
     for (const c of foe.cards ?? []) {
       const ar = REG.enemy[c.id]?.afterRoll;
@@ -829,6 +838,18 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
       const i = dice.indexOf(Math.max(...dice));
       (dice as number[])[i] = g.d6();
       g.log(`${trail.name} 用黑暗命运迫使 ${lead.name} 重掷：${dice.join('、')}`, { seat: trail.seat });
+    }
+  }
+  // 扩展：攻击骰改点数（神灯、弯刀）
+  for (const [who, dice, base, pen, prx] of [[a, da, baseA, penA, pa.proxy], [b, db, baseB, penB, pb.proxy]] as const) {
+    if (!dice.length || !dice[0] || prx !== undefined) continue;
+    for (const h of REG.hooks) if (h.adjustRoll) {
+      [ta, tb] = tot();
+      const theirs = who === a ? tb : ta;
+      yield* h.adjustRoll(g, who, dice as number[], '攻击骰', (d) => {
+        const t = base + Math.max(1, best(d) - pen);
+        return t > theirs ? 1 : t === theirs ? 0 : -1;
+      }, { psychic });
     }
   }
   [ta, tb] = tot();
