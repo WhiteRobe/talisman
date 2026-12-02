@@ -33,7 +33,7 @@
   "vars": {
     "PBKDF2_ITERATIONS": "20000",
     "AI_DELAY_MS": "700",
-    "TURN_TIMEOUT_MS": "120000"
+    "OFFLINE_PROXY_MS": "20000"
   },
 
   "observability": { "enabled": true }

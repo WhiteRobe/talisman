@@ -1,4 +1,4 @@
-import type { Identity } from './env';
+import type { Identity } from './types';
 
 const enc = new TextEncoder();
 
@@ -77,11 +77,12 @@ export async function verifySession(token: string, secret: string): Promise<Iden
   }
 }
 
-export function sessionCookie(token: string): string {
-  return `sid=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+// 局域网本地模式走 http：带 Secure 的 Cookie 浏览器不收，所以按请求协议决定
+export function sessionCookie(token: string, secure = true): string {
+  return `sid=${token}; Path=/; HttpOnly;${secure ? ' Secure;' : ''} SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
 }
 
-export const clearCookie = 'sid=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+export const clearCookie = (secure = true) => `sid=; Path=/; HttpOnly;${secure ? ' Secure;' : ''} SameSite=Lax; Max-Age=0`;
 
 export function readCookie(req: Request, name: string): string | null {
   const raw = req.headers.get('Cookie');

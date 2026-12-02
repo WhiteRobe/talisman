@@ -162,6 +162,9 @@ describe('深渊国度：整局 AI 自对弈', () => {
     let entered = 0;
     for (const seed of [11, 12, 13, 14]) {
       const g = new Game({ seed, options: { ...DEFAULT_OPTIONS, packs: PACKS, trophy: 5, bonusStat: true }, seats: seats(4), v: ENGINE_VERSION });
+      // AI 的随机性也固定下来，整局测试可重复
+      let r = seed >>> 0 || 1;
+      g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
       const seen = new Set<number>();
       for (let i = 0; i < 80000 && !g.over; i++) {
         const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;

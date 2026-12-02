@@ -8,6 +8,8 @@ export interface GameSession {
   view: Signal<GameView | null>;
   /** 完整日志（增量合并） */
   log: Signal<LogEntry[]>;
+  /** 日志长度不超过这个数时只补齐、不播动画和音效（在线重连补发） */
+  silent?: Signal<number>;
   choose(v: Choice): void;
   /** 悔一步（只有单机有） */
   undo?(): void;
