@@ -606,7 +606,7 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
 .log .le-private { color: #2a4a9a; }
 .log .le-dice { color: #3a2412; }
 .log .le-card a { color: #7a2a10; text-decoration: underline dotted; }
-.log .le-turn { margin: 8px -4px 2px; padding: 2px 8px; border-radius: 6px; background: linear-gradient(90deg, #2a1b0f, #3a2716 60%, transparent); text-shadow: 0 1px 0 #000; }
+.log .le-turn { margin: 8px -4px 2px; padding: 2px 8px; border-radius: 6px; background: linear-gradient(90deg, #2a1b0f, #3a2716 60%, transparent); text-shadow: 0 1px 0 #000; color: #f3e2b0; }
 
 /* 面板里的小标签 */
 .flag { border-radius: 999px; }
