@@ -3,6 +3,7 @@ import { CARD, CHARACTER } from '../../data';
 import { TYPE_ICON, cardArt, charArt, hasCardArt, hasCharArt, hideOnError } from '../art';
 import { AlignBadge, EffectLine } from './Glyphs';
 import { Icon, TYPE_ICON_NAME } from '../icons';
+import { isRare } from './lux/rare';
 
 export const TYPE_ZH: Record<string, string> = {
   event: '事件', enemy: '敌人', stranger: '陌生人', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
@@ -22,7 +23,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
   if (!d) return null;
   const stat = d.str !== undefined ? { k: '力量', v: d.str } : d.craft !== undefined ? { k: '技巧', v: d.craft } : null;
   return (
-    <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}`} data-wm={TYPE_ICON[d.type] ?? '✦'}>
+    <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}${isRare(id) ? ' lux-rare' : ''}`} data-wm={TYPE_ICON[d.type] ?? '✦'}>
       <div class="card-head">
         <span class="card-name">{d.name}</span>
         {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={stat.k}>{stat.v}</span>}
@@ -44,6 +45,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
           {extra && <p class="card-extra">{extra}</p>}
         </ClampText>
       )}
+      <i class="lux-sheen" aria-hidden="true" />
     </div>
   );
 }
@@ -81,6 +83,7 @@ export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
         <AlignBadge a={c.align} small />
       </div>
       <ClampText fixed={fixed}>{c.abilities.map((a) => <EffectLine t={a} />)}</ClampText>
+      <i class="lux-sheen" aria-hidden="true" />
     </div>
   );
 }

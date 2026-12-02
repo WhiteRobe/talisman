@@ -14,6 +14,9 @@ import { Replay } from './pages/Replay';
 import { Stats } from './pages/Stats';
 import { Settings } from './settings/Settings';
 import './settings/apply';
+import { installLux } from './game/lux/global';
+
+installLux();
 
 function OfflineGame({ id }: { id: string }) {
   const [session, setSession] = useState<GameSession | null>(null);

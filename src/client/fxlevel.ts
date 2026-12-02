@@ -15,6 +15,8 @@ export const ANIM_KEYS = {
   cardTilt: '卡牌悬停倾斜与反光',
   token: '棋子移动与落地',
   numbers: '数值滚动',
+  press: '按钮按下反馈（墨迹 / 金粉）',
+  paper: '面板与弹窗的纸张展开',
 } as const;
 
 /** 特效类 */
@@ -45,7 +47,7 @@ export interface FxPrefs {
 
 /** 标准预设的分项强度 */
 export const FX_DEFAULT: Record<FxKey, number> = {
-  dice: 1, cardFly: 1, statFly: 1, fight: 1, turn: 1, shake: 0.6, herald: 1, cardTilt: 1, token: 1, numbers: 1,
+  dice: 1, cardFly: 1, statFly: 1, fight: 1, turn: 1, shake: 0.6, herald: 1, cardTilt: 1, token: 1, numbers: 1, press: 1, paper: 1,
   ambient: 1, night: 1, spells: 1, rare: 1, weather: 0.8, focus: 0.7, glow: 0.8, parallax: 0.5, cinematic: 1, morph: 1,
 };
 
