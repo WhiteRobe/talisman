@@ -76,7 +76,8 @@ function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
 
 const TIPS_KEY = 'tl.tips.v1';
 
-export function Board({ session, extra }: { session: GameSession; extra?: preact.ComponentChildren }) {
+/** extra：右栏顶部的附加内容；top：中间一栏顶部的状态条（在线对局的连接状态、倒计时） */
+export function Board({ session, extra, top }: { session: GameSession; extra?: preact.ComponentChildren; top?: preact.ComponentChildren }) {
   const view = session.view.value;
   const log = session.log.value;
   const [hover, setHover] = useState<string | null>(null);
@@ -116,8 +117,8 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
       seen.current = log.length;
       return;
     }
-    // 复盘往回跳时日志会变短：只重置位置，不播动画
-    if (log.length < seen.current) {
+    // 复盘往回跳时日志会变短：只重置位置，不播动画；在线重连补发的日志也不播
+    if (log.length < seen.current || (session.silent && log.length <= session.silent.peek())) {
       seen.current = log.length;
       return;
     }
@@ -242,6 +243,7 @@ export function Board({ session, extra }: { session: GameSession; extra?: preact
           : <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
       </aside>
       <main class="g-center">
+        {top && <div class="g-top">{top}</div>}
         <div class="board-wrap" ref={wrapRef}>
           <nav class="bookmarks">
             {anyBoard && ([

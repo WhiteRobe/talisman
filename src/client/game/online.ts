@@ -1,7 +1,7 @@
-import { signal } from '@preact/signals';
+import { signal, type Signal } from '@preact/signals';
 import type { Choice, LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
-import type { ClientMsg, RoomInfo, ServerMsg } from '../../shared/protocol';
+import type { ClientMsg, RoomInfo, ServerMsg, TurnWait } from '../../shared/protocol';
 import { Conn, type ConnStatus } from '../net';
 import { toast } from '../store';
 import type { GameSession } from './session';
@@ -12,6 +12,12 @@ export interface OnlineRoom extends GameSession {
   host: ReturnType<typeof signal<boolean>>;
   status: ReturnType<typeof signal<ConnStatus>>;
   chat: ReturnType<typeof signal<{ from: string; text: string; at: number }[]>>;
+  /** 当前在等谁（含倒计时） */
+  turn: Signal<TurnWait[]>;
+  /** 服务器时间 - 本机时间（毫秒），倒计时校正用 */
+  clockSkew: Signal<number>;
+  /** 最近的房间提示（掉线托管等） */
+  notices: Signal<{ text: string; at: number }[]>;
   send(m: ClientMsg): void;
 }
 
@@ -23,15 +29,33 @@ export function onlineSession(roomId: string): OnlineRoom {
   const host = signal(false);
   const status = signal<ConnStatus>('connecting');
   const chat = signal<{ from: string; text: string; at: number }[]>([]);
+  const turn = signal<TurnWait[]>([]);
+  const clockSkew = signal(0);
+  const notices = signal<{ text: string; at: number }[]>([]);
+  const silent = signal(0);
+  /** 服务器端原始日志位置：重连时带回去，只补发缺的部分 */
+  let logEnd: number | undefined;
 
   const onMsg = (m: ServerMsg) => {
     if (m.type === 'room') {
+      // 座位变了（入座 / 起身）看到的私密日志不同，下次重连要整份重发
+      if (you.value !== m.you) logEnd = undefined;
       room.value = m.room;
       you.value = m.you;
       host.value = m.host;
     } else if (m.type === 'view') {
-      log.value = m.logReset ? m.view.log : [...log.value, ...m.view.log];
-      view.value = { ...m.view, log: log.value };
+      const next = m.logReset ? m.view.log : [...log.value, ...m.view.log];
+      // 首次进入 / 重连补发的日志：只补齐，不播动画
+      if (m.catchup) silent.value = next.length;
+      log.value = next;
+      view.value = { ...m.view, log: next };
+      logEnd = m.logEnd;
+    } else if (m.type === 'turn') {
+      turn.value = m.waits;
+      clockSkew.value = m.now - Date.now();
+    } else if (m.type === 'notice') {
+      notices.value = [...notices.value.slice(-5), { text: m.text, at: Date.now() }];
+      toast(m.text);
     } else if (m.type === 'chat') {
       chat.value = [...chat.value.slice(-50), m];
       toast(`${m.from}：${m.text}`);
@@ -40,17 +64,21 @@ export function onlineSession(roomId: string): OnlineRoom {
     }
   };
 
-  const conn = new Conn<ServerMsg, ClientMsg>(`/ws/game/${roomId}`, onMsg, (s) => (status.value = s), () => ({ type: 'hello' }));
+  const conn = new Conn<ServerMsg, ClientMsg>(`/ws/game/${roomId}`, onMsg, (s) => (status.value = s), () => ({ type: 'hello', log: logEnd, seq: view.value?.seq }));
 
   return {
     kind: 'online',
     view,
     log,
+    silent,
     room,
     you,
     host,
     status,
     chat,
+    turn,
+    clockSkew,
+    notices,
     send: (m) => conn.send(m),
     choose: (v: Choice) => conn.send({ type: 'choose', seq: view.value?.seq ?? 0, v }),
     close: () => conn.close(),

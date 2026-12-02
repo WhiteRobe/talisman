@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "WRANGLER_CONFIG=./wrangler.local.jsonc vite",
+    "local": "TALISMAN_LOCAL=1 vite build && tsx src/local/server.ts",
+    "local:dev": "tsx watch --clear-screen=false src/local/server.ts --dev",
     "build": "tsc --noEmit && vite build && tsx scripts/check-bundle.ts",
     "test": "vitest run",
     "deploy": "tsx scripts/art-manifest.ts && WRANGLER_CONFIG=./wrangler.local.jsonc vite build && tsx scripts/check-bundle.ts && wrangler deploy -c dist/talisman/wrangler.json",
@@ -14,13 +16,15 @@
   "license": "MIT",
   "dependencies": {
     "@preact/signals": "^2.11.4",
-    "preact": "^11.2.0"
+    "preact": "^11.2.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.70.2",
     "@cloudflare/workers-types": "^5.20261128.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",

@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { RoomConfig } from '../../shared/protocol';
 import { api } from '../api';
 import { SEAT_COLORS } from '../art';
 import { Board } from '../game/Board';
-import { onlineSession } from '../game/online';
+import { onlineSession, type OnlineRoom } from '../game/online';
+import { qrMatrix, qrSvgPath } from '../qr';
 import { go, me, toast } from '../store';
 import { Login } from './Online';
 import { OptionsForm } from './Options';
+
+const DEFAULT_TURN = 90;
+const DEFAULT_REACT = 20;
 
 export function Room({ id }: { id: string }) {
   useEffect(() => {
@@ -16,19 +21,112 @@ export function Room({ id }: { id: string }) {
   return <RoomInner id={id} key={me.value.id} />;
 }
 
+/** 邀请链接的地址：本地模式下本机用 localhost 打开时，换成局域网地址，别人才能用 */
+function useInviteBase(): { base: string; lan: boolean } {
+  const [info, setInfo] = useState<{ local?: boolean; urls?: string[] } | null>(null);
+  useEffect(() => {
+    fetch('/api/info').then((r) => r.json()).then((x) => setInfo(x as { local?: boolean; urls?: string[] })).catch(() => {});
+  }, []);
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (info?.local && loopback && info.urls?.length) return { base: info.urls[0], lan: true };
+  return { base: location.origin, lan: !!info?.local };
+}
+
+function copy(text: string, ok: string) {
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => toast(ok), () => toast(text));
+  else toast(text); // http 局域网地址下浏览器不给剪贴板权限：直接显示出来
+}
+
+function Qr({ text }: { text: string }) {
+  const m = useMemo(() => qrMatrix(text), [text]);
+  if (!m) return null;
+  const { d, size } = qrSvgPath(m);
+  return (
+    <svg class="qr" viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges" role="img" aria-label="邀请二维码">
+      <rect width={size} height={size} fill="#fff" />
+      <path d={d} fill="#000" />
+    </svg>
+  );
+}
+
+/** 顶部状态条：连接状态 + 当前在等谁和倒计时 */
+function OnlineHud({ s, names }: { s: OnlineRoom; names: string[] }) {
+  const [, setTick] = useState(0);
+  const waits = s.turn.value;
+  const timed = waits.some((w) => w.deadline);
+  useEffect(() => {
+    if (!timed) return;
+    const t = setInterval(() => setTick((x) => x + 1), 500);
+    return () => clearInterval(t);
+  }, [timed]);
+  const st = s.status.value;
+  const room = s.room.value;
+  const view = s.view.value;
+  const now = Date.now() + s.clockSkew.value;
+  const me = s.you.value;
+  const left = (dl: number | null) => (dl ? Math.max(0, Math.ceil((dl - now) / 1000)) : null);
+  const mine = waits.find((w) => w.seat === me);
+  const others = waits.filter((w) => w.seat !== me);
+  const soonest = others.filter((w) => w.deadline).sort((a, b) => a.deadline! - b.deadline!)[0];
+  const proxy = room?.seats.filter((x) => x?.proxy).map((x) => x!.name) ?? [];
+  return (
+    <div class="online-hud">
+      <span class={`conn ${st}`} title="连接状态">{st === 'open' ? '● 已连接' : st === 'connecting' ? '◌ 重连中…' : '○ 断线，重连中…'}</span>
+      {view?.phase !== 'over' && mine && (
+        <span class={`turn-me${mine.deadline && left(mine.deadline)! <= 10 ? ' urgent' : ''}`}>
+          轮到你{mine.react ? '（可选响应）' : ''}{mine.deadline ? ` · 剩 ${left(mine.deadline)} 秒${mine.react ? '，超时不发动' : '，超时由 AI 代选'}` : ''}
+        </span>
+      )}
+      {view?.phase !== 'over' && others.length > 0 && (
+        <span class="turn-wait">
+          <span class="thinking" />等待 {others.map((w) => names[w.seat] ?? `座位 ${w.seat + 1}`).join('、')} 选择…
+          {soonest && ` ${left(soonest.deadline)} 秒`}
+        </span>
+      )}
+      {proxy.map((n) => <span class="flag bad">{n} 掉线，AI 代打中</span>)}
+    </div>
+  );
+}
+
+function TimeoutFields({ config, disabled, set }: { config: RoomConfig; disabled?: boolean; set: (c: RoomConfig) => void }) {
+  const turn = config.turnTimeout ?? DEFAULT_TURN;
+  const react = config.reactTimeout ?? DEFAULT_REACT;
+  return (
+    <>
+      <div class="field">
+        <label>主决策限时</label>
+        <div class="seg">{[0, 60, 90, 180].map((k) => <button type="button" disabled={disabled} class={turn === k ? 'on' : ''} onClick={() => set({ ...config, turnTimeout: k })}>{k ? `${k} 秒` : '不限'}</button>)}</div>
+      </div>
+      <div class="field">
+        <label>响应限时</label>
+        <div class="seg">{[0, 10, 20, 30].map((k) => <button type="button" disabled={disabled} class={react === k ? 'on' : ''} onClick={() => set({ ...config, reactTimeout: k })}>{k ? `${k} 秒` : '不限'}</button>)}</div>
+      </div>
+      <p class="note">主决策（移动、战斗、拿取……）超时由 AI 代选；“是否发动 / 重掷 / 施放”这类可选响应超时按不发动处理。房间里只有一位真人时不计时。掉线 20 秒后由 AI 代打，重连后自动交还。</p>
+    </>
+  );
+}
+
 function RoomInner({ id }: { id: string }) {
   const s = useMemo(() => onlineSession(id), [id]);
   useEffect(() => () => s.close(), [s]);
   const room = s.room.value;
   const [chat, setChat] = useState('');
+  const invite = useInviteBase();
   if (!room) return <div class="page"><div class="empty-hint">{s.status.value === 'closed' ? '连接断开，正在重试…' : '正在进入房间…'}</div></div>;
 
+  const host = s.host.value;
+  const spect = room.spectators ?? [];
+
   if (room.status !== 'waiting') {
+    const names = s.view.value?.players.map((p) => p.name) ?? room.seats.map((x) => x?.name ?? '');
+    // 房主可以把掉线的真人座位永久交给 AI
+    const away = host && room.status === 'playing' ? room.seats.map((x, i) => ({ x, i })).filter(({ x }) => x && !x.ai && !x.online) : [];
     const extra = (
       <>
-        {s.status.value !== 'open' && <span class="flag bad">重连中…</span>}
         {s.you.value === null && <span class="flag">观战中</span>}
         <span class="muted">房间码 {room.code}</span>
+        {spect.length > 0 && <span class="muted" title={spect.join('、')}> · {spect.length} 人观战</span>}
+        {away.map(({ x, i }) => <button type="button" class="btn small ghost" onClick={() => confirm(`让 AI 永久接管 ${x!.name} 的座位？`) && s.send({ type: 'kick', seat: i })}>AI 接管 {x!.name}</button>)}
         <input class="input chat-in" placeholder="聊天…" value={chat} maxLength={100} onInput={(e) => setChat((e.target as HTMLInputElement).value)} onKeyDown={(e) => {
           if (e.key === 'Enter' && chat.trim()) {
             s.send({ type: 'chat', text: chat });
@@ -37,18 +135,19 @@ function RoomInner({ id }: { id: string }) {
         }} />
       </>
     );
-    return <Board session={s} extra={extra} />;
+    return <Board session={s} extra={extra} top={<OnlineHud s={s} names={names} />} />;
   }
 
-  const host = s.host.value;
-  const link = `${location.origin}/#/room/${room.id}`;
+  const link = `${invite.base}/#/room/${room.id}`;
+  const setConfig = (config: RoomConfig) => s.send({ type: 'config', config });
   return (
     <div class="page">
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/online')}>← 大厅</button>
         <h1>{room.name}</h1>
         <span class="muted">房间码 <b class="code">{room.code}</b></span>
-        <button type="button" class="btn small" onClick={() => navigator.clipboard?.writeText(link).then(() => toast('邀请链接已复制'))}>复制邀请链接</button>
+        <button type="button" class="btn small" onClick={() => copy(link, '邀请链接已复制')}>复制邀请链接</button>
+        <span class={`conn ${s.status.value}`}>{s.status.value === 'open' ? '● 已连接' : '○ 重连中…'}</span>
       </header>
       <div class="home-grid">
         <section class="panel">
@@ -58,28 +157,38 @@ function RoomInner({ id }: { id: string }) {
               <div class="seat-row" style={{ borderLeft: `6px solid ${SEAT_COLORS[i]}` }}>
                 <span class="seat-no">座位 {i + 1}</span>
                 {st ? (
-                  <span>{st.name}{st.ai ? '' : st.online ? ' 🟢' : ' ⚪'}{st.userId === room.hostId ? '（房主）' : ''}</span>
+                  <span>{st.name}{st.ai ? '' : st.online ? ' 🟢' : ' ⚪'}{st.userId === room.hostId ? '（房主）' : ''}{s.you.value === i ? '（你）' : ''}</span>
                 ) : <span class="muted">空</span>}
                 <span class="spacer" />
-                {!st && s.you.value !== i && <button class="btn small" onClick={() => s.send({ type: 'sit', seat: i })}>坐这里</button>}
-                {host && st?.userId !== room.hostId && <button class="btn small ghost" onClick={() => s.send({ type: 'kick', seat: i })}>{st ? '清空' : '放 AI'}</button>}
+                {(!st || (host && st.ai)) && s.you.value !== i && <button class="btn small" onClick={() => s.send({ type: 'sit', seat: i })}>坐这里</button>}
+                {host && st?.userId !== room.hostId && <button class="btn small ghost" onClick={() => s.send({ type: 'kick', seat: i })}>{!st ? '放 AI' : st.ai ? '清空' : '请离'}</button>}
               </div>
             ))}
           </div>
+          {spect.length > 0 && <p class="note">观战：{spect.join('、')}</p>}
+          {s.you.value === null && <p class="note">你正在观战{room.seats.some((x) => !x) ? '，点空座位旁的“坐这里”入座' : '（座位已满）'}。</p>}
           {s.you.value !== null && !host && <button class="btn ghost" onClick={() => s.send({ type: 'leave' })}>站起来（观战）</button>}
           {host ? (
             <button type="button" class="btn primary big" onClick={() => s.send({ type: 'start' })}>开始游戏</button>
           ) : <p class="note">等待房主开始……</p>}
+          <div class="invite">
+            <Qr text={link} />
+            <div>
+              <p class="note">{invite.lan ? '同一局域网里的设备扫码或打开：' : '把链接发给朋友：'}</p>
+              <code class="invite-link" onClick={() => copy(link, '邀请链接已复制')}>{link}</code>
+              <p class="note">或在大厅输入房间码 <b class="code">{room.code}</b></p>
+            </div>
+          </div>
         </section>
         <section class="panel">
           <h2>设置</h2>
           <div class="field">
             <label>座位数</label>
-            <div class="seg">{[2, 3, 4, 5, 6].map((k) => <button type="button" disabled={!host} class={room.config.seats === k ? 'on' : ''} onClick={() => s.send({ type: 'config', config: { ...room.config, seats: k } })}>{k}</button>)}</div>
+            <div class="seg">{[2, 3, 4, 5, 6].map((k) => <button type="button" disabled={!host} class={room.config.seats === k ? 'on' : ''} onClick={() => setConfig({ ...room.config, seats: k })}>{k}</button>)}</div>
           </div>
-          <label class="check"><input type="checkbox" disabled={!host} checked={room.config.fillAi} onChange={(e) => s.send({ type: 'config', config: { ...room.config, fillAi: (e.target as HTMLInputElement).checked } })} />开局时空位由 AI 补上</label>
-          <OptionsForm o={room.config.options} disabled={!host} set={(o) => s.send({ type: 'config', config: { ...room.config, options: o } })} />
-          <p class="note">掉线超过 2 分钟，轮到你时由 AI 代打；回来后自动接管。</p>
+          <label class="check"><input type="checkbox" disabled={!host} checked={room.config.fillAi} onChange={(e) => setConfig({ ...room.config, fillAi: (e.target as HTMLInputElement).checked })} />开局时空位由 AI 补上</label>
+          <TimeoutFields config={room.config} disabled={!host} set={setConfig} />
+          <OptionsForm o={room.config.options} disabled={!host} set={(o) => setConfig({ ...room.config, options: o })} />
         </section>
       </div>
     </div>
