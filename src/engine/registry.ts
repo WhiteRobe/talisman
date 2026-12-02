@@ -3,6 +3,7 @@
 import type { AdvDeck, Game, Gen } from './game';
 import type { CardInst, Option, Player } from './types';
 import type { Foe, FightCtx, FightResult } from './combat';
+import type { Dest } from './turn';
 
 export type EventFx = (g: Game, p: Player, c: CardInst, rest: boolean) => Gen;
 export type CardFx = (g: Game, p: Player, c: CardInst) => Gen;
@@ -51,6 +52,10 @@ export interface EnemyRule {
   afterFight?: (g: Game, p: Player, c: CardInst, result: FightResult) => Gen;
   /** 角色掷完攻击骰之后（先驱者的使者们）：返回敌人攻击点数的加值 */
   afterRoll?: (g: Game, p: Player, dice: number[]) => Gen<number | void>;
+  /** 战前掷 2 颗骰：角色用较低的点数作攻击骰，敌人用较高的（雾龙） */
+  pairRoll?: boolean;
+  /** 角色花命运重掷攻击骰之后（冥界幼龙：掷得更低就被杀死） */
+  afterReroll?: (g: Game, p: Player, before: number, after: number) => Gen;
 }
 
 /** 法术：在哪些时机出现在菜单里，以及效果 */
@@ -181,6 +186,19 @@ export interface Hooks {
   fightOver?: (g: Game, p: Player, result: FightResult, psychic: boolean, dice: number[]) => Gen;
   /** 法术施放后、反制窗口之前（虚无者）：返回 true 表示法术被抵消 */
   counter?: (g: Game, caster: Player, what: string, target?: Player) => Gen<boolean>;
+  /** 失去生命时能否用这件盔甲掷骰抵挡（黑龙：只能用魔法盔甲） */
+  armourOk?: (g: Game, p: Player, c: CardInst) => boolean;
+  /** 抽完法术之后、检查法术上限之前（翠绿女巫：多抽 1 张再弃 1 张）；n 是这次要求抽的张数 */
+  afterGainSpell?: (g: Game, p: Player, n: number) => Gen;
+  /** 掷骰移动、选落点之前（黑暗束缚：由施法者决定方向和落点）。reach(k, dir) 列出沿 dir 方向走 k 格能到的格子。
+   *  返回选定的目的地；null 表示照常由角色自己选 */
+  moveChoice?: (g: Game, p: Player, steps: number, reach: (k: number, dir: 1 | -1) => Dest[]) => Gen<Dest | null>;
+  /** 角色完成移动、移动后法术之后、遭遇之前（地貌转移：别人可以对他施放） */
+  afterMove?: (g: Game, p: Player) => Gen;
+  /** 遭遇外域 / 中域等格子时代替格子文字（旧世界的碎片）：返回 true 表示已处理 */
+  spaceOverride?: (g: Game, p: Player) => Gen<boolean>;
+  /** 代替角色作战的随从（忠犬、佣兵剑客……）的额外数值（勇武战旗：战斗 +3） */
+  proxyBonus?: (g: Game, p: Player, f: CardInst, psychic: boolean) => number;
 }
 
 /** 扩展的战斗前行动的效果 */

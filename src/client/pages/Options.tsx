@@ -35,10 +35,18 @@ const VARIANTS = [
   { id: 'rewards', name: '任务奖励', desc: '完成术士任务时，可以不要护符改拿别的奖励' },
   { id: 'dragonTower', name: '龙之塔', desc: '中间换成龙之塔，而不是龙之国度' },
   { id: 'dragonNoOverlay', name: '不换内圈', desc: '中间保持原样，只加龙的牌和机制' },
+  { id: 'dragonChallenge', name: '王冠挑战', desc: '内圈照常，走到谕令王冠后还要再爬一座龙之塔才能挑战龙王' },
+  { id: 'dragonWrath', name: '龙王之怒', desc: '龙王再次加冕时，有他龙鳞的格子上的人都要遭殃，格上的牌全被扫光' },
+  { id: 'dragonSpawn', name: '龙之孵化', desc: '开局每人在起点两侧各放 1 枚龙鳞' },
 ];
-const VARIANT_PACK: Record<string, string> = { reaper: 'reaper', quests: 'reaper', rewards: 'sacred_pool', dragonTower: 'dragon', dragonNoOverlay: 'dragon' };
+const VARIANT_PACK: Record<string, string> = {
+  reaper: 'reaper', quests: 'reaper', rewards: 'sacred_pool',
+  dragonTower: 'dragon', dragonNoOverlay: 'dragon', dragonChallenge: 'dragon', dragonWrath: 'dragon', dragonSpawn: 'dragon',
+};
 /** 互斥的可选规则 */
-const EXCLUSIVE: Record<string, string> = { dragonTower: 'dragonNoOverlay', dragonNoOverlay: 'dragonTower' };
+const EXCLUSIVE: Record<string, string[]> = {
+  dragonTower: ['dragonNoOverlay', 'dragonChallenge'], dragonNoOverlay: ['dragonTower', 'dragonChallenge'], dragonChallenge: ['dragonTower', 'dragonNoOverlay'],
+};
 
 const NAME = Object.fromEntries(PACKS.map((p) => [p.id, p.name]));
 
@@ -56,7 +64,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
   };
   const toggleVariant = (v: string) => {
     const on = o.variants.includes(v);
-    set({ ...o, variants: on ? o.variants.filter((x) => x !== v) : [...o.variants.filter((x) => x !== EXCLUSIVE[v]), v] });
+    set({ ...o, variants: on ? o.variants.filter((x) => x !== v) : [...o.variants.filter((x) => !(EXCLUSIVE[v] ?? []).includes(x)), v] });
   };
   const all = PACKS.filter((p) => p.id !== 'base').map((p) => p.id);
   const n = o.packs.filter((p) => p !== 'base').length;

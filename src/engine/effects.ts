@@ -15,6 +15,28 @@ function removeFrom(g: Game, p: Player, c: CardInst) {
   st.cards = st.cards.filter((x) => x !== c);
 }
 
+/** AI 用：一张冒险类牌被抽到有多好（物品、随从好，敌人坏） */
+export function cardAppeal(id: string): number {
+  const t = CARD[id]?.type;
+  return ['object', 'magic', 'follower'].includes(t) ? 0.5 : t === 'enemy' ? -0.3 : t === 'event' ? -0.1 : 0.1;
+}
+
+/** 查看牌堆顶 n 张，按自选顺序放回（预卜术、龙语者）。list 末尾是牌堆顶；从上往下逐张选，rate 给 AI 估计这张被抽到的好坏 */
+export function* arrangeTop(g: Game, p: Player, list: string[], n: number, what: string, rate: (id: string) => number): Gen {
+  const top = list.splice(Math.max(0, list.length - n)).reverse();
+  if (!top.length) return;
+  g.log(`${what}：牌堆顶 ${top.length} 张是 ${top.map(cardName).join('、')}`, { to: p.seat });
+  const order: string[] = [];
+  while (new Set(top).size > 1) {
+    const ids = [...new Set(top)];
+    const v = yield* g.ask(p.seat, 'choice', `${what}：从上往下第 ${order.length + 1} 张放哪一张？`, ids.map((id) => ({ v: id, label: cardName(id), rate: rate(id) })));
+    order.push(top.splice(top.indexOf(v), 1)[0]);
+  }
+  order.push(...top);
+  list.push(...order.reverse());
+  g.log(`${p.name} 重新排列了牌堆顶的 ${order.length} 张牌`, { seat: p.seat });
+}
+
 /** 失去回合：当前角色立即结束回合；若没有其他牌要遭遇，则改为跳过下一回合 */
 export function* missTurn(g: Game, q: Player, rest: boolean): Gen {
   if (q.seat === g.s.active) {

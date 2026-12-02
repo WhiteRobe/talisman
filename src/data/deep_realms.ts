@@ -14,8 +14,7 @@
 // 约定：
 //   - 陷阱（Trap）关键字：文字前加【陷阱】（TRAP）。不能用特殊能力或效果无视 / 避开遭遇陷阱，除非该能力明确写了对陷阱有效
 //     （陷阱匠、骨钥匙）。
-//   - 亡灵（Undead）、恶魔（Demon）两种敌人子类型 CardSub 里还没有：僵尸骑士、狂怒恶魔不写 sub，记在 DEEP_REALMS_SUBTYPE
-//     （与先驱者 HARBINGER_SUBTYPE 相同处理）。
+//   - 亡灵（Undead）、恶魔（Demon）子类型直接写在 sub 里（僵尸骑士、狂怒恶魔）。
 //   - 数值靠掷 2 颗骰决定的敌人（鼠群、鬼火）：str / craft 写 0，规则见 DEEP_REALMS_VARIABLE。
 // id 约定：
 //   - 与已收录扩展同名同效的重印牌：桥牌堆加 '_e'、隧道牌堆加 '_u'（巨鼠两个牌堆各有 1 张，需要两个后缀区分；DEEP_REALMS_REPRINTS）。
@@ -83,7 +82,7 @@ const BRIDGE_DECK: CardDef[] = [
   // ---- 敌人（10） ----
   enemy(BRIDGE, 'dragon_wraith', '龙亡灵', 'Dragon Wraith', 'dragon', 'craft', 7, `与这条龙进行灵能战斗时，你不能使用盔甲或武器、施放法术或花费命运。${REMAIN}`),
   // ⚠ [PL] / [RU]：子类型亡灵（Undead）
-  enemy(BRIDGE, 'zombie_knight', '僵尸骑士', 'Zombie Knight', undefined, 'str', 4,
+  enemy(BRIDGE, 'zombie_knight', '僵尸骑士', 'Zombie Knight', 'undead', 'str', 4,
     `若你在战斗中击败僵尸骑士，可以不把他作为战利品保留，改为收他为随从。在一场战斗中，他把自己的力量加到你的力量上，随后化为尘土，置入弃牌堆。${HE_REMAINS}`),
   // ⚠ [PL] / [RU]：与地下城吸血蝠群同文，但子类型是动物
   variant(DUNGEON_CARDS, 'vampire_bats', 'vampire_bats_bridge', BRIDGE, 'animal'),
@@ -134,7 +133,7 @@ const TUNNEL_DECK: CardDef[] = [
   enemy(TUNNEL, 'harbinger_wraith', '先驱亡灵', 'Harbinger Wraith', 'spirit', 'craft', 6,
     `这个怨灵预示着世界的末日。当你遭遇它时，失去你的全部命运，并弃掉你的全部法术。${REMAIN}`),
   // ⚠ [PL] / [RU]：子类型恶魔（Demon）
-  enemy(TUNNEL, 'rage_demon', '狂怒恶魔', 'Rage Demon', undefined, 'craft', 3,
+  enemy(TUNNEL, 'rage_demon', '狂怒恶魔', 'Rage Demon', 'demon', 'craft', 3,
     `在灵能战斗中，狂怒恶魔掷 2 颗骰并相加作为它的攻击骰。${REMAIN}`),
   RT(DUNGEON_CARDS, 'giant_rat'),
   RT(DUNGEON_CARDS, 'living_statue'),
@@ -308,8 +307,6 @@ export const isRatEnemy = (c: Pick<CardDef, 'type' | 'en'>) => c.type === 'enemy
 export const DEEP_REALMS_TRAPS: string[] = DEEP_REALMS_CARDS.filter((x) => x.text.startsWith(TRAP)).map((x) => x.id);
 /** 明确对陷阱有效的能力：抽到陷阱时付费弃掉、不结算 */
 export const DEEP_REALMS_TRAP_IGNORE: Record<string, { gold: number }> = { trapsmith: { gold: 1 }, skeleton_key: { gold: 1 } };
-/** CardSub 里还没有的敌人子类型 */
-export const DEEP_REALMS_SUBTYPE: Record<string, 'demon' | 'undead'> = { zombie_knight: 'undead', rage_demon: 'demon' };
 /** 掷 2 颗骰决定属性的敌人 */
 export const DEEP_REALMS_VARIABLE: Record<string, { stat: 'str' | 'craft'; dice: number }> = {
   rat_pack: { stat: 'str', dice: 2 },

@@ -20,7 +20,7 @@
 //
 // 约定：
 //   - 饰品（Trinket）关键字：文字前加【饰品】（不占携带上限，可照常抛弃 / 弃掉 / 偷走 / 卖掉）。
-//   - 恶魔（Demon）、亡灵（Undead）、亡命徒（Outlaw）三种敌人子类型 CardSub 里还没有，和先驱者一样暂不写 sub，记在 CATACLYSM_SUBTYPE。
+//   - 恶魔（Demon）、亡灵（Undead）、亡命徒（Outlaw）三种敌人子类型直接写在 sub 里（CardSub 已收录）。
 //   - 大灾变的冒险牌不印“留在这里直到……”，牌的去留按类型（规则书第 5 页）：事件结算后弃掉；敌人留到被击败；
 //     陌生人 / 地点遭遇后留下（除非另有说明）；物品 / 随从留到被拿走。数据文字按卡面，不补这句。
 //   - 居民（Denizen）：type 'denizen'。文字第一行“特质：……”是卡面的地名特质（CATACLYSM_DENIZEN_TRAITS 是同一信息的结构化版本）；
@@ -116,12 +116,12 @@ const ADVENTURE_DECK: CardDef[] = [
   // ---- 敌人（17 张，14 种） ----
   enemy(ADV, 'abomination_wraith', '憎恶怨灵', 'Abomination Wraith', 'spirit', 1, 'craft', 0,
     '上千亡魂的聚合体，渴望吞噬更多亡者。憎恶怨灵掷 3 颗骰，以点数之和作为攻击骰点数。若你击败它，获得 2 点技巧，而不是把它作为战利品。'),
-  enemy(ADV, 'aeon_demon', '永劫恶魔', 'Aeon Demon', undefined, 1, 'craft', 7,
+  enemy(ADV, 'aeon_demon', '永劫恶魔', 'Aeon Demon', 'demon', 1, 'craft', 7,
     '它存在于时间的夹缝之中，随它邪恶的意志篡改事件。若你击败永劫恶魔，可以从弃牌堆中选择 1 张事件并遭遇它。'),
   // EN “discards 3 Spells”；PL / RU “3 张或更多”
-  enemy(ADV, 'ancient_lich', '远古巫妖', 'Ancient Lich', undefined, 1, 'craft', 10,
+  enemy(ADV, 'ancient_lich', '远古巫妖', 'Ancient Lich', 'undead', 1, 'craft', 10,
     '抽到远古巫妖时，它会扭曲魔法的织锦。每名角色必须弃掉自己的全部法术。弃掉 1 个法术的角色失去 1 条生命；弃掉 2 个法术的角色失去 1 点技巧；弃掉 3 个或更多法术的角色变成蟾蜍 3 回合。'),
-  enemy(ADV, 'ashfield_looters', '灰烬原掠夺者', 'Ashfield Looters', undefined, 2, 'craft', 4,
+  enemy(ADV, 'ashfield_looters', '灰烬原掠夺者', 'Ashfield Looters', 'outlaw', 2, 'craft', 4,
     '抽到掠夺者时，把它们放到绿洲。然后把你的 1 件物品放到绿洲。'),
   enemy(ADV, 'blightwood_rabble', '荒木林暴民', 'Blightwood Rabble', 'cultist', 1, 'craft', 5,
     '抽到暴民时，把它们放到森林。然后每名角色必须把自己的 1 名随从放到森林。此格每有 1 名随从，暴民的攻击点数 +1。若你被暴民击败，必须抛弃 1 名随从。'),
@@ -137,18 +137,18 @@ const ADVENTURE_DECK: CardDef[] = [
   enemy(ADV, 'mongrel_sprite', '杂种精灵', 'Mongrel Sprite', 'fae', 1, 'craft', 2,
     '许多妖精逃往其他世界躲避天启，留下来的少数则沦为昔日自我的可悲影子。遭遇精灵时，你可以支付 1 金币回避它；若这样做，获得 1 点命运。'),
   // ⚠ PL
-  enemy(ADV, 'queen_of_ashes', '灰烬女王', 'Queen of Ashes', undefined, 1, 'str', 5,
+  enemy(ADV, 'queen_of_ashes', '灰烬女王', 'Queen of Ashes', 'outlaw', 1, 'str', 5,
     '抽到女王时，把她放到绿洲。然后每名角色必须把自己的 1 件物品放到绿洲。此格每有 1 件物品，女王的攻击点数 +1。若你被灰烬女王击败，必须抛弃 1 件物品。'),
   // ⚠ PL
-  enemy(ADV, 'rusthill_marauders', '锈丘劫掠者', 'Rusthill Marauders', undefined, 2, 'str', 4,
+  enemy(ADV, 'rusthill_marauders', '锈丘劫掠者', 'Rusthill Marauders', 'outlaw', 2, 'str', 4,
     '抽到劫掠者时，弃掉任意区域中 1 张正面朝上的地点。'),
   // ⚠ PL
-  enemy(ADV, 'undying_horde', '不灭尸群', 'Undying Horde', undefined, 1, 'str', 5,
+  enemy(ADV, 'undying_horde', '不灭尸群', 'Undying Horde', 'undead', 1, 'str', 5,
     '抽到不灭尸群时，每名角色必须把自己所有力量战利品放到这一格。'),
   // ⚠ PL。力量 / 技巧敌人，按角色较弱的属性强制战斗方式（同龙扩展卡多鲁斯的邪教徒），遭遇编号 1
   c(ADV, 'void_demon', 'enemy', '虚空恶魔', 'Void Demon', 1,
     '若你的力量低于你的技巧，你必须与虚空恶魔战斗；否则必须与它进行灵能战斗。若它击败你，你失去 1 点力量或 1 点技巧，并把失去的属性标记放到此牌上。若你击败虚空恶魔，可以获得此牌上的所有标记，而不是把它作为战利品。',
-    { str: 5, craft: 5, either: true, enc: 1 }),
+    { sub: 'demon', str: 5, craft: 5, either: true, enc: 1 }),
 
   // ---- 陌生人（5 张） ----
   // EN 遭遇编号 4（PL 写 1，按陌生人通例取 4）
@@ -224,7 +224,7 @@ const REMNANT_DECK: CardDef[] = [
 
   // ---- 敌人（4） ----
   // ⚠ PL
-  enemy(REM, 'demon_of_decay', '腐朽恶魔', 'Demon of Decay', undefined, 1, 'str', 3,
+  enemy(REM, 'demon_of_decay', '腐朽恶魔', 'Demon of Decay', 'demon', 1, 'str', 3,
     '这个恶魔触碰到的一切都开始腐烂朽坏。遭遇腐朽恶魔时，你必须弃掉你的 1 件物品。'),
   // ⚠ PL
   enemy(REM, 'ravenous_wraith', '饕餮怨灵', 'Ravenous Wraith', 'spirit', 1, 'craft', 3,
@@ -864,12 +864,6 @@ export const CATACLYSM_CROWN_USES_ENDING = true;
 // ======================= 其他规则常量 =======================
 /** 【饰品】牌（不占携带上限） */
 export const CATACLYSM_TRINKETS: string[] = CATACLYSM_CARDS.filter((x) => x.text.startsWith(TRINKET)).map((x) => x.id);
-/** CardSub 里还没有的敌人子类型：恶魔（Demon）、亡灵（Undead）、亡命徒（Outlaw） */
-export const CATACLYSM_SUBTYPE: Record<string, 'demon' | 'undead' | 'outlaw'> = {
-  aeon_demon: 'demon', void_demon: 'demon', demon_of_decay: 'demon',
-  ancient_lich: 'undead', undying_horde: 'undead',
-  ashfield_looters: 'outlaw', queen_of_ashes: 'outlaw', rusthill_marauders: 'outlaw',
-};
 /** 力量 / 技巧敌人：虚空恶魔（按较弱属性强制战斗方式） */
 export const CATACLYSM_STR_CRAFT: string[] = CATACLYSM_CARDS.filter((x) => x.either).map((x) => x.id);
 /** 抽到时放到指定格子的敌人（绿洲 m10 / 森林 o22），同时把物品 / 随从放过去 */
