@@ -6,6 +6,7 @@ import { viewFor, type GameView } from '../../engine/view';
 import { go, prefs } from '../store';
 import { autoAnswer, respName } from './autoskip';
 import { askPrefs } from './respond';
+import { fxTime } from './fx/timing';
 import type { AiPeek, GameSession, OfflineSave, RespAhead } from './session';
 
 const KEY = 'tl.saves.v1';
@@ -53,19 +54,8 @@ export function newSave(seats: { name: string; ai: boolean }[], options: GameOpt
   return save;
 }
 
-/** 新日志里的动画要播多久（毫秒），AI 等动画播完再走 */
-export function fxTime(entries: LogEntry[]): number {
-  const sp = prefs.value.speed;
-  if (!sp) return 0;
-  let t = 0;
-  for (const e of entries) {
-    if (e.fight) t += 3300;
-    else if (e.dice) t += 1600;
-    else if (e.kind === 'card' && e.card) t += 1200;
-    else if (e.kind === 'move') t += 800;
-  }
-  return Math.min(t, 7000) * sp;
-}
+/** 新日志里的动画要播多久（毫秒），AI 等动画播完再走（时间表与 Board 的动画队列同出 fx/timing） */
+export { fxTime };
 
 export function offlineSession(save: OfflineSave): GameSession {
   const setup = { seed: save.seed, options: save.options, seats: save.seats, v: save.v ?? 1 };
@@ -150,7 +140,7 @@ export function offlineSession(save: OfflineSave): GameSession {
     if (closed || g.over) return;
     const d = g.waiting.find((x, i) => g.answers[i] === undefined && save.seats[x.seat].ai);
     if (!d) return;
-    const fresh = g.s.log.slice(lastLog);
+    const from = lastLog;
     lastLog = g.s.log.length;
     const humanWaiting = g.waiting.some((x, i) => g.answers[i] === undefined && !save.seats[x.seat].ai);
     const sp = prefs.value.speed;
@@ -181,7 +171,7 @@ export function offlineSession(save: OfflineSave): GameSession {
         ai.value = peek(Math.max(0, d.options.findIndex((o) => o.v === v)));
         timer = setTimeout(commit, show);
       }, think);
-    }, (humanWaiting ? 30 : 250 * (sp || 0)) + fxTime(fresh));
+    }, (humanWaiting ? 30 : 250 * (sp || 0)) + fxTime(g.s.log, from));
   };
 
   publish();

@@ -86,7 +86,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
   const trophyStr = p.trophies.reduce((a, t) => a + (CARD[t.id]?.str ?? 0), 0);
   const trophyCraft = p.trophies.reduce((a, t) => a + (CARD[t.id]?.craft ?? 0), 0);
   return (
-    <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+    <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <div class="pc-top">
         <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
         <div class="pc-name">
@@ -179,7 +179,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
   const bad = p.toad > 0 || p.miss > 0 || p.enslaved || !!view.ext[`lycan${p.seat}`];
   const where = c ? spaceAt(view as unknown as GameState, p.space)?.name : '';
   return (
-    <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+    <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <div class="pm-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>
         {c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
         {p.toad > 0 && <span class="pc-toad">🐸</span>}
