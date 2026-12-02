@@ -1,5 +1,6 @@
 // 版图镜头：跟随模式聚焦正在操作的角色；锁定模式由玩家自己缩放、拖动，位置固定不变
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { prefs } from '../store';
 
 /** 视口（版图坐标）：宽高比永远和整张版图一致 */
 export type Cam = { x: number; y: number; w: number; h: number };
@@ -46,13 +47,15 @@ export function useAnimatedCam(target: Cam, instant: boolean): Cam {
     cancelAnimationFrame(raf.current);
     const from = cur.current;
     const same = Math.abs(from.x - target.x) + Math.abs(from.y - target.y) + Math.abs(from.w - target.w) < 1;
-    if (instant || same) {
+    // 镜头移动也跟着倍速走；关动画时直接跳过去
+    const k = prefs.value.speed;
+    if (instant || same || !k) {
       cur.current = target;
       setCam(target);
       return;
     }
     const t0 = performance.now();
-    const dur = 650;
+    const dur = 650 * k;
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / dur);
       const e = 1 - Math.pow(1 - k, 3);

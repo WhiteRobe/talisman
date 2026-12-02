@@ -8,9 +8,13 @@ import { go, prefs, setPrefs } from '../store';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
 import { DIE, DecisionPanel, DecisionWheel, FIGURES, LogPanel, PlayerCard, PlayerMini, hoverCard } from './Panels';
-import { DiceThrow } from './Dice3D';
 import { camBase, camFollow, camFrom, useAnimatedCam, type Cam, type CamLock } from './camera';
-import { FIGHT_T, FightFx } from './FightFx';
+import { FightFx } from './FightFx';
+import { DiceRoll } from './fx/Dice';
+import { CardDraw } from './fx/CardDraw';
+import { TableFx } from './fx/TableFx';
+import { setQueueBusy } from './fx/core';
+import { fightTimes, planFx, type Fx } from './fx/timing';
 import type { GameSession } from './session';
 import { setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { AudioControls } from './AudioMenu';
@@ -25,9 +29,6 @@ import { AskSettings, RespBar, SkipNote, answered, askOpen, useAutoResponder } f
 import { Hand } from './Hand';
 import { SpaceInfo } from './SpacePeek';
 import { CharPick } from './CharPick';
-
-/** 动画队列里的一项 */
-type Fx = { kind: 'dice'; e: LogEntry } | { kind: 'card'; e: LogEntry } | { kind: 'fight'; e: LogEntry };
 
 /** 背景音乐跟着镜头：正在行动的角色在哪个区域就放哪首（他阵亡时跟着你）；血月的夜里外域换成夜曲 */
 function trackFor(v: GameView): Track {
@@ -161,11 +162,8 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
       if (!herald && heralds.current.length) nextHerald();
       return;
     }
-    for (const e of fresh) {
-      if (e.fight) queue.current.push({ kind: 'fight', e });
-      else if (e.dice && e.kind === 'roll') queue.current.push({ kind: 'dice', e });
-      else if (e.kind === 'card' && e.card && CARD[e.card]) queue.current.push({ kind: 'card', e });
-    }
+    // 掷骰 / 抽牌 / 战斗排队播放（时长与单机 AI 的等待 fxTime 同出 fx/timing）
+    queue.current.push(...planFx(log, log.length - fresh.length));
     if (queue.current.length > 6) queue.current = queue.current.slice(-6);
     if (!fx) next();
     if (!herald && heralds.current.length) nextHerald();
@@ -176,16 +174,19 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     const f = queue.current.shift() ?? null;
     setFx(f);
     fxBusy.current = !!f;
+    setQueueBusy(!!f);
     if (!f) return;
     if (f.kind === 'dice') sfx('dice');
     else if (f.kind === 'card') sfx('card');
     const sp = prefs.value.speed;
     if (f.kind === 'fight') {
-      setTimeout(() => sfx('impact'), FIGHT_T.clash * sp);
-      setTimeout(() => sfx('dice'), FIGHT_T.dice * sp);
-      setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), FIGHT_T.result * sp);
-    }
-    timer.current = setTimeout(next, (f.kind === 'fight' ? FIGHT_T.end : f.kind === 'dice' ? 1500 : 1100) * sp);
+      const T = fightTimes(!!f.pre);
+      setTimeout(() => sfx('impact'), T.clash * sp);
+      setTimeout(() => sfx('dice'), T.dice * sp);
+      if (f.pre) setTimeout(() => sfx('dice'), (T.dice + T.rr) * sp);
+      setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), T.result * sp);
+    } else if (f.kind === 'dice' && f.prev) setTimeout(() => sfx('dice'), 1000 * sp);
+    timer.current = setTimeout(next, f.ms * sp);
   };
 
   const nextHerald = () => {
@@ -205,6 +206,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   useEffect(() => () => {
     clearTimeout(timer.current);
     clearTimeout(heraldTimer.current);
+    setQueueBusy(false);
     setMusicTrack('menu');
   }, []);
 
@@ -418,6 +420,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
           {view.players.map((p) => <PlayerCard key={p.seat} p={p} view={view} onCard={(id) => setPeek({ card: id })} onChar={(id) => setPeek({ char: id })} />)}
         </div>}
       </aside>
+      <TableFx session={session} view={view} />
       <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} />
       {/* 对局总结放在卡牌预览、手册、悬停卡片之前，让它们能叠在总结上面 */}
       {view.phase === 'over' && sumOpen && (
@@ -450,19 +453,15 @@ function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClic
   return (
     <div class="fx" onClick={onClick}>
       {fx.kind === 'dice' && (
-        <DiceThrow key={fx.e.t + String(fx.e.dice)} dice={e.dice!} from={from} color={color} label={`${who} ${e.t.replace(/^.*?掷骰/, '掷骰')}`} />
+        <DiceRoll key={fx.e.t + String(fx.e.dice)} dice={e.dice!} prev={fx.prev} from={from} color={color} label={`${who} ${e.t.replace(/^.*?(掷骰|重掷)/, '$1')}`} />
       )}
-      {fx.kind === 'card' && (
-        <div class="fx-box fx-card">
-          <div class="fx-who" style={{ color }}>{e.t}</div>
-          <CardView id={e.card!} size="md" />
-        </div>
-      )}
+      {fx.kind === 'card' && <CardDraw key={e.t + e.card} e={e} color={color} />}
       {fx.kind === 'fight' && (() => {
         // 对决角色时，右边也用那名角色的座位颜色
         const seatA = names.indexOf(e.fight!.a.name);
         const seatB = names.indexOf(e.fight!.b.name);
-        return <FightFx key={e.t + e.fight!.a.total + e.fight!.b.total} f={e.fight!} text={e.t} colorA={seatA >= 0 ? SEAT_COLORS[seatA] : color} colorB={seatB >= 0 ? SEAT_COLORS[seatB] : undefined} k={prefs.value.speed} />;
+        return <FightFx key={e.t + e.fight!.a.total + e.fight!.b.total} f={e.fight!} text={e.t} colorA={seatA >= 0 ? SEAT_COLORS[seatA] : color} colorB={seatB >= 0 ? SEAT_COLORS[seatB] : undefined} k={prefs.value.speed}
+          seatA={seatA >= 0 ? seatA : e.seat ?? -1} seatB={seatB} pre={fx.pre} />;
       })()}
     </div>
   );

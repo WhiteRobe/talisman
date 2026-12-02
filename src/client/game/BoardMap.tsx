@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../../data';
 import { prefs } from '../store';
@@ -260,7 +260,6 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   // 移动路线预览：从做决定的角色指向鼠标停着的目标格
   const mover = d ? view.players[d.seat] : null;
   const aim = hover && targets.has(hover) ? hover : mark && targets.has(mark) ? mark : null;
-  const floats = useStatFloats(view);
   // 棋子走过的格子：记下每个角色上一次所在的格子，换格子时按路线一格一格走过去
   const lastSpace = useRef(new Map<number, string>());
   const pathFor = (seat: number, to: string): [number, number][] => {
@@ -335,6 +334,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             <rect
               key={id}
               class={`sp ${on ? 'sp-target' : ''} ${hover === id ? 'sp-hover' : ''} ${cur ? 'sp-cur' : ''} ${mark === id ? 'sp-mark' : ''}`}
+              data-sp={id}
               x={r[0] + 4} y={r[1] + 4} width={r[2] - r[0] - 8} height={r[3] - r[1] - 8} rx="14"
               onClick={() => onSpace(id)}
               onMouseEnter={() => setHover(id)}
@@ -545,7 +545,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           const name = CHARACTER[p.char!]?.name ?? '';
           const color = SEAT_COLORS[seat];
           return (
-            <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p seat-${seat} ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
+            <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p seat-${seat} tok-s${seat} ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
               <ellipse cx="0" cy="70" rx="62" ry="16" class="tok-shadow" />
               {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
               <circle r="66" fill={color} />
@@ -564,14 +564,6 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
         })}
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
-      <div class="floats">
-        {floats.map((f) => {
-          const p = view.players[f.seat];
-          const r = p && RECTS[p.space];
-          if (!r) return null;
-          return <span key={f.id} class={`float ${f.good ? 'good' : 'bad'}`} style={{ left: `${pctX((r[0] + r[2]) / 2)}%`, top: `${pctY((r[1] + r[3]) / 2)}%`, animationDelay: `${f.k * 160}ms`, color: f.color }}>{f.text}</span>;
-        })}
-      </div>
       {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} pctX={pctX} pctY={pctY} />}
     </div>
   );
@@ -628,38 +620,6 @@ function Token({ x, y, sc, cls, children, path = [] }: { x: number; y: number; s
     prev.current = [x, y];
   }, [x, y, sc]);
   return <g ref={ref} class={cls} style={{ transform: `translate(${x}px, ${y}px) scale(${sc})` }}>{children}</g>;
-}
-
-type Float = { id: number; seat: number; text: string; good: boolean; color: string; k: number };
-let floatId = 0;
-const STAT_FX: [key: 'lives' | 'gold' | 'fate' | 'str' | 'craft', icon: string, color: string][] = [
-  ['lives', '♥', '#ff6a5a'], ['gold', '●', '#ffd84a'], ['fate', '★', '#c9a0ff'], ['str', '⚔力量', '#ff9a6a'], ['craft', '✦技巧', '#7ab8ff'],
-];
-
-/** 生命、金币、命运、力量、技巧变化时，在棋子上飘出“−1 ♥”之类的数字 */
-function useStatFloats(view: GameView): Float[] {
-  const prev = useRef<Map<number, Record<string, number | string | null>>>(new Map());
-  const [list, setList] = useState<Float[]>([]);
-  useEffect(() => {
-    const add: Float[] = [];
-    for (const p of view.players) {
-      const old = prev.current.get(p.seat);
-      const now = { char: p.char, lives: p.lives, gold: p.gold, fate: p.fate, str: p.str, craft: p.craft };
-      prev.current.set(p.seat, now);
-      // 换了角色、刚进局：不算变化
-      if (!old || old.char !== p.char || !p.char || !alive(p)) continue;
-      let k = 0;
-      for (const [key, icon, color] of STAT_FX) {
-        const dv = (now[key] as number) - (old[key] as number);
-        if (dv) add.push({ id: ++floatId, seat: p.seat, text: `${dv > 0 ? '+' : '−'}${Math.abs(dv)} ${icon}`, good: dv > 0, color, k: k++ });
-      }
-    }
-    if (!add.length || !prefs.value.speed) return;
-    setList((l) => [...l, ...add].slice(-12));
-    const ids = new Set(add.map((f) => f.id));
-    setTimeout(() => setList((l) => l.filter((f) => !ids.has(f.id))), 2200);
-  }, [view.seq]);
-  return list;
 }
 
 /** 两个格子之间的步行路线（不含起点、含终点）：同一圈走较短的方向；扩展版图按编号顺着走；其余直接跳 */

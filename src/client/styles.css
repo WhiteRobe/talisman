@@ -1495,7 +1495,7 @@ select option { background: #241710; color: var(--parch); }
 .as-row button { padding: 1px 7px; border-radius: 7px; font-size: 11.5px; background: #2a1a0c; border: 1px solid #5a4428; color: var(--parch); }
 .as-row button.on { border-color: var(--gold); color: var(--gold); }
 
-/* =====================================================
+/* ==============================================
    版图特效（src/client/game/vfx）：环境氛围、血月夜色、法术光效、稀有时刻、棋子变身
    ============================================================ */
 .vfx-canvas { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 4; border-radius: 9px; }
@@ -1746,3 +1746,114 @@ select option { background: #241710; color: var(--parch); }
 .hand-tab.empty { border-radius: 10px; border-bottom: 1px solid #8a6a3a; opacity: 0.75; }
 .hb2 .hb-feature { z-index: 3; }
 .hb-name { bottom: 0; padding: 18px 0 8px; background: linear-gradient(transparent, #0c0805cc); }
+=======
+/* =================== 桌游手感动画（src/client/game/fx） =================== */
+/* 飞行物图层：全屏、不挡点击；所有飞行只动 transform / opacity */
+.tfx-layer { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; contain: strict; }
+.tfx-layer > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+
+/* 属性飞字：图标 + 数字，从棋子飞向左侧角色卡的数值 */
+.tfx-stat { font: 800 18px/1 var(--sans); white-space: nowrap; padding: 3px 8px; border-radius: 999px; background: #1b130cd9; border: 1px solid currentColor;
+  text-shadow: 0 0 2px #000, 0 1px 0 #000; box-shadow: 0 4px 12px #000a, 0 0 10px -2px currentColor; }
+.tfx-stat.big { font-size: 22px; padding: 4px 11px; }
+.tfx-stat:not(.big) { background: none; border: 0; box-shadow: none; font-size: 26px; }
+
+/* 迷你卡（拿到 / 弃掉的物品、随从、法术） */
+.tfx-mini { width: 92px; height: 128px; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; align-items: center;
+  background: linear-gradient(#efdcae, #d9c08a); border: 2px solid #8a6a3a; box-shadow: 0 6px 16px #000b, inset 0 0 0 2px #fff4d0aa; color: #2a1a08; }
+.tfx-mini i { font-style: normal; font-size: 30px; margin-top: 30px; opacity: 0.6; position: absolute; }
+.tfx-mini img { width: 100%; height: 84px; object-fit: cover; position: relative; }
+.tfx-mini b { margin-top: auto; padding: 3px 4px 6px; font: 700 12px/1.2 var(--serif); text-align: center; position: relative; }
+.tfx-mini.back, .tfx-back { background: var(--tfx-back, repeating-linear-gradient(45deg, #5a2a14 0 6px, #4a2010 6px 12px)); border: 3px solid #c9a050;
+  box-shadow: 0 6px 16px #000b, inset 0 0 0 3px #2a1208, inset 0 0 0 5px #e8c870; }
+.tfx-mini.back::after { content: '✦'; position: absolute; inset: 0; display: grid; place-items: center; color: #ffd98a; font-size: 30px; text-shadow: 0 0 10px #e8b830; }
+
+/* 换人：金光扫过角色卡 */
+.tfx-sweep { border-radius: 10px; background: linear-gradient(100deg, transparent 20%, #ffe9a855 45%, #fff6d0aa 50%, #ffe9a855 55%, transparent 80%) no-repeat;
+  background-size: 300% 100%; animation: tfx-sweep 0.9s ease-out both; }
+@keyframes tfx-sweep { from { background-position: 120% 0; opacity: 1; } to { background-position: -40% 0; opacity: 0; } }
+
+/* 抽牌：牌堆 → 中央翻面 → 落到格子 */
+.tfx-draw-root { position: absolute; inset: 0; }
+.tfx-draw-root > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.tfx-draw { width: 230px; perspective: 1200px; }
+.tfx-draw .card { width: 230px; margin: 0; box-shadow: 0 14px 40px #000d, 0 0 0 2px #e8c870aa; }
+.tfx-flip { position: relative; transform-style: preserve-3d; }
+.tfx-face { backface-visibility: hidden; }
+.tfx-back { position: absolute; inset: 0; border-radius: 12px; transform: rotateY(180deg); backface-visibility: hidden; display: grid; place-items: center; }
+.tfx-back span { color: #ffd98a; font-size: 64px; text-shadow: 0 0 18px #e8b830; }
+.tfx-back.spell, .tfx-deck.spell i { --tfx-back: repeating-linear-gradient(45deg, #2a2a6a 0 6px, #22225a 6px 12px); }
+.tfx-who { position: absolute; left: 50%; bottom: 100%; margin-bottom: 8px; white-space: nowrap; font: 700 16px var(--serif); padding: 4px 14px; border-radius: 8px;
+  background: #1b130ce6; border: 1px solid #b8862a; box-shadow: 0 4px 14px #000a; text-shadow: 0 1px 0 #000; }
+.tfx-deck { width: 0; height: 0; }
+.tfx-deck i { position: absolute; width: 58px; height: 80px; left: -29px; top: -40px; border-radius: 6px; background: var(--tfx-back, repeating-linear-gradient(45deg, #5a2a14 0 5px, #4a2010 5px 10px));
+  border: 2px solid #c9a050; box-shadow: 0 3px 8px #000a; }
+.tfx-deck i:nth-child(2) { transform: translate(3px, -3px); }
+.tfx-deck i:nth-child(3) { transform: translate(6px, -6px); }
+.tfx-ring { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 4px solid #ffe08a; box-shadow: 0 0 18px #e8b830, inset 0 0 14px #e8b830; }
+.tfx-ring.cast { border-color: #a8a0ff; box-shadow: 0 0 18px #7a6aff, inset 0 0 14px #7a6aff; }
+
+/* 3D 骰子 */
+.tdice-layer { position: absolute; inset: 0; perspective: 900px; overflow: hidden; pointer-events: none; }
+.tdie { --ds: 58px; position: absolute; width: var(--ds); height: var(--ds); margin: calc(var(--ds) / -2) 0 0 calc(var(--ds) / -2); transform-style: preserve-3d; }
+.tdie-shadow { position: absolute; left: -10%; width: 120%; height: 34%; top: 82%; border-radius: 50%; background: radial-gradient(closest-side, #000c, #0000); }
+.tdie-body, .tdie-cube { position: absolute; inset: 0; transform-style: preserve-3d; }
+.tdie-face, .tdie-core { position: absolute; inset: 0; }
+.tdie-face { border-radius: 20%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 13%;
+  background: radial-gradient(circle at 32% 26%, #fffdf4, #efe1bd 62%, #d8c08a); box-shadow: inset 0 0 0 1px #fff8, inset 0 -4px 8px #a07a3a66, inset 0 3px 5px #fff9; }
+.tdie-core { background: #d8c08a; }
+.tdie-core.x { transform: rotateX(90deg); }
+.tdie-core.y { transform: rotateY(90deg); }
+.tdie-face span { display: grid; place-items: center; }
+.tdie-face span.pip::after { content: ''; width: 72%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #8a2418, #2a0805 70%); box-shadow: inset 0 1px 1px #000a, 0 1px 0 #fff8; }
+.tdie-face.f-front { transform: translateZ(calc(var(--ds) / 2)); }
+.tdie-face.f-back { transform: rotateY(180deg) translateZ(calc(var(--ds) / 2)); filter: brightness(0.82); }
+.tdie-face.f-right { transform: rotateY(90deg) translateZ(calc(var(--ds) / 2)); filter: brightness(0.9); }
+.tdie-face.f-left { transform: rotateY(-90deg) translateZ(calc(var(--ds) / 2)); filter: brightness(0.86); }
+.tdie-face.f-top { transform: rotateX(90deg) translateZ(calc(var(--ds) / 2)); filter: brightness(1.06); }
+.tdie-face.f-bottom { transform: rotateX(-90deg) translateZ(calc(var(--ds) / 2)); filter: brightness(0.78); }
+.tdie.red .tdie-face { background: radial-gradient(circle at 32% 26%, #f07a62, #b8281a 62%, #7a120a); box-shadow: inset 0 0 0 1px #ffb0a066, inset 0 -4px 8px #3a0505aa, inset 0 3px 5px #ffc0b066; }
+.tdie.red .tdie-core { background: #9a1a10; }
+.tdie.red .tdie-face span.pip::after { background: radial-gradient(circle at 38% 34%, #fff, #e8d8c0 70%); box-shadow: inset 0 -1px 1px #0005; }
+.tdie-fate { position: absolute; left: 50%; bottom: 120%; white-space: nowrap; font: 700 13px var(--serif); color: #e8d0ff; padding: 2px 10px; border-radius: 999px;
+  background: #2a1a40e6; border: 1px solid #c9a0ff; box-shadow: 0 0 12px #9a6aff; opacity: 0; animation: tfx-fate 0.9s ease-out both; }
+@keyframes tfx-fate { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.7); } 25% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 75% { opacity: 1; transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -14px); } }
+.tdice-label { position: absolute; left: 50%; top: 63%; transform: translateX(-50%); background: #1b130ce0; border: 1px solid #6a4a28; border-radius: 10px;
+  padding: 4px 14px; font-family: var(--serif); font-weight: 700; white-space: nowrap; opacity: 0; animation: tfx-label 0.25s ease-out both; }
+@keyframes tfx-label { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* 战斗：入场拖影、命运重掷后整体后移、受击泛红、击杀碎裂燃尽、平手弹开 */
+.ff-streak { position: absolute; top: 18%; width: 160%; height: 64%; left: -30%; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fc) 55%, transparent) 60%, transparent); filter: blur(6px); opacity: 0; animation: ff-streak 0.6s ease-out both; }
+@keyframes ff-streak { 0% { opacity: 0.9; translate: -60% 0; } 60% { opacity: 0.6; } 100% { opacity: 0; translate: 0 0; } }
+.ff-r .ff-streak { transform: scaleX(-1); animation-name: ff-streak-r; }
+@keyframes ff-streak-r { 0% { opacity: 0.9; translate: 60% 0; } 60% { opacity: 0.6; } 100% { opacity: 0; translate: 0 0; } }
+.ff-calc { animation-delay: calc(1.65s + var(--rr, 0ms)); }
+.ff-lose .ff-slash { animation-delay: calc(2s + var(--rr, 0ms)); }
+.ff-lose .ff-total { animation-delay: calc(2s + var(--rr, 0ms)); }
+.ff-win .ff-portrait { animation-delay: calc(2s + var(--rr, 0ms)); }
+.ff-result { animation-delay: calc(2.05s + var(--rr, 0ms)); }
+.ff-redflash { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, #ff3a2a00 30%, #ff2a1acc 100%); opacity: 0; pointer-events: none; }
+.ff-lose .ff-portrait { animation: ff-hurt2 0.7s ease calc(2s + var(--rr, 0ms)) both; }
+@keyframes ff-hurt2 { 0% { transform: none; filter: none; } 10% { transform: translateX(-12px) rotate(-3deg); filter: brightness(2) sepia(1) hue-rotate(-40deg) saturate(3); }
+  25% { transform: translateX(10px) rotate(2deg); } 40% { transform: translateX(-7px); } 55% { transform: translateX(5px); } 70% { transform: translateX(-2px); }
+  100% { transform: none; filter: grayscale(0.8) brightness(0.55) sepia(0.4) hue-rotate(-30deg); } }
+.ff-lose .ff-redflash { animation: ff-redflash 0.9s ease-out calc(2s + var(--rr, 0ms)) both; }
+@keyframes ff-redflash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0.45; } }
+.ff-kill .ff-portrait { animation: ff-vanish 0.25s ease-in calc(2.1s + var(--rr, 0ms)) both; }
+@keyframes ff-vanish { 0% { opacity: 1; filter: brightness(2.2) sepia(1) saturate(3) hue-rotate(-20deg); } 100% { opacity: 0; filter: brightness(3); } }
+.ff-kill .ff-slash, .ff-kill .ff-redflash { animation: none; opacity: 0; }
+.ff-shards { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1; pointer-events: none; }
+.ff-shard { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #5a2a18, #1a0a05); opacity: 0;
+  animation: ff-shard 0.9s cubic-bezier(.2,.6,.4,1) calc(2.1s + var(--rr, 0ms)) both; }
+.ff-shard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@keyframes ff-shard { 0% { opacity: 1; transform: none; filter: brightness(1.6) sepia(0.6); }
+  30% { opacity: 1; filter: brightness(1.2) sepia(1) saturate(2) hue-rotate(-25deg); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.7); filter: brightness(0.4) sepia(1) saturate(3) hue-rotate(-30deg); } }
+.ff-ember { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3px; border-radius: 50%; background: radial-gradient(circle, #fff6c0, #ff8a1a 55%, #ff3a0a00 72%);
+  opacity: 0; animation: ff-ember 1s ease-out calc(2.12s + var(--rr, 0ms)) both; }
+@keyframes ff-ember { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(0.4); } }
+.ff-tie.ff-l .ff-portrait { animation: ff-bounce-l 0.7s cubic-bezier(.3,1.5,.5,1) calc(2s + var(--rr, 0ms)) both; }
+.ff-tie.ff-r .ff-portrait { animation: ff-bounce-r 0.7s cubic-bezier(.3,1.5,.5,1) calc(2s + var(--rr, 0ms)) both; }
+@keyframes ff-bounce-l { 0% { transform: none; } 20% { transform: translateX(26px) scale(0.95); } 55% { transform: translateX(-46px) rotate(-6deg); } 100% { transform: none; } }
+@keyframes ff-bounce-r { 0% { transform: none; } 20% { transform: translateX(-26px) scale(0.95); } 55% { transform: translateX(46px) rotate(6deg); } 100% { transform: none; } }
