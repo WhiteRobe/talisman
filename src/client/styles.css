@@ -2348,3 +2348,7 @@ html:not(.lux-glow-off) .tfx-face:has(> .card.type-spell)::before { background: 
 @media (prefers-reduced-motion: reduce) {
   .lux-rare > .lux-sheen::before { animation: none; }
 }
+
+/* 位图图标：无论外层怎样覆盖 background，都按盒子大小缩放居中 */
+.tl-ic { background-size: contain !important; background-repeat: no-repeat !important; background-position: center !important; }
+.al-good i.tl-ic, .al-neutral i.tl-ic, .al-evil i.tl-ic { background-color: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; transform: none !important; }
