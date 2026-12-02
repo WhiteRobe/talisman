@@ -1520,7 +1520,6 @@ select option { background: #241710; color: var(--parch); }
 @keyframes vf-pop { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes vf-puff { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: .95; } 100% { opacity: 0; transform: scale(1.7) translateY(-14px); } }
 @keyframes vf-blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-=======
 /* =================================================================
    UI 改进：手牌小卡（Hand）、格子信息卡（SpacePeek）、属性格子、翻牌选角（CharPick）、首页横幅
    ================================================================= */
@@ -1746,7 +1745,6 @@ select option { background: #241710; color: var(--parch); }
 .hand-tab.empty { border-radius: 10px; border-bottom: 1px solid #8a6a3a; opacity: 0.75; }
 .hb2 .hb-feature { z-index: 3; }
 .hb-name { bottom: 0; padding: 18px 0 8px; background: linear-gradient(transparent, #0c0805cc); }
-=======
 /* =================== 桌游手感动画（src/client/game/fx） =================== */
 /* 飞行物图层：全屏、不挡点击；所有飞行只动 transform / opacity */
 .tfx-layer { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; contain: strict; }
