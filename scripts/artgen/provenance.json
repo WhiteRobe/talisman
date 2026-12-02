@@ -107,6 +107,10 @@
   "by": "codex",
   "at": "2026-12-01T17:20:26.342Z"
  },
+ "cards/arcane_construction": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:07:11.155Z"
+ },
  "cards/archdruid": {
   "by": "codex",
   "at": "2026-12-01T18:41:57.028Z"
@@ -138,6 +142,10 @@
  "cards/astral_conjunction": {
   "by": "codex",
   "at": "2026-12-01T16:32:35.463Z"
+ },
+ "cards/astral_journey": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:07:04.179Z"
  },
  "cards/astrolabe": {
   "by": "codex",
@@ -278,6 +286,10 @@
  "cards/blinding_radiance": {
   "by": "codex",
   "at": "2026-12-01T23:12:25.485Z"
+ },
+ "cards/blink_spell": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:57.290Z"
  },
  "cards/blizzard": {
   "by": "workers-ai",
@@ -603,6 +615,10 @@
   "by": "codex",
   "at": "2026-12-01T16:27:39.055Z"
  },
+ "cards/curse_of_rust": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:49.840Z"
+ },
  "cards/cursed_by_a_hag": {
   "by": "codex",
   "at": "2026-12-01T16:18:45.273Z"
@@ -654,6 +670,10 @@
  "cards/death_knight": {
   "by": "codex",
   "at": "2026-12-01T16:54:42.099Z"
+ },
+ "cards/death_pact": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:39.768Z"
  },
  "cards/deathstalker": {
   "by": "codex",
@@ -799,6 +819,18 @@
   "by": "codex",
   "at": "2026-12-01T17:12:11.883Z"
  },
+ "cards/dz_beggar": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:07:17.611Z"
+ },
+ "cards/dz_monster_hunter": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:07:34.979Z"
+ },
+ "cards/dz_temple_priest": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:07:25.424Z"
+ },
  "cards/eagle_talon": {
   "by": "codex",
   "at": "2026-12-01T18:28:19.409Z"
@@ -878,6 +910,22 @@
  "cards/enchanter": {
   "by": "workers-ai",
   "at": "2026-11-30T03:37:56.354Z"
+ },
+ "cards/end_cult_of_the_damned": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:03:25.116Z"
+ },
+ "cards/end_eternal_crown": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:03:33.523Z"
+ },
+ "cards/end_lands_of_wonder": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:03:14.316Z"
+ },
+ "cards/end_one_talisman": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:03:07.997Z"
  },
  "cards/energise": {
   "by": "codex",
@@ -982,6 +1030,10 @@
  "cards/false_prophet": {
   "by": "codex",
   "at": "2026-12-01T19:02:22.667Z"
+ },
+ "cards/false_talisman": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:14.524Z"
  },
  "cards/familiar": {
   "by": "codex",
@@ -1955,6 +2007,10 @@
   "by": "codex",
   "at": "2026-12-01T16:31:41.895Z"
  },
+ "cards/misers_grasp": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:31.643Z"
+ },
  "cards/misfortune": {
   "by": "codex",
   "at": "2026-12-01T23:06:46.550Z"
@@ -1994,6 +2050,10 @@
  "cards/mummy_king": {
   "by": "codex",
   "at": "2026-12-01T23:18:56.322Z"
+ },
+ "cards/mutation": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:22.002Z"
  },
  "cards/mysterious_mist": {
   "by": "codex",
@@ -2118,6 +2178,18 @@
  "cards/outlaw": {
   "by": "codex",
   "at": "2026-12-01T16:36:49.497Z"
+ },
+ "cards/p_haversack": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:56.053Z"
+ },
+ "cards/p_healers_kit": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:01.941Z"
+ },
+ "cards/p_spiked_shield": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:08.617Z"
  },
  "cards/pack_of_wolves": {
   "by": "codex",
@@ -2339,6 +2411,30 @@
   "by": "codex",
   "at": "2026-12-01T18:41:58.142Z"
  },
+ "cards/q_cx_champion_of_the_people": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:04:55.738Z"
+ },
+ "cards/q_cx_face_thy_rivals": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:04:44.245Z"
+ },
+ "cards/q_cx_hunt_them_down": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:04:35.659Z"
+ },
+ "cards/q_cx_travel_the_world": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:04:28.344Z"
+ },
+ "cards/q_cx_unveil_treasures": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:04:21.767Z"
+ },
+ "cards/q_cx_witness_strange": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:07.229Z"
+ },
  "cards/qr_a_familiar_prize": {
   "by": "codex",
   "at": "2026-12-01T23:05:10.461Z"
@@ -2466,6 +2562,10 @@
  "cards/random": {
   "by": "codex",
   "at": "2026-12-01T16:27:01.697Z"
+ },
+ "cards/reclamation": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:06:16.141Z"
  },
  "cards/red_cap": {
   "by": "codex",
@@ -2855,6 +2955,10 @@
   "by": "codex",
   "at": "2026-12-01T18:13:33.309Z"
  },
+ "cards/spellbound_talisman": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:21.778Z"
+ },
  "cards/spellstone": {
   "by": "codex",
   "at": "2026-12-01T18:29:29.006Z"
@@ -3007,6 +3111,22 @@
   "by": "workers-ai",
   "at": "2026-11-30T03:42:30.594Z"
  },
+ "cards/talisman_of_censure": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:29.707Z"
+ },
+ "cards/talisman_of_power": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:49.185Z"
+ },
+ "cards/talisman_of_protection": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:36.963Z"
+ },
+ "cards/talisman_of_wisdom": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:05:43.395Z"
+ },
  "cards/talisman_t": {
   "by": "codex",
   "at": "2026-12-01T17:03:17.909Z"
@@ -3046,6 +3166,26 @@
  "cards/temporary_change": {
   "by": "codex",
   "at": "2026-12-01T23:05:09.938Z"
+ },
+ "cards/terrain_bonefield": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:03:40.731Z"
+ },
+ "cards/terrain_highway": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:03:55.730Z"
+ },
+ "cards/terrain_monastery": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:03:47.710Z"
+ },
+ "cards/terrain_outpost": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:04:05.539Z"
+ },
+ "cards/terrain_settlement": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:04:14.514Z"
  },
  "cards/terrance": {
   "by": "codex",
@@ -3695,9 +3835,21 @@
   "by": "codex",
   "at": "2026-12-01T18:55:55.098Z"
  },
+ "characters/arcane_scion": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:02:58.538Z"
+ },
  "characters/assassin": {
   "by": "workers-ai",
   "at": "2026-11-28T03:11:13.895Z"
+ },
+ "characters/barbarian": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:02:46.807Z"
+ },
+ "characters/black_knight": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:02:37.503Z"
  },
  "characters/bounty_hunter": {
   "by": "codex",
@@ -3791,6 +3943,10 @@
   "by": "workers-ai",
   "at": "2026-11-28T03:16:31.689Z"
  },
+ "characters/mutant": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:02:29.373Z"
+ },
  "characters/necromancer": {
   "by": "codex",
   "at": "2026-12-01T17:07:32.203Z"
@@ -3818,6 +3974,10 @@
  "characters/sage": {
   "by": "codex",
   "at": "2026-12-01T16:32:35.093Z"
+ },
+ "characters/scavenger": {
+  "by": "workers-ai",
+  "at": "2026-12-02T02:02:20.703Z"
  },
  "characters/scout": {
   "by": "codex",
