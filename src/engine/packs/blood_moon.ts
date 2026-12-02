@@ -3,7 +3,7 @@
 import {
   BLOOD_MOON_FLIP_TO, BLOOD_MOON_LUNAR, CARD, CHARACTER, DAY, NIGHT, SPACE, SPACES, WEREWOLF_START, WEREWOLF_STR, isDeepRealmSpace,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, lifeStakes, spaceName } from '../game';
 import {
   alive, craft, fateValue, hasFol, hasObj, isChar, isCursed, kindOf, lifeValue, magicUsable, regionOf, spaceAt, spellLimit, strength,
 } from '../stats';
@@ -104,7 +104,7 @@ function* werewolfChart(g: Game, q: Player, depth = 0): Gen {
   const [d0] = yield* g.roll(q, 1, '狼人表', { rate: (x) => [0, -1, -0.8, -0.5, -0.4, 0, 1][Math.min(6, x[0])] });
   let d = d0 + (lycan(g, q) ? 1 : 0);
   if (d < 6 && q.objects.some((o) => o.id === 'wolfsbane')) {
-    const add = Number(yield* g.ask(q.seat, 'choice', `狼毒草：狼人表掷出 ${d}，加多少？`, [0, 1, 2].map((k) => ({ v: String(k), label: `+${k}（${Math.min(6, d + k)}）`, rate: [0, -1, -0.8, -0.5, -0.4, 0, 1][Math.min(6, d + k)] }))));
+    const add = Number(yield* g.ask(q.seat, 'choice', `狼毒草：狼人表掷出 ${d}，加多少？`, [0, 1, 2].map((k) => ({ v: String(k), label: `+${k}（${Math.min(6, d + k)}）`, rate: [0, -1, -0.8, -0.5, -0.4, 0, 1][Math.min(6, d + k)] })), { resp: { def: '0', src: 'wolfsbane' } }));
     d += add;
   }
   d = Math.min(6, d);
@@ -244,7 +244,7 @@ function* ghostwood(g: Game): Gen {
     let n = (g.s.ext[k] as number | undefined) ?? 0;
     delete g.s.ext[k];
     while (n-- > 0 && hasObj(q, 'ghostwood_wand') && magicUsable(g.s) && q.spells.length < spellLimit(g.s, q)) {
-      if (!(yield* g.yesNo(q.seat, '鬼木魔杖：有灵体进了弃牌堆，获得 1 个法术？', '获得', '不要', [0.6, 0]))) break;
+      if (!(yield* g.yesNo(q.seat, '鬼木魔杖：有灵体进了弃牌堆，获得 1 个法术？', '获得', '不要', [0.6, 0], { resp: { src: 'ghostwood_wand' } }))) break;
       yield* g.gainSpell(q, 1);
     }
   }
@@ -960,7 +960,7 @@ register({
         // 盗墓贼：先抽冒险弃牌堆顶的 1 张，其余照常从牌堆抽（每回合一次）
         if (!on(g) || !isChar(p, 'grave_robber') || g.s.ext[`robber${p.seat}`] === g.s.turn || g.deckFor(p) !== 'adventure') return [];
         const top = g.s.advDiscard[g.s.advDiscard.length - 1];
-        if (!top || !(yield* g.yesNo(p.seat, `盗墓贼：先抽冒险弃牌堆顶的【${cardName(top)}】？`, '抽它', '照常抽牌', [drawRate(g, p, top), 0.1]))) return [];
+        if (!top || !(yield* g.yesNo(p.seat, `盗墓贼：先抽冒险弃牌堆顶的【${cardName(top)}】？`, '抽它', '照常抽牌', [drawRate(g, p, top), 0.1], { resp: { src: 'char:grave_robber' } }))) return [];
         g.s.ext[`robber${p.seat}`] = g.s.turn;
         g.s.advDiscard.pop();
         return [g.inst(top)];
@@ -976,7 +976,7 @@ register({
           const v = yield* g.ask(p.seat, 'choice', '守夜人：弃掉 1 张刚抽到的牌，另抽 1 张代替（必须遭遇，之后守夜人离开）？', [
             { v: 'none', label: '不换', rate: 0 },
             ...fresh.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: -drawRate(g, p, c.id) - 0.25 })),
-          ]);
+          ], { resp: { def: 'none', src: 'keeper_of_the_vigil' } });
           const c = fresh.find((x) => String(x.uid) === v);
           if (c) {
             discardHere(g, p, c);
@@ -987,7 +987,7 @@ register({
         }
         // 末日预言者：抽到不是敌人也不是事件的牌，可以多抽 1 张（每回合一次）
         if (isChar(p, 'doomsayer') && g.s.ext[`doom${p.seat}`] !== g.s.turn && drawn.some((c) => !['enemy', 'event'].includes(CARD[c.id]?.type ?? 'event'))
-          && (yield* g.yesNo(p.seat, '末日预言者：多抽 1 张冒险牌？', '多抽', '不必', [0.2, 0]))) {
+          && (yield* g.yesNo(p.seat, '末日预言者：多抽 1 张冒险牌？', '多抽', '不必', [0.2, 0], { resp: { src: 'char:doomsayer' } }))) {
           g.s.ext[`doom${p.seat}`] = g.s.turn;
           yield* drawExtra(g, p, '末日预言者');
         }
@@ -995,7 +995,7 @@ register({
         if (isChar(p, 'vampire_hunter')) {
           const cands = st.cards.filter((c) => CARD[c.id]?.type !== 'enemy' && CARD[c.id]?.deck === 'adventure' && !c.jailed);
           if (cands.length) {
-            const v = yield* g.ask(p.seat, 'choice', '吸血鬼猎人：调查——换掉 1 张不是敌人的牌？', [{ v: 'none', label: '不换', rate: 0 }, ...cands.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: ['object', 'magic', 'follower'].includes(CARD[c.id].type) ? -0.5 : 0.1 }))]);
+            const v = yield* g.ask(p.seat, 'choice', '吸血鬼猎人：调查——换掉 1 张不是敌人的牌？', [{ v: 'none', label: '不换', rate: 0 }, ...cands.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: ['object', 'magic', 'follower'].includes(CARD[c.id].type) ? -0.5 : 0.1 }))], { resp: { def: 'none', src: 'char:vampire_hunter' } });
             const c = cands.find((x) => String(x.uid) === v);
             if (c) {
               discardHere(g, p, c);
@@ -1004,7 +1004,7 @@ register({
           }
         }
         // 猎巫人：格上没有敌人时可以多抽 1 张
-        if (hasFol(p, 'witch_finder') && !st.cards.some((c) => CARD[c.id]?.type === 'enemy') && (yield* g.yesNo(p.seat, '猎巫人：格上没有敌人，多抽 1 张冒险牌？', '多抽', '不必', [0.3, 0]))) yield* drawExtra(g, p, '猎巫人');
+        if (hasFol(p, 'witch_finder') && !st.cards.some((c) => CARD[c.id]?.type === 'enemy') && (yield* g.yesNo(p.seat, '猎巫人：格上没有敌人，多抽 1 张冒险牌？', '多抽', '不必', [0.3, 0], { resp: { src: 'witch_finder' } }))) yield* drawExtra(g, p, '猎巫人');
         // 活人偶：抽到就必须拿走
         yield* forceDoll(g, p);
       },
@@ -1035,6 +1035,7 @@ register({
           const ans = yield* g.askAll(holders.map((q) => ({
             seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始：施放【至日仪式】把时间翻到${night(g) ? '白天' : '夜晚'}？`,
             options: [{ v: 'no', label: '不施放', rate: 0 }, { v: 'yes', label: '施放', rate: -0.5 }],
+            resp: { def: 'no', src: 'solstice_ritual' },
           })));
           const i = ans.indexOf('yes');
           if (i >= 0 && (yield* castSpell(g, holders[i], holders[i].spells.find((c) => c.id === 'solstice_ritual')!))) flip(g);
@@ -1093,9 +1094,9 @@ register({
           g.log(`月雾：另一颗骰 ${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
           steps = Math.min(steps, d2);
         }
-        if (steps === 1 && p.followers.some((f) => f.id === 'black_cat') && (yield* g.yesNo(p.seat, '掷出 1：甩掉黑猫？', '甩掉', '留着', [1, -1]))) yield* g.loseFollower(p, p.followers.find((f) => f.id === 'black_cat')!, '甩掉黑猫');
+        if (steps === 1 && p.followers.some((f) => f.id === 'black_cat') && (yield* g.yesNo(p.seat, '掷出 1：甩掉黑猫？', '甩掉', '留着', [1, -1], { resp: { src: 'black_cat' } }))) yield* g.loseFollower(p, p.followers.find((f) => f.id === 'black_cat')!, '甩掉黑猫');
         if (steps > 1 && (lunarOn(g, 'guiding_light') || (night(g) && hasObj(p, 'witchs_broom')))) {
-          steps = Number(yield* g.ask(p.seat, 'choice', `这次走几格？（至多 ${steps}）`, Array.from({ length: steps }, (_, i) => ({ v: String(steps - i), label: `${steps - i} 格` }))));
+          steps = Number(yield* g.ask(p.seat, 'choice', `这次走几格？（至多 ${steps}）`, Array.from({ length: steps }, (_, i) => ({ v: String(steps - i), label: `${steps - i} 格` })), { resp: { def: String(steps), src: lunarOn(g, 'guiding_light') ? 'guiding_light' : 'witchs_broom', stakes: 'blind' } }));
         }
         return steps;
       },
@@ -1215,7 +1216,7 @@ register({
         const v = yield* g.ask(p.seat, 'spell', '施放【复活术】，让刚杀死的敌人成为随从（在一场战斗中助战一次）？', [
           { v: 'no', label: '不施放', rate: 0 },
           ...dead.map((c) => ({ v: String(c.uid), label: `复活${cardName(c.id)}（+${enemyValue(c)}）`, rate: (enemyValue(c) - 2) / 4 })),
-        ]);
+        ], { resp: { def: 'no', src: 'reanimate' } });
         const c = dead.find((x) => String(x.uid) === v);
         if (!c || !(yield* castSpell(g, p, sp))) return;
         ((g.s.ext.reanim ??= []) as number[]).push(c.uid);
@@ -1242,7 +1243,7 @@ register({
           return true;
         }
         // 汲能权杖：拿走对方 1 点力量或技巧
-        if (win.objects.some((o) => o.id === 'syphoning_sceptre') && (lose.str > 0 || lose.craft > 0) && (yield* g.yesNo(win.seat, `汲能权杖：拿走 ${lose.name} 的 1 点力量或技巧（代替奖励）？`, '汲取', '照常领奖', [0.6, 0.3]))) {
+        if (win.objects.some((o) => o.id === 'syphoning_sceptre') && (lose.str > 0 || lose.craft > 0) && (yield* g.yesNo(win.seat, `汲能权杖：拿走 ${lose.name} 的 1 点力量或技巧（代替奖励）？`, '汲取', '照常领奖', [0.6, 0.3], { resp: { src: 'syphoning_sceptre' } }))) {
           if (lose.str > 0) {
             g.loseStr(lose, 1);
             g.gainStr(win, 1);
@@ -1259,20 +1260,20 @@ register({
         // 晨歌：移动后可以弃掉所在格的冒险牌
         if (lunarOn(g, 'morning_song')) {
           const list = g.s.spaces[p.space].cards.filter((c) => CARD[c.id]?.deck === 'adventure' && CARD[c.id]?.type === 'enemy' && !c.jailed);
-          for (const c of list) if (yield* g.yesNo(p.seat, `晨歌：弃掉【${cardName(c.id)}】？`, '弃掉', '留着', [0.4, 0])) discardHere(g, p, c);
+          for (const c of list) if (yield* g.yesNo(p.seat, `晨歌：弃掉【${cardName(c.id)}】？`, '弃掉', '留着', [0.4, 0], { resp: { src: 'morning_song' } })) discardHere(g, p, c);
         }
         if (kind === 'graveyard' && isChar(p, 'grave_robber')) {
           // 盗墓贼：看冒险牌堆顶 8 张，拿走其中 1 件物品，其余弃掉
           const top = g.s.adventure.slice(-8);
           const objs = [...new Set(top.filter((id) => ['object', 'magic'].includes(CARD[id]?.type)))];
-          const pick = objs.length ? yield* g.ask(p.seat, 'take', '盗墓贼：从 8 张冒险牌里拿 1 件物品', [{ v: 'none', label: '不拿', rate: 0 }, ...objs.map((id) => ({ v: id, label: cardName(id), rate: itemValue(g, p, { uid: 0, id }) }))]) : 'none';
+          const pick = objs.length ? yield* g.ask(p.seat, 'take', '盗墓贼：从 8 张冒险牌里拿 1 件物品', [{ v: 'none', label: '不拿', rate: 0 }, ...objs.map((id) => ({ v: id, label: cardName(id), rate: itemValue(g, p, { uid: 0, id }) }))], { resp: { def: 'none', src: 'char:grave_robber' } }) : 'none';
           g.s.adventure.splice(g.s.adventure.length - top.length, top.length);
           const rest = [...top];
           if (pick !== 'none') rest.splice(rest.indexOf(pick), 1);
           g.s.advDiscard.push(...rest);
           if (pick !== 'none') yield* g.give(p, g.inst(pick));
         }
-        if ((kind === 'chapel' || kind === 'graveyard') && p.followers.some((f) => f.id === 'lost_soul') && (yield* g.yesNo(p.seat, '迷失之魂：让它安息，换取 1 点力量 / 技巧 / 生命 / 命运或 1 个法术？', '让它安息', '留着', [0.5, 0]))) {
+        if ((kind === 'chapel' || kind === 'graveyard') && p.followers.some((f) => f.id === 'lost_soul') && (yield* g.yesNo(p.seat, '迷失之魂：让它安息，换取 1 点力量 / 技巧 / 生命 / 命运或 1 个法术？', '让它安息', '留着', [0.5, 0], { resp: { src: 'lost_soul' } }))) {
           yield* g.loseFollower(p, p.followers.find((f) => f.id === 'lost_soul')!, '迷失之魂安息');
           const v = yield* g.ask(p.seat, 'choice', '迷失之魂的谢礼', [{ v: 'str', label: '1 点力量', rate: 0.6 }, { v: 'craft', label: '1 点技巧', rate: 0.5 }, { v: 'life', label: '1 条生命', rate: 0.3 }, { v: 'fate', label: '1 点命运', rate: 0.2 }, { v: 'spell', label: '1 个法术', rate: 0.3 }]);
           if (v === 'str') g.gainStr(p, 1);
@@ -1309,7 +1310,7 @@ register({
         const hw = p.objects.find((o) => o.id === 'holy_water');
         if (!on(g) || !psychic || !hw || !magicUsable(g.s)) return;
         const gap = fighters.reduce((a, c) => a + enemyValue(c), 0) - craft(g.s, p, { psychic: true });
-        if (!(yield* g.yesNo(p.seat, `圣水：弃掉它，把${fighters.map((c) => cardName(c.id)).join('、')}一起弃掉（不进行灵能战斗）？`, '洒圣水', '照常战斗', [gap >= 0 ? 0.6 : gap >= -2 ? 0.1 : -0.4, 0], { card: 'holy_water' }))) return;
+        if (!(yield* g.yesNo(p.seat, `圣水：弃掉它，把${fighters.map((c) => cardName(c.id)).join('、')}一起弃掉（不进行灵能战斗）？`, '洒圣水', '照常战斗', [gap >= 0 ? 0.6 : gap >= -2 ? 0.1 : -0.4, 0], { card: 'holy_water', resp: { src: 'holy_water' } }))) return;
         dropCard(g, p, hw);
         for (const c of fighters) discardHere(g, p, c);
         g.log(`${p.name} 洒出圣水，${fighters.map((c) => cardName(c.id)).join('、')}消散了`, { seat: p.seat });
@@ -1363,6 +1364,7 @@ register({
         const ans = yield* g.askAll(holders.map((q) => ({
           seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 即将与${foe.name}战斗：施放【野性饥渴】让它的攻击骰自动视为 6？${night(g) ? '（夜晚：直到你下回合开始，所有生物都是 6）' : ''}`,
           options: [{ v: 'no', label: '不施放', rate: 0 }, { v: 'yes', label: '施放', rate: lightbearers(g) ? -1 : lead + (night(g) ? 0.1 : 0) }],
+          resp: { def: 'no', src: 'feral_hunger' },
         })));
         const i = ans.indexOf('yes');
         if (i < 0) return;
@@ -1375,14 +1377,14 @@ register({
       *creatureReroll(g, p, foe, me, them, roll) {
         // 法老之冠：迫使生物重掷攻击骰（每回合一次）；已经赢了就不问
         if (me > them || !hasObj(p, 'pharaohs_crown') || !magicUsable(g.s) || banned(foe.rule, 'object') || g.s.ext[`pharaoh${p.seat}`] === g.s.turn) return false;
-        if (!(yield* g.yesNo(p.seat, `你 ${me} 对 ${foe.name} ${them}：用法老之冠迫使它重掷攻击骰（掷出 ${roll}）？`, '重掷', '不用', [(roll - 3.5) / 3 + 0.1, 0]))) return false;
+        if (!(yield* g.yesNo(p.seat, `你 ${me} 对 ${foe.name} ${them}：用法老之冠迫使它重掷攻击骰（掷出 ${roll}）？`, '重掷', '不用', [(roll - 3.5) / 3 + 0.1, 0], { resp: { src: 'pharaohs_crown' } }))) return false;
         g.s.ext[`pharaoh${p.seat}`] = g.s.turn;
         return true;
       },
       *fightAgain(g, p, cards) {
         // 持火炬者：被生物击败、承受惩罚后可以立即再战（每回合一次）
         if (!hasFol(p, 'torchbearer') || g.s.ext[`torch${p.seat}`] === g.s.turn) return false;
-        if (!(yield* g.yesNo(p.seat, `持火炬者：立即再次攻击${cards.map((c) => cardName(c.id)).join('、')}？`, '再战', '结束回合', [p.lives >= 3 ? 0.4 : p.lives === 2 ? 0 : -0.5, 0.1]))) return false;
+        if (!(yield* g.yesNo(p.seat, `持火炬者：立即再次攻击${cards.map((c) => cardName(c.id)).join('、')}？`, '再战', '结束回合', [p.lives >= 3 ? 0.4 : p.lives === 2 ? 0 : -0.5, 0.1], { resp: { src: 'torchbearer' } }))) return false;
         g.s.ext[`torch${p.seat}`] = g.s.turn;
         return true;
       },
@@ -1391,7 +1393,7 @@ register({
         const sp = p.objects.find((o) => o.id === 'self_portrait');
         if (!sp || !magicUsable(g.s) || banned(opts?.rule, 'object')) return false;
         const left = sp.n ?? 4;
-        if (!(yield* g.yesNo(p.seat, `用自画像上的生命代替？（还剩 ${left}）`, '用自画像', '不用', [1, 0]))) return false;
+        if (!(yield* g.yesNo(p.seat, `用自画像上的生命代替？（还剩 ${left}）`, '用自画像', '不用', [1, 0], { resp: { src: 'self_portrait', stakes: lifeStakes(p) } }))) return false;
         sp.n = left - 1;
         if (sp.n <= 0) {
           dropCard(g, p, sp);
@@ -1499,7 +1501,7 @@ register({
         const val = (x: number) => (temple ? ({ 2: -1, 3: -0.7, 4: -0.4, 5: -0.8, 6: 0.5, 7: 0.5, 8: 0.5, 9: 0.5, 10: 0.7, 11: 0.6 } as Record<number, number>)[x] ?? 0.8 : x >= 5 ? 0.8 : 0);
         const k = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${sum}：可以加 0–${n}`, Array.from({ length: n + 1 }, (_, k) => ({
           v: String(k), label: k ? `+${k}（${Math.min(12, sum + k)}）` : `保持 ${sum}`, rate: val(Math.min(12, sum + k)) - k * 0.01,
-        }))));
+        })), { resp: { def: '0', src: hasObj(p, 'prayer_book') ? 'prayer_book' : 'holy_day' } }));
         if (k) g.log(`祈祷结果 +${k}：${Math.min(12, sum + k)}`, { seat: p.seat });
         return Math.min(12, sum + k);
       },

@@ -512,7 +512,7 @@ function optIcon(label: string, v: string, tag: string): string {
 const TAG_ICON: Record<string, string> = { turnMenu: '⚑', move: '🧭', fight: '⚔', pvp: '⚔', reroll: '🎲', take: '✋', drop: '🎒', buy: '●', encounter: '👁', reward: '🎁', target: '🎯', spell: '✦', yesno: '❓', choice: '❖' };
 
 /** 版图底边的行动托盘：左边提示牌，右边一排行动牌，鼠标在选项之间移动不会经过版图 */
-export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setOpen, onCard, peek, who, color }: {
+export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setOpen, onCard, peek, who, color, extra }: {
   view: GameView;
   /** 演示 AI 的选择：只读，亮出它选的那一项 */
   peek?: AiPeek | null;
@@ -524,6 +524,8 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
   open: boolean;
   setOpen: (v: boolean) => void;
   onCard: (id: string) => void;
+  /** 托盘上方的附加说明条（响应类询问：谁的回合、发动效果、全部跳过……） */
+  extra?: preact.ComponentChildren;
 }) {
   const d = peek ? { prompt: peek.prompt, options: peek.options, card: peek.card, tag: 'choice' as const } : view.decision!;
   const card = d.card ?? (peek ? undefined : view.focus);
@@ -561,6 +563,7 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
         </div>
       )}
       {!peek && <button class="tray-fold" title={open ? '收起' : '展开'} onClick={() => setOpen(!open)}>{open ? '▾' : `▴ ${d.options.length}`}</button>}
+      {extra}
     </div>
   );
 }

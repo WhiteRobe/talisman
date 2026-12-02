@@ -718,7 +718,7 @@ register({
         if (!first) return steps;
         // 灌铅骰：直接选点数
         const wd = p.objects.find((o) => o.id === 'weighted_dice');
-        if (wd && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}：用灌铅骰改成想要的点数？`, '用灌铅骰', '不用', [-0.1, 0]))) {
+        if (wd && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}：用灌铅骰改成想要的点数？`, '用灌铅骰', '不用', [-0.1, 0], { resp: { src: 'weighted_dice', stakes: 'blind' } }))) {
           p.objects = p.objects.filter((o) => o !== wd);
           g.discard(wd);
           steps = Number(yield* g.ask(p.seat, 'choice', '选择移动点数', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d) }))));
@@ -730,12 +730,12 @@ register({
           if (d2 !== steps) steps = Number(yield* g.ask(p.seat, 'choice', '选一个点数移动', [{ v: String(steps), label: `${steps} 格` }, { v: String(d2), label: `${d2} 格` }]));
         }
         // 迅捷护符
-        if (steps === 1 && p.objects.some((o) => o.id === 'amulet_of_speed') && (yield* g.yesNo(p.seat, '迅捷护符：掷出 1，要重掷吗？', '重掷', '不用', [0.5, 0]))) {
+        if (steps === 1 && p.objects.some((o) => o.id === 'amulet_of_speed') && (yield* g.yesNo(p.seat, '迅捷护符：掷出 1，要重掷吗？', '重掷', '不用', [0.5, 0], { resp: { src: 'amulet_of_speed' } }))) {
           steps = g.d6();
           g.log(`迅捷护符：重掷 ${steps}`, { kind: 'roll', dice: [steps], seat: p.seat });
         }
         const amu = p.objects.find((o) => o.id === 'amulet_of_speed');
-        if (steps === 6 && amu && (yield* g.yesNo(p.seat, '迅捷护符：掷出 6，弃掉护符传送到本区域任意一格？', '传送', '照常移动', [0, 0.1]))) {
+        if (steps === 6 && amu && (yield* g.yesNo(p.seat, '迅捷护符：掷出 6，弃掉护符传送到本区域任意一格？', '传送', '照常移动', [0, 0.1], { resp: { src: 'amulet_of_speed', stakes: 'blind' } }))) {
           p.objects = p.objects.filter((o) => o !== amu);
           g.discard(amu);
           const ring = p.space.startsWith('d') ? DUNGEON : p.space.startsWith('o') ? OUTER_R : MIDDLE_R;

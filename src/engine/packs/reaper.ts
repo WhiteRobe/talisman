@@ -737,12 +737,12 @@ register({
       *spaceVisit(g, p, kind) {
         for (const f of [...p.followers]) {
           const drop = (f.id === 'jester' && (kind === 'castle' || kind === 'tavern')) || (f.id === 'haunt' && (kind === 'chapel' || kind === 'graveyard'));
-          if (drop && (yield* g.yesNo(p.seat, `可以在这里甩掉${cardName(f.id)}`, '甩掉', '留着', [1, -1]))) yield* g.loseFollower(p, f, `甩掉${cardName(f.id)}`);
+          if (drop && (yield* g.yesNo(p.seat, `可以在这里甩掉${cardName(f.id)}`, '甩掉', '留着', [1, -1], { resp: { src: f.id } }))) yield* g.loseFollower(p, f, `甩掉${cardName(f.id)}`);
         }
         const statue = p.objects.find((o) => o.id === 'golden_statue');
         if (statue && (kind === 'city' || kind === 'castle')) {
           const price = kind === 'city' ? 2 : 4;
-          if (yield* g.yesNo(p.seat, `把金像卖掉换 ${price} 金币？`, '卖掉', '留着', [kind === 'castle' ? 0.8 : 0.2, 0])) {
+          if (yield* g.yesNo(p.seat, `把金像卖掉换 ${price} 金币？`, '卖掉', '留着', [kind === 'castle' ? 0.8 : 0.2, 0], { resp: { src: 'golden_statue' } })) {
             p.objects = p.objects.filter((o) => o !== statue);
             g.discard(statue);
             g.gainGold(p, price);
@@ -750,22 +750,22 @@ register({
         }
       },
       *moveRoll(g, p, steps, first) {
-        if (first && isChar(p, 'sage') && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}：贤者可以免费重掷一次（必须接受新结果）`, '重掷', `用 ${steps}`, [steps <= 2 ? 0.3 : -0.3, 0]))) {
+        if (first && isChar(p, 'sage') && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}：贤者可以免费重掷一次（必须接受新结果）`, '重掷', `用 ${steps}`, [steps <= 2 ? 0.3 : -0.3, 0], { resp: { src: 'char:sage' } }))) {
           steps = g.d6();
           g.log(`${p.name} 重掷移动骰：${steps}`, { kind: 'roll', dice: [steps], seat: p.seat });
         }
-        if (first && hasFol(p, 'riding_horse') && (yield* g.yesNo(p.seat, `坐骑：再掷一颗骰加到 ${steps} 上？`, '再掷一颗', '不用', [0.2, 0]))) {
+        if (first && hasFol(p, 'riding_horse') && (yield* g.yesNo(p.seat, `坐骑：再掷一颗骰加到 ${steps} 上？`, '再掷一颗', '不用', [0.2, 0], { resp: { src: 'riding_horse' } }))) {
           const d = g.d6();
           steps += d;
           g.log(`坐骑：再掷 ${d}，共 ${steps} 格`, { kind: 'roll', dice: [d], seat: p.seat });
         }
         const sp = p.spells.find((c) => c.id === 'speed');
-        if (first && sp && canCastNow(g, p) && (yield* g.yesNo(p.seat, `施放【疾速】，再掷一颗骰加到 ${steps} 上？`, '施放', '不用', [-0.2, 0])) && (yield* castSpell(g, p, sp))) {
+        if (first && sp && canCastNow(g, p) && (yield* g.yesNo(p.seat, `施放【疾速】，再掷一颗骰加到 ${steps} 上？`, '施放', '不用', [-0.2, 0], { resp: { src: 'speed', stakes: 'blind' } })) && (yield* castSpell(g, p, sp))) {
           const d = g.d6();
           steps += d;
           g.log(`疾速：再掷 ${d}，共 ${steps} 格`, { kind: 'roll', dice: [d], seat: p.seat });
         }
-        if (steps === 6 && hasObj(p, 'flying_carpet') && ring(p.space) && (yield* g.yesNo(p.seat, '掷出 6：乘飞毯传送到本区域任意一格？', '乘飞毯', '照常移动', [0.2, 0]))) {
+        if (steps === 6 && hasObj(p, 'flying_carpet') && ring(p.space) && (yield* g.yesNo(p.seat, '掷出 6：乘飞毯传送到本区域任意一格？', '乘飞毯', '照常移动', [0.2, 0], { resp: { src: 'flying_carpet' } }))) {
           const dest = yield* pickSpace(g, p, ring(p.space)!.filter((x) => x !== p.space), '飞毯带你去');
           g.moveTo(p, dest, '乘飞毯');
           return 'land';

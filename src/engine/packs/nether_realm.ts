@@ -213,7 +213,7 @@ register({
   stranger: {
     // 促销：教官（留在格上）：每付 3 金币失去 1 回合，获得 1 点力量或技巧
     *instructor(g, p) {
-      while (p.gold >= 3 && (yield* g.yesNo(p.seat, '教官：付 3 金币、失去 1 回合，学 1 点力量或技巧？', '学', '不学', [0.5, 0]))) {
+      while (p.gold >= 3 && (yield* g.yesNo(p.seat, '教官：付 3 金币、失去 1 回合，学 1 点力量或技巧？', '学', '不学', [0.5, 0], { resp: { src: 'instructor' } }))) {
         g.loseGold(p, 3);
         p.miss++;
         if (yield* g.yesNo(p.seat, '学力量还是技巧？', '力量', '技巧', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, 1);
@@ -285,7 +285,7 @@ register({
         const list = drawn.filter((c) => st.cards.includes(c));
         if (!list.length) return;
         const strong = Math.max(strength(g.s, p, { battle: true }), craft(g.s, p, { psychic: true })) >= 8;
-        const v = yield* g.ask(p.seat, 'choice', '狩猎：换掉 1 张牌，改抽冥界牌？', [{ v: 'keep', label: '不换', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: strong && huntKills(p) < 4 ? 0.3 - itemValue(g, p, c) : -0.3 }))]);
+        const v = yield* g.ask(p.seat, 'choice', '狩猎：换掉 1 张牌，改抽冥界牌？', [{ v: 'keep', label: '不换', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: strong && huntKills(p) < 4 ? 0.3 - itemValue(g, p, c) : -0.3 }))], { resp: { def: 'keep', src: 'end_the_hunt' } });
         const c = list.find((x) => String(x.uid) === v);
         if (!c) return;
         const r = yield* g.drawCard(p, 'nether');

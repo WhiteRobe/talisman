@@ -5,7 +5,7 @@ import {
   END_OF_DAYS_SPACES, HARBINGER_CHART, HARBINGER_EVENT_TERRAIN, HARBINGER_OMEN_SET_NAMES, HARBINGER_OMEN_SETS, PLAIN,
   RISE_OF_THE_DEAD_SPACE, SPACE, type OmenSet,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, spaceName, takeReflected } from '../game';
+import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
 import {
   alive, craft, fateValue, hasFol, hasObj, hasTalisman, isChar, isCursed, isUndeadOrSpirit, kindOf, lifeValue, regionOf, spaceAt, spellImmune, spellLimit, strength, topOmen,
 } from '../stats';
@@ -227,7 +227,7 @@ function* omenArrive(g: Game, id: string): Gen {
         const pile = g.s.advDiscard;
         const ids = [...new Set(pile.filter((x) => ['object', 'magic', 'follower'].includes(CARD[x]?.type)))];
         if (!ids.length) break;
-        const v = yield* g.ask(q.seat, 'take', '洞开的坟墓：从弃牌堆拿走 1 件物品或 1 名随从', [{ v: 'none', label: '不拿', rate: 0 }, ...ids.map((x) => ({ v: x, label: cardName(x), rate: itemValue(g, q, { uid: 0, id: x }) }))]);
+        const v = yield* g.ask(q.seat, 'take', '洞开的坟墓：从弃牌堆拿走 1 件物品或 1 名随从', [{ v: 'none', label: '不拿', rate: 0 }, ...ids.map((x) => ({ v: x, label: cardName(x), rate: itemValue(g, q, { uid: 0, id: x }) }))], { resp: { def: 'none', src: 'omen_open_graves' } });
         if (v === 'none') continue;
         pile.splice(pile.lastIndexOf(v), 1);
         const c = g.inst(v);
@@ -1094,6 +1094,7 @@ register({
         const ans = yield* g.askAll(holders.map((q) => ({
           seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 移动到了${spaceName(p.space)}，对他施放【地貌转移】？`,
           options: [{ v: 'no', label: '不施放', rate: 0 }, { v: 'yes', label: '施放【地貌转移】', rate: best > 0 ? 0.1 + best / 8 : -1 }],
+          resp: { def: 'no', src: 'terra_shift' },
         })));
         const i = ans.indexOf('yes');
         if (i < 0) return;
@@ -1144,7 +1145,7 @@ register({
           const objs = [...new Set(top.filter((id) => ['object', 'magic'].includes(CARD[id]?.type)))];
           let pick: string | null = null;
           if (objs.length) {
-            const v = yield* g.ask(p.seat, 'take', '坟冢：从冒险牌堆顶 5 张中拿走 1 件物品', [{ v: 'none', label: '不拿', rate: 0 }, ...objs.map((id) => ({ v: id, label: cardName(id), rate: itemValue(g, p, { uid: 0, id }) }))]);
+            const v = yield* g.ask(p.seat, 'take', '坟冢：从冒险牌堆顶 5 张中拿走 1 件物品', [{ v: 'none', label: '不拿', rate: 0 }, ...objs.map((id) => ({ v: id, label: cardName(id), rate: itemValue(g, p, { uid: 0, id }) }))], { resp: { def: 'none', src: 'omen_burial_mounds' } });
             if (v !== 'none') pick = v;
           }
           g.s.adventure.splice(g.s.adventure.length - top.length, top.length);
@@ -1159,7 +1160,7 @@ register({
         }
         // 谦卑之甲：每赢一场战斗，除非支付 1 点命运，否则失去 1 条生命
         if (result === 'win' && !psychic && hasObj(p, 'armour_of_humility')) {
-          if (p.fate > 0 && (yield* g.yesNo(p.seat, '谦卑之甲：支付 1 点命运，否则失去 1 条生命', '付命运', '失去生命', [p.lives <= 2 ? 1 : 0.2, 0]))) p.fate--;
+          if (p.fate > 0 && (yield* g.yesNo(p.seat, '谦卑之甲：支付 1 点命运，否则失去 1 条生命', '付命运', '失去生命', [p.lives <= 2 ? 1 : 0.2, 0], { resp: { src: 'armour_of_humility', stakes: lifeStakes(p) } }))) p.fate--;
           else yield* g.loseLife(p, 1, '谦卑之甲');
         }
         return result;
@@ -1248,12 +1249,12 @@ register({
       },
       *prayRoll(g, p, sum) {
         let s = sum;
-        if (isChar(p, 'celestial') && p.fate < fateValue(p) && (yield* g.yesNo(p.seat, `祈祷结果 ${s}：天界使者可以无视结果，改为恢复 1 点命运`, '恢复命运', '保留结果', [0.3, s >= 5 ? 0.6 : 0]))) {
+        if (isChar(p, 'celestial') && p.fate < fateValue(p) && (yield* g.yesNo(p.seat, `祈祷结果 ${s}：天界使者可以无视结果，改为恢复 1 点命运`, '恢复命运', '保留结果', [0.3, s >= 5 ? 0.6 : 0], { resp: { src: 'char:celestial' } }))) {
           g.replenishFate(p, 1);
           return 'skip';
         }
         if (hasFol(p, 'anathema_priest')) {
-          const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${s}，被逐教士可以加 0–2`, [0, 1, 2].map((k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, s + k)}）` : `保持 ${s}`, rate: k ? 0.3 : 0 }))));
+          const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${s}，被逐教士可以加 0–2`, [0, 1, 2].map((k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, s + k)}）` : `保持 ${s}`, rate: k ? 0.3 : 0 })), { resp: { def: '0', src: 'anathema_priest' } }));
           s = Math.min(12, s + add);
         }
         return s;
@@ -1279,7 +1280,7 @@ register({
           const st = g.s.spaces[p.space];
           const list = st.cards.filter((c) => !c.jailed && ['stranger', 'place'].includes(CARD[c.id]?.type) && ADV_FAMILY.includes(CARD[c.id]?.deck));
           if (list.length) {
-            const v = yield* g.ask(p.seat, 'choice', '附身者：蹂躏这里的 1 张陌生人或地点来恢复 1 条生命？', [{ v: 'no', label: '不了', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `蹂躏【${cardName(c.id)}】`, rate: 0.4 }))]);
+            const v = yield* g.ask(p.seat, 'choice', '附身者：蹂躏这里的 1 张陌生人或地点来恢复 1 条生命？', [{ v: 'no', label: '不了', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `蹂躏【${cardName(c.id)}】`, rate: 0.4 }))], { resp: { def: 'no', src: 'char:possessed' } });
             const c = list.find((x) => String(x.uid) === v);
             if (c) {
               discardHere(g, p, c);

@@ -7,7 +7,7 @@ import {
   TOWER_BASE, TOWER_TOP,
   type LordId,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, lifeStakes, spaceName } from '../game';
 import {
   alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, regionOf, spellLimit, strength,
 } from '../stats';
@@ -216,7 +216,7 @@ function* dragonRage(g: Game, p: Player, l: LordId): Gen {
   if (isChar(p, 'dragon_priestess')) return void g.log(`${p.name} 不受龙怒影响`, { seat: p.seat });
   const L = LORD[l];
   g.log(`🔥 ${p.name} 遭受${L.name}的龙怒`, { kind: 'warn', seat: p.seat });
-  if (myScales(p, l) && (yield* g.yesNo(p.seat, `弃掉 1 枚${L.name}的龙鳞，抵消这次龙怒？`, '抵消', '承受', [0.5, 0]))) {
+  if (myScales(p, l) && (yield* g.yesNo(p.seat, `弃掉 1 枚${L.name}的龙鳞，抵消这次龙怒？`, '抵消', '承受', [0.5, 0], { resp: { src: 'rule:dragon_scale_rage', name: '弃龙鳞抵消龙怒', stakes: (L.rageDiscards === 'follower' ? p.followers : L.rageDiscards === 'object' ? p.objects : p.spells).length ? undefined : lifeStakes(p) } }))) {
     takeScale(g, p, l);
     return;
   }
@@ -293,7 +293,7 @@ function* encounterScale(g: Game, p: Player, l: LordId): Gen {
     st.cards.push(c);
     g.log(`${p.name} 遭遇龙鳞，抽到龙牌【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
     // 龙之学识：可以换掉不想遭遇的牌
-    if (hasObj(p, 'dragon_lore') && (yield* g.yesNo(p.seat, `龙之学识：弃掉【${cardName(c.id)}】再抽一张？`, '换', '不换', [CARD[c.id].type === 'enemy' ? 0.2 : -0.3, 0]))) {
+    if (hasObj(p, 'dragon_lore') && (yield* g.yesNo(p.seat, `龙之学识：弃掉【${cardName(c.id)}】再抽一张？`, '换', '不换', [CARD[c.id].type === 'enemy' ? 0.2 : -0.3, 0], { resp: { src: 'dragon_lore' } }))) {
       discardHere(g, p, c);
       const r = drawDragon(g, deck);
       if (r) st.cards.push(r);
@@ -1258,7 +1258,7 @@ register({
         const lf = g.s.ext.lastFight as { myRoll?: number; foeRoll?: number } | undefined;
         if (foe?.cards?.some((c) => kindOf(c.id) === 'dragon_toad') && lf?.foeRoll && (lf.myRoll ?? 0) < lf.foeRoll) g.s.ext.dtoad = p.seat;
         // 龙鳞衫：落败时弃 1 枚龙鳞改为平局
-        if (result === 'lose' && hasObj(p, 'dragonscale_shirt') && totalMine(p) && (yield* g.yesNo(p.seat, '龙鳞衫：弃掉 1 枚龙鳞，这次落败改为平局？', '弃龙鳞', '不用', [0.4, 0]))) {
+        if (result === 'lose' && hasObj(p, 'dragonscale_shirt') && totalMine(p) && (yield* g.yesNo(p.seat, '龙鳞衫：弃掉 1 枚龙鳞，这次落败改为平局？', '弃龙鳞', '不用', [0.4, 0], { resp: { src: 'dragonscale_shirt', stakes: lifeStakes(p) } }))) {
           takeScale(g, p, LORDS.find((l) => myScales(p, l))!);
           result = 'tie';
         }
@@ -1272,7 +1272,7 @@ register({
           }
           // 驭龙者：俘获这条龙当随从（同时只能有 1 条）
           if (isChar(p, 'dragon_rider') && foe.cards.length === 1 && !p.followers.some((f) => isDragon(f.id))
-            && (yield* g.yesNo(p.seat, `俘获${cardName(foe.cards[0].id)}当坐骑？`, '俘获', '战利品', [0.6, 0.2]))) g.s.ext.capture = foe.cards[0].uid;
+            && (yield* g.yesNo(p.seat, `俘获${cardName(foe.cards[0].id)}当坐骑？`, '俘获', '战利品', [0.6, 0.2], { resp: { src: 'char:dragon_rider' } }))) g.s.ext.capture = foe.cards[0].uid;
         }
         if (result === 'lose' && foe?.cards?.some((c) => isDragon(c.id))) {
           for (const o of p.objects.filter((x) => x.id === 'dragon_bane' || x.id === 'dragon_eggs')) g.ditch(p, o);
@@ -1347,14 +1347,14 @@ register({
           g.gainGold(p, 2);
         }
         // 龙之女祭司：邪教徒收为随从；龙可以献祭代替攻击
-        if (isChar(p, 'dragon_priestess') && CARD[c.id]?.sub === 'cultist' && (yield* g.yesNo(p.seat, `把${cardName(c.id)}收为随从？`, '收为随从', '攻击', [0.5, 0]))) {
+        if (isChar(p, 'dragon_priestess') && CARD[c.id]?.sub === 'cultist' && (yield* g.yesNo(p.seat, `把${cardName(c.id)}收为随从？`, '收为随从', '攻击', [0.5, 0], { resp: { src: 'char:dragon_priestess' } }))) {
           removeAt(g, p.space, c);
           c.charmed = true;
           p.followers.push(c);
           return 'skip';
         }
         if (isChar(p, 'dragon_priestess') && isDragon(c.id) && (p.followers.length || p.objects.length || p.spells.length)
-          && (yield* g.yesNo(p.seat, `向${cardName(c.id)}献祭（弃 1 张牌后在神殿祈祷），而不攻击它？`, '献祭', '攻击', [enemyValue(c) > craft(g.s, p) + 2 ? 0.5 : -0.2, 0]))) {
+          && (yield* g.yesNo(p.seat, `向${cardName(c.id)}献祭（弃 1 张牌后在神殿祈祷），而不攻击它？`, '献祭', '攻击', [enemyValue(c) > craft(g.s, p) + 2 ? 0.5 : -0.2, 0], { resp: { src: 'char:dragon_priestess' } }))) {
           const list = [...p.followers, ...p.objects, ...p.spells];
           const v = yield* g.ask(p.seat, 'drop', '献出哪一张？', list.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: -itemValue(g, p, x) })));
           const x = list.find((y) => String(y.uid) === v)!;
@@ -1370,7 +1370,7 @@ register({
         // 飞龙法杖 / 支配王冠：奴役 1 条龙
         for (const id of ['wyvern_staff', 'crown_of_domination']) {
           const o = p.objects.find((x) => x.id === id && !x.on?.length);
-          if (o && isDragon(c.id) && magicUsable(g.s) && (yield* g.yesNo(p.seat, `用${cardName(id)}奴役${cardName(c.id)}？`, '奴役', '战斗', [0.5, 0]))) {
+          if (o && isDragon(c.id) && magicUsable(g.s) && (yield* g.yesNo(p.seat, `用${cardName(id)}奴役${cardName(c.id)}？`, '奴役', '战斗', [0.5, 0], { resp: { src: id } }))) {
             removeAt(g, p.space, c);
             o.on = [c];
             return 'skip';
@@ -1378,7 +1378,7 @@ register({
         }
         // 恐惧魔杖：掷 2 颗骰 ≥ 敌人数值就把它赶到本区域别处
         const wand = p.objects.find((x) => x.id === 'wand_of_terror');
-        if (wand && magicUsable(g.s) && outerish(p.space) && enemyValue(c) > strength(g.s, p) && (yield* g.yesNo(p.seat, `用恐惧魔杖吓走${cardName(c.id)}？`, '吓走', '战斗', [0.4, 0]))) {
+        if (wand && magicUsable(g.s) && outerish(p.space) && enemyValue(c) > strength(g.s, p) && (yield* g.yesNo(p.seat, `用恐惧魔杖吓走${cardName(c.id)}？`, '吓走', '战斗', [0.4, 0], { resp: { src: 'wand_of_terror' } }))) {
           const dice = yield* g.roll(p, 2, '恐惧魔杖', { rate: (x) => (x[0] + x[1] >= enemyValue(c) ? 1 : -1) });
           if (dice[0] + dice[1] >= enemyValue(c)) {
             const ring = regionSpaces(p.space).filter((x) => x !== p.space);
@@ -1396,7 +1396,7 @@ register({
         g.s.ext.minoRoll = steps;
         // 被俘获的龙：移动骰可以加至多 3
         if (first && p.followers.some((f) => isDragon(f.id) && f.charmed)) {
-          const add = Number(yield* g.ask(p.seat, 'choice', `驭龙飞行：移动骰 ${steps}，加多少？`, [0, 1, 2, 3].map((k) => ({ v: String(k), label: k ? `+${k}（${steps + k}）` : `保持 ${steps}`, rate: k === 0 ? 0.1 : 0 }))));
+          const add = Number(yield* g.ask(p.seat, 'choice', `驭龙飞行：移动骰 ${steps}，加多少？`, [0, 1, 2, 3].map((k) => ({ v: String(k), label: k ? `+${k}（${steps + k}）` : `保持 ${steps}`, rate: k === 0 ? 0.1 : 0 })), { resp: { def: '0', src: p.followers.find((f) => isDragon(f.id) && f.charmed)!.id, stakes: 'blind' } }));
           if (add) g.s.ext.minoRoll = steps + add;
           return steps + add;
         }
@@ -1495,7 +1495,7 @@ register({
         if (kind === 'tavern' && hasObj(p, 'magic_tankard') && magicUsable(g.s)) g.heal(p);
         // 龙蛋：在术士洞穴换护符
         const eggs = p.objects.find((o) => o.id === 'dragon_eggs');
-        if (eggs && kind === 'warlock' && (yield* g.yesNo(p.seat, '在术士洞穴交出龙蛋换一张护符？', '交换', '不换', [0.8, 0]))) {
+        if (eggs && kind === 'warlock' && (yield* g.yesNo(p.seat, '在术士洞穴交出龙蛋换一张护符？', '交换', '不换', [0.8, 0], { resp: { src: 'dragon_eggs' } }))) {
           p.objects = p.objects.filter((o) => o !== eggs);
           g.discard(eggs);
           const t = g.takeTalisman();
@@ -1506,7 +1506,7 @@ register({
           }
         }
         const tears = p.objects.find((o) => o.id === 'dragon_tears');
-        if (tears && kind === 'alchemist' && (yield* g.yesNo(p.seat, '把龙泪卖给炼金术士换 5 金币？', '卖', '不卖', [0.6, 0]))) {
+        if (tears && kind === 'alchemist' && (yield* g.yesNo(p.seat, '把龙泪卖给炼金术士换 5 金币？', '卖', '不卖', [0.6, 0], { resp: { src: 'dragon_tears' } }))) {
           p.objects = p.objects.filter((o) => o !== tears);
           g.discard(tears);
           g.gainGold(p, 5);
@@ -1517,7 +1517,7 @@ register({
           const list: { sp: string; c: CardInst }[] = [];
           for (const x of regionSpaces(p.space)) if (x !== p.space) for (const c of g.s.spaces[x]?.cards ?? []) if (!c.jailed && CARD[c.id]?.deck === 'adventure') list.push({ sp: x, c });
           if (list.length) {
-            const v = yield* g.ask(p.seat, 'choice', '戏法：把同区域的一张冒险牌变到这里？', [{ v: 'none', label: '不用', rate: 0 }, ...list.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: ['object', 'magic', 'follower'].includes(CARD[x.c.id].type) ? 0.5 : -0.2 }))]);
+            const v = yield* g.ask(p.seat, 'choice', '戏法：把同区域的一张冒险牌变到这里？', [{ v: 'none', label: '不用', rate: 0 }, ...list.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的${cardName(x.c.id)}`, rate: ['object', 'magic', 'follower'].includes(CARD[x.c.id].type) ? 0.5 : -0.2 }))], { resp: { def: 'none', src: 'char:conjurer' } });
             const pick = list.find((x) => String(x.c.uid) === v);
             if (pick) {
               g.s.ext[`conj${p.seat}`] = g.s.round;
@@ -1533,7 +1533,7 @@ register({
         if (g.s.ext.verdant === p.seat && king(g) === 'grilipus') s = Math.min(12, s + 3);
         // 龙之女祭司：随从举行仪式，每名 +1
         if (isChar(p, 'dragon_priestess') && p.followers.length) {
-          const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${s}：让几名随从参加仪式（每名 +1）？`, Array.from({ length: p.followers.length + 1 }, (_, k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, s + k)}）` : `保持 ${s}`, rate: 0 }))));
+          const add = Number(yield* g.ask(p.seat, 'choice', `祈祷结果 ${s}：让几名随从参加仪式（每名 +1）？`, Array.from({ length: p.followers.length + 1 }, (_, k) => ({ v: String(k), label: k ? `+${k}（${Math.min(12, s + k)}）` : `保持 ${s}`, rate: 0 })), { resp: { def: '0', src: 'char:dragon_priestess', stakes: 'blind' } }));
           s = Math.min(12, s + add);
         }
         return s;
@@ -1550,7 +1550,7 @@ register({
       *afterGainSpell(g, p, n) {
         // 翠绿女巫：每次抽法术可以多抽 1 张，然后弃掉 1 个不想要的法术
         if (!hasFol(p, 'verdant_witch') || p.toad > 0 || !alive(p) || !n) return;
-        if (!(yield* g.yesNo(p.seat, '翠绿女巫：多抽 1 个法术，然后弃掉 1 个你不想要的法术？', '多抽', '不用', [0.3, 0]))) return;
+        if (!(yield* g.yesNo(p.seat, '翠绿女巫：多抽 1 个法术，然后弃掉 1 个你不想要的法术？', '多抽', '不用', [0.3, 0], { resp: { src: 'verdant_witch' } }))) return;
         const c = g.drawSpellCard();
         if (!c) return;
         p.spells.push(c);

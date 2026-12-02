@@ -4,7 +4,9 @@ import { Game, ENGINE_VERSION } from '../../engine/game';
 import type { Choice, GameOptions, LogEntry } from '../../engine/types';
 import { viewFor, type GameView } from '../../engine/view';
 import { go, prefs } from '../store';
-import type { AiPeek, GameSession, OfflineSave } from './session';
+import { autoAnswer, respName } from './autoskip';
+import { askPrefs } from './respond';
+import type { AiPeek, GameSession, OfflineSave, RespAhead } from './session';
 
 const KEY = 'tl.saves.v1';
 
@@ -80,6 +82,10 @@ export function offlineSession(save: OfflineSave): GameSession {
   const view = signal<GameView | null>(null);
   const log = signal<LogEntry[]>([]);
   const ai = signal<AiPeek | null>(null);
+  const ahead = signal<RespAhead | null>(null);
+  // 自动应答的步（history 下标）：悔棋时一并退回，不然会停在一个立刻又被自动跳过的询问上
+  const autoSteps = new Set<number>((save.auto ?? []).filter((k) => k < g.history.length));
+  let aheadTimer: ReturnType<typeof setTimeout> | undefined;
   const humans = save.seats.map((s, i) => (s.ai ? -1 : i)).filter((i) => i >= 0);
   let me = humans[0] ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -98,9 +104,45 @@ export function offlineSession(save: OfflineSave): GameSession {
     putSave({
       ...save,
       history: g.history,
+      auto: [...autoSteps],
       updatedAt: Date.now(),
       summary: { round: s.round, over: g.over, winner: s.winner != null ? s.players[s.winner].name : null, chars: s.players.map((p) => p.char) },
     });
+    lookahead();
+  };
+
+  /**
+   * 预演：当前是真人的响应询问时，另起一局回放到这里、一路选“不发动”，看紧接着还会问他哪些响应
+   * （中间插进别人的选择、主决策就停）。不改动真正的对局，只给托盘显示“还有 N 个可发动”
+   */
+  const lookahead = () => {
+    clearTimeout(aheadTimer);
+    const d = me !== null ? g.pendingFor(me) : undefined;
+    if (!d?.resp || autoAnswer(d, askPrefs())) {
+      ahead.value = null;
+      return;
+    }
+    const seq = g.history.length;
+    const cur = g;
+    aheadTimer = setTimeout(() => {
+      if (closed || g !== cur || g.history.length !== seq) return;
+      const list: RespAhead['list'] = [];
+      try {
+        const sim = Game.replay(setup, g.history);
+        let x = d;
+        for (let k = 0; k < 8 && x.resp; k++) {
+          if (sim.submit(x.seat, x.resp.def)) break;
+          const pend = sim.waiting.filter((_, i) => sim.answers[i] === undefined);
+          if (pend.length !== 1 || pend[0].seat !== d.seat || !pend[0].resp) break;
+          x = pend[0];
+          // 本来就会被自动跳过的不算
+          if (!autoAnswer(x, askPrefs())) list.push({ src: x.resp!.src, name: respName(x.resp!), prompt: x.prompt });
+        }
+      } catch (e) {
+        console.warn(e);
+      }
+      ahead.value = { seq, list };
+    }, 0);
   };
 
   const step = () => {
@@ -150,23 +192,27 @@ export function offlineSession(save: OfflineSave): GameSession {
     view,
     log,
     ai,
-    choose: (v: Choice) => {
+    ahead,
+    choose: (v: Choice, meta?: { auto?: boolean }) => {
       if (me === null) return;
+      const at = g.history.length;
       const err = g.submit(me, v);
       if (err) {
         console.warn(err);
         return;
       }
+      if (meta?.auto) autoSteps.add(at);
       lastLog = Math.min(lastLog, g.s.log.length);
       publish();
       step();
     },
     undo: () => {
-      // 退回到最近一次真人选择之前
+      // 退回到最近一次真人亲手做的选择之前（自动应答的步一并退回）
       const h = g.history;
       let i = h.length - 1;
-      while (i >= 0 && !humans.includes(h[i].seat)) i--;
+      while (i >= 0 && (!humans.includes(h[i].seat) || autoSteps.has(i))) i--;
       if (i < 0) return;
+      for (const k of [...autoSteps]) if (k >= i) autoSteps.delete(k);
       clearTimeout(timer);
       g = Game.replay(setup, h.slice(0, i));
       lastLog = g.s.log.length;
@@ -178,6 +224,7 @@ export function offlineSession(save: OfflineSave): GameSession {
     close: () => {
       closed = true;
       clearTimeout(timer);
+      clearTimeout(aheadTimer);
     },
   };
 }

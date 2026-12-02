@@ -193,7 +193,7 @@ function* pickGold(g: Game, p: Player, max: number, prompt: string, rate: (n: nu
 export function* toJail(g: Game, p: Player, why: string): Gen {
   if (!alive(p)) return;
   const jailer = p.followers.find((f) => kindOf(f.id) === 'jailer');
-  if (jailer && (yield* g.yesNo(p.seat, `${why}：要被投入监狱了，弃掉狱卒来免去牢狱之灾？`, '弃掉狱卒', '去坐牢', [0.8, 0]))) {
+  if (jailer && (yield* g.yesNo(p.seat, `${why}：要被投入监狱了，弃掉狱卒来免去牢狱之灾？`, '弃掉狱卒', '去坐牢', [0.8, 0], { resp: { src: 'jailer' } }))) {
     g.log(`狱卒帮 ${p.name} 打通了关节`, { seat: p.seat });
     yield* g.loseFollower(p, jailer, '狱卒');
     return;
@@ -1275,7 +1275,7 @@ register({
       },
       *skipTurn(g, p) {
         const hg = p.objects.find((o) => kindOf(o.id) === 'hourglass');
-        if (!hg || !(yield* g.yesNo(p.seat, '要失去这一回合了：弃掉沙漏取消？', '弃掉沙漏', '失去回合', [0.7, 0]))) return false;
+        if (!hg || !(yield* g.yesNo(p.seat, '要失去这一回合了：弃掉沙漏取消？', '弃掉沙漏', '失去回合', [0.7, 0], { resp: { src: 'hourglass' } }))) return false;
         dropObj(g, p, hg);
         g.log('沙漏倒转，时间重新开始流动', { seat: p.seat });
         return true;
@@ -1312,7 +1312,7 @@ register({
           g.log('满溢钱袋里又多了 1 金币', { seat: p.seat });
         }
         if (hasFol(p, 'lucky') && p.fate < fateValue(p)) g.replenishFate(p, 1);
-        if (hasFol(p, 'physician') && p.gold >= 1 && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '医师：付 1 金币治疗 1 条生命？', '治疗', '不用', [0.6, 0]))) {
+        if (hasFol(p, 'physician') && p.gold >= 1 && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '医师：付 1 金币治疗 1 条生命？', '治疗', '不用', [0.6, 0], { resp: { src: 'physician' } }))) {
           g.loseGold(p, 1);
           g.heal(p, 1);
         }
@@ -1334,7 +1334,7 @@ register({
         while (list.length < 3 && g.s.decks.wanted?.length) list.push(g.s.decks.wanted.pop()!);
         // 沙漏：回合结束时弃掉，立即再进行一个回合
         const hg = p.objects.find((o) => kindOf(o.id) === 'hourglass');
-        if (hg && alive(p) && g.s.active === p.seat && (yield* g.yesNo(p.seat, '弃掉沙漏，立即再进行一个回合？', '再来一回合', '留着', [0.2, 0]))) {
+        if (hg && alive(p) && g.s.active === p.seat && (yield* g.yesNo(p.seat, '弃掉沙漏，立即再进行一个回合？', '再来一回合', '留着', [0.2, 0], { resp: { src: 'hourglass' } }))) {
           dropObj(g, p, hg);
           g.s.extraTurns++;
         }
@@ -1440,7 +1440,7 @@ register({
         return true;
       },
       *moveRoll(g, p, steps, first) {
-        if (first && inCity(p.space) && hasFol(p, 'urchin') && (yield* g.yesNo(p.seat, `街童：再掷一颗骰加到 ${steps} 上？`, '再掷一颗', '不用', [0.2, 0]))) {
+        if (first && inCity(p.space) && hasFol(p, 'urchin') && (yield* g.yesNo(p.seat, `街童：再掷一颗骰加到 ${steps} 上？`, '再掷一颗', '不用', [0.2, 0], { resp: { src: 'urchin', stakes: 'blind' } }))) {
           const d = g.d6();
           g.log(`街童带路：再掷 ${d}`, { kind: 'roll', dice: [d], seat: p.seat });
           return steps + d;
@@ -1531,7 +1531,7 @@ register({
       *afterVictory(g, p, loser) {
         if (!loser && isChar(p, 'bounty_hunter')) g.gainGold(p, 1);
         const vial = p.objects.find((o) => kindOf(o.id) === 'vial_of_poison');
-        if (loser && alive(loser) && vial && magicUsable(g.s) && (yield* g.yesNo(p.seat, `毒药瓶：让 ${loser.name} 再失去 1 条生命？`, '下毒', '留着', [0.6, 0]))) {
+        if (loser && alive(loser) && vial && magicUsable(g.s) && (yield* g.yesNo(p.seat, `毒药瓶：让 ${loser.name} 再失去 1 条生命？`, '下毒', '留着', [0.6, 0], { resp: { src: 'vial_of_poison' } }))) {
           dropObj(g, p, vial);
           yield* g.loseLife(loser, 1, '毒药');
         }
@@ -1544,14 +1544,14 @@ register({
         }
         if (isChar(win, 'bounty_hunter') && lose.align !== win.align) g.gainGold(win, 1);
         const poster = win.objects.find((o) => POSTER_ALIGN[o.id] === lose.align);
-        if (poster && (yield* g.yesNo(win.seat, `领取【${cardName(poster.id)}】的赏金？（掷 1 骰得等量金币）`, '领赏', '留着', [0.8, 0]))) {
+        if (poster && (yield* g.yesNo(win.seat, `领取【${cardName(poster.id)}】的赏金？（掷 1 骰得等量金币）`, '领赏', '留着', [0.8, 0], { resp: { src: poster.id } }))) {
           const [d] = yield* g.roll(win, 1, '赏金', { rate: (x) => x[0] / 6 });
           win.objects = win.objects.filter((o) => o !== poster);
           g.gainGold(win, d + (hasFol(win, 'trophy_hunter') ? 1 : 0));
           posterDone(g, win, poster);
         }
         if (hasFol(win, 'jailer') && lose.align !== win.align && lose.space !== 'crown' && cityOn(g)
-          && (yield* g.yesNo(win.seat, `狱卒：把 ${lose.name} 投入监狱（代替通常的奖励）？`, '投入监狱', '领通常奖励', [0.3, 0.2]))) {
+          && (yield* g.yesNo(win.seat, `狱卒：把 ${lose.name} 投入监狱（代替通常的奖励）？`, '投入监狱', '领通常奖励', [0.3, 0.2], { resp: { src: 'jailer' } }))) {
           yield* toJail(g, lose, `被 ${win.name} 的狱卒押走`);
           return true;
         }
@@ -1634,7 +1634,7 @@ register({
         // 掷骰和询问期间先把物品放在身上，免得牌悬空
         p.objects.push(c);
         const [d] = yield* g.roll(p, 1, `小精怪捣乱（【${cardName(c.id)}】）`, { rate: (x) => (x[0] >= 5 ? 1 : x[0] >= 3 ? -0.3 : -1) });
-        if (d >= 5 && (yield* g.yesNo(p.seat, '小精怪终于老实了：要甩掉它吗？', '甩掉', '留着', [1, -1]))) yield* g.loseFollower(p, gr, '甩掉小精怪');
+        if (d >= 5 && (yield* g.yesNo(p.seat, '小精怪终于老实了：要甩掉它吗？', '甩掉', '留着', [1, -1], { resp: { src: 'gremlin' } }))) yield* g.loseFollower(p, gr, '甩掉小精怪');
         p.objects = p.objects.filter((x) => x !== c);
         if (d <= 2) {
           g.discard(c);
@@ -1680,7 +1680,7 @@ register({
           const cands: { sp: string; c: CardInst }[] = [];
           for (const [id, st] of Object.entries(g.s.spaces)) if (id !== p.space && SPACE[id].region === region) for (const c of st.cards) if (CARD[c.id]?.deck === deck && !c.jailed) cands.push({ sp: id, c });
           if (cands.length) {
-            const v = yield* g.ask(p.seat, 'choice', '菲兹：把同区域的 1 张牌叼到这里？', [{ v: 'none', label: '不用', rate: 0 }, ...cands.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的【${cardName(x.c.id)}】`, rate: CARD[x.c.id].type === 'enemy' ? -0.5 : 0.3 }))]);
+            const v = yield* g.ask(p.seat, 'choice', '菲兹：把同区域的 1 张牌叼到这里？', [{ v: 'none', label: '不用', rate: 0 }, ...cands.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的【${cardName(x.c.id)}】`, rate: CARD[x.c.id].type === 'enemy' ? -0.5 : 0.3 }))], { resp: { def: 'none', src: 'fez' } });
             const pick = cands.find((x) => String(x.c.uid) === v);
             if (pick) {
               g.s.ext[`fez${p.seat}`] = g.s.turn;
@@ -1693,7 +1693,7 @@ register({
         if (hasFol(p, 'stompy')) {
           const list = g.s.spaces[p.space].cards.filter((c) => CARD[c.id]?.deck === deck && !c.jailed);
           if (list.length) {
-            const v = yield* g.ask(p.seat, 'choice', '踏踏：踩掉这里的 1 张牌？', [{ v: 'none', label: '不用', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `踩掉【${cardName(c.id)}】`, rate: CARD[c.id].type === 'enemy' ? 0.5 : -0.3 }))]);
+            const v = yield* g.ask(p.seat, 'choice', '踏踏：踩掉这里的 1 张牌？', [{ v: 'none', label: '不用', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `踩掉【${cardName(c.id)}】`, rate: CARD[c.id].type === 'enemy' ? 0.5 : -0.3 }))], { resp: { def: 'none', src: 'stompy' } });
             const c = list.find((x) => String(x.uid) === v);
             if (c) discardHere(g, p, c);
           }
@@ -1721,7 +1721,7 @@ register({
         const st = g.s.spaces[p.space];
         const here = st.cards.filter((c) => !c.jailed && [g.deckFor(p) as string].includes(CARD[c.id]?.deck));
         if (!autos.length || !here.length) return;
-        const v = yield* g.ask(p.seat, 'choice', `工匠：弃掉一名自动随从，把这里的 ${here.length} 张牌全部换掉？`, [{ v: 'none', label: '不换', rate: 0 }, ...autos.map((f) => ({ v: String(f.uid), label: `弃掉【${cardName(f.id)}】换牌`, rate: here.some((c) => CARD[c.id].type === 'enemy') ? 0.2 : -0.5 }))]);
+        const v = yield* g.ask(p.seat, 'choice', `工匠：弃掉一名自动随从，把这里的 ${here.length} 张牌全部换掉？`, [{ v: 'none', label: '不换', rate: 0 }, ...autos.map((f) => ({ v: String(f.uid), label: `弃掉【${cardName(f.id)}】换牌`, rate: here.some((c) => CARD[c.id].type === 'enemy') ? 0.2 : -0.5 }))], { resp: { def: 'none', src: 'char:tinkerer' } });
         const f = autos.find((x) => String(x.uid) === v);
         if (!f) return;
         yield* g.loseFollower(p, f, '工匠换牌');

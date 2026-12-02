@@ -84,17 +84,15 @@ function playFor(t: ReturnType<typeof setup>, sock: FakeSock, seat: number) {
 }
 
 describe('决策分类', () => {
-  it('重掷 / 施放 / 是否 是响应类，默认不发动', () => {
-    const reroll = { seat: 0, tag: 'reroll' as const, prompt: '', options: [{ v: 'keep', label: '接受结果' }, { v: '0', label: '花 1 点命运重掷' }] };
+  it('按引擎的 resp 标记区分响应类询问，默认不发动', () => {
+    const reroll = { seat: 0, tag: 'reroll' as const, prompt: '', options: [{ v: 'keep', label: '接受结果' }, { v: '0', label: '花 1 点命运重掷' }], resp: { def: 'keep', src: 'rule:命运' } };
     expect(isResponse(reroll)).toBe(true);
     expect(defaultResponse(reroll)).toBe('keep');
-    const spell = { seat: 0, tag: 'spell' as const, prompt: '', options: [{ v: 'yes', label: '施放' }, { v: 'no', label: '不施放' }] };
-    expect(defaultResponse(spell)).toBe('no');
-    const move = { seat: 0, tag: 'move' as const, prompt: '', options: [{ v: 'o1', label: '田野' }, { v: 'o2', label: '森林' }] };
-    expect(isResponse(move)).toBe(false);
-    // 引擎以后的统一标记优先
-    expect(isResponse({ ...spell, react: false } as never)).toBe(false);
-    expect(isResponse({ ...move, tag: 'choice' as const, options: [{ v: 'none', label: '不用' }, { v: 'x', label: '用' }], react: true } as never)).toBe(true);
+    // 没有标记的是主决策，即使选项里有“不……”
+    const cliff = { seat: 0, tag: 'yesno' as const, prompt: '', options: [{ v: 'yes', label: '掷骰' }, { v: 'no', label: '不掷骰' }] };
+    expect(isResponse(cliff)).toBe(false);
+    // 标记的默认项不在选项里时不算
+    expect(isResponse({ ...reroll, resp: { def: 'gone', src: 'rule:命运' } })).toBe(false);
   });
 });
 

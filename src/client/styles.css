@@ -1216,7 +1216,7 @@ select option { background: #241710; color: var(--parch); }
   background: radial-gradient(circle at 40% 35%, #6a3a10, #2a1608); color: #ffe08a; border: 1px solid #e8b830; }
 .tile-ic { grid-row: 1 / span 2; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 16px;
   background: radial-gradient(circle at 40% 35%, #fff, #e8d4a0); box-shadow: inset 0 0 0 1px #b8862a; }
-.tile-label { font: 700 13.5px/1.25 var(--serif); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile-label { font: 700 13px/1.22 var(--serif); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tile-hint { font-size: 10.5px; color: #7a5530; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile.faded { opacity: 0.35; }
 .tile.picked { background: linear-gradient(#fffbe8, #ffe08a); transform: translateY(-6px); box-shadow: 0 0 0 2px var(--who, #e8b830), 0 0 22px #ffd84a, 0 10px 16px #0009; animation: rd-pick 0.45s ease-in-out 2 alternate; }
@@ -1463,3 +1463,34 @@ select option { background: #241710; color: var(--parch); }
 .invite { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #6a4a2266; }
 .qr { width: 120px; height: 120px; flex: none; border-radius: 6px; }
 .invite-link { display: block; word-break: break-all; font-size: 12px; color: var(--parch); background: #1c130b; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+
+/* =================== 响应类询问：说明条、自动跳过提示、询问设置 =================== */
+.resp-bar { position: absolute; left: 14px; right: 44px; bottom: 100%; margin-bottom: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  padding: 5px 10px; border-radius: 10px 10px 4px 4px; font-size: 12px; color: var(--parch); background: #1b130cee; border: 1px solid #8a6a3a; box-shadow: 0 -4px 14px #0008; }
+.rb-who b { color: var(--gold); }
+.rb-src { color: #ffe08a; cursor: help; text-decoration: underline dotted; }
+.rb-eff { flex: 1 1 200px; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rb-key { padding: 1px 6px; border-radius: 6px; background: var(--red); color: #fff; font-weight: 700; }
+.rb-next { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--parch2); }
+.rb-chip { padding: 1px 7px; border-radius: 9px; font-size: 11.5px; background: #3a2716; border: 1px solid #c9962e; color: #ffe08a; }
+.rb-chip.off { opacity: 0.55; text-decoration: line-through; border-style: dashed; }
+.rb-btns { margin-left: auto; display: flex; gap: 6px; }
+.rb-btns button { padding: 2px 9px; border-radius: 8px; font-size: 12px; background: #2a1a0c; border: 1px solid #8a6a3a; color: var(--parch); }
+.rb-btns button:hover, .rb-chip:hover { border-color: var(--gold); color: var(--gold); }
+.skip-note { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 13; max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+  font-size: 12px; color: var(--parch2); background: #1b130cd8; border: 1px solid #5a4428; animation: skip-note 4.2s ease both; }
+.skip-note small { color: var(--muted); margin-left: 2px; }
+@keyframes skip-note { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.hud-ask { width: 320px; max-height: min(64vh, 540px); overflow-y: auto; right: 150px; bottom: 130px; }
+.ask-set h4 { margin: 8px 0 4px; font: 700 13px var(--serif); color: var(--gold); }
+.ask-set h4:first-child { margin-top: 0; }
+.as-lv { display: grid; grid-template-columns: 18px 1fr; column-gap: 6px; padding: 4px 6px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
+.as-lv.on { background: #3a2716; }
+.as-lv input { grid-row: 1 / span 2; margin: 2px 0 0; }
+.as-lv small { color: var(--muted); font-size: 11px; }
+.as-note, .as-empty { margin: 4px 0; font-size: 11px; color: var(--muted); }
+.as-row { display: flex; align-items: center; gap: 4px; padding: 3px 0; font-size: 12px; border-top: 1px solid #3a2a18; }
+.as-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-row small { color: var(--muted); }
+.as-row button { padding: 1px 7px; border-radius: 7px; font-size: 11.5px; background: #2a1a0c; border: 1px solid #5a4428; color: var(--parch); }
+.as-row button.on { border-color: var(--gold); color: var(--gold); }
