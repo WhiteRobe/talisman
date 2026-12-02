@@ -1,0 +1,864 @@
+{
+ "_doc": "界面素材清单（Codex 生图）。用法见 docs/ART.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json。kinds 给出每类的画风、画幅、输出尺寸与是否抠透明底；items 的 id 与代码里的名字一致（icons/tokens：src/client/icons.tsx；backs：game/CardBack.tsx 的 BACKS；standees：角色 id）。",
+ "negative": "no text, no letters, no numbers, no captions, no watermark, no signature",
+ "kinds": {
+  "icons": {
+   "aspect": "1:1",
+   "width": 128,
+   "thumb": 0,
+   "alpha": true,
+   "fit": "square",
+   "quality": 86,
+   "style": "Hand-painted fantasy board game UI icon in the style of classic 1990s Games Workshop Talisman components: one single bold emblem, burnished gilded metal, glossy enamel and aged leather textures, thick dark brown ink outline, soft top-left lighting with a small specular highlight, gentle bevel, centred with generous even padding, simple silhouette that stays readable at 24 pixels. Isolated on a perfectly flat pure white (#FFFFFF) background with no cast shadow, no frame, no scenery. Subject:"
+  },
+  "tokens": {
+   "aspect": "1:1",
+   "width": 160,
+   "thumb": 0,
+   "alpha": true,
+   "fit": "square",
+   "quality": 86,
+   "style": "A physical tabletop board game component for the fantasy board game Talisman, realistic material rendering (polished ivory, enamel, painted cardboard, metal), photographed straight from above with soft studio lighting, crisp edges, centred with even padding, isolated on a perfectly flat pure white (#FFFFFF) background with no shadow on the background. Subject:"
+  },
+  "backs": {
+   "aspect": "3:4",
+   "width": 360,
+   "thumb": 120,
+   "alpha": false,
+   "fit": "card",
+   "quality": 80,
+   "style": "The back of a fantasy playing card for the board game Talisman, hand-painted in classic 1990s Games Workshop style: the card back fills the entire image edge to edge (no table, no surrounding background), perfectly symmetrical ornamental design, gilded double border with corner flourishes, subtle repeating background pattern, a large central round medallion holding the emblem, aged and slightly worn printing texture. Deck:"
+  },
+  "standees": {
+   "aspect": "3:4",
+   "width": 320,
+   "thumb": 0,
+   "alpha": true,
+   "fit": "standee",
+   "quality": 82,
+   "style": "Full-body character figure for a cardboard standee token of the fantasy board game Talisman, hand-painted oil and gouache in classic 1990s Games Workshop fantasy art style, dramatic lighting, visible brushstrokes. The entire figure is visible from head to feet, standing in a dynamic three-quarter pose, centred and filling most of the height, feet near the bottom edge. Isolated on a perfectly flat pure white (#FFFFFF) background: no scenery, no ground, no shadow, no frame. Ignore any setting described below and paint only the character and what they hold. Character:"
+  }
+ },
+ "items": [
+  {
+   "kind": "icons",
+   "id": "str",
+   "prompt": "a clenched steel gauntlet fist with red enamel knuckle plates, symbol of physical strength."
+  },
+  {
+   "kind": "icons",
+   "id": "craft",
+   "prompt": "a glowing four-pointed azure arcane star with small golden sparkles, symbol of craft and magical skill."
+  },
+  {
+   "kind": "icons",
+   "id": "life",
+   "prompt": "a glossy blood-red heart with a thin gold rim highlight, symbol of life."
+  },
+  {
+   "kind": "icons",
+   "id": "fate",
+   "prompt": "a violet five-pointed star of fate with a soft inner glow, gilded edge."
+  },
+  {
+   "kind": "icons",
+   "id": "fate_light",
+   "prompt": "a radiant golden sun disc with twelve sharp rays, symbol of light fate."
+  },
+  {
+   "kind": "icons",
+   "id": "fate_dark",
+   "prompt": "a pale silver-blue crescent moon with a small star beside it, symbol of dark fate."
+  },
+  {
+   "kind": "icons",
+   "id": "gold",
+   "prompt": "a small stack of three thick gold coins, slightly offset."
+  },
+  {
+   "kind": "icons",
+   "id": "talisman",
+   "prompt": "the Talisman: a round golden amulet on a fine chain, black enamel inner ring and a faceted ruby in the centre."
+  },
+  {
+   "kind": "icons",
+   "id": "object",
+   "prompt": "a sturdy iron war hammer with a wooden handle, symbol of mundane objects."
+  },
+  {
+   "kind": "icons",
+   "id": "magic",
+   "prompt": "a golden ring set with a large faceted violet gemstone, tiny sparkle, symbol of magic objects."
+  },
+  {
+   "kind": "icons",
+   "id": "follower",
+   "prompt": "a bronze chess-knight horse head on a small plinth, symbol of followers."
+  },
+  {
+   "kind": "icons",
+   "id": "spell",
+   "prompt": "a rolled parchment scroll with a glowing violet rune star on it, symbol of spells."
+  },
+  {
+   "kind": "icons",
+   "id": "trophy",
+   "prompt": "a golden two-handled trophy goblet."
+  },
+  {
+   "kind": "icons",
+   "id": "bag",
+   "prompt": "a leather adventurer backpack with a flap, brass buckle and front pocket."
+  },
+  {
+   "kind": "icons",
+   "id": "event",
+   "prompt": "an eight-pointed fiery orange starburst, symbol of a sudden event."
+  },
+  {
+   "kind": "icons",
+   "id": "enemy",
+   "prompt": "a red horned demon monster head with yellow glowing eyes and fangs, symbol of enemies."
+  },
+  {
+   "kind": "icons",
+   "id": "stranger",
+   "prompt": "a mysterious figure in a mossy green hooded cloak, face hidden in shadow with two glowing eyes."
+  },
+  {
+   "kind": "icons",
+   "id": "place",
+   "prompt": "a small grey stone tower keep with crenellations, wooden door and a red pennant."
+  },
+  {
+   "kind": "icons",
+   "id": "denizen",
+   "prompt": "a grey hooded wanderer with pale blue glowing eyes in the shadow of the hood."
+  },
+  {
+   "kind": "icons",
+   "id": "good",
+   "prompt": "a golden cross inside a radiant sunburst halo, symbol of good alignment."
+  },
+  {
+   "kind": "icons",
+   "id": "neutral",
+   "prompt": "silver balance scales with golden pans, symbol of neutral alignment."
+  },
+  {
+   "kind": "icons",
+   "id": "evil",
+   "prompt": "a bone-white skull with ember-red glowing eye sockets, symbol of evil alignment."
+  },
+  {
+   "kind": "icons",
+   "id": "dice",
+   "prompt": "a single ivory six-sided die seen at an angle, red and black pips."
+  },
+  {
+   "kind": "icons",
+   "id": "move",
+   "prompt": "a worn brown leather boot with motion lines behind it, symbol of movement."
+  },
+  {
+   "kind": "icons",
+   "id": "fight",
+   "prompt": "two crossed steel swords with golden crossguards, symbol of battle."
+  },
+  {
+   "kind": "icons",
+   "id": "psychic",
+   "prompt": "an all-seeing violet eye surrounded by a spiky violet aura, symbol of psychic combat."
+  },
+  {
+   "kind": "icons",
+   "id": "pray",
+   "prompt": "two hands pressed together in prayer with blue sleeves and small golden rays above."
+  },
+  {
+   "kind": "icons",
+   "id": "cast",
+   "prompt": "a dark wooden magic wand with a golden tip releasing a bright golden star sparkle."
+  },
+  {
+   "kind": "icons",
+   "id": "evade",
+   "prompt": "three swirling silver gusts of wind, symbol of evading."
+  },
+  {
+   "kind": "icons",
+   "id": "reroll",
+   "prompt": "a golden circular arrow looping around a small ivory die, symbol of re-rolling."
+  },
+  {
+   "kind": "icons",
+   "id": "take",
+   "prompt": "an open hand with palm facing forward, symbol of taking an item."
+  },
+  {
+   "kind": "icons",
+   "id": "buy",
+   "prompt": "a drawstring leather coin purse with a gold coin emblem, symbol of buying."
+  },
+  {
+   "kind": "icons",
+   "id": "sell",
+   "prompt": "a gold coin with a green arrow pointing away from it, symbol of selling."
+  },
+  {
+   "kind": "icons",
+   "id": "discard",
+   "prompt": "a parchment card crossed out by a bold red X, symbol of discarding."
+  },
+  {
+   "kind": "icons",
+   "id": "heal",
+   "prompt": "a round glass potion flask with red liquid and a white cross, cork stopper, symbol of healing."
+  },
+  {
+   "kind": "icons",
+   "id": "yes",
+   "prompt": "a bold green check mark with a dark outline."
+  },
+  {
+   "kind": "icons",
+   "id": "no",
+   "prompt": "a bold red X cross with a dark outline."
+  },
+  {
+   "kind": "icons",
+   "id": "encounter",
+   "prompt": "an arched stone doorway with a wooden door ajar and warm golden light spilling out, symbol of an encounter."
+  },
+  {
+   "kind": "icons",
+   "id": "reward",
+   "prompt": "a small wooden treasure chest bound with gold bands and a golden lock, a sparkle above."
+  },
+  {
+   "kind": "icons",
+   "id": "target",
+   "prompt": "a red crosshair target reticle with a gold centre."
+  },
+  {
+   "kind": "icons",
+   "id": "location",
+   "prompt": "a red map pin marker with a gold centre stud."
+  },
+  {
+   "kind": "icons",
+   "id": "turn",
+   "prompt": "a red swallow-tailed pennant flag on a wooden pole with a gold finial."
+  },
+  {
+   "kind": "icons",
+   "id": "choice",
+   "prompt": "four small golden diamonds arranged in a cross pattern."
+  },
+  {
+   "kind": "icons",
+   "id": "ai",
+   "prompt": "a bronze clockwork automaton head with glowing cyan eyes in a dark visor."
+  },
+  {
+   "kind": "icons",
+   "id": "misc",
+   "prompt": "a faceted golden diamond gem."
+  },
+  {
+   "kind": "icons",
+   "id": "reaper",
+   "prompt": "the Grim Reaper: a black-cloaked skull-faced figure holding a long steel scythe."
+  },
+  {
+   "kind": "icons",
+   "id": "werewolf",
+   "prompt": "a snarling grey-brown werewolf head seen from the front, yellow glowing eyes, white fangs."
+  },
+  {
+   "kind": "icons",
+   "id": "harbinger",
+   "prompt": "a sinister eye with a red slit-pupil iris inside a spiky dark violet starburst."
+  },
+  {
+   "kind": "icons",
+   "id": "fire",
+   "prompt": "a bright orange and yellow flame."
+  },
+  {
+   "kind": "icons",
+   "id": "toad",
+   "prompt": "a fat green toad with bulging yellow eyes, sitting."
+  },
+  {
+   "kind": "icons",
+   "id": "dragon",
+   "prompt": "a red horned dragon head in profile, yellow eye, small white teeth."
+  },
+  {
+   "kind": "icons",
+   "id": "key",
+   "prompt": "an ornate golden key with a round bow, symbol of the dungeon."
+  },
+  {
+   "kind": "icons",
+   "id": "castle",
+   "prompt": "a grey stone city castle gatehouse with towers, portcullis and a red flag."
+  },
+  {
+   "kind": "icons",
+   "id": "mountain",
+   "prompt": "snow-capped grey mountain peaks with a pair of distant birds, symbol of the highlands."
+  },
+  {
+   "kind": "icons",
+   "id": "tree",
+   "prompt": "a lush green oak tree with a brown trunk, symbol of the woodland."
+  },
+  {
+   "kind": "icons",
+   "id": "bridge",
+   "prompt": "an arched stone bridge over blue water, symbol of crossing the river."
+  },
+  {
+   "kind": "icons",
+   "id": "gate",
+   "prompt": "a stone archway with a dark iron portcullis glowing violet inside, the Portal of Power."
+  },
+  {
+   "kind": "icons",
+   "id": "crown",
+   "prompt": "a golden crown set with ruby, sapphire and emerald, the Crown of Command."
+  },
+  {
+   "kind": "icons",
+   "id": "hex",
+   "prompt": "a dark violet disc with a pale glowing pentagram, symbol of a curse."
+  },
+  {
+   "kind": "icons",
+   "id": "quest",
+   "prompt": "a sealed parchment envelope with a red wax seal, symbol of a quest."
+  },
+  {
+   "kind": "icons",
+   "id": "web",
+   "prompt": "a silvery spider web with a small black spider."
+  },
+  {
+   "kind": "icons",
+   "id": "scale",
+   "prompt": "a single glossy red dragon scale."
+  },
+  {
+   "kind": "icons",
+   "id": "book",
+   "prompt": "an open old leather-bound book with parchment pages, the rule manual."
+  },
+  {
+   "kind": "tokens",
+   "id": "die1",
+   "prompt": "a single ivory bone six-sided die photographed straight from above showing exactly 1 pip on its top face (one large red pip), rounded bevelled edges."
+  },
+  {
+   "kind": "tokens",
+   "id": "die2",
+   "prompt": "a single ivory bone six-sided die photographed straight from above showing exactly 2 pips on its top face (black pips), rounded bevelled edges."
+  },
+  {
+   "kind": "tokens",
+   "id": "die3",
+   "prompt": "a single ivory bone six-sided die photographed straight from above showing exactly 3 pips on its top face (black pips), rounded bevelled edges."
+  },
+  {
+   "kind": "tokens",
+   "id": "die4",
+   "prompt": "a single ivory bone six-sided die photographed straight from above showing exactly 4 pips on its top face (black pips), rounded bevelled edges."
+  },
+  {
+   "kind": "tokens",
+   "id": "die5",
+   "prompt": "a single ivory bone six-sided die photographed straight from above showing exactly 5 pips on its top face (black pips), rounded bevelled edges."
+  },
+  {
+   "kind": "tokens",
+   "id": "die6",
+   "prompt": "a single ivory bone six-sided die photographed straight from above showing exactly 6 pips on its top face (black pips), rounded bevelled edges."
+  },
+  {
+   "kind": "tokens",
+   "id": "fate_token",
+   "prompt": "a round violet enamel fate token with a gold rim and an embossed gold five-pointed star."
+  },
+  {
+   "kind": "tokens",
+   "id": "fate_light_token",
+   "prompt": "a round parchment-coloured fate token with a gold rim and an embossed golden sun."
+  },
+  {
+   "kind": "tokens",
+   "id": "fate_dark_token",
+   "prompt": "a round black enamel fate token with a silver rim and an embossed pale crescent moon."
+  },
+  {
+   "kind": "tokens",
+   "id": "scale_varthrax",
+   "prompt": "a single large crimson red dragon scale token, glossy, metallic sheen, curved ridges."
+  },
+  {
+   "kind": "tokens",
+   "id": "scale_cadorus",
+   "prompt": "a single large golden yellow dragon scale token, glossy, metallic sheen, curved ridges."
+  },
+  {
+   "kind": "tokens",
+   "id": "scale_grilipus",
+   "prompt": "a single large emerald green dragon scale token, glossy, metallic sheen, curved ridges."
+  },
+  {
+   "kind": "tokens",
+   "id": "fire_token",
+   "prompt": "a round dark bronze-rimmed cardboard token with a bright orange flame emblem."
+  },
+  {
+   "kind": "tokens",
+   "id": "web_token",
+   "prompt": "a round grey stone token with a silvery spider web and small black spider emblem."
+  },
+  {
+   "kind": "backs",
+   "id": "adventure",
+   "prompt": "Adventure deck. Dominant colour: deep forest green. Central emblem: crossed swords. Background pattern: diamond lattice."
+  },
+  {
+   "kind": "backs",
+   "id": "spell",
+   "prompt": "Spell deck. Dominant colour: deep indigo violet. Central emblem: a glowing four-pointed arcane star. Background pattern: tiny stars."
+  },
+  {
+   "kind": "backs",
+   "id": "dungeon",
+   "prompt": "Dungeon deck. Dominant colour: dark earthy brown stone. Central emblem: an ornate iron key. Background pattern: stone brick."
+  },
+  {
+   "kind": "backs",
+   "id": "city",
+   "prompt": "City deck. Dominant colour: deep crimson red. Central emblem: a castle gatehouse. Background pattern: diamond lattice."
+  },
+  {
+   "kind": "backs",
+   "id": "woodland",
+   "prompt": "Woodland deck. Dominant colour: mossy leaf green. Central emblem: an oak tree. Background pattern: leaves."
+  },
+  {
+   "kind": "backs",
+   "id": "highland",
+   "prompt": "Highland deck. Dominant colour: slate blue grey. Central emblem: snowy mountain peaks. Background pattern: zigzag peaks."
+  },
+  {
+   "kind": "backs",
+   "id": "harbinger",
+   "prompt": "Harbinger deck. Dominant colour: black and dark violet. Central emblem: a sinister slit-pupil eye. Background pattern: radiating rays."
+  },
+  {
+   "kind": "backs",
+   "id": "nether",
+   "prompt": "Nether Realm deck. Dominant colour: ghostly dark teal. Central emblem: a glowing pentagram. Background pattern: waves of mist."
+  },
+  {
+   "kind": "backs",
+   "id": "dragon",
+   "prompt": "Dragon deck. Dominant colour: deep dragon red. Central emblem: a horned dragon head. Background pattern: dragon scales."
+  },
+  {
+   "kind": "backs",
+   "id": "varthrax",
+   "prompt": "Varthrax red dragon deck. Dominant colour: fiery crimson. Central emblem: a red dragon head. Background pattern: dragon scales."
+  },
+  {
+   "kind": "backs",
+   "id": "cadorus",
+   "prompt": "Cadorus gold dragon deck. Dominant colour: burnished gold and amber. Central emblem: a golden dragon head. Background pattern: dragon scales."
+  },
+  {
+   "kind": "backs",
+   "id": "grilipus",
+   "prompt": "Grilipus green dragon deck. Dominant colour: venomous emerald green. Central emblem: a green dragon head. Background pattern: dragon scales."
+  },
+  {
+   "kind": "backs",
+   "id": "talisman",
+   "prompt": "Talisman deck. Dominant colour: rich gold and amber. Central emblem: the Talisman amulet with a ruby. Background pattern: radiating sun rays."
+  },
+  {
+   "kind": "backs",
+   "id": "purchase",
+   "prompt": "Purchase deck. Dominant colour: warm brown leather. Central emblem: a coin purse. Background pattern: dotted studs."
+  },
+  {
+   "kind": "backs",
+   "id": "quest",
+   "prompt": "Warlock Quest deck. Dominant colour: dark oxblood red. Central emblem: a sealed letter with red wax seal. Background pattern: diamond lattice."
+  },
+  {
+   "kind": "backs",
+   "id": "denizen",
+   "prompt": "Denizen deck. Dominant colour: ash grey. Central emblem: a hooded wanderer. Background pattern: cracked stone."
+  },
+  {
+   "kind": "backs",
+   "id": "treasure",
+   "prompt": "Treasure deck. Dominant colour: dark gold and bronze. Central emblem: a treasure chest. Background pattern: dotted studs."
+  },
+  {
+   "kind": "backs",
+   "id": "deep",
+   "prompt": "Deep Realms bridge and tunnel deck. Dominant colour: midnight blue. Central emblem: a glowing stone archway portal. Background pattern: waves."
+  },
+  {
+   "kind": "standees",
+   "id": "assassin",
+   "prompt": "Lean hooded man in black leather, curved dagger drawn, crouching on a moonlit city rooftop above torchlit cobbled streets, cold blue shadows, crimson cloak lining."
+  },
+  {
+   "kind": "standees",
+   "id": "druid",
+   "prompt": "Elderly bearded druid in mossy green robes holding an oak staff crowned with mistletoe, standing among ancient forest trees, shafts of golden light, ravens overhead."
+  },
+  {
+   "kind": "standees",
+   "id": "dwarf",
+   "prompt": "Stocky red-bearded dwarf in chainmail gripping a double-bladed axe, standing defiant on jagged mountain crags, storm clouds behind, warm sunset rim light."
+  },
+  {
+   "kind": "standees",
+   "id": "elf",
+   "prompt": "Graceful elven woman archer with long silver hair, drawing a longbow beside a giant forest oak, green and gold cloak, dappled sunlight through leaves."
+  },
+  {
+   "kind": "standees",
+   "id": "ghoul",
+   "prompt": "Gaunt grey-skinned ghoul with hollow glowing eyes, clawed hands, ragged shroud, crouching on a tombstone in a misty graveyard under a pale full moon."
+  },
+  {
+   "kind": "standees",
+   "id": "minstrel",
+   "prompt": "Cheerful young minstrel in feathered cap and patchwork doublet playing a lute in a crowded firelit tavern, tankards raised, warm amber glow."
+  },
+  {
+   "kind": "standees",
+   "id": "monk",
+   "prompt": "Shaven-headed East Asian monk in saffron robes, bare hands in a martial stance, standing at a rustic village gate, morning mist and thatched roofs."
+  },
+  {
+   "kind": "standees",
+   "id": "priest",
+   "prompt": "Stern middle-aged priest in white and gold vestments raising a holy symbol that radiates light, inside a stone chapel with stained glass windows."
+  },
+  {
+   "kind": "standees",
+   "id": "prophetess",
+   "prompt": "Serene dark-skinned prophetess in flowing blue robes, eyes closed in vision, holding a glowing crystal before a candlelit chapel altar, swirling visions of light."
+  },
+  {
+   "kind": "standees",
+   "id": "sorceress",
+   "prompt": "Beautiful sorceress in black and violet gown with raven hair, green witchfire dancing over her palm, standing among crooked graves and dead trees at dusk."
+  },
+  {
+   "kind": "standees",
+   "id": "thief",
+   "prompt": "Wiry grinning thief in a brown hood and patched cloak, lockpicks in hand, slipping a purse from a market stall in a busy city alley at twilight."
+  },
+  {
+   "kind": "standees",
+   "id": "troll",
+   "prompt": "Huge green-skinned troll with tusks and a massive stone club, hunched on rocky crags, warty hide, mountain goats fleeing, grey overcast sky."
+  },
+  {
+   "kind": "standees",
+   "id": "warrior",
+   "prompt": "Broad-shouldered warrior in steel breastplate with a great sword over his shoulder, scarred face, standing at a tavern doorway, fireplace glow behind."
+  },
+  {
+   "kind": "standees",
+   "id": "wizard",
+   "prompt": "Ancient wizard with a long white beard, star-embroidered crimson robes and pointed hat, casting crackling lightning from a staff amid a graveyard at night."
+  },
+  {
+   "kind": "standees",
+   "id": "dark_cultist",
+   "prompt": "Hooded dark cultist in blood-red and black robes, ritual dagger and smoking black candle in hand, standing among crooked gravestones in a fog-shrouded graveyard, sinister sigils glowing."
+  },
+  {
+   "kind": "standees",
+   "id": "knight",
+   "prompt": "Noble armoured knight in polished plate with a white surcoat bearing a golden emblem, sword raised in salute before a stone chapel, banners fluttering, morning light."
+  },
+  {
+   "kind": "standees",
+   "id": "merchant",
+   "prompt": "Portly travelling merchant in rich velvet and fur-trimmed cloak, coin purse and ledger in hand, beside a laden market stall in a bustling medieval city square."
+  },
+  {
+   "kind": "standees",
+   "id": "sage",
+   "prompt": "Wise old sage with long white beard and blue robes reading a glowing scroll, seated under a village oak among stacks of books, an owl perched nearby."
+  },
+  {
+   "kind": "standees",
+   "id": "amazon",
+   "prompt": "Tall muscular amazon warrior woman with braided auburn hair, bronze breastplate and spear, round shield on her arm, striding out of a thatched village at dawn."
+  },
+  {
+   "kind": "standees",
+   "id": "gladiator",
+   "prompt": "Scarred brutish gladiator in a crested bronze helmet, net and trident in hand, leather straps and chain, standing in a dusty tavern yard with brawling followers behind him."
+  },
+  {
+   "kind": "standees",
+   "id": "gypsy",
+   "prompt": "Mysterious gypsy fortune teller woman in colourful shawls and gold coin jewellery, gazing into a glowing crystal ball by a campfire wagon at the edge of a dark forest."
+  },
+  {
+   "kind": "standees",
+   "id": "philosopher",
+   "prompt": "Thoughtful bald philosopher with a long white beard in plain grey robes, holding an open scroll and a quill, standing on marble steps of a busy city forum."
+  },
+  {
+   "kind": "standees",
+   "id": "swashbuckler",
+   "prompt": "Dashing swashbuckler with a feathered hat, moustache and rapier, leaping from a tavern balcony with a grin, flared coat and lantern light."
+  },
+  {
+   "kind": "standees",
+   "id": "leprechaun",
+   "prompt": "Mischievous red-bearded leprechaun in a green coat and buckled hat, dancing a jig beside a pot of gold coins at the edge of an enchanted forest, clover and toadstools, sly grin."
+  },
+  {
+   "kind": "standees",
+   "id": "necromancer",
+   "prompt": "Gaunt necromancer in tattered black robes raising a skull-topped staff in a misty graveyard, pale ghostly spirits rising around him, green witchlight."
+  },
+  {
+   "kind": "standees",
+   "id": "ogre_chieftain",
+   "prompt": "Hulking ogre chieftain with tusks, bone necklace and fur mantle, gripping a huge spiked club atop rocky crags, a horde of brutish monsters behind him."
+  },
+  {
+   "kind": "standees",
+   "id": "warlock",
+   "prompt": "Sinister bearded warlock in deep violet robes inside a candlelit cave, holding a glowing quest scroll and an arcane tome, runes floating in the air."
+  },
+  {
+   "kind": "standees",
+   "id": "bounty_hunter",
+   "prompt": "Grim scarred bounty hunter in battered leather and chain, crossbow on his back, holding a torn wanted poster, standing at a fortified stone watchtower at dusk, manacles hanging from his belt."
+  },
+  {
+   "kind": "standees",
+   "id": "cat_burglar",
+   "prompt": "Nimble masked cat burglar in snug dark clothes balancing on a moonlit tiled rooftop of a medieval city, sack of loot over one shoulder, grappling rope trailing behind."
+  },
+  {
+   "kind": "standees",
+   "id": "elementalist",
+   "prompt": "Disciplined adept in flowing robes meditating in mid-air, swirling ribbons of fire, water, air and stone orbiting his body, ancient city temple courtyard behind."
+  },
+  {
+   "kind": "standees",
+   "id": "spy",
+   "prompt": "Shadowy spy in a hooded grey cloak peering from behind a tavern pillar, half-masked face, sealed letter tucked in a glove, candlelit crowd in the background."
+  },
+  {
+   "kind": "standees",
+   "id": "tavern_maid",
+   "prompt": "Cheerful red-cheeked tavern maid carrying several foaming tankards and a tray of colourful potion bottles through a lively firelit tavern full of adventurers."
+  },
+  {
+   "kind": "standees",
+   "id": "tinkerer",
+   "prompt": "Kindly bespectacled tinkerer in a leather apron surrounded by whirring clockwork contraptions and a small brass mechanical companion, cluttered workshop with gears and pulleys."
+  },
+  {
+   "kind": "standees",
+   "id": "alchemist_char",
+   "prompt": "Inventive alchemist in a leather apron surrounded by bubbling flasks, transmuting a pile of objects into gold coins in a cluttered workshop."
+  },
+  {
+   "kind": "standees",
+   "id": "highlander",
+   "prompt": "Brawny highland warrior in tartan kilt with a great claymore, charging across heather moorland beneath misty peaks."
+  },
+  {
+   "kind": "standees",
+   "id": "rogue",
+   "prompt": "Cunning female rogue with a sly grin, twin daggers and a jingling purse, lounging in a smoky tavern."
+  },
+  {
+   "kind": "standees",
+   "id": "sprite",
+   "prompt": "Tiny benevolent glowing sprite with dragonfly wings conjuring sparkling spells in an ancient forest glade."
+  },
+  {
+   "kind": "standees",
+   "id": "valkyrie",
+   "prompt": "Noble valkyrie in winged helm and shining mail, spear and shield, descending on white wings from a stormy sky."
+  },
+  {
+   "kind": "standees",
+   "id": "vampiress",
+   "prompt": "Pale seductive vampiress in a crimson gown, bat-winged shadow behind her, standing in a moonlit graveyard."
+  },
+  {
+   "kind": "standees",
+   "id": "ancient_oak",
+   "prompt": "Ancient walking oak treant with a wise bark face and spreading branches, glowing growth buds of red and blue sprouting on its limbs, striding out of a mystical forest."
+  },
+  {
+   "kind": "standees",
+   "id": "leywalker",
+   "prompt": "Sagely leywalker in flowing robes standing on glowing blue leylines, stepping through a shimmering portal to a far corner of the land."
+  },
+  {
+   "kind": "standees",
+   "id": "scout",
+   "prompt": "Fearless scout in green leathers with bow and hooded cloak, kneeling on a rocky crag to study hidden forest trails below."
+  },
+  {
+   "kind": "standees",
+   "id": "spider_queen",
+   "prompt": "Sinister pale spider queen in a gown of black silk, enthroned in a vast web in a cursed glade, spiders crawling around her."
+  },
+  {
+   "kind": "standees",
+   "id": "totem_warrior",
+   "prompt": "Fierce totem warrior with an axe, face painted with tribal markings, ghostly bear, wolf and eagle spirits rising behind him in the forest."
+  },
+  {
+   "kind": "standees",
+   "id": "chivalric_knight",
+   "prompt": "Noble knight in polished plate armour with a blue surcoat and a lance, mounted on a white riding horse before a castle gate."
+  },
+  {
+   "kind": "standees",
+   "id": "cleric",
+   "prompt": "Devout cleric in white and gold vestments holding a warhammer and a glowing holy symbol, standing before a small chapel."
+  },
+  {
+   "kind": "standees",
+   "id": "dread_knight",
+   "prompt": "Menacing dark knight in black spiked armour on a snorting black warhorse in a misty graveyard, dark magic swirling around his blade."
+  },
+  {
+   "kind": "standees",
+   "id": "magus",
+   "prompt": "Insidious magus in purple and black robes with a cruel smile, hypnotised servants kneeling behind him in a city street at night."
+  },
+  {
+   "kind": "standees",
+   "id": "doomsayer",
+   "prompt": "Gaunt hooded prophet in tattered grey robes raising a bony finger to a blood-red moon over crowded city rooftops, scrolls of dire omens clutched to his chest, frightened townsfolk below."
+  },
+  {
+   "kind": "standees",
+   "id": "grave_robber",
+   "prompt": "Hunched grave robber with a lantern and spade climbing out of a freshly opened grave at night, sack of stolen trinkets over his shoulder, crooked headstones and mist around him."
+  },
+  {
+   "kind": "standees",
+   "id": "vampire_hunter",
+   "prompt": "Determined woman vampire hunter in a wide-brimmed hat and long leather coat, crossbow and wooden stakes on her belt, standing before a candlelit stone chapel at dusk."
+  },
+  {
+   "kind": "standees",
+   "id": "warlord",
+   "prompt": "Grim armoured warlord in blackened plate and a horned helm, scarred face, raising a heavy blade before a ragged conscript army amid smoking desert ruins, red war banners."
+  },
+  {
+   "kind": "standees",
+   "id": "dervish",
+   "prompt": "Lean desert dervish in flowing white robes and turban, a curved sword in each hand, whirling in a spinning dance on a sand dune beside a palm oasis, golden dust swirling."
+  },
+  {
+   "kind": "standees",
+   "id": "jin_blooded",
+   "prompt": "Mysterious half-djinn sorcerer with faintly glowing ember eyes and smoky blue skin markings, silk robes, a spell of coiling fire and smoke rising from open palms in a domed city bazaar at dusk."
+  },
+  {
+   "kind": "standees",
+   "id": "nomad",
+   "prompt": "Weathered nomad woman in layered sand-coloured wraps and veil, leading a laden camel across endless dunes under a blazing sky, staff in hand, distant mirage on the horizon."
+  },
+  {
+   "kind": "standees",
+   "id": "ascendant_divine",
+   "prompt": "Serene young woman ascending in shimmering white and gold robes, four glowing spell cards orbiting her like halos, standing on temple steps as light pours from the clouds above."
+  },
+  {
+   "kind": "standees",
+   "id": "celestial",
+   "prompt": "Noble winged celestial warrior in silver armour with feathered wings spread, radiant halo, holding a shining sword before a small country chapel at dawn."
+  },
+  {
+   "kind": "standees",
+   "id": "possessed",
+   "prompt": "Gaunt man writhing as a shadowy demon claws its way out of his back, eyes burning red, black veins on his skin, standing among tilted gravestones under a stormy sky."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_hunter",
+   "prompt": "Rugged dragon hunter in scaled leather armour and a fur cloak, gripping a heavy double-bladed axe, standing on a rocky ridge with a dragon skull trophy behind."
+  },
+  {
+   "kind": "standees",
+   "id": "fire_wizard",
+   "prompt": "Robed fire wizard in crimson and orange, flames swirling from his outstretched hands, standing in a smouldering volcanic landscape with glowing eyes."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_rider",
+   "prompt": "Noble dragon rider in gleaming armour astride a saddled bronze dragon, lance raised, soaring above mountain peaks at sunset."
+  },
+  {
+   "kind": "standees",
+   "id": "conjurer",
+   "prompt": "Flamboyant conjurer in a star-spangled cloak and pointed hat, conjuring glowing orbs and butterflies of light from his palms in a torchlit marketplace."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_priestess",
+   "prompt": "Sinister dragon priestess in dark red robes and a dragon-skull headdress, holding a ritual dagger before a smoking altar, a dragon's eye glowing in shadow behind."
+  },
+  {
+   "kind": "standees",
+   "id": "minotaur",
+   "prompt": "Hulking minotaur with massive horns and a brass nose ring, wielding a huge battle axe, charging through a dusty stone labyrinth."
+  },
+  {
+   "kind": "standees",
+   "id": "arcane_scion",
+   "prompt": "Young sorcerer heir in tattered noble robes, arcane runes swirling around his hands, standing amid shattered magical ruins."
+  },
+  {
+   "kind": "standees",
+   "id": "barbarian",
+   "prompt": "Massive barbarian warrior in furs with a huge greatsword, braided hair and war paint, on a windswept crag above ruins."
+  },
+  {
+   "kind": "standees",
+   "id": "black_knight",
+   "prompt": "Menacing knight in black plate armour with a spiked shield and longsword, standing before a crumbling castle gate."
+  },
+  {
+   "kind": "standees",
+   "id": "mutant",
+   "prompt": "Twisted mutant warrior with mismatched limbs, glowing eyes and scaly patches of skin, clutching a crude club in a wasteland."
+  },
+  {
+   "kind": "standees",
+   "id": "scavenger",
+   "prompt": "Resourceful scavenger in goggles and patchwork armour hauling an overloaded pack of salvaged gear through the ruins."
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+# 美术素材与生图
+
+插画和界面素材都不进 git：原图放 `art-src/`，网页用的 webp 放 `public/art/`。前端按 `src/client/art-manifest.ts`（由 `scripts/art-manifest.ts` 扫描生成）判断某张位图在不在，不在就用占位或手绘 SVG。
+
+## 卡牌插画、角色立绘
+
+- 清单：`scripts/artgen/prompts.json`（画风写在每条提示词开头）。
+- Codex：`npx tsx scripts/artgen/codex-gen.ts [--jobs=4 --batch=6 --limit=10]`，输出 `public/art/{cards,characters}/<id>.webp` 和 `.t.webp` 缩略图。
+- `--replace`：用 Codex 重画 `provenance.json` 里登记为 Workers AI 的图。
+
+## 界面素材（图标、标记物、卡背、立牌）
+
+清单：`scripts/artgen/ui-assets.json`，共 164 项：
+
+| 类别 | 数量 | 画幅 → 输出 | 透明底 | 代码里的兜底 SVG |
+|---|---|---|---|---|
+| `icons` | 63 | 1:1 → 128px | 是 | `src/client/icons.tsx` 的 `ICON_DEFS`（`<Icon name>`、`<SvgIcon>`、CSS `var(--tli-<name>)`） |
+| `tokens` | 14 | 1:1 → 160px | 是 | 同上的 `TOKEN_DEFS`：骰子面 `die1`–`die6`、命运标记、三色龙鳞、火焰、蛛网 |
+| `backs` | 18 | 3:4 → 裁成 5:7，360px + 120px 缩略图 | 否 | `src/client/game/CardBack.tsx` 的 `BACKS`（少见牌堆借用相近卡背） |
+| `standees` | 69 | 3:4 → 320px，底边对齐 | 是 | `src/client/game/Standee.tsx`：没有全身立牌图时用角色插画做竖牌 |
+
+输出到 `public/art/ui/<类别>/<id>.webp`。各类别的画风、画幅、宽度、是否抠底写在清单的 `kinds` 里，条目 id 和代码里的名字一一对应（`test/ui-assets.test.ts` 会检查）。
+
+### 运行
+
+```bash
+# 先看分批计划（不调用 Codex）
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --dry-run
+
+# 全部画（已有 webp 的跳过；后台跑，日志看 /tmp/artgen-ui.log）
+nohup npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json > /tmp/artgen-ui.log 2>&1 &
+
+# 只画一类 / 指定几张 / 先试两张 / 强制重画
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only icons --limit 2 --jobs 1
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only backs --ids adventure,spell --force
+
+# 只重做后处理（调了抠图 / 裁切参数后，用 art-src/ui 里已有的原图重新出 webp）
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --post-only --force
+```
+
+流程（`scripts/artgen/ui-gen.ts`）：
+
+1. 按类别依次调用 `.agents/skills/codex-artgen`，每类一份临时清单（画风拼进提示词），原图 PNG 暂存 `art-src/ui/<类别>/<id>.png`。
+2. 后处理（python3 + Pillow）：透明底的类别从四边泛洪去掉白底、按内容裁边；图标 / 标记补成正方形，立牌补成 132:190 的竖画布并让脚落在底边，卡背裁成 5:7；缩放后存 webp。
+3. 登记来源（`provenance.json` 记为 `ui/<类别>/<id>`：codex），刷新 `art-manifest.ts` 的 `ART_UI`。
+
+Codex 额度用尽时退出码为 3，已画好的照常后处理；额度重置后用同一条命令重跑，会从没画的接着画。
+
+### 前端接入
+
+- `src/client/ui-art.ts`：`hasUi(kind, id)` / `uiArt(kind, id)`。
+- 图标：`<Icon name="str" />`；版图 SVG 里 `<SvgIcon name="fire_token" x y size />`；CSS 里 `var(--tli-enemy)`。有位图自动用位图。
+- 卡背：`<CardBack deck="adventure" />`、`backUrl(deck)`。
+- 牌堆架：`game/DeckRail.tsx` 挂在版图左上角，每摞带 `data-deck`（`adventure`、`spell`、`talisman`、`purchase`、`quest`、`dungeon`、`city`、`highland`、`woodland`、`harbinger`、`nether`、`dragon`、`denizen`）、`data-decks`（实际牌堆 id）、`data-count`。飞牌动画可用 `deckAnchor(cardId 或牌堆 id)` 取起点元素，`pileOf()` 把牌映射到牌堆架上的那一摞。架子收起时元素仍在（不可见）。
+- 立牌棋子：默认立牌；右下角齿轮里的“棋子：立牌 / 圆形”切换（`prefs.tokenStyle`）。同格摆放见 `game/pieces.ts` 的 `tokenSlot`。

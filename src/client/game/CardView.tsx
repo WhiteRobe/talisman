@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER } from '../../data';
 import { TYPE_ICON, cardArt, charArt, hasCardArt, hasCharArt, hideOnError } from '../art';
 import { AlignBadge, EffectLine } from './Glyphs';
+import { Icon, TYPE_ICON_NAME } from '../icons';
 
 export const TYPE_ZH: Record<string, string> = {
   event: '事件', enemy: '敌人', stranger: '陌生人', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
@@ -32,7 +33,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
         {hasCardArt(id) && <img src={cardArt(id, size === 'sm')} alt="" loading="lazy" onError={hideOnError} />}
       </div>
       <div class="card-type">
-        <span class="card-type-ic">{TYPE_ICON[d.type] ?? '✦'}</span>
+        <span class="card-type-ic"><Icon name={TYPE_ICON_NAME[d.type] ?? 'misc'} /></span>
         <span>{typeLine(id)}</span>
         {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先结算">{d.enc}</span>}
       </div>

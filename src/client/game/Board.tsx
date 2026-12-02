@@ -7,6 +7,7 @@ import { SEAT_COLORS } from '../art';
 import { go, prefs, setPrefs } from '../store';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
+import { DeckRail } from './DeckRail';
 import { DIE, DecisionPanel, DecisionWheel, FIGURES, LogPanel, PlayerCard, PlayerMini, hoverCard } from './Panels';
 import { DiceThrow } from './Dice3D';
 import { camBase, camFollow, camFrom, useAnimatedCam, type Cam, type CamLock } from './camera';
@@ -379,6 +380,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
             </>}
           </CamView>
           {view.options.packs.includes('blood_moon') && <SkyLayer night={!!view.ext.night} />}
+          <DeckRail view={view} />
           <SkipNote onOpen={() => (askOpen.value = true)} />
           {!d && aiPeek && aiPeek.options.length <= 24 && view.phase === 'play' && (
             <DecisionWheel key={'ai' + aiPeek.prompt + aiPeek.seat} view={view} choose={() => {}} open setOpen={() => {}} onCard={(id) => setPeek({ card: id })}
@@ -643,6 +645,7 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
     { icon: '⏩', label: `倍速 ${speedLabel(sp)}`, on: sp > 0 && sp < 1, act: () => setPrefs({ speed: nextSpeed(sp) }) },
     { icon: audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇', label: '声音', on: audio, act: () => { setAudio(!audio); setAsk(false); } },
     { icon: '🔔', label: '询问', on: ask, act: () => { setAsk(!ask); setAudio(false); } },
+    { icon: '♟', label: prefs.value.tokenStyle === 'disc' ? '棋子：圆形' : '棋子：立牌', act: () => setPrefs({ tokenStyle: prefs.value.tokenStyle === 'disc' ? 'standee' : 'disc' }) },
   ];
   return (
     <div class={`hud ${open || ask ? 'open' : ''}`}>

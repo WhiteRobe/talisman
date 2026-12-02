@@ -1494,3 +1494,70 @@ select option { background: #241710; color: var(--parch); }
 .as-row small { color: var(--muted); }
 .as-row button { padding: 1px 7px; border-radius: 7px; font-size: 11.5px; background: #2a1a0c; border: 1px solid #5a4428; color: var(--parch); }
 .as-row button.on { border-color: var(--gold); color: var(--gold); }
+
+/* =================== 美术素材：统一图标、卡背牌堆、立牌棋子、骰子与标记（icons.tsx / CardBack / DeckRail / Standee） =================== */
+.tl-ic { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -0.22em; font-style: normal;
+  background: center / contain no-repeat; filter: drop-shadow(0 1px 0.6px #0009); }
+.tl-die { width: 1.25em; height: 1.25em; margin-right: 2px; filter: drop-shadow(0 1px 1px #000a); }
+.le-dice { display: inline-flex; gap: 1px; vertical-align: middle; }
+/* 属性块、紧凑条、托盘里的图标 */
+.pc-stats2 .stat i .tl-ic { width: 15px; height: 15px; vertical-align: -3px; }
+.pc-stats2 .s-str i { transform: none; }
+.pc-stats2 .stat b .tl-ic { width: 0.85em; height: 0.85em; vertical-align: -0.08em; margin-right: 1px; }
+.pm-ic .tl-ic { width: 14px; height: 14px; }
+.pm-where .tl-ic, .pc-where .tl-ic, .tray-here .tl-ic { width: 12px; height: 12px; vertical-align: -2px; margin-right: 1px; }
+.pm-al { background: none !important; border: 0 !important; box-shadow: none !important; transform: none !important; }
+.pm-al .tl-ic { width: 15px; height: 15px; }
+.pc-toad .tl-ic { width: 30px; height: 30px; }
+.chip-s .tl-ic { width: 13px; height: 13px; vertical-align: -2px; }
+.tray-tag .tl-ic { width: 24px; height: 24px; }
+.tile-ic .tl-ic { width: 22px; height: 22px; }
+/* 阵营徽章、效果段落：图标自带颜色，去掉原来的色块底 */
+.align-badge > i { background: none !important; border: 0 !important; box-shadow: none !important; transform: none !important; }
+.align-badge > i > .tl-ic { width: 100%; height: 100%; }
+.fx-ic { background: radial-gradient(circle at 40% 35%, #fff8e6, #e8d4a0) !important; box-shadow: inset 0 0 0 1px #b8862a88, 0 1px 2px #0004 !important; }
+.fx-ic .tl-ic { width: 14px; height: 14px; }
+.card-type-ic .tl-ic { width: 14px; height: 14px; vertical-align: -3px; }
+/* 卡面占位与水印：按牌型换成图标 */
+.card .art-ph::before { content: ''; width: 46%; aspect-ratio: 1; background: var(--ph-ic, var(--tli-misc)) center / contain no-repeat; opacity: 0.42; filter: sepia(0.6) drop-shadow(0 1px 0 #fff8); }
+.card.type-character .art-ph::before { content: attr(data-ic); width: auto; aspect-ratio: auto; background: none; filter: none; }
+.card::after { content: ''; left: 50%; right: auto; width: 54px; height: 54px; translate: -50% 0; background: var(--ph-ic, var(--tli-misc)) center / contain no-repeat; opacity: 0.1; filter: grayscale(1); }
+.card.type-event { --ph-ic: var(--tli-event); } .card.type-enemy { --ph-ic: var(--tli-enemy); } .card.type-stranger { --ph-ic: var(--tli-stranger); }
+.card.type-object { --ph-ic: var(--tli-object); } .card.type-magic { --ph-ic: var(--tli-magic); } .card.type-follower { --ph-ic: var(--tli-follower); }
+.card.type-place { --ph-ic: var(--tli-place); } .card.type-spell { --ph-ic: var(--tli-spell); } .card.type-denizen { --ph-ic: var(--tli-denizen); }
+.card.type-character { --ph-ic: var(--tli-crown); }
+.badge-ph { opacity: 0.75; }
+
+/* ---------- 卡背与牌堆架 ---------- */
+.card-back { display: block; aspect-ratio: 5 / 7; background: center / 100% 100% no-repeat; border-radius: 6px; font-style: normal; }
+.deck-rail { position: absolute; left: 12px; top: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+.deck-rail > * { pointer-events: auto; }
+.deck-rail-tog { font: 700 11px var(--serif); padding: 1px 8px; border-radius: 8px; background: #1b130cd8; border: 1px solid #8a6a3a; color: var(--parch2); letter-spacing: 1px; }
+.deck-rail-tog:hover { border-color: var(--gold); color: var(--gold); }
+.deck-rail-piles { display: grid; grid-template-columns: repeat(6, 46px); gap: 6px; padding: 6px 8px 4px 6px; border-radius: 10px;
+  background: linear-gradient(#1b130cc8, #120c07b0); border: 1px solid #6a4a2888; box-shadow: 0 4px 14px #0008; }
+.deck-rail.closed .deck-rail-piles { visibility: hidden; height: 0; padding: 0; border: 0; overflow: hidden; }
+.pile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: help; }
+.pile-stack { position: relative; width: 38px; height: 53px; margin: 0 6px 6px 0; }
+.pile-stack > * { position: absolute; left: 0; top: 0; width: 38px; height: 53px; }
+/* 厚度：每一层往右下错开一点，越往下越暗 */
+.pile-layer { border-radius: 5px; background: linear-gradient(90deg, #d8c08a, #9a7a48); border: 1px solid #2a1a0a;
+  transform: translate(calc(var(--i) * 1.1px), calc(var(--i) * 1.3px)); filter: brightness(calc(1 - var(--i) * 0.07)); box-shadow: 1px 1px 2px #0006; }
+.pile-top { border-radius: 5px; box-shadow: 0 0 0 1px #120a04, 0 2px 4px #000a; transition: transform 0.15s; }
+.pile:hover .pile-top { transform: translateY(-3px) rotate(-2deg); }
+.pile-slot { border-radius: 5px; border: 1.5px dashed #8a6a3a99; background: #0004; }
+.pile-stack > .pile-n { left: auto; top: auto; right: -7px; bottom: -6px; width: auto; height: 18px; min-width: 18px; padding: 0 4px; border-radius: 9px;
+  display: grid; place-items: center; font: 700 11px var(--sans); color: #2a1a00; background: radial-gradient(circle at 40% 30%, #fff4c0, #e8b830 60%, #a06a12); box-shadow: 0 0 0 1.5px #2a1a08, 0 2px 3px #0008; z-index: 2; }
+.pile.empty .pile-n { background: #3a2a1a; color: var(--muted); }
+.pile small { font: 600 10px var(--serif); color: var(--parch2); white-space: nowrap; text-shadow: 0 1px 2px #000; }
+@media (max-width: 900px) { .deck-rail-piles { grid-template-columns: repeat(4, 40px); } .pile-stack, .pile-stack > * { width: 30px; height: 42px; } }
+
+/* ---------- 立牌棋子 ---------- */
+.std-cast { fill: #000; opacity: 0.22; filter: blur(6px); }
+.std-base-side { stroke: #1b130c; stroke-width: 3; }
+.std-base-shade { fill: #0006; }
+.std-base-top { stroke: #1b130c; stroke-width: 3; filter: brightness(1.15); }
+.std-slot { fill: #0005; }
+.std-inner { stroke: #f3e2b0; stroke-width: 2.5; }
+.std-glow { stroke-width: 8; animation: std-pulse 0.9s ease-in-out infinite alternate; }
+@keyframes std-pulse { from { opacity: 0.95; } to { opacity: 0.25; } }

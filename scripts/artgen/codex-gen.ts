@@ -2,11 +2,14 @@
 // 用法：`npx tsx scripts/artgen/codex-gen.ts [其他 codex-artgen 参数，如 --jobs=4 --batch=6 --limit=10]`
 // 已有 webp 的条目会跳过；Codex 额度用尽时以退出码 3 结束，并打印重置时间。
 // `--replace`：只重画 provenance.json 里登记为 Workers AI 的图（用 Codex 版本替换）。
+// `--manifest scripts/artgen/ui-assets.json`：改画界面素材（图标、标记物、卡背、立牌），交给 ui-gen.ts，见 docs/ART.md。
 import { spawnSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { loadProv, mark } from './provenance';
+import { runUi } from './ui-gen';
 
 const args = process.argv.slice(2);
+if (args.some((a) => a === '--manifest' || a.startsWith('--manifest='))) process.exit(runUi(args));
 const replace = args.includes('--replace');
 const extra = args.filter((a) => a !== '--replace');
 const t0 = Date.now();
