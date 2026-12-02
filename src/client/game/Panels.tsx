@@ -437,7 +437,10 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
           <button class={filter === k ? 'on' : ''} disabled={k === 'me' && me === null} title={k === 'me' && me === null ? '观战 / 回放时没有“我”' : undefined} onClick={() => setFilter(k)}>{label}</button>
         ))}
         <span class="lb-gap" />
-        <button title="收起除最近 3 个回合外的全部回合" onClick={() => setOpen({})}>折叠旧回合</button>
+        {/* 一个按钮来回切：还有收起的回合时“展开所有回合”，全部展开时“折叠旧回合” */}
+        {shown.every((g, k0) => isOpen(g, groups.length - shown.length + k0))
+          ? <button title="收起除最近 3 个回合外的全部回合" onClick={() => setOpen({})}>折叠旧回合</button>
+          : <button title="展开当前列出的全部回合" onClick={() => setOpen(Object.fromEntries(shown.map((g) => [g.key, true])))}>展开所有回合</button>}
       </div>
       <div class="log newest-first" ref={ref} onScroll={onScroll}>
         {/* 回合分组倒序：最新回合在最上面，“开局”在最下面；组内仍按时间正序 */}
