@@ -138,9 +138,7 @@ register({
   event: {
     *falling_slab(g, p) {
       if (p.followers.length) {
-        const f = p.followers[g.rand(p.followers.length)];
-        p.followers = p.followers.filter((x) => x !== f);
-        g.discard(f);
+        yield* g.killFollower(p, p.followers[g.rand(p.followers.length)], '坠石');
         yield* g.fixObjects(p);
       }
       yield* g.loseLife(p, 1, '坠石');
@@ -343,9 +341,8 @@ register({
       *spaceVisit(g, p, kind) {
         const jinx = p.followers.find((f) => f.id === 'jinx');
         if (kind !== 'soothsayer' || !jinx || !(yield* g.yesNo(p.seat, '占卜师：弃掉扫把星？', '弃掉', '留着', [1, -1]))) return;
-        p.followers = p.followers.filter((f) => f !== jinx);
-        g.discard(jinx);
         g.log(`${p.name} 送走了扫把星`, { seat: p.seat });
+        yield* g.loseFollower(p, jinx, '占卜师');
       },
       *skipTurn(g, p) {
         // 万古之书：花 1 点命运取消失去回合

@@ -9,7 +9,7 @@ import {
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
-import { characterBattle, enemyValue, fightCreature, type Foe } from '../combat';
+import { banned, characterBattle, enemyValue, fightCreature, foeRule, type Foe } from '../combat';
 import { drawCards, itemValue, keepTrophy, resolveCards } from '../encounter';
 import { missTurn } from '../effects';
 import { barriers, destinations, mustStop, pickSpace, regionSpaces, type Dest } from '../turn';
@@ -21,12 +21,12 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 };
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
-  g.discard(c);
+  g.discard(c, p);
 };
 const dropCard = (g: Game, p: Player, o: CardInst) => {
   p.objects = p.objects.filter((x) => x !== o);
   p.followers = p.followers.filter((x) => x !== o);
-  g.discard(o);
+  g.discard(o, p);
 };
 const spacesOfKind = (kind: string) => SPACES.filter((s) => s.kind === kind).map((s) => s.id);
 const OASIS = spacesOfKind('oasis')[0];
@@ -137,7 +137,7 @@ function* lostCity(g: Game, p: Player): Gen {
     const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
     const v = fol.length ? yield* g.ask(p.seat, 'choice', '失落之城：失去 1 名随从或 1 条生命', [{ v: 'life', label: '失去 1 条生命', rate: -0.5 }, ...fol.map((f) => ({ v: String(f.uid), label: `失去${cardName(f.id)}`, rate: -0.3 }))]) : 'life';
     if (v === 'life') yield* g.loseLife(p, 1, '失落之城');
-    else dropCard(g, p, fol.find((f) => String(f.uid) === v)!);
+    else yield* g.loseFollower(p, fol.find((f) => String(f.uid) === v)!, '失落之城');
   } else if (s === 6) {
     g.s.ext[`lost${p.seat}`] = true;
     g.log(`${p.name} 在失落之城迷了路`, { kind: 'warn', seat: p.seat });
@@ -446,8 +446,8 @@ register({
     },
     *hidden_chasm(g, p) {
       for (const f of [...p.followers]) if (MOUNTS.includes(kindOf(f.id))) {
-        dropCard(g, p, f);
         g.log(`${cardName(f.id)}掉进了裂隙`, { kind: 'loss', seat: p.seat });
+        yield* g.loseFollower(p, f, '隐秘裂隙');
       }
       yield* g.fixObjects(p);
     },
@@ -518,7 +518,7 @@ register({
       const deck = g.deckFor(p);
       const cards: CardInst[] = [];
       for (let i = 0; i < 3; i++) {
-        const x = g.drawAdventure(deck);
+        const x = yield* g.drawCard(p, deck, i === 0);
         if (x) cards.push(x);
       }
       if (!cards.length) return;
@@ -547,7 +547,7 @@ register({
         const list = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
         if (list.length) {
           const f = list[g.rand(list.length)];
-          if (!(yield* g.killFollower(p, f))) g.log(`独眼巨人杀死了${cardName(f.id)}`, { kind: 'loss', seat: p.seat });
+          if (!(yield* g.killFollower(p, f, '独眼巨人'))) g.log(`独眼巨人杀死了${cardName(f.id)}`, { kind: 'loss', seat: p.seat });
           yield* g.fixObjects(p);
         }
       } else if (d <= 4) {
@@ -693,7 +693,7 @@ register({
       const [d] = yield* g.roll(p, 1, '狭窄小径', { rate: (x) => (x[0] >= 3 ? 1 : -1) });
       for (const f of [...p.followers]) {
         const x = g.d6();
-        if (x <= 2 && !(yield* g.killFollower(p, f))) g.log(`${cardName(f.id)}跌下了小径（${x}）`, { kind: 'loss', seat: p.seat });
+        if (x <= 2 && !(yield* g.killFollower(p, f, '狭窄小径'))) g.log(`${cardName(f.id)}跌下了小径（${x}）`, { kind: 'loss', seat: p.seat });
       }
       yield* g.fixObjects(p);
       if (d <= 2) yield* g.loseLife(p, 1, '跌落');
@@ -715,7 +715,7 @@ register({
       const v = fol.length ? yield* g.ask(p.seat, 'choice', '岩壁：失去 1 条生命或弃掉 1 名随从', [{ v: 'life', label: '失去 1 条生命', rate: -0.5 }, ...fol.map((f) => ({ v: String(f.uid), label: `弃掉${cardName(f.id)}`, rate: -0.3 }))]) : 'life';
       if (v === 'life') yield* g.loseLife(p, 1, '岩壁');
       else {
-        dropCard(g, p, fol.find((f) => String(f.uid) === v)!);
+        yield* g.loseFollower(p, fol.find((f) => String(f.uid) === v)!, '岩壁');
         yield* g.fixObjects(p);
       }
     },
@@ -764,6 +764,7 @@ register({
     },
     soul_shatter: {
       when: ['battle'],
+      target: true,
       rate: 0.6,
       *battle(g, p, c, foe) {
         if ('seat' in foe) {
@@ -948,13 +949,13 @@ register({
             const f = p.followers.find((z) => z.id === 'vagabond');
             if (f) {
               g.loseGold(p, 2);
-              dropCard(g, p, f);
+              yield* g.loseFollower(p, f, '流浪者');
             }
             return true;
           }
           case 'wild': {
             const f = p.followers.find((z) => z.id === 'wildlander');
-            if (f) dropCard(g, p, f);
+            if (f) yield* g.loseFollower(p, f, '荒野向导');
             return 'land';
           }
           case 'alch': {
@@ -993,7 +994,7 @@ register({
               if (!list.length || p.lives >= lifeValue(p)) break;
               const pick = yield* g.ask(p.seat, 'choice', '吸取随从的生命力', [{ v: 'done', label: '完成', rate: 0 }, ...list.map((f) => ({ v: String(f.uid), label: `吸干${cardName(f.id)}`, rate: p.lives <= 2 ? 0.5 : -0.3 }))]);
               if (pick === 'done') break;
-              dropCard(g, p, list.find((f) => String(f.uid) === pick)!);
+              yield* g.loseFollower(p, list.find((f) => String(f.uid) === pick)!, '吸取生命力');
               g.heal(p, 1);
             }
             yield* g.fixObjects(p);
@@ -1037,9 +1038,9 @@ register({
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         if (!psychic && isChar(p, 'highlander') && !tags.includes('charge')) opts.push({ v: 'hl:charge', label: '冲锋（攻击 +2，失去下一回合）', rate: 0 });
         if (!psychic && isChar(p, 'rogue') && foe && (foe.cards?.length ?? 0) > 1 && !tags.includes('rogue')) opts.push({ v: 'hl:rogue', label: '以寡敌众：掷 1 骰加到攻击上', rate: 0.6 });
-        if (!psychic && hasObj(p, 'dragons_teeth') && !tags.includes('teeth')) opts.push({ v: 'hl:teeth', label: '弃掉龙牙，掷 1 骰加到攻击上', rate: 0.2 });
+        if (!psychic && hasObj(p, 'dragons_teeth') && !tags.includes('teeth')) opts.push({ v: 'hl:teeth', label: '弃掉龙牙，掷 1 骰加到攻击上', rate: 0.2, uses: 'object' });
         const giant = p.followers.find((f) => f.id === 'friendly_giant');
-        if (giant && !tags.includes('giant') && !(foe?.inner)) opts.push({ v: 'hl:giant', label: `让友善巨人代你作战（${psychic ? '技巧 3' : '力量 6'}）`, rate: psychic ? -0.3 : 0.1 });
+        if (giant && !tags.includes('giant') && !(foe?.inner)) opts.push({ v: 'hl:giant', label: `让友善巨人代你作战（${psychic ? '技巧 3' : '力量 6'}）`, rate: psychic ? -0.3 : 0.1, uses: 'follower' });
         return opts;
       },
       *fightAction(g, p, v, psychic, vs, tags) {
@@ -1075,7 +1076,7 @@ register({
         let n = 0;
         if (!psychic && isChar(p, 'valkyrie')) n += 1;
         // 雷霆战锤：同时对付多个敌人时改为 +3（基础 +1 已计入）
-        if (!psychic && hasObj(p, 'lightning_hammer') && vs && !('seat' in vs) && ((vs as Foe).cards?.length ?? 0) > 1) n += 2;
+        if (!psychic && hasObj(p, 'lightning_hammer') && vs && !('seat' in vs) && ((vs as Foe).cards?.length ?? 0) > 1 && !banned(foeRule(vs), 'weapon')) n += 2;
         return n;
       },
       *fightResult(g, p, result, psychic) {
@@ -1090,8 +1091,8 @@ register({
         // 寻宝人：战斗或灵能战斗落败就离开
         const th = result === 'lose' ? p.followers.find((f) => kindOf(f.id) === 'treasure_hunter') : undefined;
         if (th) {
-          dropCard(g, p, th);
           g.log('寻宝人见你落败，离开了', { seat: p.seat });
+          yield* g.loseFollower(p, th, '寻宝人离开');
         }
         return result;
       },
@@ -1117,10 +1118,7 @@ register({
         if (v !== 'hl:takefol') return false;
         const list = b.followers.filter((f) => !f.raised && !f.charmed && f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist');
         const pick = yield* g.ask(a.seat, 'target', '夺走哪名随从？', list.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: 0.5 })));
-        const f = list.find((x) => String(x.uid) === pick)!;
-        b.followers = b.followers.filter((x) => x !== f);
-        yield* g.give(a, f);
-        yield* g.fixObjects(b);
+        yield* g.takeFrom(a, b, list.find((x) => String(x.uid) === pick)!, '夺走');
         return true;
       },
       *beforeFight(g, p, c) {
@@ -1131,7 +1129,7 @@ register({
           removeAt(g, p.space, c);
           c.bound = 'str';
           p.followers.push(c);
-          dropCard(g, p, tamer);
+          yield* g.discardOwn(p, tamer, cardName(tamer.id));
           g.log(`${p.name} 收服了${cardName(c.id)}`, { seat: p.seat, card: c.id });
           return 'skip';
         }
@@ -1150,7 +1148,7 @@ register({
       *skipTurn(g, p) {
         const owl = p.followers.find((f) => f.id === 'horned_owl');
         if (!owl || !(yield* g.yesNo(p.seat, '要失去回合了：弃掉角鸮取消？', '弃掉角鸮', '失去回合', [0.5, 0]))) return false;
-        dropCard(g, p, owl);
+        yield* g.loseFollower(p, owl, '角鸮');
         return true;
       },
       *beforeReward(g, win, lose, psychic) {
@@ -1171,7 +1169,7 @@ register({
           g.ditch(p, card);
           return;
         }
-        if (!(yield* g.killFollower(p, card))) g.log('友善巨人与对手打成平手，倒下了', { seat: p.seat });
+        if (!(yield* g.killFollower(p, card, '友善巨人'))) g.log('友善巨人与对手打成平手，倒下了', { seat: p.seat });
         if (p.seat === g.s.active) throw new EndTurn('友善巨人倒下');
       },
       // 女武神：随从被杀死时可以让它复活（每名随从每回合一次）

@@ -56,8 +56,10 @@ export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): G
   if (d.type === 'follower') {
     // 老妖婆 / 骚灵：必须带走
     removeFrom(g, p, c);
+    // 扩展：另行处理（军阀征召）
+    for (const h of REG.hooks) if (h.forcedFollower && (yield* h.forcedFollower(g, p, c))) return;
     if (c.id === 'cursed_by_a_hag') {
-      for (const f of p.followers) g.discard(f);
+      for (const f of [...p.followers]) yield* g.loseFollower(p, f, '老妖婆');
       p.followers = [c];
       g.log(`${p.name} 被老妖婆缠上了，其他随从全都离开了`, { kind: 'warn', seat: p.seat, card: c.id });
       yield* g.fixObjects(p);
@@ -72,8 +74,10 @@ export function* resolveEvent(g: Game, p: Player, c: CardInst, rest: boolean): G
     }
     return;
   }
+  // 遭遇编号 1 的地点（火墙、闹鬼村落……）：按地点结算，牌留在格上（要弃掉的由效果自己弃）
+  if (d.type === 'place' && !REG.event[c.id] && REG.place[c.id]) return yield* resolvePlace(g, p, c);
   removeFrom(g, p, c);
-  g.discard(c);
+  g.discard(c, p);
   g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
   if ((isChar(p, 'gypsy') || hasObj(p, 'astrolabe') || hasObj(p, 'lughs_cloak')) && (yield* g.yesNo(p.seat, `${isChar(p, 'gypsy') ? '吉普赛人' : hasObj(p, 'lughs_cloak') ? '卢格的斗篷' : '星盘'}预知了【${d.name}】，要避开它吗？（只对你无效）`, '避开', '照常结算', [0.5, 0]))) {
     g.log(`${p.name} 预知了这个事件，没有受到影响`, { seat: p.seat });
@@ -187,9 +191,15 @@ export function* wish(g: Game, p: Player, who: string): Gen {
   }
 }
 
+/** 拜访陌生人 / 地点的统一时点（万圣夜） */
+function* visitCard(g: Game, p: Player, c: CardInst, kind: 'stranger' | 'place'): Gen {
+  for (const h of REG.hooks) if (h.visitCard && alive(p)) yield* h.visitCard(g, p, c, kind);
+}
+
 export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  yield* visitCard(g, p, c, 'stranger');
   if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `卢格的斗篷：不受【${cardName(c.id)}】影响？`, '避开', '照常遭遇', [0, 0.1]))) return;
   if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);
   switch (kindOf(c.id)) {
@@ -202,7 +212,7 @@ export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
         return;
       }
       removeFrom(g, p, c);
-      g.discard(c);
+      g.discard(c, p);
       yield* wish(g, p, cardName(c.id));
       return;
     }
@@ -239,7 +249,7 @@ export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
 export function* hermitVisit(g: Game, p: Player, c: CardInst): Gen {
   const st = g.s.spaces[p.space];
   st.cards = st.cards.filter((x) => x !== c);
-  g.discard(c);
+  g.discard(c, p);
   const t = g.takeTalisman();
   if (!t) {
     g.log('隐士想送你护符，可惜已经没有了');
@@ -254,6 +264,7 @@ const POOLS: Record<string, string> = { fountain_of_wisdom: 'craft', magic_strea
 export function* resolvePlace(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`来到地点【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  yield* visitCard(g, p, c, 'place');
   if (REG.place[c.id]) return yield* REG.place[c.id](g, p, c);
   if (POOLS[c.id]) {
     if (c.n === undefined) c.n = 4;
@@ -263,7 +274,7 @@ export function* resolvePlace(g: Game, p: Player, c: CardInst): Gen {
     else g.gainLife(p, 1);
     if (--c.n <= 0) {
       removeFrom(g, p, c);
-      g.discard(c);
+      g.discard(c, p);
       g.log(`${cardName(c.id)}枯竭了`);
     }
     return;

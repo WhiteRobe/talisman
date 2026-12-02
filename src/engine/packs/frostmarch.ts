@@ -243,10 +243,7 @@ register({
         if (v === 'none') return;
         const [seat, uid] = v.split(':');
         const q = g.p(Number(seat));
-        const o = q.objects.find((x) => String(x.uid) === uid)!;
-        q.objects = q.objects.filter((x) => x !== o);
-        yield* g.give(p, o);
-        yield* g.fixSpells(q);
+        yield* g.takeFrom(p, q, q.objects.find((x) => String(x.uid) === uid)!);
       },
     },
     glory_seeker: {
@@ -504,6 +501,7 @@ register({
     marked_for_glory: { when: ['battle'], rate: 0.5, *battle() { return { extra: 6 }; } },
     toadify: {
       when: ['battle'],
+      target: true,
       usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic,
       rate: 0.2,
       *battle(g, p, c, foe) {

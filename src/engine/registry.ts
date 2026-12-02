@@ -73,6 +73,8 @@ export interface SpellDef {
   rate?: number;
   /** 代替角色作战（召唤物）：黑暗领主等不允许 */
   proxy?: boolean;
+  /** 战斗法术作用于对手（死亡之指、虚弱术……）：对手是法术对其无效的角色（护身符、咒缚护符）时不能用 */
+  target?: boolean;
   /** 回合开始 / 移动后施放；返回 'land' 表示施法者已移动到新格，'end' 表示回合结束 */
   cast?: (g: Game, p: Player, c: CardInst) => Gen<'land' | 'end' | void>;
   /** 他人回合开始时对 target 施放；返回 true 表示 target 本回合结束 */
@@ -170,10 +172,15 @@ export interface Hooks {
   attackRolled?: (g: Game, p: Player, roll: AttackRoll) => Gen;
   /** 战斗落败或平手之后、结算之前（报复术）：返回 true 表示无视结果重打一次（沿用本场的加成） */
   refight?: (g: Game, p: Player, result: FightResult, psychic: boolean, vs: Foe | Player) => Gen<boolean>;
-  /** 即将失去 1 条生命（牧师弃命运、自画像的替身生命、军阀弃征召随从、忠诚维齐尔改失技巧）：返回 true 表示这条生命不失去 */
-  saveLife?: (g: Game, p: Player, why: string) => Gen<boolean>;
+  /**
+   * 即将失去 1 条生命（牧师弃命运、自画像的替身生命、军阀弃征召随从、忠诚维齐尔改失技巧）：返回 true 表示这条生命不失去。
+   * opts 是失去生命的场合：战斗落败时带着对手的规则（布卡 / 克雷尔 / 波尔杜禁止用随从 / 物品 / 法术保命）
+   */
+  saveLife?: (g: Game, p: Player, why: string, opts?: LoseOpts) => Gen<boolean>;
   /** 随从即将被杀死（牧师弃命运、女武神复活）：返回 true 表示随从留下 */
   followerKilled?: (g: Game, p: Player, f: CardInst) => Gen<boolean>;
+  /** 随从被弃掉（不是杀死）、即将回到弃牌堆（高贵者拿走）：返回 true 表示已经另有去处，不再弃掉 */
+  followerDiscarded?: (g: Game, p: Player, f: CardInst, why: string) => Gen<boolean>;
   /** 牌上可以代替角色支付的命运（亡者之运、幸运石） */
   spareFate?: (g: Game, p: Player) => number;
   /** 从牌上付 1 点命运：返回 true 表示已付 */
@@ -195,7 +202,7 @@ export interface Hooks {
   /** 击杀的敌人不能留作战利品（怨毒的鬼魂） */
   noTrophy?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 战斗中掷完攻击骰（鲜血连枷：改掷 2 颗相加，对子自动落败）：返回 true 表示自动落败 */
-  attackDice?: (g: Game, p: Player, dice: number[], psychic: boolean) => boolean;
+  attackDice?: (g: Game, p: Player, dice: number[], psychic: boolean, vs?: Foe | Player) => boolean;
   /** 获得 / 恢复命运之后（天选者） */
   afterGainFate?: (g: Game, p: Player, n: number) => void;
   /** 经 gainGold 获得金币之后（富有者） */
@@ -215,7 +222,7 @@ export interface Hooks {
    * 角色掷完骰（含重掷）、结算之前可以改点数（蛛后的爬蛛、神灯、弯刀）：直接改 dice。rate 估计结果对掷骰者的好坏；
    * fight 只在战斗的攻击骰上给出（此时 why 为“攻击骰”，rate 是胜 1 / 平 0 / 负 -1）
    */
-  adjustRoll?: (g: Game, p: Player, dice: number[], why: string, rate?: (dice: number[]) => number, fight?: { psychic: boolean }) => Gen;
+  adjustRoll?: (g: Game, p: Player, dice: number[], why: string, rate?: (dice: number[]) => number, fight?: { psychic: boolean; vs?: Foe | Player }) => Gen;
   /** 与生物战斗时，敌人的攻击骰掷出后（玛布的护身符）：返回新的攻击骰点数，null 表示不变 */
   foeRoll?: (g: Game, p: Player, foe: Foe, roll: number, mine: number, foeBase: number) => Gen<number | null>;
   /** 一场战斗分出结果之后（厄运者、勇者）：dice 是 p 本人的攻击骰（代打时为空） */
@@ -224,8 +231,8 @@ export interface Hooks {
   counter?: (g: Game, caster: Player, what: string, target?: Player) => Gen<boolean>;
   /** 失去生命时能否用这件盔甲掷骰抵挡（黑龙：只能用魔法盔甲） */
   armourOk?: (g: Game, p: Player, c: CardInst) => boolean;
-  /** 抽完法术之后、检查法术上限之前（翠绿女巫：多抽 1 张再弃 1 张）；n 是这次要求抽的张数 */
-  afterGainSpell?: (g: Game, p: Player, n: number) => Gen;
+  /** 抽完法术之后、检查法术上限之前（翠绿女巫：多抽 1 张再弃 1 张；烈焰诅咒焚毁抽到的法术）；n 是这次要求抽的张数，got 是实际抽到的 */
+  afterGainSpell?: (g: Game, p: Player, n: number, got: CardInst[]) => Gen;
   /** 掷骰移动、选落点之前（黑暗束缚：由施法者决定方向和落点）。reach(k, dir) 列出沿 dir 方向走 k 格能到的格子。
    *  返回选定的目的地；null 表示照常由角色自己选 */
   moveChoice?: (g: Game, p: Player, steps: number, reach: (k: number, dir: 1 | -1) => Dest[]) => Gen<Dest | null>;
@@ -249,6 +256,10 @@ export interface Hooks {
   crossRiver?: (g: Game, p: Player) => void;
   /** 攻击骰定下来（含命运重掷）之后（锈火铳）：返回攻击点数的加值；mine / theirs 是此刻双方的攻击点数 */
   afterAttackRoll?: (g: Game, p: Player, mine: number, theirs: number, psychic: boolean, vs: Foe | Player) => Gen<number>;
+  /** 被另一名角色遭遇（攻击或使用偷窃、蛊惑等能力）时可以回避的额外选项（伪装术） */
+  evadeMenu?: (g: Game, b: Player, a: Player) => Option[];
+  /** 处理回避选项：true 回避成功，false 没能回避，null 不是我的选项 */
+  evadeAction?: (g: Game, b: Player, a: Player, v: string) => Gen<boolean | null>;
   /** 遭遇另一名角色、选择行动之前（恐惧号角） */
   beforePvp?: (g: Game, a: Player, b: Player) => Gen;
   /** 两名角色交战、准备之前（尖刺盾） */
@@ -261,12 +272,14 @@ export interface Hooks {
   afterGainCraft?: (g: Game, p: Player, n: number) => Gen;
   /** 按遭遇编号结算格上的牌之前：返回 true 表示已经另行结算完（飞贼按任意顺序） */
   beforeResolve?: (g: Game, p: Player, ctx: EncCtx) => Gen<boolean>;
-  /** 即将失去 n 条生命（死亡契约、守护护符、医疗包）：返回实际还要失去几条 */
-  beforeLoseLife?: (g: Game, p: Player, n: number, why: string) => Gen<number>;
+  /** 即将失去 n 条生命（死亡契约、守护护符、医疗包）：返回实际还要失去几条。opts 同 saveLife */
+  beforeLoseLife?: (g: Game, p: Player, n: number, why: string, opts?: LoseOpts) => Gen<number>;
   /** 另一名角色要从 victim 那里拿走一件物品或随从（守财奴之握）：返回 true 表示被抵消 */
   beforeTake?: (g: Game, taker: Player, victim: Player, c: CardInst) => Gen<boolean>;
-  /** 抽牌格即将抽牌（回收） */
+  /** 即将抽冒险类牌：抽牌格，或经 g.drawCard 的卡牌效果抽牌（回收） */
   preDraw?: (g: Game, p: Player, deck: AdvDeck) => Gen;
+  /** 卡牌效果经 g.drawCard 抽到一张牌之后（烈焰诅咒：焚毁）：返回 true 表示这张牌已经没了 */
+  drewCard?: (g: Game, p: Player, c: CardInst) => boolean;
   /** 渡过风暴河之后（咸水镇潜水者） */
   afterCross?: (g: Game, p: Player) => Gen;
   /** 尝试打开威能之门时多掷几颗骰（谴责护符） */
@@ -291,6 +304,28 @@ export interface Hooks {
   afterCounter?: (g: Game, caster: Player, by: CardInst, id?: string) => Gen;
   /** 遭遇地点牌之前：返回 true 表示忽略这张地点牌（游牧民） */
   beforePlace?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
+  /** 拜访陌生人或地点牌、结算之前（万圣夜：获得 2 金币） */
+  visitCard?: (g: Game, p: Player, c: CardInst, kind: 'stranger' | 'place') => Gen;
+  /** 掷骰移动时进入就必须停下的格子（蛛网、织网蛛、圣池的哨兵、惊魂夜、火墙） */
+  mustStop?: (g: Game, p: Player) => Iterable<string>;
+  /** 沙漠格不会让他失去生命（水壶之外的扩展物品：圣水） */
+  desertSafe?: (g: Game, p: Player) => boolean;
+  /** 与格上的一组敌人交战之前（圣水：弃掉即将灵能战斗的敌人）：返回不再参战的牌（已另行处理） */
+  beforeEngage?: (g: Game, p: Player, fighters: CardInst[], psychic: boolean) => Gen<CardInst[] | void>;
+  /** 必须收下的随从（老妖婆、骚灵等遭遇编号 1 的随从）收下之前：返回 true 表示已另行处理（军阀征召） */
+  forcedFollower?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
+  /** by 弃掉冒险牌时，牌要放到弃牌堆底（盗墓贼） */
+  discardBottom?: (g: Game, c: CardInst, by: Player) => boolean;
+}
+
+/** 失去生命的场合（loseLife 的选项，也传给 saveLife / beforeLoseLife） */
+export interface LoseOpts {
+  /** 战斗失败失去的 1 点生命，可以用护甲抵消 */
+  armour?: boolean;
+  fight?: boolean;
+  psychic?: boolean;
+  /** 交战对手的特殊规则：禁止使用的物品 / 随从 / 法术 / 盔甲（布卡、克雷尔、波尔杜、龙亡灵、黑龙） */
+  rule?: EnemyRule;
 }
 
 /** 战斗中双方的攻击骰（attackRolled 钩子用） */

@@ -47,6 +47,8 @@ export interface Option {
   hint?: string;
   /** 引擎估计的好坏（-1..1 左右），AI 参考；界面不显示 */
   rate?: number;
+  /** 战斗前选项要用到的东西：对手禁止使用时（布卡 / 克雷尔 / 波尔杜 / 龙亡灵）引擎把这个选项去掉 */
+  uses?: 'object' | 'weapon' | 'follower' | 'spell';
 }
 
 export type DecisionTag =

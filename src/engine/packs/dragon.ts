@@ -12,7 +12,7 @@ import {
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { REG, register, type EnemyRule } from '../registry';
-import { enemyValue, fightCreature, type Foe } from '../combat';
+import { banned, enemyValue, fightCreature, type Foe } from '../combat';
 import { itemValue, keepTrophy, pray, resolveCards, type EncCtx } from '../encounter';
 import { arrangeTop, cardAppeal, missTurn, resolveEvent, wish } from '../effects';
 import { pickSpace, regionSpaces } from '../turn';
@@ -50,7 +50,7 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 };
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
-  g.discard(c);
+  g.discard(c, p);
 };
 const fromSeat = (g: Game, p: Player) => {
   const n = g.s.players.length;
@@ -224,10 +224,7 @@ function* dragonRage(g: Game, p: Player, l: LordId): Gen {
   }
   const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', `${L.name}的龙怒：弃掉 1 ${L.rageDiscards === 'follower' ? '名随从' : L.rageDiscards === 'object' ? '件物品' : '个法术'}`, list.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: -itemValue(g, p, c) })));
   const c = list.find((x) => String(x.uid) === v)!;
-  p.objects = p.objects.filter((x) => x !== c);
-  p.followers = p.followers.filter((x) => x !== c);
-  p.spells = p.spells.filter((x) => x !== c);
-  g.discard(c);
+  yield* g.discardOwn(p, c, `${L.name}的龙怒`);
   yield* g.fixObjects(p);
   yield* g.fixSpells(p);
 }
@@ -584,7 +581,7 @@ register({
     },
     *sacrificial_stone(g, p, c) {
       unDiscard(g, p, c);
-      const r = g.drawAdventure('adventure');
+      const r = yield* g.drawCard(p, 'adventure');
       if (!r) return;
       g.s.spaces[p.space].cards.push(r);
       g.log(`献祭石：抽到【${cardName(r.id)}】`, { kind: 'card', seat: p.seat, card: r.id });
@@ -821,9 +818,7 @@ register({
       *onDefeat(g, p) {
         if (p.followers.length) {
           const f = p.followers[g.rand(p.followers.length)];
-          p.followers = p.followers.filter((x) => x !== f);
-          g.discard(f);
-          g.log(`吸血龙杀死了 ${p.name} 的${cardName(f.id)}`, { kind: 'loss', seat: p.seat });
+          if (!(yield* g.killFollower(p, f, '吸血龙'))) g.log(`吸血龙杀死了 ${p.name} 的${cardName(f.id)}`, { kind: 'loss', seat: p.seat });
           yield* g.fixObjects(p);
         } else yield* g.loseLife(p, 1, '吸血龙');
       },
@@ -890,8 +885,7 @@ register({
       if (p.followers.length && (yield* g.yesNo(p.seat, '神龛祭司：杀死 1 名随从（变为邪恶），还是失去 1 条生命（变为善良）？', '杀死随从', '失去生命', [p.lives <= 2 ? 0.5 : -0.1, 0]))) {
         const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '杀死哪名随从？', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
         const f = p.followers.find((x) => String(x.uid) === v)!;
-        p.followers = p.followers.filter((x) => x !== f);
-        g.discard(f);
+        yield* g.killFollower(p, f, '神龛祭司');
         g.setAlign(p, 'evil');
         yield* g.fixObjects(p);
         return;
@@ -992,8 +986,7 @@ register({
       if (!p.followers.length) return void (yield* g.loseLife(p, 1, '瓦斯拉克斯神庙'));
       const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '神庙的供品：弃掉 1 名随从', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
       const f = p.followers.find((x) => String(x.uid) === v)!;
-      p.followers = p.followers.filter((x) => x !== f);
-      g.discard(f);
+      yield* g.loseFollower(p, f, '瓦斯拉克斯神庙');
       yield* g.fixObjects(p);
     },
     *shrine_of_cadorus(g, p) {
@@ -1080,8 +1073,7 @@ register({
       while (n > 0 && p.followers.length && (yield* g.yesNo(p.seat, `杀死 1 名随从抵消 1 条生命？（还要失去 ${n} 条）`, '杀死随从', '失去生命', [n >= p.lives ? 1 : 0.2, 0]))) {
         const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '杀死哪名随从？', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
         const f = p.followers.find((x) => String(x.uid) === v)!;
-        p.followers = p.followers.filter((x) => x !== f);
-        g.discard(f);
+        yield* g.killFollower(p, f, '吸血龙');
         n--;
       }
       yield* g.fixObjects(p);
@@ -1219,25 +1211,28 @@ register({
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         if (!foe?.cards?.length) return 0;
         let n = 0;
-        const per = hasObj(p, 'dragon_talon') ? 2 : 1;
+        // 对手禁止用物品 / 随从时（克雷尔、布卡）这些加成不算
+        const noObj = banned(foe.rule, 'object');
+        const noFol = banned(foe.rule, 'follower');
+        const per = hasObj(p, 'dragon_talon') && !noObj ? 2 : 1;
         for (const c of foe.cards) {
           const l = lordOfCard(c.id);
-          if (l) n += (hasObj(p, 'dragon_amulet') ? totalMine(p) : myScales(p, l)) * per;
+          if (l) n += (hasObj(p, 'dragon_amulet') && !noObj ? totalMine(p) : myScales(p, l)) * per;
           // 沉睡：力量和技巧 -3（最低 1）
           if (sleeping(g).includes(c.uid)) n += Math.min(SLEEP_PENALTY, Math.max(0, enemyValue(c) - 1));
           // 邪教徒：对应龙主是龙王时攻击骰 +3
           if (DRAGON_CULTIST_LORD[c.id] && DRAGON_CULTIST_LORD[c.id] === king(g)) n -= 3;
           if (isDragon(c.id)) {
             if (isChar(p, 'dragon_rider')) n += 3;
-            if (!psychic && hasFol(p, 'dragonet')) n += craft(g.s, p);
-            if (!psychic && hasObj(p, 'dragon_bane') && magicUsable(g.s)) n += strength(g.s, p);
+            if (!psychic && hasFol(p, 'dragonet') && !noFol) n += craft(g.s, p);
+            if (!psychic && hasObj(p, 'dragon_bane') && magicUsable(g.s) && !banned(foe.rule, 'weapon')) n += strength(g.s, p);
           }
           if (kindOf(c.id) === 'woodland_drake' && SPACE[p.space]?.kind === 'woods') n -= 3;
         }
         if (g.s.ext.shadowMinus) n -= g.s.ext.shadowMinus as number;
-        if (!psychic && hasObj(p, 'banner_of_valour') && magicUsable(g.s)) n += p.followers.length;
-        if (psychic && hasObj(p, 'exorcists_blade') && magicUsable(g.s)) n += Math.max(0, strength(g.s, p) - craft(g.s, p));
-        if (!psychic && hasObj(p, 'psionic_wand') && magicUsable(g.s)) n += Math.max(0, craft(g.s, p) - strength(g.s, p));
+        if (!psychic && hasObj(p, 'banner_of_valour') && magicUsable(g.s) && !noObj && !noFol) n += p.followers.length;
+        if (psychic && hasObj(p, 'exorcists_blade') && magicUsable(g.s) && !banned(foe.rule, 'weapon')) n += Math.max(0, strength(g.s, p) - craft(g.s, p));
+        if (!psychic && hasObj(p, 'psionic_wand') && magicUsable(g.s) && !noObj) n += Math.max(0, craft(g.s, p) - strength(g.s, p));
         // 牛头人冲撞：自己回合的战斗加上移动骰
         if (!psychic && isChar(p, 'minotaur') && p.seat === g.s.active && g.s.ext.minoRoll) n += g.s.ext.minoRoll as number;
         return n;
@@ -1289,9 +1284,9 @@ register({
         // 火焰巫师的炎爆杀死的敌人不能作为战利品
         return g.s.ext.fireblast === p.seat && CARD[c.id]?.type === 'enemy';
       },
-      attackDice(g, p, dice, psychic) {
-        // 被俘获的龙：掷 2 颗取高
-        if (p.followers.some((f) => isDragon(f.id) && f.charmed) && dice.length === 1) {
+      attackDice(g, p, dice, psychic, vs) {
+        // 被俘获的龙：掷 2 颗取高（对手禁止用随从时不行）
+        if (p.followers.some((f) => isDragon(f.id) && f.charmed) && dice.length === 1 && !banned(vs && !('seat' in vs) ? vs.rule : undefined, 'follower')) {
           const d2 = g.d6();
           if (d2 > dice[0]) dice[0] = d2;
         }
@@ -1355,10 +1350,7 @@ register({
           const list = [...p.followers, ...p.objects, ...p.spells];
           const v = yield* g.ask(p.seat, 'drop', '献出哪一张？', list.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: -itemValue(g, p, x) })));
           const x = list.find((y) => String(y.uid) === v)!;
-          p.followers = p.followers.filter((y) => y !== x);
-          p.objects = p.objects.filter((y) => y !== x);
-          p.spells = p.spells.filter((y) => y !== x);
-          g.discard(x);
+          yield* g.discardOwn(p, x, '向龙献祭');
           const was = p.enslaved;
           yield* pray(g, p, 'temple');
           if (p.enslaved && !was) {
@@ -1452,8 +1444,7 @@ register({
         }
         if (v === 'dg:luck') {
           const f = p.followers.find((x) => x.id === 'luck_dragon')!;
-          p.followers = p.followers.filter((x) => x !== f);
-          g.discard(f);
+          yield* g.loseFollower(p, f, '幸运龙');
           g.replenishFate(p);
           return true;
         }
@@ -1464,9 +1455,7 @@ register({
             const pick = yield* g.ask(p.seat, 'drop', '迈达斯之手：把哪一张变成 1 金币？', [{ v: 'done', label: '够了', rate: 0 }, ...list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: 0.2 - itemValue(g, p, o) }))]);
             const o = list.find((x) => String(x.uid) === pick);
             if (!o) break;
-            p.objects = p.objects.filter((x) => x !== o);
-            p.followers = p.followers.filter((x) => x !== o);
-            g.discard(o);
+            yield* g.discardOwn(p, o, '迈达斯之手');
             g.gainGold(p, 1);
           }
           yield* g.fixObjects(p);
@@ -1618,10 +1607,7 @@ function* conclave(g: Game, p: Player, what: 'follower' | 'object' | 'spell'): G
     const v = yield* g.ask(p.seat, 'drop', '弃掉 1 张牌换 1 枚龙鳞？（不弃就要抽龙标记）', [{ v: 'none', label: '不弃', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `弃掉【${cardName(c.id)}】`, rate: 0.3 - itemValue(g, p, c) }))]);
     const c = list.find((x) => String(x.uid) === v);
     if (c) {
-      p.objects = p.objects.filter((x) => x !== c);
-      p.followers = p.followers.filter((x) => x !== c);
-      p.spells = p.spells.filter((x) => x !== c);
-      g.discard(c);
+      yield* g.discardOwn(p, c, '换龙鳞');
       const l = ls.length === 1 ? ls[0] : ((yield* g.ask(p.seat, 'choice', '从哪位龙主身上收取龙鳞？', ls.map((x) => ({ v: x, label: `${LORD[x].name}（${lordScales(g)[x]}）`, rate: x === king(g) ? 0.2 : 0 })))) as LordId);
       lordScales(g)[l]--;
       addScale(p, l);

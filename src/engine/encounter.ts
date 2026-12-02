@@ -111,7 +111,9 @@ export function* encounterSpace(g: Game, p: Player): Gen {
     if (yield* g.yesNo(p.seat, '德鲁伊在树林中：补满法术？', '补满', '不用', [1, 0])) yield* g.fillSpells(p);
   }
   if (sp.kind === 'desert') {
-    const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'magic_tankard') && magicUsable(g.s, ctx)) || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx));
+    const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'magic_tankard') && magicUsable(g.s, ctx)) || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx))
+      // 扩展：圣水
+      || REG.hooks.some((h) => h.desertSafe?.(g, p));
     if (safe) g.log(`${p.name} 带着水，沙漠没能伤到他`, { seat: p.seat });
     else yield* g.loseLife(p, 1, '沙漠');
   }
@@ -161,7 +163,7 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
     const c = drawn.find((x) => String(x.uid) === v)!;
     drawn.splice(drawn.indexOf(c), 1);
     st.cards = st.cards.filter((x) => x !== c);
-    g.discard(c);
+    g.discard(c, p);
   }
   // 改易法术：同样的效果，要施法
   const alteration = p.spells.find((c) => c.id === 'alteration');
@@ -176,7 +178,7 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
       const c = drawn.find((x) => String(x.uid) === v)!;
       drawn.splice(drawn.indexOf(c), 1);
       st.cards = st.cards.filter((x) => x !== c);
-      g.discard(c);
+      g.discard(c, p);
       const r = g.drawAdventure(deck);
       if (r) {
         drawn.push(r);
@@ -224,8 +226,8 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
       const c = face.find((x) => String(x.uid) === v);
       if (c) {
         st.cards = st.cards.filter((x) => x !== c);
-        g.discard(c);
-        const r = g.drawAdventure(g.deckFor(p));
+        g.discard(c, p);
+        const r = yield* g.drawCard(p);
         if (r) {
           g.log(`${p.name} 换掉【${cardName(c.id)}】，抽到【${cardName(r.id)}】`, { kind: 'card', seat: p.seat, card: r.id });
           if (!(yield* relocate(g, p, r))) st.cards.push(r);
@@ -271,7 +273,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
     }
     if (r !== 'win') throw new EndTurn('战败');
     st.cards = st.cards.filter((x) => x !== c);
-    g.discard(c);
+    g.discard(c, p);
   }
   // 王室敕令：把一个陌生人或地点连同敕令一起弃掉
   const decree = p.objects.find((o) => o.id === 'royal_decree');
@@ -281,9 +283,9 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
     const c = banishable.find((x) => String(x.uid) === v);
     if (c) {
       st.cards = st.cards.filter((x) => x !== c);
-      g.discard(c);
+      g.discard(c, p);
       p.objects = p.objects.filter((o) => o !== decree);
-      g.discard(decree);
+      g.discard(decree, p);
       g.log(`【${cardName(c.id)}】被王室敕令驱逐了`, { seat: p.seat });
     }
   }
@@ -295,8 +297,8 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   }
   // 4. 拿取物品、随从、金币
   if (!ctx.blocked) yield* pickup(g, p);
-  // 5. 地点
-  for (const c of vis().filter((x) => type(x) === 'place')) {
+  // 5. 地点（遭遇编号 1 的地点已经在第 1 步结算过）
+  for (const c of vis().filter((x) => type(x) === 'place' && enc(x) !== 1)) {
     if (!st.cards.includes(c)) continue;
     // 扩展：可以忽略地点牌（游牧民）
     let skip = false;
@@ -362,7 +364,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     if (ok) {
       for (const c of fighters) {
         st.cards = st.cards.filter((x) => x !== c);
-        g.discard(c);
+        g.discard(c, p);
         g.log(`${p.name} 消灭了${cardName(c.id)}`, { seat: p.seat, card: c.id });
         if (isChar(p, 'priest')) yield* g.gainSpell(p, 1);
         if (isChar(p, 'cleric')) g.replenishFate(p, 1);
@@ -381,7 +383,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     if (c) {
       fighters = fighters.filter((x) => x !== c);
       st.cards = st.cards.filter((x) => x !== c);
-      g.discard(c);
+      g.discard(c, p);
       delete g.s.ext[`centaur${p.seat}`];
       g.log(`半人马赶走了${cardName(c.id)}，然后离去`, { seat: p.seat });
     }
@@ -397,11 +399,16 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     if (c) {
       fighters = fighters.filter((x) => x !== c);
       st.cards = st.cards.filter((x) => x !== c);
-      g.discard(c);
+      g.discard(c, p);
       p.objects = p.objects.filter((o) => o !== scroll);
-      g.discard(scroll);
+      g.discard(scroll, p);
       g.log(`${cardName(c.id)}被放逐了`, { seat: p.seat });
     }
+  }
+  // 扩展：与这组敌人交战之前（圣水：弃掉即将灵能战斗的敌人）
+  for (const h of REG.hooks) if (h.beforeEngage && fighters.length && alive(p)) {
+    const gone = yield* h.beforeEngage(g, p, fighters, psychic);
+    if (gone?.length) fighters = fighters.filter((x) => !gone.includes(x));
   }
   // 扩展钩子：元素使自动杀死元素、工匠收编构装体、臭臭挪走敌人
   for (const c of [...fighters]) for (const h of REG.hooks) {
@@ -452,11 +459,11 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     const er = REG.enemy[c.id];
     if (REG.hooks.some((h) => h.takeKill?.(g, p, c))) continue;
     if (g.s.ext.wandKill || REG.hooks.some((h) => h.noTrophy?.(g, p, c))) {
-      g.discard(c);
+      g.discard(c, p);
       continue;
     }
     if (er?.onKill) yield* er.onKill(g, p, c);
-    else if (er?.noTrophy) g.discard(c);
+    else if (er?.noTrophy) g.discard(c, p);
     else yield* keepTrophy(g, p, c, psychic);
   }
   delete g.s.ext.wandKill;
@@ -703,7 +710,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       for (const f of [...p.followers]) {
         const fd = g.d6();
         g.log(`为${cardName(f.id)}掷骰：${fd}`, { kind: 'roll', seat: p.seat, dice: [fd] });
-        if (fd <= 2 && !(yield* g.killFollower(p, f))) g.log(`${cardName(f.id)}跌入深渊`, { seat: p.seat });
+        if (fd <= 2 && !(yield* g.killFollower(p, f, '深渊'))) g.log(`${cardName(f.id)}跌入深渊`, { seat: p.seat });
       }
       yield* g.fixObjects(p);
       yield* g.fixSpells(p);
@@ -719,8 +726,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       if (p.lives < lifeValue(p)) yield* payRestore(g, p, 'life');
       for (const f of p.followers.filter((x) => kindOf(x.id) === 'prince' || kindOf(x.id) === 'princess')) {
         if (yield* g.yesNo(p.seat, `把${cardName(f.id)}送回城堡换 3 金币？`, '换 3 金币', '留着', [0.1, 0])) {
-          p.followers = p.followers.filter((x) => x !== f);
-          g.discard(f);
+          yield* g.loseFollower(p, f, '送回城堡');
           g.gainGold(p, 3);
         }
       }
@@ -805,9 +811,8 @@ export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'templ
         }
         const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', '失去一名随从', list.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
         const f = list.find((x) => String(x.uid) === v)!;
-        p.followers = p.followers.filter((x) => x !== f);
-        g.discard(f);
         g.log(`${p.name} 失去了随从${cardName(f.id)}`, { seat: p.seat });
+        yield* g.loseFollower(p, f, '神殿');
         yield* g.fixObjects(p);
         yield* g.fixSpells(p);
         break;
@@ -854,8 +859,7 @@ function* village(g: Game, p: Player): Gen {
     else if (d === 6) yield* g.gainSpell(p, 1);
     else g.log('神秘人没有理你');
     if (hag && p.followers.includes(hag) && (yield* g.yesNo(p.seat, '拜访过神秘人，可以甩掉老妖婆了', '甩掉老妖婆', '留着', [1, -1]))) {
-      p.followers = p.followers.filter((f) => f !== hag);
-      g.discard(hag);
+      yield* g.loseFollower(p, hag, '神秘人');
       g.log(`${p.name} 甩掉了老妖婆`, { seat: p.seat });
     }
   }
@@ -1016,7 +1020,7 @@ function* deliver(g: Game, p: Player, list: CardInst[], what: string, from: 'fol
   const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', `任务：交付一${what}`, list.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
   const c = list.find((x) => String(x.uid) === v)!;
   p[from] = p[from].filter((x) => x !== c);
-  g.discard(c);
+  g.discard(c, p);
   yield* g.fixObjects(p);
   yield* g.fixSpells(p);
   return true;
@@ -1038,7 +1042,7 @@ function* deliverTrophies(g: Game, p: Player, stat: 'str' | 'craft'): Gen<boolea
   }
   for (const c of pick) {
     p.trophies = p.trophies.filter((x) => x !== c);
-    g.discard(c);
+    g.discard(c, p);
   }
   return true;
 }
@@ -1083,7 +1087,7 @@ function* questDone(g: Game, p: Player, q: Quest): Gen<boolean> {
       const t = p.trophies.find((c) => (CARD[c.id].str ?? CARD[c.id].craft ?? 0) >= 7);
       if (!t) return false;
       p.trophies = p.trophies.filter((x) => x !== t);
-      g.discard(t);
+      g.discard(t, p);
       return true;
     }
     case 'q_fm_armour': return yield* deliver(g, p, p.objects.filter((x) => CARD[x.id].sub === 'armour'), '件盔甲', 'objects');
@@ -1217,8 +1221,7 @@ function* innerSpace(g: Game, p: Player, kind: string): Gen {
         ]);
         if (v === 'no') break;
         const f = fols.find((x) => String(x.uid) === v)!;
-        p.followers = p.followers.filter((x) => x !== f);
-        g.discard(f);
+        yield* g.loseFollower(p, f, '吸血鬼');
         n--;
       }
       yield* g.fixObjects(p);

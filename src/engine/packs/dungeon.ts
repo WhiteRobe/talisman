@@ -211,9 +211,8 @@ function* loseRandomFollower(g: Game, p: Player, why: string): Gen {
     return;
   }
   const f = p.followers[g.rand(p.followers.length)];
-  p.followers = p.followers.filter((x) => x !== f);
-  g.discard(f);
   g.log(`你失去了${cardName(f.id)}（${why}）`, { kind: 'loss', seat: p.seat });
+  yield* g.loseFollower(p, f, why);
   yield* g.fixObjects(p);
   yield* g.fixSpells(p);
 }
@@ -442,9 +441,7 @@ register({
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist');
         if (fol.length && (yield* g.yesNo(p.seat, '掉进蛇坑：失去一名随从，还是 1 条生命？', '失去随从', '失去生命', [p.lives <= 2 ? 0.8 : 0, 0.1]))) {
           const v = fol.length === 1 ? String(fol[0].uid) : yield* g.ask(p.seat, 'drop', '失去哪名随从？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
-          const f = fol.find((x) => String(x.uid) === v)!;
-          p.followers = p.followers.filter((x) => x !== f);
-          g.discard(f);
+          yield* g.loseFollower(p, fol.find((x) => String(x.uid) === v)!, '蛇坑');
           yield* g.fixObjects(p);
         } else yield* g.loseLife(p, 1, '蛇坑');
       }
@@ -473,9 +470,8 @@ register({
         p.gold--;
         return;
       }
-      p.followers = p.followers.filter((x) => x !== c);
-      g.discard(c);
       g.log('矿工离开了', { seat: p.seat });
+      yield* g.loseFollower(p, c, '矿工离开');
     },
     *spell_ring(g, p, c) {
       // 指环里已封存法术就沿用，否则从法术牌堆抽 1 张封进去
@@ -708,6 +704,7 @@ register({
     },
     finger_of_death: {
       when: ['battle'],
+      target: true,
       rate: 0.5,
       *battle(g, p, c, foe) {
         if ('seat' in foe) {
@@ -718,7 +715,7 @@ register({
         return { result: 'win' };
       },
     },
-    weakness: { when: ['battle'], usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic, rate: 0.3, *battle() { return { extra: 3 }; } },
+    weakness: { when: ['battle'], target: true, usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic, rate: 0.3, *battle() { return { extra: 3 }; } },
   },
   hooks: [
     {
@@ -840,9 +837,7 @@ register({
           g.s.ext[`diab${p.seat}`] = g.s.turn;
           const fol = p.followers;
           const pickF = yield* g.ask(p.seat, 'drop', '弃掉哪名随从？', fol.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
-          const f = fol.find((x) => String(x.uid) === pickF)!;
-          p.followers = p.followers.filter((x) => x !== f);
-          g.discard(f);
+          yield* g.loseFollower(p, fol.find((x) => String(x.uid) === pickF)!, '恶魔学之书');
           yield* g.fixObjects(p);
           yield* g.gainSpell(p, 1);
         } else if (o.id === 'totem_staff') {
@@ -873,9 +868,8 @@ register({
       *spaceVisit(g, p, kind) {
         // 驼背人：离开地牢时离开你
         if (!inDungeon(p.space)) for (const f of p.followers.filter((x) => x.id === 'hunchback')) {
-          p.followers = p.followers.filter((x) => x !== f);
-          g.discard(f);
           g.log('驼背人留在了地牢里', { seat: p.seat });
+          yield* g.loseFollower(p, f, '驼背人留在地牢');
         }
         // 剑客：在田野可以多抽一张
         void kind;
