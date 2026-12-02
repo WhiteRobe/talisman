@@ -6,7 +6,8 @@ import type { AiPeek } from './session';
 import { type FightInfo, type FightSideInfo, type GameState, type LogEntry } from '../../engine/types';
 import { fightTip, rollWhy, sideLines, tableHit } from './explain';
 import { AlignBadge, EffectLine } from './Glyphs';
-import { spaceAt } from '../../engine/stats';
+import { capacity, fateValue, lifeValue, objectLoad, spaceAt, spellLimit } from '../../engine/stats';
+import type { Player } from '../../engine/types';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError, hasCharArt } from '../art';
 import { questText } from '../../engine/encounter';
 import { CardView } from './CardView';
@@ -32,6 +33,32 @@ function stats(p: PlayerView, view: GameView) {
     if (k === 'solomons_crown') craft += 2;
   }
   return { str, craft };
+}
+
+/** 上限类数值：生命值、命运值、携带上限、法术上限（引擎函数在视图上算，出错就退回角色牌上的数） */
+function limits(p: PlayerView, view: GameView) {
+  const c = p.char ? CHARACTER[p.char] : null;
+  const pl = p as unknown as Player;
+  const safe = (f: () => number, d: number) => { try { const v = f(); return Number.isFinite(v) ? v : d; } catch { return d; } };
+  return {
+    life: safe(() => lifeValue(pl), c?.life ?? 0),
+    fate: safe(() => fateValue(pl), c?.fate ?? 0),
+    cap: safe(() => capacity(pl), 4),
+    load: safe(() => objectLoad(pl), p.objects.length),
+    spells: safe(() => spellLimit(view as unknown as GameState, pl), p.spellCount),
+  };
+}
+
+/** 一排小格子：亮着的是当前值，暗的是到上限的空位，超出上限的标红（太多时改成一根连续的条） */
+export function Pips({ n, max, kind, dark = 0 }: { n: number; max: number; kind: string; dark?: number }) {
+  const total = Math.max(n, max);
+  if (total <= 0) return <i class={`pips pk-${kind} empty`} />;
+  if (total > 12) return <i class={`pips pk-${kind} bar ${n > max ? 'over' : ''}`}><i style={{ width: `${Math.min(100, (n / total) * 100)}%` }} /></i>;
+  return (
+    <i class={`pips pk-${kind} ${n > max ? 'over' : ''}`}>
+      {Array.from({ length: total }, (_, i) => <i class={i >= n ? '' : i >= max ? 'x' : i >= n - dark ? 'on dk' : 'on'} />)}
+    </i>
+  );
 }
 
 /** 悬停预览卡牌：鼠标停在物品 / 法术 / 日志里的牌名上就浮出卡面（Board 里渲染 HoverCard） */
@@ -86,7 +113,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
   const trophyStr = p.trophies.reduce((a, t) => a + (CARD[t.id]?.str ?? 0), 0);
   const trophyCraft = p.trophies.reduce((a, t) => a + (CARD[t.id]?.craft ?? 0), 0);
   return (
-    <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+    <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <div class="pc-top">
         <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad">🐸</span>}</div>
         <div class="pc-name">
@@ -98,17 +125,17 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
       {c && (
         <>
           <div class="pc-stats2">
-            <div class="stat s-str" {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从的加成。\n普通战斗时掷骰加上力量。`)}><i>⚔</i><b>{st.str}</b><small>力量</small></div>
-            <div class="stat s-craft" {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比技巧；技巧越高能带的法术越多。`)}><i>✦</i><b>{st.craft}</b><small>技巧</small></div>
-            <div class="stat s-fate" {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate}\n花 1 点可以重掷一次自己的骰子。开局 ${c.fate} 点。${view.options.packs.includes('woodland') ? '\n林地扩展：☀ 光明命运和 ☾ 黑暗命运分开计，有的效果只能花其中一种。' : ''}`)}>
+            <div class="stat s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从的加成。\n普通战斗时掷骰加上力量。`)}><i>⚔</i><b>{st.str}</b><small>力量</small></div>
+            <div class="stat s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比技巧；技巧越高能带的法术越多。`)}><i>✦</i><b>{st.craft}</b><small>技巧</small></div>
+            <div class="stat s-fate" data-stat="fate" data-seat={p.seat} {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate}\n花 1 点可以重掷一次自己的骰子。开局 ${c.fate} 点。${view.options.packs.includes('woodland') ? '\n林地扩展：☀ 光明命运和 ☾ 黑暗命运分开计，有的效果只能花其中一种。' : ''}`)}>
               <i>★</i>
               {view.options.packs.includes('woodland')
                 ? <b><span title="光明命运">☀{p.fate - Math.min(p.dark ?? 0, p.fate)}</span><span title="黑暗命运"> ☾{Math.min(p.dark ?? 0, p.fate)}</span></b>
                 : <b>{p.fate}</b>}
               <small>命运</small>
             </div>
-            <div class="stat s-gold" {...hoverTipProps(`gold${p.seat}`, `● 金币 ${p.gold}\n在村庄、城市、商店里买东西、治伤用。`)}><i>●</i><b>{p.gold}</b><small>金币</small></div>
-            <div class="stat s-life" {...hoverTipProps(`life${p.seat}`, `♥ 生命 ${p.lives} / ${c.life}\n掉到 0 就死。“治疗”最多补满到 ${c.life}，“获得生命”可以超过。`)}>
+            <div class="stat s-gold" data-stat="gold" data-seat={p.seat} {...hoverTipProps(`gold${p.seat}`, `● 金币 ${p.gold}\n在村庄、城市、商店里买东西、治伤用。`)}><i>●</i><b>{p.gold}</b><small>金币</small></div>
+            <div class="stat s-life" data-stat="lives" data-seat={p.seat} {...hoverTipProps(`life${p.seat}`, `♥ 生命 ${p.lives} / ${c.life}\n掉到 0 就死。“治疗”最多补满到 ${c.life}，“获得生命”可以超过。`)}>
               <i>♥</i><b>{p.lives}<span class="of">/{c.life}</span></b>
               <span class="hp">{Array.from({ length: Math.max(p.lives, c.life) }, (_, i) => <span class={i < p.lives ? (i < c.life ? 'on' : 'extra') : ''} />)}</span>
             </div>
@@ -136,6 +163,15 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {view.ext.harbinger === p.space && <span class="flag bad">和先驱者在同一格</span>}
             {(trophyStr > 0 || trophyCraft > 0) && <span class="flag">战利品 力{trophyStr} 技{trophyCraft}</span>}
           </div>
+          {(() => {
+            const lim = limits(p, view);
+            return (
+              <div class="pc-carry">
+                <span data-stat="objects" data-seat={p.seat} {...hoverTipProps(`cap${p.seat}`, `🎒 携带物品 ${lim.load} / ${lim.cap}\n随从不占携带上限。超出上限时必须丢掉物品。`)}>🎒 物品 <Pips n={lim.load} max={lim.cap > 12 ? lim.load : lim.cap} kind="bag" /><b class={lim.load > lim.cap ? 'over' : ''}>{lim.load}/{lim.cap > 12 ? '∞' : lim.cap}</b></span>
+                <span data-stat="spells" data-seat={p.seat} {...hoverTipProps(`spl${p.seat}`, `📜 法术 ${p.spellCount} / ${lim.spells}\n技巧越高能带的法术越多。`)}>📜 法术 <Pips n={p.spellCount} max={lim.spells} kind="spell" /><b>{p.spellCount}/{lim.spells}</b></span>
+              </div>
+            );
+          })()}
           <div class="pc-items">
             {[...p.objects, ...p.followers].map((o) => (
               <button class={`chip ${CARD[o.id]?.type === 'follower' ? 'chip-f' : ''}`} {...hoverCardProps(o.id)} onClick={() => onCard(o.id)}>
@@ -178,9 +214,12 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
   ].filter(Boolean) as string[];
   const bad = p.toad > 0 || p.miss > 0 || p.enslaved || !!view.ext[`lycan${p.seat}`];
   const where = c ? spaceAt(view as unknown as GameState, p.space)?.name : '';
+  const lim = limits(p, view);
+  const woods = view.options.packs.includes('woodland');
+  const dark = woods ? Math.min(p.dark ?? 0, p.fate) : 0;
   return (
-    <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
-      <div class="pm-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>
+    <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+      <div class="pm-ava" data-anchor="avatar" data-seat={p.seat} {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>
         {c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
         {p.toad > 0 && <span class="pc-toad">🐸</span>}
       </div>
@@ -192,15 +231,23 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
         {c ? (
           <>
             <div class="pm-stats">
-              <span class="pm-s s-str" {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从。\n普通战斗时掷骰加上力量。`)}>{st.str}</span>
-              <span class="pm-s s-craft" {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从。\n灵能战斗比技巧；技巧越高能带的法术越多。`)}>{st.craft}</span>
-              <span class="pm-s s-fate" {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate}${view.options.packs.includes('woodland') ? `（☀ ${p.fate - Math.min(p.dark ?? 0, p.fate)} · ☾ ${Math.min(p.dark ?? 0, p.fate)}）` : ''}\n花 1 点可以重掷一次自己的骰子。`)}>{p.fate}</span>
-              <span class="pm-s s-gold" {...hoverTipProps(`gold${p.seat}`, `● 金币 ${p.gold}\n买东西、治伤用。`)}>{p.gold}</span>
-              <span class={`pm-s s-life ${p.lives <= 1 ? 'low' : ''}`} {...hoverTipProps(`life${p.seat}`, `♥ 生命 ${p.lives} / ${c.life}\n掉到 0 就死。`)}>{p.lives}<small>/{c.life}</small></span>
+              <span class="pm-s s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从。\n普通战斗时掷骰加上力量。`)}>{st.str}</span>
+              <span class="pm-s s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从。\n灵能战斗比技巧；技巧越高能带的法术越多。`)}>{st.craft}</span>
+              <span class={`pm-s s-fate ${woods && dark ? 'has-dark' : ''}`} data-stat="fate" data-seat={p.seat} {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate} / ${lim.fate}${woods ? `\n☀ 光明 ${p.fate - dark} · ☾ 黑暗 ${dark}` : ''}\n花 1 点可以重掷一次自己的骰子。`)}>
+                {p.fate}<small>/{lim.fate}</small>
+                <Pips n={p.fate} max={lim.fate} kind="fate" dark={dark} />
+              </span>
+              <span class="pm-s s-gold" data-stat="gold" data-seat={p.seat} {...hoverTipProps(`gold${p.seat}`, `● 金币 ${p.gold}\n买东西、治伤用。`)}>{p.gold}</span>
+              <span class={`pm-s s-life ${p.lives <= 1 ? 'low' : ''}`} data-stat="lives" data-seat={p.seat} {...hoverTipProps(`life${p.seat}`, `♥ 生命 ${p.lives} / ${lim.life}\n掉到 0 就死。“治疗”最多补满到 ${lim.life}。`)}>
+                {p.lives}<small>/{lim.life}</small>
+                <Pips n={p.lives} max={lim.life} kind="life" />
+              </span>
             </div>
             <div class="pm-icons">
-              <span class={`pm-ic ${bag.length ? '' : 'empty'}`} {...hoverListProps(`bag${p.seat}`, `🎒 ${p.name}的背包（物品与随从）`, bag)} onClick={() => bag[0] && onCard(bag[0])}>🎒<b>{bag.length}</b></span>
-              <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术是暗置的，看不到内容。' : '还没有法术。'}`))}>📜<b>{p.spellCount}</b></span>
+              <span class={`pm-ic pm-bag ${bag.length ? '' : 'empty'} ${lim.load > lim.cap ? 'over' : ''}`} data-stat="objects" data-seat={p.seat} title={`携带物品 ${lim.load} / ${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? `，随从 ${p.followers.length}` : ''}`} {...hoverListProps(`bag${p.seat}`, `🎒 ${p.name}的背包：物品 ${lim.load}/${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? ` · 随从 ${p.followers.length}` : ''}`, bag)} onClick={() => bag[0] && onCard(bag[0])}>
+                🎒{lim.cap > 12 ? <b>{lim.load}</b> : <Pips n={lim.load} max={lim.cap} kind="bag" />}{p.followers.length > 0 && <b class="pm-fol">♞{p.followers.length}</b>}
+              </span>
+              <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} data-stat="spells" data-seat={p.seat} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术是暗置的，看不到内容。' : '还没有法术。'}`))}>📜<b>{p.spellCount}<small>/{lim.spells}</small></b></span>
               {flags.length > 0 && <span class={`pm-ic ${bad ? 'bad' : ''}`} {...hoverTipProps(`fl${p.seat}`, `⚑ 状态\n${flags.join('\n')}`)}>⚑<b>{flags.length}</b></span>}
               <span class="pm-where" title={where}>📍{where}</span>
             </div>
@@ -300,6 +347,7 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
   const stick = useRef(true);
   // 程序自己滚到底时触发的 scroll 事件不算“用户往上翻”（事件是异步的，到达时内容可能又变长了）
   const autoAt = useRef(0);
+  const lastTop = useRef(0);
   const seenLen = useRef(log.length);
   const [fresh, setFresh] = useState(0);
   const [filter, setFilter] = useState<LogFilter>('all');
@@ -339,7 +387,12 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
       if (stick.current) el.scrollTop = el.scrollHeight;
       return;
     }
-    stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
+    // 只有真的往上翻了才算离开底部：AI 连走很快时滚动事件可能晚到，那时内容又变长了，不能据此判定
+    const near = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
+    if (near) stick.current = true;
+    else if (el.scrollTop < lastTop.current - 2) stick.current = false;
+    lastTop.current = el.scrollTop;
+    if (stick.current && !near) el.scrollTop = el.scrollHeight;
     if (stick.current && fresh) setFresh(0);
   };
   const keep = (e: LogEntry) => filter === 'all' || (filter === 'me' ? e.seat === me || e.to === me : !!e.fight);
