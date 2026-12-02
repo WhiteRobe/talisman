@@ -3,15 +3,21 @@
 // 已有 webp 的条目会跳过；Codex 额度用尽时以退出码 3 结束，并打印重置时间。
 // `--replace`：只重画 provenance.json 里登记为 Workers AI 的图（用 Codex 版本替换）。
 import { spawnSync } from 'node:child_process';
-import { loadProv } from './provenance';
+import { existsSync, statSync } from 'node:fs';
+import { loadProv, mark } from './provenance';
 
 const args = process.argv.slice(2);
 const replace = args.includes('--replace');
 const extra = args.filter((a) => a !== '--replace');
+const t0 = Date.now();
+// --only <kind> 时只替换这一类
+const oi = args.findIndex((a) => a === '--only' || a.startsWith('--only='));
+const only = oi < 0 ? null : args[oi].includes('=') ? args[oi].split('=')[1] : args[oi + 1];
+const keys = replace ? Object.entries(loadProv()).filter(([k, v]) => v.by === 'workers-ai' && !k.startsWith('board/') && (!only || k.startsWith(only + '/'))).map(([k]) => k) : [];
 if (replace) {
-  const ids = Object.entries(loadProv()).filter(([k, v]) => v.by === 'workers-ai' && !k.startsWith('board/')).map(([k]) => k.split('/')[1]);
-  console.log(`用 Codex 重画 ${ids.length} 张 Workers AI 插画`);
-  extra.push('--force', '--ids', ids.join(','));
+  console.log(`用 Codex 重画 ${keys.length} 张 Workers AI 插画`);
+  if (!keys.length) process.exit(0);
+  extra.push('--force', '--ids', keys.map((k) => k.split('/')[1]).join(','));
 }
 
 const r = spawnSync('node', [
@@ -24,4 +30,9 @@ const r = spawnSync('node', [
   '--after', 'npx tsx scripts/art-manifest.ts && npx tsx scripts/artgen/provenance.ts',
   ...extra,
 ], { stdio: 'inherit' });
+// 重画成功的图改登记为 codex（provenance.ts 只补登没记录的图，不会改已有记录）
+for (const k of keys) {
+  const f = `public/art/${k}.webp`;
+  if (existsSync(f) && statSync(f).mtimeMs > t0) mark(k, 'codex');
+}
 process.exit(r.status ?? 1);
