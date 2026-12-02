@@ -370,6 +370,7 @@ function crossRiver(g: Game, p: Player) {
     g.discard(pg);
     g.log(`${p.name} 渡过风暴河，甩掉了骚灵`, { seat: p.seat });
   }
+  for (const h of REG.hooks) h.crossRiver?.(g, p);
 }
 
 // ---------- 外域 / 中域：掷骰移动 ----------

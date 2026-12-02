@@ -138,8 +138,14 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
   const k = base + extra;
   if (k <= 0) return;
   const drawn: CardInst[] = [];
+  // 扩展：先从别处拿牌（盗墓贼抽冒险弃牌堆顶），计入要抽的张数
+  for (const h of REG.hooks) if (h.beforeDraw && drawn.length < k) for (const c of yield* h.beforeDraw(g, p, k - drawn.length)) {
+    drawn.push(c);
+    st.cards.push(c);
+    g.log(`${p.name} 抽到【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
+  }
   const deck = g.deckFor(p);
-  for (let i = 0; i < k; i++) {
+  for (let i = drawn.length; i < k; i++) {
     const c = g.drawAdventure(deck);
     if (!c) break;
     drawn.push(c);
@@ -419,7 +425,15 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   const dynamic = fighters.filter((c) => REG.enemy[c.id]?.value);
   if (rule && dynamic.length) rule.value = (gg, pp, ps) => fighters.reduce((a, c) => a + (REG.enemy[c.id]?.value ? REG.enemy[c.id].value!(gg, pp, ps) : statOf(c)), 0);
   const value = fighters.reduce((a, c) => a + statOf(c), 0);
-  const r = yield* fightCreature(g, p, { name, value, psychic, cards: fighters, dragon: fighters.some((c) => CARD[c.id].sub === 'dragon'), spirit: fighters.some((c) => CARD[c.id].sub === 'spirit'), rule }, { ...ctx, noEvade: ctx.noEvade || rule?.noEvade });
+  const foe = { name, value, psychic, cards: fighters, dragon: fighters.some((c) => CARD[c.id].sub === 'dragon'), spirit: fighters.some((c) => CARD[c.id].sub === 'spirit'), rule };
+  let r = yield* fightCreature(g, p, foe, { ...ctx, noEvade: ctx.noEvade || rule?.noEvade });
+  // 扩展：落败后可以立即再战（持火炬者）
+  while (r === 'lose' && alive(p) && fighters.every((c) => st.cards.includes(c))) {
+    let again = false;
+    for (const h of REG.hooks) if (!again && h.fightAgain) again = yield* h.fightAgain(g, p, fighters);
+    if (!again) break;
+    r = yield* fightCreature(g, p, foe, { ...ctx, noEvade: ctx.noEvade || rule?.noEvade });
+  }
   if (r === 'evade') return;
   if (r !== 'win') throw new EndTurn('战败');
   for (const c of fighters) {
