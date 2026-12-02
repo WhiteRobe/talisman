@@ -152,7 +152,12 @@ async function runBatch(items, n) {
   const prompt = `Use your image generation tool to create ${items.length} separate images, one per item below, and save each into the current directory with exactly the given file name (PNG). Never put text, letters, captions, borders or watermarks inside the images.${STYLE ? ' Keep every image in one consistent art style.' : ''}${EXTRA ? ' ' + EXTRA : ''}\n${list}\nAfter saving, only list the saved file names.`;
   const { err, text } = await codex(dir, prompt);
   const limit = /usage limit|rate limit|quota/i.test(text);
-  if (limit) exhausted = (text.match(/try again at ([^.\n]+)/i) ?? [])[1] ?? '未知';
+  if (limit) {
+    const at = text.match(/\\?"resets_at\\?":\s*(\d+)/)?.[1];
+    exhausted = (text.match(/try again at ([^.\n]+)/i) ?? [])[1] ?? (at ? new Date(+at * 1000).toLocaleString() : '未知');
+    // 保留原始输出，方便查是哪种额度（对话额度 / 生图额度）用完了
+    writeFileSync(join(tmpdir(), 'codex-artgen-limit.txt'), text);
+  }
   else if (err) console.error(`批次 ${n} 出错：${String(err).split('\n')[0].slice(0, 160)}`);
   let ok = 0;
   const files = new Set(existsSync(dir) ? readdirSync(dir) : []);
