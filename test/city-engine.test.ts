@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Game, ENGINE_VERSION } from '../src/engine/game';
+import { EndTurn, Game, ENGINE_VERSION } from '../src/engine/game';
+import { resolveCards } from '../src/engine/encounter';
 import { aiChoose } from '../src/ai';
 import { DEFAULT_OPTIONS } from '../src/engine/types';
 import { destinations, regionSpaces } from '../src/engine/turn';
@@ -88,5 +89,38 @@ describe('城市规则', () => {
   it('盗贼公会结局能正常结束', () => {
     const g = play(31, 'end_thieves_guild');
     expect(g.over).toBe(true);
+  });
+});
+
+describe('飞贼', () => {
+  it('可以按任意顺序遭遇格上的牌：先拿物品再打敌人', () => {
+    const g = new Game({ seed: 3, options: { ...DEFAULT_OPTIONS, packs: ['base', 'city'] }, seats: seats(3), v: ENGINE_VERSION });
+    for (let i = 0; i < 200 && g.s.phase !== 'play'; i++) {
+      const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
+      g.submit(d.seat, aiChoose(g, d));
+    }
+    const p = g.s.players.find((q) => q.seat !== g.s.active)!;
+    p.char = 'cat_burglar';
+    p.space = 'o1';
+    p.fate = 0;
+    p.objects = [];
+    const sword = g.inst('sword');
+    g.s.spaces.o1.cards = [g.inst('dragon'), sword];
+    g.d6 = () => 1;
+    const asked: string[] = [];
+    try {
+      const gen = resolveCards(g, p, { blocked: false });
+      let r = gen.next(undefined as unknown as string[]);
+      while (!r.done) r = gen.next(r.value.map((d) => {
+        if (d.prompt.startsWith('飞贼')) asked.push(...d.options.map((o) => o.v));
+        return d.prompt.startsWith('飞贼') && d.options.some((o) => o.v === 'take') ? 'take' : d.tag === 'fight' ? 'roll' : d.tag === 'take' ? String(sword.uid) : aiChoose(g, d);
+      }));
+    } catch (e) {
+      if (!(e instanceof EndTurn)) throw e;
+    }
+    expect(asked).toContain('take');
+    // 打输了也已经拿到了剑
+    expect(p.objects).toContain(sword);
+    expect(g.s.spaces.o1.cards.map((c) => c.id)).toEqual(['dragon']);
   });
 });

@@ -101,7 +101,10 @@ describe('圣池：任务奖励与命运', () => {
     expect(drive(g, g.roll(p, 1, '测试', { rate: (x) => (x[0] >= 6 ? 1 : -1) }))).toEqual([6]);
     expect(p.rewards).toEqual(['qr_gift_of_the_wild']);
     dice(g, [3]);
-    expect(drive(g, g.roll(p, 1, '测试', { rate: (x) => (x[0] >= 5 ? 1 : -1) }))).toEqual([5]);
+    // 荒野之赐给 +2（AI 在 +2 / +3 间只差 0.01，会被随机扰动盖过，所以显式选）
+    const seen: Decision[] = [];
+    expect(drive(g, g.roll(p, 1, '测试', { rate: (x) => (x[0] >= 5 ? 1 : -1) }), [when('荒野之赐', '2')], seen)).toEqual([5]);
+    expect(seen.find((d) => d.prompt.includes('荒野之赐'))?.options.map((o) => o.v)).toEqual(['0', '1', '2', '3']);
     expect(p.rewards).toEqual([]);
   });
 

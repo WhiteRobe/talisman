@@ -269,7 +269,8 @@ describe('林地：花命运的反应', () => {
     g.s.ext.webs = { [b.space]: 'crawler' };
     b.fate = 0;
     fixDice(g, 5);
-    const dice = drive(g, g.roll(b, 1, '测试', { rate: (x) => x[0] / 6 }));
+    // 蛛后明确选 -1（AI 的随机扰动可能盖过 -1 与不用之间的小差距）
+    const dice = drive(g, g.roll(b, 1, '测试', { rate: (x) => x[0] / 6 }), (d) => (d.seat === a.seat && d.prompt.startsWith('蛛后') ? '0:-1' : undefined));
     expect(dice).toEqual([4]);
     expect(a.tokens.spider).toBe(1);
     expect((g.s.ext.webs as Record<string, string>)[b.space]).toBeUndefined();

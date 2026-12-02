@@ -11,8 +11,8 @@ import type { Alignment, CardInst, Option, Player } from '../types';
 import { ALIGN_ZH } from '../types';
 import { register, REG } from '../registry';
 import { characterBattle, enemyValue, type Foe } from '../combat';
-import { acceptQuest, drawCards, itemValue, keepTrophy, resolveCards, spaceEffect } from '../encounter';
-import { missTurn } from '../effects';
+import { acceptQuest, drawCards, fightGroup, itemValue, keepTrophy, pickup, resolveCards, spaceEffect, type EncCtx } from '../encounter';
+import { missTurn, resolveEvent, resolvePlace, resolveStranger } from '../effects';
 import { destinations, pickSpace, regionSpaces } from '../turn';
 import { nullifyEffect, randomEffect } from '../spells';
 import { shuffle } from '../rng';
@@ -1241,6 +1241,9 @@ register({
   // ---------------- 钩子 ----------------
   hooks: [
     {
+      *beforeResolve(g, p, ctx) {
+        return cityOn(g) && isChar(p, 'cat_burglar') ? yield* burglarOrder(g, p, ctx) : false;
+      },
       *setup(g) {
         if (!cityOn(g)) return;
         for (const d of ['city', 'pet', 'potion', 'wanted']) if (g.s.decks[d]) shuffle(g.s, g.s.decks[d]);
@@ -1775,4 +1778,76 @@ function rollOff(g: Game, list: Player[], mode: 'low' | 'high'): Player {
     if (pool.length === 1) return pool[0];
   }
   return pool[0];
+}
+
+/**
+ * 飞贼：格上有 2 张以上的牌时，可以按任意顺序遭遇（遭遇编号相同的敌人仍一起战斗）。
+ * 每步从剩下的“单元”里挑一个：事件（编号 1）、一组敌人（编号 2 / 3）、陌生人、拿取物品、地点；
+ * 一开始就选“全部按遭遇编号结算”、或不到 2 个单元时交回通常流程（返回 false）；
+ * 开始自选后每个单元只结算一次，全部结算完返回 true。
+ */
+function* burglarOrder(g: Game, p: Player, ctx: EncCtx): Gen<boolean> {
+  const st = g.s.spaces[p.space];
+  const vis = () => st.cards.filter((c) => c.hiddenBy === undefined);
+  const type = (c: CardInst) => CARD[c.id]?.type;
+  const enc = (c: CardInst) => CARD[c.id]?.enc ?? 0;
+  // 王室敕令、蔓延的死亡这类插在编号之间的处理，照常按编号结算
+  if (p.objects.some((o) => o.id === 'royal_decree') || vis().some((c) => REG.hooks.some((h) => (h.asEnemy?.(g, c) ?? null) !== null))) return false;
+  // 每个单元只结算一次（回避的敌人、留在格上的牌不再遭遇）
+  const done = new Set<string>();
+  for (;;) {
+    if (!alive(p)) return true;
+    const units: { v: string; label: string; rate: number; run: () => Gen }[] = [];
+    const enemies = vis().filter((x) => type(x) === 'enemy' && (enc(x) === 2 || enc(x) === 3));
+    for (const c of vis().filter((x) => enc(x) === 1)) units.push({
+      v: 'c' + c.uid, label: `遭遇【${cardName(c.id)}】`, rate: 0.1,
+      run: function* () {
+        g.s.focus = c.id;
+        if (type(c) === 'enemy') yield* fightGroup(g, p, [c], CARD[c.id].sub === 'spirit' || CARD[c.id].sub === 'cultist', ctx);
+        else yield* resolveEvent(g, p, c, st.cards.some((x) => x !== c));
+      },
+    });
+    for (const n of [2, 3]) {
+      const group = enemies.filter((x) => enc(x) === n);
+      if (!group.length) continue;
+      units.push({
+        v: 'e' + n, label: `与${group.map((c) => cardName(c.id)).join(' + ')}交战`, rate: 0,
+        run: function* () {
+          g.s.focus = group[0].id;
+          // 同 resolveCards：只有技巧值的敌人单独进行灵能战斗
+          const mind = group.filter((x) => CARD[x.id].craft !== undefined && CARD[x.id].str === undefined && !CARD[x.id].either);
+          const body = group.filter((x) => !mind.includes(x));
+          if (n === 2) {
+            if (body.length) yield* fightGroup(g, p, body, false, ctx);
+            if (mind.length) yield* fightGroup(g, p, mind.filter((x) => st.cards.includes(x)), true, ctx);
+          } else yield* fightGroup(g, p, group, true, ctx);
+        },
+      });
+    }
+    for (const c of vis().filter((x) => type(x) === 'stranger' && enc(x) !== 1)) units.push({
+      v: 'c' + c.uid, label: `拜访【${cardName(c.id)}】`, rate: 0.15,
+      run: function* () {
+        g.s.focus = c.id;
+        yield* resolveStranger(g, p, c);
+      },
+    });
+    const goods = vis().some((c) => ['object', 'magic', 'follower'].includes(type(c)!) && enc(c) !== 1 && !p.ditched.includes(c.uid) && !c.jailed) || st.gold > 0;
+    // 先拿东西再打敌人（照编号顺序，没击败敌人时是不能拿的）
+    if (goods && !ctx.blocked) units.push({ v: 'take', label: '拿取格上的物品、随从、金币', rate: enemies.length ? 0.6 : 0.2, run: function* () { yield* pickup(g, p); } });
+    for (const c of vis().filter((x) => type(x) === 'place' && enc(x) !== 1)) units.push({
+      v: 'c' + c.uid, label: `遭遇地点【${cardName(c.id)}】`, rate: -0.1,
+      run: function* () {
+        g.s.focus = c.id;
+        yield* resolvePlace(g, p, c);
+      },
+    });
+    const left = units.filter((u) => !done.has(u.v));
+    if (!left.length) return true;
+    // 一开始就不到 2 个单元：照常按编号结算
+    if (left.length === 1 && !done.size) return false;
+    const v = left.length === 1 ? left[0].v : yield* g.ask(p.seat, 'choice', '飞贼：先遭遇哪一个？（可以不按遭遇编号）', [...left.map((u) => ({ v: u.v, label: u.label, rate: u.rate })), ...(done.size ? [] : [{ v: 'rest', label: '全部按遭遇编号结算', rate: 0.05 }])], { spaces: [p.space] });
+    if (v === 'rest') return false;
+    done.add(v);
+    yield* left.find((x) => x.v === v)!.run();
+  }
 }

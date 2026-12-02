@@ -145,6 +145,8 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
     g.log(`${p.name} 抽到【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
   }
   const deck = g.deckFor(p);
+  // 扩展：即将抽牌（回收）
+  for (const h of REG.hooks) if (h.preDraw) yield* h.preDraw(g, p, deck);
   for (let i = drawn.length; i < k; i++) {
     const c = g.drawAdventure(deck);
     if (!c) break;
@@ -230,6 +232,11 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
         }
       }
     }
+  }
+  // 扩展：飞贼按任意顺序遭遇；拾荒者先拿物品（物品视为遭遇编号 1）
+  for (const h of REG.hooks) if (h.beforeResolve && (yield* h.beforeResolve(g, p, ctx))) {
+    g.s.focus = undefined;
+    return;
   }
   const enc = (c: CardInst) => CARD[c.id]?.enc ?? 0;
   const type = (c: CardInst) => CARD[c.id]?.type;

@@ -4,6 +4,7 @@ import type { AdvDeck, Game, Gen } from './game';
 import type { Alignment, CardInst, Option, Player } from './types';
 import type { Foe, FightCtx, FightResult } from './combat';
 import type { Dest } from './turn';
+import type { EncCtx } from './encounter';
 
 export type EventFx = (g: Game, p: Player, c: CardInst, rest: boolean) => Gen;
 export type CardFx = (g: Game, p: Player, c: CardInst) => Gen;
@@ -56,6 +57,12 @@ export interface EnemyRule {
   pairRoll?: boolean;
   /** 角色花命运重掷攻击骰之后（冥界幼龙：掷得更低就被杀死） */
   afterReroll?: (g: Game, p: Player, before: number, after: number) => Gen;
+  /** 与它交战时不能使用物品（克雷尔）/ 随从（布卡）/ 法术（波尔杜）/ 武器、盔甲（龙亡灵） */
+  noObjects?: boolean;
+  noFollowers?: boolean;
+  noSpells?: boolean;
+  noWeapons?: boolean;
+  noArmour?: boolean;
 }
 
 /** 法术：在哪些时机出现在菜单里，以及效果 */
@@ -237,6 +244,32 @@ export interface Hooks {
   beforeDraw?: (g: Game, p: Player, k: number) => Gen<CardInst[]>;
   /** 经由桥、木筏或渡船渡过风暴河时（缠身骚灵） */
   crossRiver?: (g: Game, p: Player) => void;
+  /** 攻击骰定下来（含命运重掷）之后（锈火铳）：返回攻击点数的加值；mine / theirs 是此刻双方的攻击点数 */
+  afterAttackRoll?: (g: Game, p: Player, mine: number, theirs: number, psychic: boolean, vs: Foe | Player) => Gen<number>;
+  /** 遭遇另一名角色、选择行动之前（恐惧号角） */
+  beforePvp?: (g: Game, a: Player, b: Player) => Gen;
+  /** 两名角色交战、准备之前（尖刺盾） */
+  beforeBattle?: (g: Game, a: Player, b: Player, psychic: boolean) => Gen;
+  /** 花命运重掷了一颗骰（扫把星）：before / after 是重掷前后的点数 */
+  fateRerolled?: (g: Game, p: Player, before: number, after: number) => Gen;
+  /** 此刻这名角色能否恢复或获得生命（冥河护符） */
+  noHealing?: (g: Game, p: Player) => boolean;
+  /** 获得技巧之后（奥术后裔） */
+  afterGainCraft?: (g: Game, p: Player, n: number) => Gen;
+  /** 按遭遇编号结算格上的牌之前：返回 true 表示已经另行结算完（飞贼按任意顺序） */
+  beforeResolve?: (g: Game, p: Player, ctx: EncCtx) => Gen<boolean>;
+  /** 即将失去 n 条生命（死亡契约、守护护符、医疗包）：返回实际还要失去几条 */
+  beforeLoseLife?: (g: Game, p: Player, n: number, why: string) => Gen<number>;
+  /** 另一名角色要从 victim 那里拿走一件物品或随从（守财奴之握）：返回 true 表示被抵消 */
+  beforeTake?: (g: Game, taker: Player, victim: Player, c: CardInst) => Gen<boolean>;
+  /** 抽牌格即将抽牌（回收） */
+  preDraw?: (g: Game, p: Player, deck: AdvDeck) => Gen;
+  /** 渡过风暴河之后（咸水镇潜水者） */
+  afterCross?: (g: Game, p: Player) => Gen;
+  /** 尝试打开威能之门时多掷几颗骰（谴责护符） */
+  portalDice?: (g: Game, p: Player) => number;
+  /** 这次掷骰移动可以走 1 到点数之间任意格（车夫） */
+  moveUpTo?: (g: Game, p: Player) => boolean;
 }
 
 /** 战斗中双方的攻击骰（attackRolled 钩子用） */

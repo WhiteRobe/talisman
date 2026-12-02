@@ -187,6 +187,10 @@ register({
     },
     wrathborn_wyvern: { bonusDie: (roll) => roll < 5 },
     glimmer: { noRoll: true },
+    // 布卡：不能用随从；克雷尔：不能用物品；波尔杜：不能用法术
+    boukha: { noFollowers: true },
+    crail: { noObjects: true },
+    poldhu: { noSpells: true },
     blink: { noRoll: true },
     mist_giant: { hinder: true, extraDie: true },
     changeling: { *before(g, p, c) { yield* takeForm(g, c); } , *onKill(g, p, c) { g.discard(c); yield* g.gainCraft(p, 1); } },

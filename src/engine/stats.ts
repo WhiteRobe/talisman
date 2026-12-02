@@ -53,6 +53,10 @@ export interface StatCtx {
   extra?: number;
   /** 只计魔法武器 */
   magicWeaponsOnly?: boolean;
+  /** 与禁止物品 / 随从 / 武器的敌人交战（克雷尔、布卡、龙亡灵）：这些加成不算 */
+  noObjects?: boolean;
+  noFollowers?: boolean;
+  noWeapons?: boolean;
 }
 
 /** 魔法物品当前是否可用（毁灭魔法 / 诅咒林地） */
@@ -66,7 +70,7 @@ function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): Ca
   const out: CardMods[] = [];
   const magic = magicUsable(s, ctx);
   // 工匠的自动随从：仍按物品计算加成
-  if (!ctx.glade) for (const o of [...p.objects, ...p.followers.filter((f) => f.auto && CARD[f.id]?.type !== 'enemy')]) {
+  if (!ctx.glade && !ctx.noObjects) for (const o of [...p.objects, ...p.followers.filter((f) => f.auto && CARD[f.id]?.type !== 'enemy')]) {
     const d = CARD[o.id];
     if (!d?.mods || (d.sub === 'weapon') !== weapons) continue;
     if (d.type === 'magic' && !magic) continue;
@@ -78,7 +82,7 @@ function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): Ca
     const m = id ? CARD[id]?.mods : undefined;
     if (m) out.push(m);
   }
-  if (!weapons) for (const f of p.followers) {
+  if (!weapons && !ctx.noFollowers) for (const f of p.followers) {
     const d = CARD[f.id];
     if (d?.mods && !f.raised && !f.charmed && !f.auto) out.push(d.mods);
   }
@@ -89,7 +93,7 @@ const sum = (list: CardMods[], f: (m: CardMods) => number | undefined) => list.r
 
 /** 当前武器加成（自动挑最好的；战士可用两件） */
 export function weaponBonus(s: GameState, p: Player, ctx: StatCtx): number {
-  if (ctx.glade || isChar(p, 'monk') || isChar(p, 'priest') || isChar(p, 'ancient_oak')) return 0;
+  if (ctx.glade || ctx.noObjects || ctx.noWeapons || isChar(p, 'monk') || isChar(p, 'priest') || isChar(p, 'ancient_oak')) return 0;
   const vals = activeMods(s, p, ctx, true).map((m) => (ctx.psychic
     ? (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0)
     : (m.battle ?? 0) + (ctx.vsDragon ? m.vsDragon ?? 0 : 0))).filter((v) => v > 0);
@@ -103,20 +107,20 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
   // 龙镯：力量视为 7，不计任何加成
-  if (p.objects.some((o) => o.id === 'dragon_bracelet') && magicUsable(s, ctx)) return 7 + (ctx.extra ?? 0);
+  if (p.objects.some((o) => o.id === 'dragon_bracelet') && magicUsable(s, ctx) && !ctx.noObjects) return 7 + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
   // 附身者：力量 = 当前生命
   let n = (isChar(p, 'possessed') ? p.lives : c.str) + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
-    + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' ? 2 : 0);
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0);
   if (ctx.battle) {
     n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
     if (isChar(p, 'monk')) n += c.craft;
-    if (hasFol(p, 'warhorse')) n += c.craft;
+    if (hasFol(p, 'warhorse') && !ctx.noFollowers) n += c.craft;
     // 隧道斗士：在地下城里额外 +2；角斗士：每名（非蟾蜍时的）随从 +1
-    if (hasFol(p, 'tunnel_fighter') && p.space.startsWith('d')) n += 2;
+    if (hasFol(p, 'tunnel_fighter') && p.space.startsWith('d') && !ctx.noFollowers) n += 2;
     // 复仇誓约：在地下城中战斗时 +2
-    if (hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade) n += 2;
-    if (isChar(p, 'gladiator')) n += p.followers.filter((f) => !f.raised).length;
+    if (hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) n += 2;
+    if (isChar(p, 'gladiator') && !ctx.noFollowers) n += p.followers.filter((f) => !f.raised).length;
     n += ctx.extra ?? 0;
   }
   return n;
@@ -129,10 +133,10 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const mods = activeMods(s, p, ctx, false);
   // 天界使者：技巧 = 当前命运
   let n = (isChar(p, 'celestial') ? p.fate : c.craft) + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0)
-    + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' ? 2 : 0);
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0);
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
   // 复仇誓约：在地下城中进行灵能战斗时 +2
-  if (ctx.psychic && hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade) n += 2;
+  if (ctx.psychic && hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) n += 2;
   return n + (ctx.extra ?? 0);
 }
 
@@ -208,7 +212,8 @@ export const protectedObj = (c: CardInst) => c.id === 'concealed_pouch' || c.id 
 export const isTrinket = (id: string) => !!CARD[id]?.text.includes('【饰品】');
 /** 占携带上限的物品数 */
 export const objectLoad = (p: Player) => {
-  const n = p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' || isTrinket(o.id) ? false : !protectedObj(o)).length;
+  // 蒸汽车（大灾变）：卡面写明不计入携带上限
+  const n = p.objects.filter((o) => o.id === 'bag_of_carrying' || o.id === 'bag_of_holding' || o.id === 'steam_wagon' || isTrinket(o.id) ? false : !protectedObj(o)).length;
   // 苦行僧：1 件武器不占携带上限
   return isChar(p, 'dervish') && p.objects.some((o) => CARD[o.id]?.sub === 'weapon') ? n - 1 : n;
 };
@@ -253,6 +258,9 @@ export const hasTalisman = (p: Player) => p.objects.some((o) => kindOf(o.id) ===
 /** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
 /** 护身符 / 魔法护壳：不能施法，也不受法术影响（谕令术除外） */
 export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s)) || !!p.shell || p.path === 'runebound_path' || isChar(p, 'barbarian');
+/** 法术对他无效（谕令术除外）：护身符类，以及在内域持有咒缚护符（大灾变；仍然可以自己施法） */
+export const spellImmune = (s: GameState, p: Player) => hasAmulet(s, p)
+  || (p.objects.some((o) => o.id === 'spellbound_talisman') && magicUsable(s) && ['inner', 'crown'].includes(SPACE[p.space]?.region));
 
 export function canEvadeIn(p: Player): string | null {
   const sp = SPACE[p.space];
