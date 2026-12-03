@@ -316,6 +316,8 @@ export interface Hooks {
   visitCard?: (g: Game, p: Player, c: CardInst, kind: 'stranger' | 'place') => Gen;
   /** 掷骰移动时进入就必须停下的格子（蛛网、织网蛛、圣池的哨兵、惊魂夜、火墙） */
   mustStop?: (g: Game, p: Player) => Iterable<string>;
+  /** 他不能回避这名生物（龙：屠龙勇士是随从时不能回避龙） */
+  noEvade?: (g: Game, p: Player, foe: Foe) => boolean;
   /** 沙漠格不会让他失去生命（水壶之外的扩展物品：圣水） */
   desertSafe?: (g: Game, p: Player) => boolean;
   /** 与格上的一组敌人交战之前（圣水：弃掉即将灵能战斗的敌人）：返回不再参战的牌（已另行处理） */

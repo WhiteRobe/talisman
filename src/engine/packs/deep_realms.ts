@@ -6,9 +6,9 @@ import {
   DEEP_REALMS_TUNNEL_STACK, OUTER, SPACE, TRAP, isRatEnemy,
 } from '../../data';
 import { EndTurn, Moved, type Game, type Gen, cardName } from '../game';
-import { alive, craft, hasFol, hasObj, magicUsable, regionOf, strength } from '../stats';
-import type { CardInst, Player } from '../types';
-import { register } from '../registry';
+import { alive, craft, hasFol, hasObj, isTalismanId, magicUsable, regionOf, strength } from '../stats';
+import type { CardInst, Option, Player } from '../types';
+import { REG, register } from '../registry';
 import { fightCreature, type Foe } from '../combat';
 import { encounterSpace, itemValue, resolveCards } from '../encounter';
 import { resolveEvent } from '../effects';
@@ -47,15 +47,36 @@ function* tunnelTurn(g: Game, p: Player): Gen {
   if (!id) return yield* resolveCards(g, p, { blocked: false });
   const c = g.inst(id);
   g.log(`${p.name} 翻开隧道牌【${cardName(id)}】`, { kind: 'card', seat: p.seat, card: id, space: p.space });
-  if (yield* disarm(g, p, c)) return void g.discard(c);
-  g.s.spaces[p.space].cards.push(c);
-  if (CARD[id]?.type === 'event') {
-    removeAt(g, p.space, c);
-    yield* trapEvent(g, p, c);
+  if (yield* disarm(g, p, c)) g.discard(c);
+  else if (CARD[id]?.type === 'event') yield* trapEvent(g, p, c);
+  else {
+    g.s.spaces[p.space].cards.push(c);
+    // 那叠隧道牌还没用完时，不能遭遇此格上的冒险牌：先把它们挪开，只结算隧道牌（用完时 withoutAdventure 不挪，一起结算）
+    yield* withoutAdventure(g, p, () => resolveCards(g, p, { blocked: false }));
     return;
   }
-  yield* resolveCards(g, p, { blocked: false });
-  // 最后一张也结算完：此格上的牌都要遭遇（resolveCards 已经结算了格上所有牌）
+  // 遭遇并移除最后一张隧道牌后，回合结束前遭遇此格上的所有牌
+  if (!tunnelStack(g, p).length && alive(p) && (p.space === 'x2' || p.space === 'x5') && g.s.spaces[p.space].cards.length) {
+    yield* resolveCards(g, p, { blocked: false });
+  }
+}
+/**
+ * 隧道叠里还有牌时：此格上的非隧道牌这次不遭遇、也不能拿。牌留在格上（询问期间不悬空），
+ * 只临时打上“不遭遇”（hiddenBy，同斥候的隐秘小径）和“不能拿”（ditched）标记，结算完撤掉。
+ */
+function* withoutAdventure(g: Game, p: Player, body: () => Gen): Gen {
+  const st = g.s.spaces[p.space];
+  const keep = tunnelStack(g, p).length ? st.cards.filter((x) => CARD[x.id]?.deck !== 'tunnel') : [];
+  const hid = keep.filter((x) => x.hiddenBy === undefined);
+  const dit = keep.filter((x) => !p.ditched.includes(x.uid)).map((x) => x.uid);
+  for (const x of hid) x.hiddenBy = -1;
+  p.ditched.push(...dit);
+  try {
+    yield* body();
+  } finally {
+    for (const x of hid) if (x.hiddenBy === -1) delete x.hiddenBy;
+    p.ditched = p.ditched.filter((u) => !dit.includes(u));
+  }
 }
 /** 隧道里的事件 / 陷阱 */
 function* trapEvent(g: Game, p: Player, c: CardInst): Gen {
@@ -95,7 +116,7 @@ function* trapEvent(g: Game, p: Player, c: CardInst): Gen {
     }
   }
   g.s.spaces[p.space].cards.push(c);
-  yield* resolveEvent(g, p, c, false);
+  yield* withoutAdventure(g, p, () => resolveEvent(g, p, c, false));
 }
 
 /** 统治者格：与鼠后 / 亡灵领主交战 */
@@ -104,7 +125,8 @@ function* rulerFight(g: Game, p: Player): Gen {
   const st = g.s.spaces[p.space];
   const loot = st.cards.filter((c) => (r.perCard === 'object' ? ['object', 'magic'].includes(CARD[c.id]?.type) : CARD[c.id]?.deck === 'treasure'));
   const foe: Foe = { name: r.name, value: r.base + loot.length, psychic: r.stat === 'craft', inner: true, rule: { noEvade: true } };
-  const res = yield* fightCreature(g, p, foe, { noEvade: true });
+  // 不能回避；随从、法术、物品都不能代替角色作战
+  const res = yield* fightCreature(g, p, foe, { noEvade: true, noProxy: true });
   if (res === 'win') {
     if (loot.length) {
       const v = loot.length === 1 ? String(loot[0].uid) : yield* g.ask(p.seat, 'take', `击败了${r.name}：拿走哪件宝物？`, loot.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: itemValue(g, p, c) })));
@@ -163,7 +185,7 @@ register({
 
   place: {
     *akbars_revenge(g, p) {
-      if (p.objects.some((o) => /talisman/.test(o.id))) return;
+      if (p.objects.some((o) => isTalismanId(o.id))) return;
       yield* g.loseLife(p, 1, '阿克巴的复仇');
       g.s.ext[`mustFlee${p.seat}`] = true;
     },
@@ -332,13 +354,36 @@ register({
         g.log(`${p.name} 送走了扫把星`, { seat: p.seat });
         yield* g.loseFollower(p, jinx, '占卜师');
       },
+      // 箱子（桥牌重印）：地下城的箱子按 id 'chest' 结算，这里给 '_e' 补上同样的“打开箱子”
+      turnMenu(g, p) {
+        const opts: Option[] = [];
+        for (const o of p.objects) if (o.id === 'chest_e') opts.push({ v: 'dr:chest:' + o.uid, label: '打开箱子', hint: `掷骰不超过技巧 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
+        return opts;
+      },
+      *turnAction(g, p, v) {
+        if (!v.startsWith('dr:chest:')) return false;
+        const o = p.objects.find((x) => String(x.uid) === v.slice(9));
+        if (!o) return true;
+        p.objects = p.objects.filter((x) => x !== o);
+        g.discard(o, p);
+        const cr = craft(g.s, p);
+        const [d] = yield* g.roll(p, 1, '打开箱子', { rate: (x) => (x[0] <= cr ? 1 : -1) });
+        if (d <= cr) g.gainGold(p, 3);
+        else yield* g.loseLife(p, 1, '箱子里的毒针');
+        return true;
+      },
       *skipTurn(g, p) {
-        // 万古之书：花 1 点命运取消失去回合
-        if (!hasObj(p, 'tome_of_ages') || p.fate < 1) return false;
+        // 万古之书：花 1 点命运取消失去回合（魔法物品，毁灭魔法期间不能用）
+        if (!hasObj(p, 'tome_of_ages') || !magicUsable(g.s) || g.fateToSpend(p) < 1) return false;
         if (!(yield* g.yesNo(p.seat, '万古之书：要不要花 1 点命运，保住这一回合？', '花命运', '不用', [0.5, 0], { resp: { src: 'tome_of_ages' } }))) return false;
-        p.fate--;
+        g.payFate(p);
         return true;
       },
     },
   ],
 });
+
+// 同名同文、只换了子类型的桥牌（吸血蝠群、爬行软泥）沿用地下城原牌的效果（id 不同，index.ts 的重印别名接不上）
+for (const [id, src] of [['vampire_bats_bridge', 'vampire_bats'], ['crawling_slime_bridge', 'crawling_slime']] as const) {
+  if (!REG.enemy[id] && REG.enemy[src]) REG.enemy[id] = REG.enemy[src];
+}

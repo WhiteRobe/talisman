@@ -24,7 +24,9 @@ export function cardAppeal(id: string): number {
 
 /** 查看牌堆顶 n 张，按自选顺序放回（预卜术、龙语者）。list 末尾是牌堆顶；从上往下逐张选，rate 给 AI 估计这张被抽到的好坏 */
 export function* arrangeTop(g: Game, p: Player, list: string[], n: number, what: string, rate: (id: string) => number): Gen {
-  const top = list.splice(Math.max(0, list.length - n)).reverse();
+  // 排好之前牌留在牌堆里（不让牌在询问期间悬空），排好后一次换上
+  const k = Math.min(n, list.length);
+  const top = list.slice(list.length - k).reverse();
   if (!top.length) return;
   g.log(`${what}：牌堆顶 ${top.length} 张是 ${top.map(cardName).join('、')}`, { to: p.seat });
   const order: string[] = [];
@@ -34,7 +36,7 @@ export function* arrangeTop(g: Game, p: Player, list: string[], n: number, what:
     order.push(top.splice(top.indexOf(v), 1)[0]);
   }
   order.push(...top);
-  list.push(...order.reverse());
+  list.splice(list.length - k, k, ...order.reverse());
   g.log(`${p.name} 重新排列了牌堆顶的 ${order.length} 张牌`, { seat: p.seat });
 }
 

@@ -122,7 +122,8 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const mods = activeMods(s, p, ctx, false);
   // 附身者：力量 = 当前生命
   let n = (isChar(p, 'possessed') ? p.lives : c.str) + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
-    + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0);
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0)
+    + cxTalismanParts(s, p, ctx, 'str').reduce((a, x) => a + x.n, 0);
   if (ctx.battle) {
     n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
     if (isChar(p, 'monk')) n += c.craft;
@@ -144,11 +145,30 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const mods = activeMods(s, p, ctx, false);
   // 天界使者：技巧 = 当前命运
   let n = (isChar(p, 'celestial') ? p.fate : c.craft) + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0)
-    + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0);
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0)
+    + cxTalismanParts(s, p, ctx, 'craft').reduce((a, x) => a + x.n, 0);
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
   // 复仇誓约：在地下城中进行灵能战斗时 +2
   if (ctx.psychic && hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) n += 2;
   return n + (ctx.extra ?? 0);
+}
+
+/**
+ * 大灾变的护符给的属性（卡面写的是“力量 / 技巧 +N”，不只是战斗加成）：力量 / 智慧护符在中域、内域 +2，
+ * 不朽护符在有角色站在谕令王冠上时力量、技巧各 +5，唯一护符结局里的唯一护符各 +2。魔法物品不能用时（毁灭魔法、诅咒林地、魔法凋零）不算。
+ */
+function cxTalismanParts(s: GameState, p: Player, ctx: StatCtx, kind: 'str' | 'craft'): StatPart[] {
+  const one = s.ext.oneTalisman as string | undefined;
+  if ((!s.options.packs.includes('cataclysm') && !one) || ctx.noObjects || !magicUsable(s, ctx)) return [];
+  const own = (id: string) => p.objects.some((o) => o.id === id);
+  const r = SPACE[p.space]?.region;
+  const midIn = r === 'middle' || r === 'inner' || r === 'crown';
+  const out: StatPart[] = [];
+  const add = (id: string, n: number) => out.push({ src: cardLabel(id), n, card: id });
+  if (midIn && own(kind === 'str' ? 'talisman_of_power' : 'talisman_of_wisdom')) add(kind === 'str' ? 'talisman_of_power' : 'talisman_of_wisdom', 2);
+  if (own('ageless_talisman') && s.players.some((q) => alive(q) && q.space === 'crown')) add('ageless_talisman', 5);
+  if (one && own(one)) out.push({ src: `唯一护符（${cardLabel(one)}）`, n: 2, card: one });
+  return out;
 }
 
 /** 属性 / 攻击点数的一项来源（界面上的“为什么”明细） */
@@ -191,6 +211,7 @@ export function strengthParts(s: GameState, p: Player, ctx: StatCtx = {}): StatP
     { src: '元素之力', n: isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0 },
     { src: '生长标记', n: isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0 },
     { src: cardLabel('leanan'), n: hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0, card: 'leanan' },
+    ...cxTalismanParts(s, p, ctx, 'str'),
   ];
   if (ctx.battle) {
     out.push(...weaponPicks(s, p, ctx).map((w) => ({ src: cardLabel(w.id), n: w.n, card: w.id })));
@@ -220,6 +241,7 @@ export function craftParts(s: GameState, p: Player, ctx: StatCtx = {}): StatPart
     { src: '元素之力', n: isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0 },
     { src: '生长标记', n: isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0 },
     { src: cardLabel('leanan'), n: hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0, card: 'leanan' },
+    ...cxTalismanParts(s, p, ctx, 'craft'),
   ];
   if (ctx.psychic) {
     out.push(...weaponPicks(s, p, ctx).map((w) => ({ src: cardLabel(w.id), n: w.n, card: w.id })));

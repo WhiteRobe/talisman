@@ -28,7 +28,7 @@
 //     Bronze Dragon（地下城）；Miser Dragon（收割者，龙牌版没有引言，文字按龙牌）；Woodland Drake、Tranquil Glade（林地）；Zombie Dragon（血月）。
 //     ⚠ kindOf()（src/engine/stats.ts）需要把 '_g' 加进重印后缀。
 //   - 同名不同效：Frost Drake（冰霜之地 S7 无喷吐；龙牌 S6 喷吐）→ frost_drake_dragon；Dragon Rider 随从与角色同名 → dragon_rider_follower。
-//   - Dragon Toad、Dracolich、Mist Dragon、Nether Drake、Storm Dragon 也出现在本项目尚未收录的 Nether Realm / Deep Realms，暂用本名 id。
+//   - Dragon Toad、Dracolich、Mist Dragon、Nether Drake、Storm Dragon 也出现在冥界 / 深渊国度，龙牌堆里的这几张用本名 id。
 //   - 覆盖板格子：龙之国度沿用主版图内域 id（i0–i7、crown），pack 'dragon'；龙之塔 id 'dt0'–'dt14'，最后一格是 'crown'。
 //     王冠挑战时塔放在主版图旁，塔底 / 塔顶另用独立的格子 'dt0' / 'dt15'（TOWER_BASE / TOWER_TOP）。
 
@@ -119,7 +119,7 @@ const VARTHRAX_DECK: CardDef[] = [
   event(V, 'dragon_sleep', '龙之沉睡', 'Dragon Sleep', 1, DRAGON_SLEEP),
   event(V, 'deadly_rivals', '死敌', 'Deadly Rivals', 1, DEADLY_RIVALS),
   event(V, 'reign_of_fire', '烈焰统治', 'Reign of Fire', 1,
-    '从你开始按顺时针方向，每名角色轮流从他选择的一名龙主身上拿 1 枚龙鳞，按正常规则放到他所在的格子，直到每名龙主身上的龙鳞都已放到版图上，然后弃掉此牌。'),
+    '从你开始按顺时针方向，每名角色轮流从他选择的一张龙主卡上拿 1 枚龙鳞，按正常规则放到他所在的格子，直到每张龙主卡上的龙鳞都已放到版图上，然后弃掉此牌。'),
   event(V, 'fire_storm', '火焰风暴', 'Fire Storm', 1, `弃掉本区域每一格上的所有牌，然后弃掉此牌。${IF_KING('varthrax')}此事件影响所有区域。`),
   event(V, 'castle_raid', '突袭城堡', 'Castle Raid', 2, RAID('城堡')),
 
@@ -233,7 +233,7 @@ const CADORUS_DECK: CardDef[] = [
     '神龛祭司会留在这里，直到游戏结束。你必须选择杀死你的 1 名随从，或失去 1 条生命。若你杀死随从，你变为邪恶阵营。若你有随从却选择失去生命，你变为善良阵营。'),
   stranger(C, 'dragonwing_flyer', '龙翼飞行者', 'Dragonwing Flyer',
     '龙翼飞行者会留在这里，直到游戏结束。在你的下一回合，你可以不掷骰移动，改为传送到任意区域中另一个有龙鳞或正面朝上的龙牌的格子。'),
-  stranger(C, 'dragonfire_warlock', '龙火术士', 'Dragonfire Warlock', '第一个拜访龙火术士并弃掉自己 1 枚龙鳞的角色获得一张护符。护符被拿走后，术士离去，置入弃牌堆。'),
+  stranger(C, 'dragonfire_warlock', '龙火术士', 'Dragonfire Warlock', '第一个拜访龙火术士并弃掉自己 1 枚龙鳞的角色获得 1 张护符。护符被拿走后，术士离去，置入弃牌堆。'),
   stranger(C, 'dragon_spirits', '龙魂', 'Dragon Spirits',
     '每次拜访限一次，你可以从本区域拿 1 枚龙鳞放到此牌上，或从此牌上拿 1 枚龙鳞放到本区域任意一个还没有龙鳞的格子。若此牌上放了 4 枚龙鳞，龙魂消散，置入弃牌堆。'),
   stranger(C, 'faerie_dragon', '妖精龙', 'Faerie Dragon',
@@ -241,7 +241,7 @@ const CADORUS_DECK: CardDef[] = [
 
   // ---- 物品（2） ----
   object(C, 'dragon_tears', '龙泪', 'Dragon Tears', '若你拜访城市的炼金术士，可以弃掉龙泪，获得 5 金币。'),
-  object(C, 'dragon_eggs', '龙蛋', 'Dragon Eggs', '你可以在术士洞穴弃掉龙蛋，获得一张护符。若你被龙击败，必须抛弃龙蛋。'),
+  object(C, 'dragon_eggs', '龙蛋', 'Dragon Eggs', '你可以在术士洞穴弃掉龙蛋，获得 1 张护符。若你被龙击败，必须抛弃龙蛋。'),
 
   // ---- 魔法物品（7） ----
   magic(C, 'wyvern_staff', '飞龙法杖', 'Wyvern Staff', '你可以奴役 1 条你遭遇的龙，而不与它战斗（把它放到此牌上）。你可以弃掉法杖和被奴役的龙，直到本回合结束，把那条龙的力量加到你的力量上。'),
@@ -392,7 +392,7 @@ const ENDINGS: CardDef[] = [
   c(ENDING, 'end_dragon_king', 'event', '龙王', 'Dragon King', 1,
     `龙王：力量 ${DRAGON_KING_ENDING_STATS.str}，技巧 ${DRAGON_KING_ENDING_STATS.craft}，生命 ${DRAGON_KING_ENDING_STATS.lives}。\n` +
     '谕令王冠上的角色必须在自己的每个回合为龙王掷 1 颗骰：' +
-    '（1–2）弃掉一张护符；若你没有护符可弃，改为被杀死。' +
+    '（1–2）弃掉 1 张护符；若你没有护符可弃，改为被杀死。' +
     '（3–4）从你开始按顺时针方向，所有角色都必须用力量或技巧攻击龙王；龙王每被击败一次，移除他的 1 条生命。' +
     '（5–6）用力量或技巧攻击龙王；每击败龙王一次，移除他的 1 条生命并立即再次攻击他；若平局或落败，你的回合结束。\n' +
     '移除龙王最后一条生命的角色赢得游戏！\n' +

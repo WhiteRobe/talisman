@@ -149,7 +149,7 @@ const HARBINGER_DECK: CardDef[] = [
   sign('fifth_sign', '第五征兆', 'The Fifth Sign', '深渊之门将被打开，一切灾祸倾泻于世。每名角色失去他的全部命运。'),
   sign('sixth_sign', '第六征兆', 'The Sixth Sign', '恶魔将被释放，带来一切疾病与瘟疫。每名角色失去 1 点力量或 1 点技巧。'),
   sign('seventh_sign', '第七征兆', 'The Seventh Sign', '雷霆与闪电将使群山崩塌、城市沦为废墟。每名角色在自己所在的格子放 1 张随机地形牌。'),
-  event('rain_of_toads', '蛙雨', 'Rain of Toads', 1, '青蛙从天而降，带来可怕的诅咒。' + LOWEST('变成蟾蜍 3 回合。', '泥沼', '随后青蛙跳进弃牌堆。')),
+  event('rain_of_toads', '蟾蜍雨', 'Rain of Toads', 1, '蟾蜍从天而降，带来可怕的诅咒。' + LOWEST('变成蟾蜍 3 回合。', '泥沼', '随后蟾蜍跳进弃牌堆。')),
   event('plague_of_locusts', '蝗灾', 'Plague of Locusts', 1, '蝗虫席卷整个王国，吞噬眼前的一切。' + LOWEST('必须弃掉 1 件物品或 1 名随从。', '不毛之地', '随后蝗虫飞进弃牌堆。')),
   event('falling_stars', '星落', 'Falling Stars', 1, '群星从天而降。' + LOWEST('失去 1 条生命。', '陨坑', '随后群星在弃牌堆中熄灭。')),
   event('rising_waters', '洪水滔天', 'Rising Waters', 1, '一场大洪水淹没了整个王国。' + LOWEST('失去下一回合。', '泽国', '随后洪水流进弃牌堆。')),
