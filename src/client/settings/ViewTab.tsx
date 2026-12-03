@@ -12,8 +12,8 @@ export function ViewTab() {
         <Row label="棋子" hint="版图上的棋子样式">
           <Seg label="棋子" value={p.tokenStyle === 'disc' ? 'disc' : 'standee'} list={[['standee', '立牌'], ['disc', '圆形']]} set={(v) => setPrefs({ tokenStyle: v })} />
         </Row>
-        <Row label="版图风格" hint="重绘版图还在画，完成后可以在这里切换">
-          <Seg label="版图风格" value={p.boardStyle ?? 'classic'} list={[['classic', '经典'], ['redraw', <>重绘<sup class="st-soon">即将推出</sup></>, '重绘版图即将推出', true]]} set={(v) => setPrefs({ boardStyle: v })} />
+        <Row label="版图风格" hint="经典：原版扫描图；重绘：按原版布局重画的插画和中文名牌。目前只有林地有重绘版，其他版图仍显示经典">
+          <Seg label="版图风格" value={p.boardStyle === 'redrawn' ? 'redrawn' : 'classic'} list={[['classic', '经典'], ['redrawn', <>重绘<sup class="st-soon">试画·林地</sup></>, '目前只有林地有重绘版']]} set={(v) => setPrefs({ boardStyle: v })} />
         </Row>
         <Row label="默认镜头" hint="跟随：自动对准正在操作的角色；锁定：停在你调好的位置（滚轮缩放、拖动平移）。对局里版图右上角的按钮也能切换">
           <Seg label="默认镜头" value={p.camMode ?? 'follow'} list={[['follow', '🎯 跟随'], ['lock', '🔒 锁定']]} set={(v) => setPrefs({ camMode: v })} />

@@ -3,13 +3,21 @@
 // 已有 webp 的条目会跳过；Codex 额度用尽时以退出码 3 结束，并打印重置时间。
 // `--replace`：只重画 provenance.json 里登记为 Workers AI 的图（用 Codex 版本替换）。
 // `--manifest scripts/artgen/ui-assets.json`：改画界面素材（图标、标记物、卡背、立牌），交给 ui-gen.ts，见 docs/ART.md。
+// `--manifest scripts/artgen/board-assets.json`：版图重绘素材（格子插画、底纹、框饰，带原版参考图），交给 board-gen.ts，见 docs/BOARD-REDRAW.md。
 import { spawnSync } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { loadProv, mark } from './provenance';
 import { runUi } from './ui-gen';
+import { runBoard } from './board-gen';
 
 const args = process.argv.slice(2);
-if (args.some((a) => a === '--manifest' || a.startsWith('--manifest='))) process.exit(runUi(args));
+const mi = args.findIndex((a) => a === '--manifest' || a.startsWith('--manifest='));
+if (mi >= 0) {
+  // 清单里有 boards（版图重绘）就交给 board-gen，否则是界面素材
+  const file = args[mi].includes('=') ? args[mi].split('=')[1] : args[mi + 1];
+  const isBoard = !!(JSON.parse(readFileSync(file, 'utf8')) as { boards?: unknown }).boards;
+  process.exit(isBoard ? runBoard(args) : runUi(args));
+}
 const replace = args.includes('--replace');
 const extra = args.filter((a) => a !== '--replace');
 const t0 = Date.now();

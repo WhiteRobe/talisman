@@ -20,6 +20,8 @@ import { LuxBoard } from './lux/LuxBoard';
 import { LuxHeat } from './lux/Heat';
 import { luxTokenMove } from './lux/token';
 import { unionPath } from './outline';
+import { BoardArt } from './BoardArt';
+import { redrawPlan } from './board-art';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
@@ -99,8 +101,8 @@ const placeTransform = (c: Place) => (c.flip
   : `translate(${c.ox},${c.oy}) scale(${c.sc})`);
 const mainHref = () => (small ? '/art/board/board-s.webp' : '/art/board/board.webp');
 
-/** 画布上要画的扫描图 */
-type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect };
+/** 画布上要画的扫描图。board / up：角落版图的扫描图（重绘模式下换成 BoardArt），up = 它在屏幕上整体转了多少度 */
+type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect; board?: Corner; up?: number };
 /** 没有扫描图、需要自绘的格子（全景里的深渊国度卡） */
 type Tile = { id: string; rect: Rect; realm: 'wraith' | 'rat' };
 type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: { rect: Rect; realm: 'wraith' | 'rat' }[]; X?: [string, Rect][] };
@@ -126,7 +128,7 @@ function baseLayout(board: BoardId, packs: string[], challenge = false): Layout 
     for (const [b, c] of places) {
       for (const [id, r] of Object.entries(LAYOUTS[b][0] as Record<string, Rect>)) R[id] = sh(placeRect(c, r));
       for (const [id, rs] of Object.entries(EXTRAS[b] ?? {})) for (const r of rs) X.push([id, sh(placeRect(c, r))]);
-      imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b] });
+      imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b], board: b, up: c.flip ? 180 : 0 });
     }
     imgs.push({ href: mainHref(), w: W0, h: H0, transform: `translate(${-minX},${-minY})`, clip: 'frame' });
     // 深渊国度：两张国度卡按规则摆在地下城和城市之间（亡灵领主领域靠地下城、鼠后巢穴靠城市），
@@ -159,7 +161,7 @@ function baseLayout(board: BoardId, packs: string[], challenge = false): Layout 
     const hole = HOLES[board as Corner];
     // 扫描图的空角是不透明的黑色，主版图要画在它上面
     return { R: R0, W: W0, H: H0, hole, X: Object.entries(EXTRAS[board] ?? {}).flatMap(([id, rs]) => rs.map((r): [string, Rect] => [id, r])), imgs: [
-      { href: `/art/board/${board}.webp`, w: W0, h: H0, transform: '', crop: CONTENT[board as Corner] },
+      { href: `/art/board/${board}.webp`, w: W0, h: H0, transform: '', crop: CONTENT[board as Corner], board: board as Corner, up: 0 },
       { href: mainHref(), w: MAIN_W, h: MAIN_H, transform: inv, clip: 'hole', dim: hole },
     ] };
   }
@@ -173,8 +175,9 @@ export function boardGeometry(board: BoardId, rot: number, packs: string[] = [],
   if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole, tiles, cards, extra: X };
   const f = (r: Rect): Rect => (k === 1 ? [H - r[3], r[0], H - r[1], r[2]] : k === 2 ? [W - r[2], H - r[3], W - r[0], H - r[1]] : [r[1], W - r[2], r[3], W - r[0]]);
   const rects = Object.fromEntries(Object.entries(R).map(([id, r]) => [id, f(r)]));
+  const imgsR = imgs.map((im) => (im.board ? { ...im, up: (im.up ?? 0) + k * 90 } : im));
   const t = k === 1 ? `translate(${H},0) rotate(90)` : k === 2 ? `translate(${W},${H}) rotate(180)` : `translate(0,${W}) rotate(270)`;
-  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, imgs, hole, tiles: tiles?.map((x) => ({ ...x, rect: f(x.rect) })), cards: cards?.map((x) => ({ ...x, rect: f(x.rect) })), extra: X.map(([id, r]): [string, Rect] => [id, f(r)]) };
+  return { rects, w: k === 2 ? W : H, h: k === 2 ? H : W, imgTransform: t, imgs: imgsR, hole, tiles: tiles?.map((x) => ({ ...x, rect: f(x.rect) })), cards: cards?.map((x) => ({ ...x, rect: f(x.rect) })), extra: X.map(([id, r]): [string, Rect] => [id, f(r)]) };
 }
 
 /** 全景模式下，角落版图上的格子也画在主版图（全景）里 */
@@ -203,6 +206,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
 }) {
   const geo = boardGeometry(board, rot, view.options.packs, !!view.ext.dragonChallenge);
   const RECTS = geo.rects;
+  // 重绘版图：素材画齐了一部分的角落版图换成 BoardArt（没画的格子 / 版图自动退回经典扫描图）
+  const redrawn = prefs.value.boardStyle === 'redrawn';
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
   const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
@@ -315,15 +320,17 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           : <g>
             {geo.imgs.length > 2 && <rect width={BOARD_W} height={BOARD_H} class="table-bg" />}
             <g transform={geo.imgTransform}>
-            {geo.imgs.map((im) => im.clip === 'hole'
+            {geo.imgs.map((im) => { const plan = redrawn && im.board ? redrawPlan(im.board) : null; return im.clip === 'hole'
               ? <g clip-path="url(#hole)">
                 <g transform={im.transform}><image href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>
                 {im.dim && <rect x={im.dim[0]} y={im.dim[1]} width={im.dim[2] - im.dim[0]} height={im.dim[3] - im.dim[1]} class="hole-dim" />}
               </g>
               : <g transform={im.transform}>
+                {plan ? <BoardArt plan={plan} up={im.up} classic={im} /> : <>
                 {im.crop && <clipPath id={`crop-${im.href.replace(/\W/g, '')}`}><rect x={im.crop[0]} y={im.crop[1]} width={im.crop[2] - im.crop[0]} height={im.crop[3] - im.crop[1]} /></clipPath>}
                 <image href={im.href} width={im.w} height={im.h} clip-path={im.clip ? `url(#${im.clip})` : im.crop ? `url(#crop-${im.href.replace(/\W/g, '')})` : undefined} />
-              </g>)}
+                </>}
+              </g>; })}
             </g>
             {geo.cards?.map((c) => <rect x={c.rect[0]} y={c.rect[1]} width={c.rect[2] - c.rect[0]} height={c.rect[3] - c.rect[1]} rx="14" class={`realm-card realm-${c.realm}`} />)}
             {geo.tiles?.map((t) => {
