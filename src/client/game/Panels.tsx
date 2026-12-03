@@ -113,6 +113,11 @@ export const hoverCharProps = (id: string) => ({
 
 const TOKEN_ZH: Record<string, string> = { growthRed: '生长（红）', growthBlue: '生长（蓝）', portal: '传送门', hidden: '隐秘小径', spider: '蜘蛛', totem: '图腾之灵', scale_varthrax: '瓦斯拉克斯龙鳞', scale_cadorus: '卡多鲁斯龙鳞', scale_grilipus: '格里利普斯龙鳞', nether: '冥界猎物', wonder: '奇迹' };
 
+/** 正在行动的玩家：卡片左边一颗朝右的三棱柱水晶，绕指向的轴慢慢转 */
+function TurnCrystal() {
+  return <span class="turn-crystal" aria-hidden="true"><span class="tc-in"><i class="tc-f" /><i class="tc-b" /><i class="tc-l" /><i class="tc-t" /><i class="tc-d" /></span></span>;
+}
+
 export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: GameView; onCard: (id: string) => void; onChar?: (id: string) => void }) {
   const c = p.char ? CHARACTER[p.char] : null;
   const st = stats(p, view);
@@ -124,6 +129,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
   return (
     <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''} ${look.frame ? `pf-${look.frame}` : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <FrameDeco frame={look.frame} />
+      {active && <TurnCrystal />}
       <div class="pc-top">
         <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}</div>
         <div class="pc-name">
@@ -232,6 +238,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
   return (
     <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''} ${look.frame ? `pf-${look.frame}` : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
       <FrameDeco frame={look.frame} />
+      {active && <TurnCrystal />}
       <div class="pm-ava" data-anchor="avatar" data-seat={p.seat} {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>
         {c && hasCharArt(c.id) ? <img src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
         {p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}

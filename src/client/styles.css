@@ -2752,3 +2752,21 @@ html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { tra
 .tray-think i:nth-child(2) { animation-delay: .2s; }
 .tray-think i:nth-child(3) { animation-delay: .4s; }
 @keyframes think-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+
+/* 正在行动的玩家：卡片左侧的三棱柱水晶（朝右指着卡片），绕指向的轴旋转；关掉“回合切换”动画时静止 */
+.g-players { padding-left: 15px; }
+.pc-active::after, .pmini.pc-active::after { content: none; display: none; }
+.turn-crystal { position: absolute; left: -19px; top: 50%; width: 20px; height: 18px; margin-top: -9px; perspective: 140px; pointer-events: none; z-index: 3;
+  --cr: color-mix(in srgb, var(--seat, #8fd0ff) 30%, #d8f3ff); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--seat, #8fd0ff) 55%, #bfeaffcc)) drop-shadow(0 2px 3px #000a); }
+.tc-in { position: absolute; inset: 0; transform-style: preserve-3d; animation: tc-spin 3.6s linear infinite; }
+.tc-in i { position: absolute; display: block; backface-visibility: visible; }
+.tc-f, .tc-b { inset: 0; clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: linear-gradient(150deg, #ffffffee 0%, var(--cr) 38%, color-mix(in srgb, var(--cr) 70%, #3a6fb0) 72%, #f4fcffdd 100%); }
+.tc-f { transform: translateZ(5px); }
+.tc-b { transform: translateZ(-5px); opacity: 0.85; }
+.tc-l, .tc-t, .tc-d { height: 10px; background: linear-gradient(90deg, #ffffff99, color-mix(in srgb, var(--cr) 60%, transparent) 45%, #ffffffcc 55%, color-mix(in srgb, var(--cr) 50%, #2a5a90aa)); box-shadow: inset 0 0 0 1px #f0fbffaa; }
+.tc-l { width: 10px; height: 18px; left: -5px; top: 0; transform: rotateY(90deg); }
+.tc-t { width: 21.93px; left: 0; top: -5px; transform-origin: 0 50%; transform: rotateZ(24.23deg) rotateX(90deg); }
+.tc-d { width: 21.93px; left: 0; top: 13px; transform-origin: 0 50%; transform: rotateZ(-24.23deg) rotateX(90deg); }
+@keyframes tc-spin { from { transform: rotateX(0deg); } to { transform: rotateX(360deg); } }
+.fx-noturn .tc-in { animation: none; transform: rotateX(-22deg); }
