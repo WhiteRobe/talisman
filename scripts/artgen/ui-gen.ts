@@ -83,7 +83,7 @@ if alpha:
         white = rgb.convert('L').point(lambda v: 255 if v >= 247 else 0)
         wp = white.load()
         rp = rgb.load()
-        minarea = W * H * 0.0006
+        minarea = W * H * 0.00012
         for y in range(0, H, 3):
             for x in range(0, W, 3):
                 if wp[x, y] != 255 or mp[x, y] == 0 or min(rp[x, y]) < 245:

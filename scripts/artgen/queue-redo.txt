@@ -1,0 +1,32 @@
+# 2026-12-04 全量自查后的重画队列：npx tsx scripts/artgen/run-queue.ts scripts/artgen/queue-redo.txt
+# 每行一条命令（# 开头是注释）。都带 --force --force-before：只重画原图早于这个时间的条目，额度中断后重跑不会重复画。
+# 结论和原因见 docs/ART-AUDIT.md「2026-12-04 全量自查」。
+#
+# 注意：第 3 组卡牌是因为提示词本身导致的问题（暴露 / 和另一张卡构图雷同），
+#       跑之前先按 docs/ART-AUDIT.md 里给的新提示词改 scripts/artgen/prompts.json，否则原样重画大概率还是同样的结果。
+
+# 1. 角色立牌：2 张（自动附卡面原图做参考）
+#    gladiator：网兜孔洞里留着大片白底（被围住的小白块低于 ui-gen 的抠洞面积阈值）
+#    cleric：头顶圣徽光芒是近白色，被抠底泛洪吃掉，顶边被削平
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees --force --force-before 2026-12-03T17:45:00Z --ids gladiator,cleric
+
+# 2. 角色替换立绘：本轮 8 张全部合格，没有要重画的
+#    （有的话这样写：npx tsx scripts/artgen/codex-gen.ts --only characters --force --force-before <时间> --ids a_b,c_d --batch 4）
+
+# 3. 卡牌插画：必须重画 3 张（先改 prompts.json，见上面的注意）
+#    swamp_siren：人物裸露上身（露点），发布不行
+#    naiad：湿透的薄纱下露点，发布不行
+#    stormwing：和 stormcrow（同属高地牌堆的敌人）构图几乎一样：雷云巨鸟 + 山谷城堡
+npx tsx scripts/artgen/codex-gen.ts --only cards --force --force-before 2026-12-03T17:45:00Z --ids swamp_siren,naiad,stormwing
+
+# 4. 卡牌插画：可选（薄纱透视、尺度偏大但没有露点），要更保守再去掉下一行的 #，同样先改提示词
+npx tsx scripts/artgen/codex-gen.ts --only cards --force --force-before 2026-12-03T17:45:00Z --ids undine,breeze_sylph,leanan
+
+# 5. 真正缺图的卡（61 张：36 张术士任务牌、23 张结局牌、2 张中立阵营牌）在 prompts.json 里还没有条目，
+#    要先补条目才能画，不在本队列里。任务牌建议共用 1~2 张通用插画（在 artId 里映射），不必逐张画。
+#    补好条目后：npx tsx scripts/artgen/codex-gen.ts --only cards --ids end_crown_and_sceptre,end_ice_queen,...
+
+# 6. 补缺图（prompts.json 已补条目）：通用术士任务图（q_ / q_fm_ 共用，见 art.ts 的 artId）、中立阵营、23 张结局
+npx tsx scripts/artgen/codex-gen.ts --only cards --batch 4 --ids warlock_quest,neutral_alignment,end_crown_and_sceptre,end_ice_queen,end_warlock_quests,end_assassins_guild,end_merchants_guild,end_thieves_guild,end_eagle_king,end_battle_royale,end_hand_of_doom,end_wanderlust,end_war_of_seasons
+npx tsx scripts/artgen/codex-gen.ts --only cards --batch 4 --ids end_judged_by_fate,end_demon_lord,end_judgement_day,end_sacred_pool,end_blood_moon_werewolf,end_horrible_black_void,end_lightbearers,end_spreading_flames,end_a_hero_rises,end_crown_of_flame,end_armageddon_crown,end_of_days
+npx tsx scripts/art-manifest.ts

@@ -1,10 +1,22 @@
-// 插画路径：购买牌、护符牌共用冒险牌的插画
+import { ART_CARDS, ART_CHARS } from './art-manifest';
+
+/**
+ * 插画路径：自己有图就用自己的；购买牌、护符牌共用冒险牌的插画；扩展里重复收录的牌（_d / _h / _adv / _7 这类收录后缀）
+ * 逐段去掉后缀，用基础卡的插画；术士任务牌（收割者 / 霜冻边境，大灾变的 q_cx_ 各有插画）共用一张通用任务图。
+ */
 export function artId(id: string) {
+  if (ART_CARDS.has(id)) return id;
   if (id.startsWith('p_')) return id.slice(2);
   if (id === 'talisman_card') return 'talisman';
+  if (id.startsWith('goblin_marauders_')) return 'goblin_marauders_5';
+  if (id === 'neutral_alignment_s') return 'neutral_alignment';
+  if (id.startsWith('q_') && !id.startsWith('q_cx_')) return 'warlock_quest';
+  for (let j = id, m: RegExpMatchArray | null; (m = j.match(/^(.+)_(?:[a-z]|adv|\d+)$/)); ) {
+    j = m[1];
+    if (ART_CARDS.has(j)) return j;
+  }
   return id;
 }
-import { ART_CARDS, ART_CHARS } from './art-manifest';
 
 export const hasCardArt = (id: string) => ART_CARDS.has(artId(id));
 export const cardArt = (id: string, thumb = false) => `/art/cards/${artId(id)}${thumb ? '.t' : ''}.webp`;

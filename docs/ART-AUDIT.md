@@ -110,3 +110,97 @@
 3. 原定：林地风景候选 3 张 + 名牌 1 张、替换立绘 8 张、称号徽章 13 张、纹理 8 张、人偶立牌 3 张。
 
 一共 6 条命令，预计 45 张。
+
+## 2026-12-04 全量自查
+
+范围：69 个角色的卡面立绘、8 张替换立绘、72 张立牌（69 个角色 + 3 个人偶），以及 `public/art/cards` 的全部 1450 张卡牌插画；另外核对了 CARD（1663 张）里哪些卡显示不出插画。
+
+**方法**：
+- 角色：每个角色把卡面、替换立绘、立牌并排拼成一行（每张约 240 高），立牌分别垫在深蓝底和洋红底上，方便看出白边和白色空洞；每张拼图 8 个角色，共 9 张。有疑问的放大到原图像素看局部。另外用脚本统计每张立牌边缘一圈和内部的近白像素比例，按比例排序复查。
+- 卡牌：缩成 160×120 的网格，下方黑条标英文 id，每张大图 56 张，共 26 张，逐张过目；可疑的按 480×360 或原图放大复看。再用平均哈希两两比对，找同一张图被不同卡复用的情况。
+- 缺图：按 `src/client/art.ts` 的 `artId` 规则把 CARD 的每个 id 对到 `public/art/cards`，对不上的再按英文名找同名卡。
+
+### 结论
+
+| 类别 | 检查数 | 不合格 | 处理 |
+|---|---|---|---|
+| 角色卡面立绘 | 69 | 0 | 画风统一，没有画错的 |
+| 替换立绘 | 8 | 0 | 都是同一个人，只换了场景装扮 |
+| 立牌：要重画 | 72 | 2 | `gladiator`、`cleric`，进 `queue-redo.txt` |
+| 立牌：小块抠图残留 | 72 | 3 | `bounty_hunter`、`fig_reaper`、`fig_harbinger`，个别像素级白点，游戏里看不出，暂不处理 |
+| 卡牌：画风不像 Codex（写实照片、低清、平涂或 3D） | 1450 | 0 | 全部是同一种油画水粉风格，provenance 也都登记为 codex |
+| 卡牌：有文字、水印、边框 | 1450 | 0 | 通缉令、卷轴、书页都只有图案，没有字 |
+| 卡牌：多肢、扭曲脸等畸形 | 1450 | 0 | — |
+| 卡牌：暴露，发布不行 | 1450 | 2 | `swamp_siren`、`naiad`，必须重画 |
+| 卡牌：尺度偏大（可选） | 1450 | 3 | `undine`、`breeze_sylph`、`leanan`，薄纱透视但没露点 |
+| 卡牌：和别的卡构图雷同 | 1450 | 1 | `stormwing` 和 `stormcrow` |
+| 卡牌：画面和卡名不符 | 1450 | 0 | — |
+| 卡牌：同一张图被不同卡复用 | 1450 | 0 | 哈希比对没有近似重复 |
+| CARD 显示不出插画 | 1663 | 198 | 137 张只差映射，61 张真缺图，见下 |
+
+### 不合格清单
+
+| id | 类别 | 问题 | 建议 |
+|---|---|---|---|
+| `gladiator` | 立牌 | 网兜孔洞里留着十几块白底。被人物围住的白块面积低于 `ui-gen.ts` 的抠洞阈值（`W*H*0.0006`），没被抠掉 | 重画；或者把被围住的纯白块（≥250）阈值放小后用 `--post-only --force --ids gladiator` 重新后处理，不用重画 |
+| `cleric` | 立牌 | 举起的圣徽光芒是近白色，被抠底泛洪吃掉一半，而且光芒贴着原图顶边，抠完顶部是一条平切 | 重画（traits 可补一句 “holy symbol fully inside the frame, with warm golden glow rather than white”） |
+| `bounty_hunter` | 立牌 | 腰带附近和举着的通缉令右下有几颗白点 | 暂不处理 |
+| `fig_reaper` | 立牌 | 破袍碎片之间、脚边有几颗白点；镰刀尖贴着顶边 | 暂不处理 |
+| `fig_harbinger` | 立牌 | 红布条上有几颗白点 | 暂不处理 |
+| `swamp_siren` | 卡牌 | 塞壬上身裸露、露点 | 重画。提示词改为：`Beautiful pale siren in a modest tattered grey-green gown covered in swamp weed, long weed-tangled hair, singing on a mossy log in a misty swamp, luring a traveller into the murky water, fully clothed.` |
+| `naiad` | 卡牌 | 湿透的薄纱贴身，露点 | 重画。提示词改为：`Alluring naiad in a flowing modest gown of dark green and silver, sitting by still dark waters at the forest edge, beckoning mortals with a pale hand, fully clothed, mysterious rather than sensual.` |
+| `stormwing` | 卡牌 | 和 `stormcrow`（同在高地牌堆的敌人）几乎一样：雷云组成的黑色巨鸟、闪电、山谷城堡 | 重画。提示词改为不同的生物和构图，例如：`Fearsome stormwing, a huge blue-grey griffin-like beast with lightning crackling along its feathered wings, diving down from a mountain peak at a terrified traveller on a narrow ledge.` |
+| `undine` | 卡牌（可选） | 水做的身体呈半透明，看上去像裸体 | 可选重画，提示词加 `wearing a flowing gown of foam and river weed, fully clothed` |
+| `breeze_sylph` | 卡牌（可选） | 透明薄纱裙 | 可选重画，提示词把 `translucent` 换成 `ethereal`，加 `in a flowing opaque silver gown` |
+| `leanan` | 卡牌（可选） | 妖精肩背裸露贴着诗人 | 可选重画，提示词加 `in an elegant pale gown` |
+
+下面这些看过、判定为没问题，不处理：
+- 先前记为轻微差异的角色（`assassin`、`ghoul`、`tinkerer`、`chivalric_knight`、`dread_knight`、`doomsayer`、`jin_blooded`、`arcane_scion`、`barbarian`）维持原判。`barbarian` 卡面有短须、立牌没胡子，`arcane_scion` 立牌袍子偏蓝，都还看得出是同一个人。
+- `ancient_oak` 立牌没有卡面那种满树金叶，但红蓝晶叶、树脸、身形都一致。
+- 卡牌里画面偏暗或主体偏虚的（`nightmare`、`cloak_of_shadows`、`shadow_dragon`、`mist_giant`、`abomination_wraith`、`lurking_horror`），放大看主体都在，暗是题材本身的要求。
+- 同一牌堆里的红龙（`exalted_dragon`、`red_dragon`、`two_headed_dragon`、`dragon_matriarch`、`dragon_whelp` 等）配色接近，但姿势构图各不相同，不算复用。
+- 5 张插画比例不是 4:3（`evil_darkness`、`blizzard` 是 480×271，`imp`、`devil`、`book_of_spells` 是 480×320）。原图是 Codex 出的宽幅，界面用 cover 裁切，看不出问题。
+
+### CARD 里没有插画的卡（198 张）
+
+按现在的 `artId`，CARD 1663 张里有 198 张找不到插画，对局里显示类型占位符：
+
+1. **本来就该复用基础卡的插画：134 张**。都是扩展里重复收录的同一张牌，英文名和效果都和基础卡一样，后缀表示收录的牌堆：`_r`（收割者）、`_d`（地牢）、`_f`（霜冻边境）、`_c`（城市）、`_h`（高地）、`_w`（林地）、`_s`（圣池）、`_b`（血月）、`_x`（火焰之地）、`_v`（先驱者）、`_g`（龙）、`_n`（冥界）、`_e` / `_u`（深渊国度的桥 / 隧道）、`_k`（大灾变）、`_adv`（并入冒险牌堆），例如 `cave_troll_d`、`healing_potion_h`、`riding_horse_s`、`rune_gate_h_adv`。另外 `goblin_marauders_7`、`goblin_marauders_9` 应该用 `goblin_marauders_5` 的图。**不需要重画，在 `artId` 里加映射就行。**
+2. **有图但 `artId` 映射错了：3 张**。`p_spiked_shield`、`p_healers_kit`、`p_haversack` 是大灾变的新购买牌，插画就叫 `p_spiked_shield.webp` 这些名字，但 `artId` 把 `p_` 前缀一律去掉，去找不存在的 `spiked_shield`。这是 bug。
+3. **真缺图：61 张**，`prompts.json` 里也没有这些条目：
+   - 术士任务牌 36 张：收割者 `q_life` `q_enemy` `q_follower` `q_gold3` `q_gold2` `q_magic` `q_spell` `q_fate` `q_trophy_str` `q_trophy_craft` `q_city` `q_glade`，霜冻边境 `q_fm_*` 24 张。牌面只有一句任务要求，建议画 1–2 张通用的“术士下达任务”插画（比如 `warlock_quest`），在 `artId` 里把 `q_` / `q_fm_` 开头的都映射过去，不必逐张画。大灾变的 `q_cx_*` 已经有各自的图，不受影响。
+   - 结局牌 23 张：`end_crown_and_sceptre` `end_ice_queen` `end_warlock_quests` `end_assassins_guild` `end_merchants_guild` `end_thieves_guild` `end_eagle_king` `end_battle_royale` `end_hand_of_doom` `end_wanderlust` `end_war_of_seasons` `end_judged_by_fate` `end_demon_lord` `end_judgement_day` `end_sacred_pool` `end_blood_moon_werewolf` `end_horrible_black_void` `end_lightbearers` `end_spreading_flames` `end_a_hero_rises` `end_crown_of_flame` `end_armageddon_crown` `end_of_days`。龙、深渊国度、大灾变的结局已经有图，这 23 张要先在 `prompts.json` 补条目再画。
+   - 中立阵营牌 2 张：`neutral_alignment`（城市）、`neutral_alignment_s`（圣池）。画 `neutral_alignment` 一张，`_s` 映射过去。
+
+**`artId` 映射建议**（`src/client/art.ts`）：
+
+```ts
+export function artId(id: string) {
+  if (ART_CARDS.has(id)) return id;                       // 自己有图优先（修 p_spiked_shield 等 3 张）
+  if (id.startsWith('p_')) return id.slice(2);
+  if (id === 'talisman_card') return 'talisman';
+  if (id.startsWith('goblin_marauders_')) return 'goblin_marauders_5';
+  if (id === 'neutral_alignment_s') return 'neutral_alignment';
+  if (/^q_(fm_)?/.test(id) && !id.startsWith('q_cx_')) return 'warlock_quest'; // 画好通用任务图后再加
+  // 扩展里重复收录的牌：逐段去掉 _r/_d/_h/_adv/_7 这类收录后缀，直到对上有图的基础卡
+  for (let j = id, m; (m = j.match(/^(.+)_(?:[a-z]|adv|\d+)$/)); ) {
+    j = m[1];
+    if (ART_CARDS.has(j)) return j;
+  }
+  return id;
+}
+```
+
+用脚本验证过：这条去后缀规则能对上 132 张，加上 `goblin_marauders_*` 两张和 `p_` 三张，正好是上面第 1、2 类的 137 张，对上的基础卡英文名都和原卡一致，没有误配。已经有自己插画的 id（比如 `assassin_c`、`philosopher_c`、`rune_gate_c`）因为第一行直接返回，不会被错误地去掉后缀。`neutral_alignment_s` 那行要等 `neutral_alignment` 画好才生效。
+
+### 重画队列
+
+`scripts/artgen/queue-redo.txt`，用 `npx tsx scripts/artgen/run-queue.ts scripts/artgen/queue-redo.txt` 执行：
+
+1. 立牌 2 张：`gladiator`、`cleric`（`--manifest ui-assets.json --only standees --force --force-before 2026-12-03T17:45:00Z`）。
+2. 替换立绘：无。
+3. 卡牌 3 张：`swamp_siren`、`naiad`、`stormwing`（`--only cards --force --force-before …`）。**跑之前先按上表改 `prompts.json` 里这 3 条的提示词**，否则原样重画大概率还是一样。
+4. 可选卡牌 3 张：`undine`、`breeze_sylph`、`leanan`，队列里是注释掉的。
+5. 真缺图的 61 张要先补 `prompts.json` 条目，不在队列里。
+
+一共 2 条有效命令，预计 5 张。
