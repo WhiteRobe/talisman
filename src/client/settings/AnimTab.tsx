@@ -2,7 +2,7 @@
 import { ANIM_KEYS, FIGHT_TIERS, FIGHT_TIER_MIN, fightTier, fxPrefs, resetFx, setFightTier, setFx, type AnimKey } from '../fxlevel';
 import { prefs } from '../store';
 import { FxRow, Row, Sec, Seg, Slider } from './controls';
-import { previewDice, previewShake } from './Preview';
+import { previewDice, previewFight, previewShake } from './Preview';
 import { setSpeed } from './state';
 
 const TIER_HINT: Record<string, string> = {
@@ -34,7 +34,8 @@ export function AnimTab() {
               <Seg label="战斗动画" value={fightTier()} list={FIGHT_TIERS.map(([t, name]) => {
                 const reach = p.anim >= FIGHT_TIER_MIN[t];
                 return [t, name, reach ? TIER_HINT[t] : `动画总强度至少 ${Math.round(FIGHT_TIER_MIN[t] * 100)}% 才能选这一档`, !reach];
-              })} set={setFightTier} />
+              })} set={(t) => { setFightTier(t); previewFight(); }} />
+              <button type="button" class="chip small set-try" onClick={previewFight}>试播战斗动画</button>
             </Row>
           )
           : <FxRow k={k} label={ANIM_KEYS[k]} onChange={k === 'dice' ? () => previewDice() : k === 'shake' ? previewShake : undefined} />)}

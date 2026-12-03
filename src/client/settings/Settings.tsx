@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { applyFxPreset, fxPresetOf, type FxPreset } from '../fxlevel';
 import { AnimTab, resetAnim } from './AnimTab';
 import { PlayTab, resetPlay } from './PlayTab';
-import { DicePreview } from './Preview';
+import { DicePreview, FightPreview } from './Preview';
 import { SoundTab, resetSound } from './SoundTab';
 import { TABS, closeSettings, openSettings, settingsTab, type SettingsTab } from './state';
 import { UiTab, resetUi } from './UiTab';
@@ -106,6 +106,7 @@ export function Settings() {
         </div>
         <button type="button" class="set-ribbon" title="合上（Esc）" onClick={close}>✕</button>
         <DicePreview />
+        <FightPreview />
       </div>
     </div>
   );

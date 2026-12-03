@@ -2394,3 +2394,11 @@ html:not(.lux-glow-off) .tfx-face:has(> .card.type-spell)::before { background: 
 .replay-jump { display: inline-block; width: 260px; margin-left: 10px; vertical-align: middle; }
 .replay-rate { display: inline-block; width: 96px; vertical-align: middle; }
 .replay-jump .rsel-btn, .replay-rate .rsel-btn { padding: 3px 10px; font-size: 13px; }
+/* 设置面板：试播战斗动画（盖在整个屏幕上，点一下关掉） */
+.set-fight { position: fixed; inset: 0; z-index: 200; cursor: pointer; background: #000b; }
+.set-fight .fx { position: absolute; inset: 0; }
+.set-fight-off, .set-fight-note { position: absolute; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 10px; font: 600 15px var(--serif);
+  color: #ffe08a; background: #1b130cee; border: 1px solid #c9962e; box-shadow: 0 8px 24px #000c; }
+.set-fight-off { top: 45%; }
+.set-fight-note { bottom: 8%; font-size: 13px; }
+.set-try { margin-left: 8px; }
