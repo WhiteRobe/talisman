@@ -89,25 +89,25 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
   };
   switch (c.id) {
     case 'acquisition':
-      target = yield* pickTarget(targets(g, p, (q) => q.gold > 0 || q.objects.length > 0), '夺取：选择目标', (q) => q.objects.length * 0.2 + q.gold * 0.1);
+      target = yield* pickTarget(targets(g, p, (q) => q.gold > 0 || q.objects.length > 0), '夺取：对谁施放？', (q) => q.objects.length * 0.2 + q.gold * 0.1);
       break;
     case 'mesmerism':
-      target = yield* pickTarget(targets(g, p, (q) => q.followers.some(takeableFollower)), '催眠：选择目标');
+      target = yield* pickTarget(targets(g, p, (q) => q.followers.some(takeableFollower)), '催眠：对谁施放？');
       break;
     case 'healing':
-      target = yield* pickTarget(g.living().filter((q) => q.lives < lifeValue(q) && (q === p || !spellImmune(s, q))), '治疗：选择目标', (q) => (q === p ? 1 : -1));
+      target = yield* pickTarget(g.living().filter((q) => q.lives < lifeValue(q) && (q === p || !spellImmune(s, q))), '治疗：对谁施放？', (q) => (q === p ? 1 : -1));
       break;
     case 'nullify':
-      target = yield* pickTarget(targets(g, p, (q) => q.spells.length > 0), '无效化：选择目标', (q) => q.spells.length * 0.3);
+      target = yield* pickTarget(targets(g, p, (q) => q.spells.length > 0), '无效化：对谁施放？', (q) => q.spells.length * 0.3);
       break;
     case 'random':
-      target = yield* pickTarget([p, ...targets(g, p, () => true)], '随机：选择目标', (q) => (q === p ? -1 : 0.2 + (strength(s, q) + craft(s, q)) / 20));
+      target = yield* pickTarget([p, ...targets(g, p, () => true)], '随机：对谁施放？', (q) => (q === p ? -1 : 0.2 + (strength(s, q) + craft(s, q)) / 20));
       break;
   }
   let hexSpace: string | null = null;
   if (c.id === 'hex') {
     const spaces = SPACES.filter((sp) => (sp.region === 'outer' || sp.region === 'middle') && !g.living().some((q) => q.space === sp.id)).map((sp) => sp.id);
-    hexSpace = yield* g.ask(p.seat, 'target', '妖咒：放在哪一格？（落在这里的角色失去 1 条生命，持续 3 轮）', spaces.map((x) => ({ v: x, label: spaceName(x) })), { spaces });
+    hexSpace = yield* g.ask(p.seat, 'target', '妖咒：放在哪一格？（停在这里的角色失去 1 条生命，持续 3 轮）', spaces.map((x) => ({ v: x, label: spaceName(x) })), { spaces });
   }
   if (!(yield* castSpell(g, p, c, c.id === 'hex', target ?? undefined))) {
     if (c.id === 'hex') g.discard(c);
@@ -126,7 +126,7 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       const opts: Option[] = [];
       if (q.gold > 0) opts.push({ v: 'gold', label: '1 金币', rate: 0.3 });
       for (const o of q.objects.filter((x) => !protectedObj(x))) opts.push({ v: String(o.uid), label: cardName(o.id), rate: 0.5 });
-      const v = yield* g.ask(p.seat, 'reward', `从 ${q.name} 那里夺取`, opts);
+      const v = yield* g.ask(p.seat, 'reward', `从 ${q.name} 那里夺取什么？`, opts);
       if (v === 'gold') {
         q.gold--;
         p.gold++;
@@ -141,11 +141,11 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       return;
     case 'destroy_magic':
       s.destroyMagic = p.seat;
-      g.log('直到施法者下回合开始，任何人都不能施法或使用魔法物品', { kind: 'warn' });
+      g.log('到施法者下回合开始前，谁都不能施法，也不能用魔法物品', { kind: 'warn' });
       return;
     case 'destruction': {
       const list = faceUpAdventure(g);
-      const v = yield* g.ask(p.seat, 'target', '毁灭：移除版图上一张正面朝上的冒险牌', list.map(({ space, c: x }) => ({ v: String(x.uid), label: `${spaceName(space)}的【${cardName(x.id)}】`, rate: CARD[x.id].type === 'enemy' && space === p.space ? 0.8 : 0 })), { spaces: [...new Set(list.map((x) => x.space))] });
+      const v = yield* g.ask(p.seat, 'target', '毁灭：移除版图上 1 张正面朝上的冒险牌', list.map(({ space, c: x }) => ({ v: String(x.uid), label: `${spaceName(space)}的【${cardName(x.id)}】`, rate: CARD[x.id].type === 'enemy' && space === p.space ? 0.8 : 0 })), { spaces: [...new Set(list.map((x) => x.space))] });
       const hit = list.find((x) => String(x.c.uid) === v)!;
       s.spaces[hit.space].cards = s.spaces[hit.space].cards.filter((x) => x !== hit.c);
       g.discard(hit.c);
@@ -170,7 +170,7 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
     }
     case 'temporal_warp':
       s.extraTurns += 2;
-      g.log(`${p.name} 将连续进行三个回合`, { kind: 'warn', seat: p.seat });
+      g.log(`${p.name} 接下来连续行动 3 个回合`, { kind: 'warn', seat: p.seat });
       return;
     case 'healing':
       g.heal(target!);
@@ -190,7 +190,7 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
 function* hydraWindow(g: Game, id: string, first: Player, apply: (t: Player) => Gen): Gen {
   const holders = g.living().filter((q) => q.spells.some((c) => c.id === 'hydra_spell') && canCastNow(g, q));
   if (!holders.length) return;
-  const ans = yield* g.askAll(holders.map((q) => ({ seat: q.seat, tag: 'spell' as const, prompt: `【${cardName(id)}】刚作用于 ${first.name}，施放【九头蛇咒】让它也作用于其他角色？`, options: [{ v: 'yes', label: '施放', rate: -0.1 }, { v: 'no', label: '不施放', rate: 0 }], resp: { def: 'no', src: 'hydra_spell' } })));
+  const ans = yield* g.askAll(holders.map((q) => ({ seat: q.seat, tag: 'spell' as const, prompt: `【${cardName(id)}】刚作用到 ${first.name} 身上，要不要施放【九头蛇咒】让它也作用到其他角色？`, options: [{ v: 'yes', label: '施放', rate: -0.1 }, { v: 'no', label: '不施放', rate: 0 }], resp: { def: 'no', src: 'hydra_spell' } })));
   const i = ans.indexOf('yes');
   if (i < 0) return;
   const h = holders[i];
@@ -199,7 +199,7 @@ function* hydraWindow(g: Game, id: string, first: Player, apply: (t: Player) => 
   for (;;) {
     const left = g.living().filter((q) => !done.has(q.seat) && !spellImmune(g.s, q));
     if (!left.length) break;
-    const v = yield* g.ask(h.seat, 'target', `九头蛇咒：【${cardName(id)}】还要作用于谁？`, [{ v: 'done', label: '就这些', rate: 0 }, ...left.map((q) => ({ v: String(q.seat), label: q === h ? '自己' : q.name, rate: q === h ? -1 : 0.2 }))]);
+    const v = yield* g.ask(h.seat, 'target', `【九头蛇咒】：【${cardName(id)}】还要作用到谁？`, [{ v: 'done', label: '就这些', rate: 0 }, ...left.map((q) => ({ v: String(q.seat), label: q === h ? '自己' : q.name, rate: q === h ? -1 : 0.2 }))]);
     if (v === 'done') break;
     const t = g.p(Number(v));
     done.add(t.seat);
@@ -259,9 +259,9 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
       if (seen.has(c.id)) continue;
       seen.add(c.id);
       const self = c.id === 'healing';
-      opts.push({ v: String(c.uid), label: self ? `对自己施放【${cardName(c.id)}】` : `对其施放【${cardName(c.id)}】`, rate: self ? (q.lives <= 2 ? 0.6 : -0.2) : lead(p) + (REG.spell[c.id]?.rate ?? (c.id === 'random' ? -0.2 : -0.4)) });
+      opts.push({ v: String(c.uid), label: self ? `对自己施放【${cardName(c.id)}】` : `对 ${p.name} 施放【${cardName(c.id)}】`, rate: self ? (q.lives <= 2 ? 0.6 : -0.2) : lead(p) + (REG.spell[c.id]?.rate ?? (c.id === 'random' ? -0.2 : -0.4)) });
     }
-    return { seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始，要施放法术吗？`, options: opts, resp: seen.size === 1 ? { def: 'no', src: [...seen][0] } : { def: 'no', src: 'rule:turn_start_spell', name: '他人回合开始施法' } };
+    return { seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始了，要不要施放法术？`, options: opts, resp: seen.size === 1 ? { def: 'no', src: [...seen][0] } : { def: 'no', src: 'rule:turn_start_spell', name: '他人回合开始施法' } };
   }));
   const i = ans.findIndex((a) => a !== 'no');
   if (i < 0) return false;
@@ -283,13 +283,13 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
     // 反射回施法者：施法者承受效果（让他失去下一回合代替“本回合什么都不能做”）
     if (c.id === 'immobility' || c.id === 'sleep') {
       q.miss++;
-      g.log(`${q.name} 将失去下一回合`, { kind: 'warn', seat: q.seat });
+      g.log(`${q.name} 会失去下一回合`, { kind: 'warn', seat: q.seat });
     } else if (REG.spell[c.id]?.castOn) yield* REG.spell[c.id].castOn!(g, p, q, c);
     return false;
   }
   if (c.id === 'immobility') {
     g.log(`${p.name} 被定身了`, { kind: 'warn', seat: p.seat });
-    yield* hydraWindow(g, c.id, p, function* (t) { t.miss++; g.log(`${t.name} 被定身，将失去下一回合`, { seat: t.seat }); });
+    yield* hydraWindow(g, c.id, p, function* (t) { t.miss++; g.log(`${t.name} 被定身，会失去下一回合`, { seat: t.seat }); });
     return true;
   }
   const ended = !!(yield* REG.spell[c.id].castOn!(g, q, p, c));
@@ -299,7 +299,7 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
     const r = yield* REG.spell[c.id].castOn!(g, q, t, c);
     if (r) {
       t.miss++;
-      g.log(`${t.name} 将失去下一回合`, { seat: t.seat });
+      g.log(`${t.name} 会失去下一回合`, { seat: t.seat });
     }
   });
   return ended;

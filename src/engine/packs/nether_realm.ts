@@ -35,7 +35,7 @@ register({
   ending: {
     end_pandoras_box: {
       id: 'end_pandoras_box', pack: 'nether_realm', name: '潘多拉魔盒',
-      text: '第一个抵达谕令王冠的角色封住王冠，此后所有角色都不能恢复或获得生命；他拿 6 × 角色数张冥界牌，每回合取 6 张逐张丢给其他角色遭遇。其他角色全死他获胜；牌用完时还有人活着，他被杀死，幸存者共享胜利。',
+      text: '第一个抵达谕令王冠的角色封住王冠，此后所有角色都不能恢复或获得生命；他拿（6 × 角色数）张冥界牌，每回合取 6 张逐张丢给其他角色遭遇。其他角色全死他获胜；牌用完时还有人活着，他被杀死，幸存者共享胜利。',
       noHealing: (g) => g.s.ext.pandora !== undefined,
       *crownArrive(g, p) {
         if (g.s.ext.pandora !== undefined) return;
@@ -72,7 +72,7 @@ register({
     },
     end_the_gauntlet: {
       id: 'end_the_gauntlet', pack: 'nether_realm', name: '试炼长廊', revealedOnly: true,
-      text: '内域每格 1 张、谕令王冠 2 张面朝下的冥界牌；进入内域的格子前先遭遇格上的冥界牌，失败则回合结束、下回合重来（或折返，折返时无视冥界牌）；成功后补 1 张。第一个闯过王冠上的牌并抵达谕令王冠的角色获胜。',
+      text: '内域每格 1 张、谕令王冠 2 张面朝下的冥界牌；进入内域的格子前先遭遇格上的冥界牌，失败就结束回合，下回合重来（也可以折返，折返时不管冥界牌）；成功后补 1 张。第一个闯过王冠上的牌并抵达谕令王冠的角色获胜。',
       *setup(g) {
         const gl: Record<string, string[]> = {};
         for (const sp of Object.keys(g.s.spaces)) if (SPACE[sp].region === 'inner' && SPACE[sp].pack === 'base') gl[sp] = [];
@@ -178,7 +178,7 @@ register({
       *before(g, p) {
         if (!p.followers.length) return void (yield* g.loseLife(p, 1, '神庙幼龙'));
         const f = p.followers[g.rand(p.followers.length)];
-        g.log(`${cardName(f.id)}被献给了神庙幼龙`, { kind: 'loss', seat: p.seat });
+        g.log(`【${cardName(f.id)}】被献给了神庙幼龙`, { kind: 'loss', seat: p.seat });
         yield* g.loseFollower(p, f, '神庙幼龙');
         yield* g.fixObjects(p);
       },
@@ -211,9 +211,9 @@ register({
   },
 
   stranger: {
-    // 促销：教官（留在格上）：每付 3 金币失去 1 回合，获得 1 点力量或技巧
+    // 促销：教官（留在格上）：每付 3 金币失去一回合，获得 1 点力量或技巧
     *instructor(g, p) {
-      while (p.gold >= 3 && (yield* g.yesNo(p.seat, '教官：付 3 金币、失去 1 回合，学 1 点力量或技巧？', '学', '不学', [0.5, 0], { resp: { src: 'instructor' } }))) {
+      while (p.gold >= 3 && (yield* g.yesNo(p.seat, '教官：要不要付 3 金币、失去一回合，学 1 点力量或技巧？', '学', '不学', [0.5, 0], { resp: { src: 'instructor' } }))) {
         g.loseGold(p, 3);
         p.miss++;
         if (yield* g.yesNo(p.seat, '学力量还是技巧？', '力量', '技巧', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, 1);
@@ -243,7 +243,7 @@ register({
         const lf = g.s.ext.lastFight as { myRoll?: number; foeRoll?: number } | undefined;
         // 冥界疫魔 / 冥界苦魂：攻击骰低于它的攻击骰就被杀死
         if (foe?.cards?.some((c) => c.id === 'nether_blight' || c.id === 'nether_torment') && lf?.myRoll !== undefined && lf.foeRoll !== undefined && lf.myRoll < lf.foeRoll) {
-          g.log(`${p.name} 的攻击骰低于${foe.name}，被当场杀死`, { kind: 'warn', seat: p.seat });
+          g.log(`${p.name} 的攻击骰比${foe.name}低，被当场杀死`, { kind: 'warn', seat: p.seat });
           yield* g.loseLife(p, p.lives, foe.name);
           return 'lose';
         }
@@ -285,7 +285,7 @@ register({
         const list = drawn.filter((c) => st.cards.includes(c));
         if (!list.length) return;
         const strong = Math.max(strength(g.s, p, { battle: true }), craft(g.s, p, { psychic: true })) >= 8;
-        const v = yield* g.ask(p.seat, 'choice', '狩猎：换掉 1 张牌，改抽冥界牌？', [{ v: 'keep', label: '不换', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: strong && huntKills(p) < 4 ? 0.3 - itemValue(g, p, c) : -0.3 }))], { resp: { def: 'keep', src: 'end_the_hunt' } });
+        const v = yield* g.ask(p.seat, 'choice', '狩猎：要不要换掉 1 张牌，改抽冥界牌？', [{ v: 'keep', label: '不换', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `换掉【${cardName(c.id)}】`, rate: strong && huntKills(p) < 4 ? 0.3 - itemValue(g, p, c) : -0.3 }))], { resp: { def: 'keep', src: 'end_the_hunt' } });
         const c = list.find((x) => String(x.uid) === v);
         if (!c) return;
         const r = yield* g.drawCard(p, 'nether');
@@ -348,7 +348,7 @@ function* takeForm(g: Game, c: CardInst): Gen {
   if (!f) return;
   const d = g.d6();
   c.n = f.values[d - 1];
-  g.log(`${cardName(c.id)}化作${f.names[d - 1]}（${f.stat === 'str' ? '力量' : '技巧'} ${c.n}）`, { kind: 'roll', dice: [d] });
+  g.log(`【${cardName(c.id)}】化作${f.names[d - 1]}（${f.stat === 'str' ? '力量' : '技巧'} ${c.n}）`, { kind: 'roll', dice: [d] });
 }
 
 /** 试炼长廊：王冠上的第二张牌 */

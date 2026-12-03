@@ -37,7 +37,7 @@ const towerHint = (id: string) => {
   if (id === 'crown' || id === TOWER_TOP) return '与龙王对决';
   if (/^x\d/.test(id)) return ({ x1: '抽 2 张桥牌', x4: '抽 2 张桥牌', x2: '翻 3 张隧道牌', x5: '翻 3 张隧道牌', x3: '与鼠后战斗', x6: '与亡灵领主灵能战斗' } as Record<string, string>)[id] ?? '';
   const t = DRAGON_TOWER_SPACES.find((x) => x.id === (id === 'i0' ? 'dt0' : id));
-  return t ? `抽 ${t.draw} 张${t.stairway ? ' · 败则退 1 格' : ''}` : '';
+  return t ? `抽 ${t.draw} 张${t.stairway ? ' · 输了退 1 格' : ''}` : '';
 };
 
 const small = typeof window !== 'undefined' && window.innerWidth < 900;
@@ -594,8 +594,8 @@ const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: 
   { at: 'o12', icon: 'castle', label: '城市', tip: '从这里走进城市（点击查看城市版图）', pack: 'city', board: 'city' },
   { at: 'o8', icon: 'mountain', label: '高地', tip: '从这里上高地（点击查看高地版图）', pack: 'highland', board: 'highland' },
   { at: 'o22', icon: 'tree', label: '林地', tip: '从这里进林地（点击查看林地版图）', pack: 'woodland', board: 'woodland' },
-  { at: 'o4', icon: 'bridge', label: '过河', tip: '打赢守桥的哨兵就能过河到中圈' },
-  { at: 'm0', icon: 'gate', label: '内圈入口', tip: '威能之门：掷骰开门进入内圈' },
+  { at: 'o4', icon: 'bridge', label: '过河', tip: '打赢守桥的哨兵就能过河到中域' },
+  { at: 'm0', icon: 'gate', label: '内域入口', tip: '威能之门：掷骰开门，进入内域' },
   { at: 'i4', icon: 'talisman', label: '要护符', tip: '烈焰谷：没有护符进不去' },
   // 王冠挑战：龙之塔放在主版图旁，从谕令王冠上去
   { at: 'crown', icon: 'dragon', label: '龙之塔', tip: '王冠挑战：走到谕令王冠会被召唤到龙之塔底层，爬到塔顶才能挑战龙王（点击查看龙之塔）', pack: 'dragon', board: 'tower', ext: 'dragonChallenge' },

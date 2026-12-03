@@ -22,8 +22,8 @@ import type { RegionId, SpaceDef } from './types';
 const WOODLAND_REGION: RegionId = 'woodland';
 
 const DRAW1 = '抽 1 张牌。若此格已有牌，则不抽。';
-const DRAW2 = '抽 2 张牌。若此格已有牌，只补足到 2 张。';
-const DRAW3 = '抽 3 张牌。若此格已有牌，只补足到 3 张。';
+const DRAW2 = '抽 2 张牌。若此格已有牌，只需补足到 2 张。';
+const DRAW3 = '抽 3 张牌。若此格已有牌，只需补足到 3 张。';
 /** 泥沼 / 沼泽地：不论此格已有几张牌都要抽 1 张（不是“补足”，见 WOODLAND_ALWAYS_DRAW） */
 const DRAW1_ALWAYS = '抽 1 张牌，即使此格已有牌也要抽。';
 
@@ -46,7 +46,7 @@ const KINDS: Record<string, { name: string; en: string; text: string; draw?: num
   faerie_ring: {
     name: '妖精环', en: 'Faerie Ring',
     text:
-      '恢复 1 点命运，然后掷 1 颗骰：1）受诅咒，失去全部命运；2）着魔，失去 1 回合；3）遭袭，失去 1 条生命；' +
+      '恢复 1 点命运，然后掷 1 颗骰：1）受诅咒，失去全部命运；2）着魔，失去一回合；3）遭袭，失去 1 条生命；' +
       '4）受款待，恢复 1 条生命；5）受祝福，获得 1 点命运；6）受青睐，抽 1 个法术。',
   },
   witch_tree: {
@@ -60,16 +60,16 @@ const KINDS: Record<string, { name: string; en: string; text: string; draw?: num
   mystic_glen: {
     name: '秘境幽谷', en: 'Mystic Glen',
     text:
-      '探索幽谷：掷 2 颗骰，抽等于两颗骰点数之差的牌。若此格已有牌，只补足到该差值。' +
+      '探索幽谷：掷 2 颗骰，抽牌，张数等于两颗骰的点数之差。若此格已有牌，只需补足到该差值。' +
       '若你掷出对子，传送到沼泽地或妖精环。',
   },
   mabs_lair: {
     name: '玛布的巢穴', en: "Mab's Lair",
-    text: '直面玛布女王：玛布女王力量 10、技巧 10。你必须与她进行战斗或灵能战斗（自选）。你每有 1 张天命牌，她的攻击点数 +3。若你获胜，获得 1 张天命牌。',
+    text: '直面玛布女王：玛布女王力量 10、技巧 10。你必须与她战斗或灵能战斗（自选）。你每有 1 张天命牌，她的攻击点数 +3。若你获胜，获得 1 张天命牌。',
   },
   meeting_with_destiny: {
     name: '天命之约', en: 'Meeting with Destiny',
-    text: '直面你的天命：结算你路途牌上的天命效果。然后若你仍在此格，移到森林。',
+    text: '直面你的天命：结算你路途牌上的天命效果。之后若你仍在此格，移到森林。',
   },
 };
 

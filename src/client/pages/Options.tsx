@@ -31,13 +31,13 @@ const NEEDS: Record<string, string[]> = { deep_realms: ['city', 'dungeon'] };
 const RECOMMENDED = ['reaper', 'dungeon', 'city', 'highland', 'woodland'];
 
 const VARIANTS = [
-  { id: 'reaper', name: '死神', desc: '谁移动时掷出 1 谁就要挪死神，死神停在谁那里谁就倒霉' },
+  { id: 'reaper', name: '死神', desc: '谁移动时掷出 1，谁就要移动死神；死神停在谁那里，谁就倒霉' },
   { id: 'quests', name: '术士任务卡', desc: '在术士洞穴自己挑任务，不用掷骰碰运气' },
   { id: 'rewards', name: '任务奖励', desc: '完成术士任务时，可以不要护符改拿别的奖励' },
   { id: 'dragonTower', name: '龙之塔', desc: '中间换成龙之塔，而不是龙之国度' },
-  { id: 'dragonNoOverlay', name: '不换内圈', desc: '中间保持原样，只加龙的牌和机制' },
-  { id: 'dragonChallenge', name: '王冠挑战', desc: '内圈照常，走到谕令王冠后还要再爬一座龙之塔才能挑战龙王' },
-  { id: 'dragonWrath', name: '龙王之怒', desc: '龙王再次加冕时，有他龙鳞的格子上的人都要遭殃，格上的牌全被扫光' },
+  { id: 'dragonNoOverlay', name: '不换内域', desc: '中间保持原样，只加龙的牌和机制' },
+  { id: 'dragonChallenge', name: '王冠挑战', desc: '内域照常，走到谕令王冠后还要再爬一座龙之塔才能挑战龙王' },
+  { id: 'dragonWrath', name: '龙王之怒', desc: '龙王再次加冕时，放着他龙鳞的格子上的人都要遭殃，格子上的牌全被扫光' },
   { id: 'dragonSpawn', name: '龙之孵化', desc: '开局每人在起点两侧各放 1 枚龙鳞' },
 ];
 const VARIANT_PACK: Record<string, string> = {
@@ -131,7 +131,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
             <button type="button" class={o.charPick === 'choose3' ? 'on' : ''} onClick={() => set({ ...o, charPick: 'choose3' })}>三选一</button>
             <button type="button" class={o.charPick === 'random' ? 'on' : ''} onClick={() => set({ ...o, charPick: 'random' })}>随机</button>
           </div>
-          <label title="打怪攒的战利品，几点换 1 点力量或技巧">战利品换属性</label>
+          <label title="杀敌攒的战利品，几点换 1 点力量或技巧">战利品换属性</label>
           <div class="seg">
             {([7, 6, 5, 3] as const).map((k) => (
               <button type="button" class={o.trophy === k ? 'on' : ''} onClick={() => set({ ...o, trophy: k })}>{k} 点{k === 7 ? '（标准）' : ''}</button>

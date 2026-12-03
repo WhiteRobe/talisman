@@ -20,8 +20,8 @@ export const DEFAULT_ASK: AskPrefs = { level: 'smart', src: {} };
 export const LEVEL_NAME: Record<AskLevel, string> = { always: '总是询问', smart: '有意义时询问', min: '尽量少问' };
 export const LEVEL_HINT: Record<AskLevel, string> = {
   always: '每个可发动的卡牌 / 能力都停下来问你',
-  smart: '发动明显不划算、或不可能让结果变好时自动选“不发动”',
-  min: '只在发动明显有利、或生死关头时才问',
+  smart: '发动明显不划算，或者不可能让结果变好时，自动选“不发动”',
+  min: '只在发动明显有利，或者生死关头时才问',
 };
 
 /** “有意义时询问”：发动的最好估值比不发动低这么多就算不划算（AI 也不会发动） */
@@ -39,7 +39,7 @@ export function respName(r: Pick<Respond, 'src' | 'name'>): string {
 /** 规则类来源（没有卡牌文字）的说明 */
 const RULE_TEXT: Record<string, string> = {
   'rule:fate': '花 1 点命运重掷一颗骰子，必须接受新的结果。',
-  'rule:dark_fate': '花 1 点黑暗命运，迫使对手重掷一颗骰子。',
+  'rule:dark_fate': '花 1 点黑暗命运，让对手重掷一颗骰子。',
   'rule:turn_start_spell': '别人回合开始时，可以对他（或对自己）施放手里“任何时候”可用的法术。',
   'rule:dragon_scale_rage': '弃掉 1 枚对应巨龙的龙鳞，抵消这次龙怒的效果。',
   'rule:vampire': '弃掉随从，代替失去生命。',

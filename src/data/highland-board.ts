@@ -21,8 +21,8 @@ import type { RegionId, SpaceDef } from './types';
 const HIGHLAND_REGION: RegionId = 'highland';
 
 const DRAW1 = '抽 1 张牌。若此格已有牌，则不抽。';
-const DRAW2 = '抽 2 张牌。若此格已有牌，只补足到 2 张。';
-const DRAW3 = '抽 3 张牌。若此格已有牌，只补足到 3 张。';
+const DRAW2 = '抽 2 张牌。若此格已有牌，只需补足到 2 张。';
+const DRAW3 = '抽 3 张牌。若此格已有牌，只需补足到 3 张。';
 /** 绝壁 / 山口：不论此格已有几张牌都要抽 1 张（不是“补足”，所以不写 draw，见 HIGHLAND_ALWAYS_DRAW） */
 const DRAW1_ALWAYS = '抽 1 张牌，即使此格已有牌也要抽。';
 
@@ -42,7 +42,7 @@ const KINDS: Record<string, { name: string; en: string; text: string; draw?: num
   },
   ruined_mine: {
     name: '废弃矿井', en: 'Ruined Mine',
-    text: '掷 1 颗骰：1）遭到力量 6 的洞穴巨魔攻击；2）遭到技巧 5 的亡灵攻击；3）迷路 1 回合；4）获得 1 金币；5）获得 2 金币；6）获得 3 金币。',
+    text: '掷 1 颗骰：1）遭到力量 6 的洞穴巨魔攻击；2）遭到技巧 5 的亡灵攻击；3）迷路，失去一回合；4）获得 1 金币；5）获得 2 金币；6）获得 3 金币。',
   },
   glacier: {
     name: '冰川', en: 'Glacier',

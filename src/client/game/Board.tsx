@@ -321,7 +321,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     return () => window.removeEventListener('keydown', onKey);
   }, [session, peek, manual, sumOpen, sideTab]);
 
-  if (!view) return <div class="hero"><div class="empty-hint">加载中…</div></div>;
+  if (!view) return <div class="hero"><div class="empty-hint">加载中……</div></div>;
   const names = view.players.map((p) => p.name);
   const d = view.decision;
 
@@ -401,7 +401,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
               );
             })}
             {view.options.packs.includes('blood_moon') && (
-              <div class={`bm-sky ${view.ext.night ? 'night' : 'day'}`} title={view.ext.night ? '夜晚：怪物的攻击 +1' : '白天：怪物的攻击 −1'}>
+              <div class={`bm-sky ${view.ext.night ? 'night' : 'day'}`} title={view.ext.night ? '夜晚：敌人的攻击点数 +1' : '白天：敌人的攻击点数 −1'}>
                 <div class="sky-sun"><i /></div>
                 <div class="sky-moon"><i /></div>
                 <b>{view.ext.night ? '夜' : '昼'}</b>
@@ -544,7 +544,7 @@ function HoverCard({ view }: { view: GameView }) {
     const lw = Math.min(4, Math.max(1, h.list.length)) * 104 + 24;
     return <div class="hover-card hc-list" style={{ left: `${Math.min(h.x + 16, window.innerWidth - lw - 8)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 260))}px`, width: `${lw}px` }}>
       <b>{h.title}</b>
-      {h.list.length ? <div class="hc-grid">{h.list.map((id) => <CardView id={id} size="sm" />)}</div> : <p>空的</p>}
+      {h.list.length ? <div class="hc-grid">{h.list.map((id) => <CardView id={id} size="sm" />)}</div> : <p>空</p>}
     </div>;
   }
   if (h.tip) {
@@ -648,7 +648,7 @@ function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => 
       {(packs.includes('blood_moon') || view.blizzard || view.destroyMagic !== null || lunar.length > 0) && (
         <section>
           <h4>天象</h4>
-          {packs.includes('blood_moon') && <div class={`st-row ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚：怪的攻击 +1' : '☀ 白天：怪的攻击 −1'}</div>}
+          {packs.includes('blood_moon') && <div class={`st-row ${view.ext.night ? 'bad' : ''}`}>{view.ext.night ? '🌙 夜晚：敌人的攻击点数 +1' : '☀ 白天：敌人的攻击点数 −1'}</div>}
           {lunar.map((id) => <div class="st-row link" onClick={() => onCard(id)}>🌕 {CARD[id]?.name}</div>)}
           {view.blizzard && <div class="st-row bad">❄ 暴风雪</div>}
           {view.destroyMagic !== null && <div class="st-row bad">✖ 毁灭魔法</div>}
@@ -771,7 +771,7 @@ function SkyLayer({ night, level }: { night: boolean; level: number }) {
     <div class={`sky ${night ? 'night' : 'day'}`} style={{ '--sky': String(level) } as Record<string, string>}>
       <div class="sky-shade" />
       {night && <div class="sky-stars">{Array.from({ length: Math.round(18 * level) }, (_, i) => <b style={{ left: `${(i * 53) % 97}%`, top: `${(i * 29) % 40}%`, animationDelay: `${(i % 6) * 0.5}s` }} />)}</div>}
-      {flash && <div class={`sky-banner ${flash}`}>{flash === 'dusk' ? '🌙 夜幕降临' : '☀ 天亮了'}<small>{flash === 'dusk' ? '怪物的攻击 +1' : '怪物的攻击 −1'}</small></div>}
+      {flash && <div class={`sky-banner ${flash}`}>{flash === 'dusk' ? '🌙 夜幕降临' : '☀ 天亮了'}<small>{flash === 'dusk' ? '敌人的攻击点数 +1' : '敌人的攻击点数 −1'}</small></div>}
     </div>
   );
 }

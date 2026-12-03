@@ -43,7 +43,7 @@ export function Stats() {
       <div class="home-grid">
         <section class="panel">
           <h2>在线对局</h2>
-          {rows === null ? <div class="empty-hint">加载中…</div> : !mine ? <div class="empty-hint">登录后可以查看在线战绩</div> : (
+          {rows === null ? <div class="empty-hint">加载中……</div> : !mine ? <div class="empty-hint">登录后可以查看在线战绩</div> : (
             <>
               <p class="muted">共 {rows.length} 局，胜 {wins} 局</p>
               {!rows.length && <div class="empty-hint">还没有在线对局记录</div>}

@@ -119,7 +119,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
         <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}</div>
         <div class="pc-name">
           <b>{p.name}{view.me === p.seat && <span class="you">（你）</span>}</b>
-          <span class="muted">{p.out ? '已出局' : c ? <>{c.name} <AlignBadge a={p.align} small /></> : view.phase === 'setup' ? '正在选择角色' : '阵亡，等待新角色'}</span>
+          <span class="muted">{p.out ? '已出局' : c ? <>{c.name} <AlignBadge a={p.align} small /></> : view.phase === 'setup' ? '正在选角色' : '阵亡，等待新角色'}</span>
           {c && <span class="muted pc-where"><Icon name="location" />{spaceAt(view as unknown as GameState, p.space)?.name}</span>}
         </div>
       </div>
@@ -168,7 +168,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             const lim = limits(p, view);
             return (
               <div class="pc-carry">
-                <span data-stat="objects" data-seat={p.seat} {...hoverTipProps(`cap${p.seat}`, `🎒 携带物品 ${lim.load} / ${lim.cap}\n随从不占携带上限。超出上限时必须丢掉物品。`)}>🎒 物品 <Pips n={lim.load} max={lim.cap > 12 ? lim.load : lim.cap} kind="bag" /><b class={lim.load > lim.cap ? 'over' : ''}>{lim.load}/{lim.cap > 12 ? '∞' : lim.cap}</b></span>
+                <span data-stat="objects" data-seat={p.seat} {...hoverTipProps(`cap${p.seat}`, `🎒 携带物品 ${lim.load} / ${lim.cap}\n随从不占携带上限。超出上限时必须弃掉物品。`)}>🎒 物品 <Pips n={lim.load} max={lim.cap > 12 ? lim.load : lim.cap} kind="bag" /><b class={lim.load > lim.cap ? 'over' : ''}>{lim.load}/{lim.cap > 12 ? '∞' : lim.cap}</b></span>
                 <span data-stat="spells" data-seat={p.seat} {...hoverTipProps(`spl${p.seat}`, `📜 法术 ${p.spellCount} / ${lim.spells}\n技巧越高能带的法术越多。`)}>📜 法术 <Pips n={p.spellCount} max={lim.spells} kind="spell" /><b>{p.spellCount}/{lim.spells}</b></span>
               </div>
             );
@@ -248,7 +248,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
               <span class={`pm-ic pm-bag ${bag.length ? '' : 'empty'} ${lim.load > lim.cap ? 'over' : ''}`} data-stat="objects" data-seat={p.seat} title={`携带物品 ${lim.load} / ${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? `，随从 ${p.followers.length}` : ''}`} {...hoverListProps(`bag${p.seat}`, `🎒 ${p.name}的背包：物品 ${lim.load}/${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? ` · 随从 ${p.followers.length}` : ''}`, bag)} onClick={() => bag[0] && onCard(bag[0])}>
                 <Icon name="bag" />{lim.cap > 12 ? <b>{lim.load}</b> : <Pips n={lim.load} max={lim.cap} kind="bag" />}{p.followers.length > 0 && <b class="pm-fol">♞{p.followers.length}</b>}
               </span>
-              <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} data-stat="spells" data-seat={p.seat} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术是暗置的，看不到内容。' : '还没有法术。'}`))}><Icon name="spell" /><b>{p.spellCount}<small>/{lim.spells}</small></b></span>
+              <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} data-stat="spells" data-seat={p.seat} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术扣着放，看不到内容。' : '还没有法术。'}`))}><Icon name="spell" /><b>{p.spellCount}<small>/{lim.spells}</small></b></span>
               {flags.length > 0 && <span class={`pm-ic ${bad ? 'bad' : ''}`} {...hoverTipProps(`fl${p.seat}`, `⚑ 状态\n${flags.join('\n')}`)}><Icon name="turn" /><b>{flags.length}</b></span>}
               <span class="pm-where" title={where}><Icon name="location" />{where}</span>
             </div>
@@ -265,7 +265,7 @@ const SEAT_TEXT = (e: LogEntry) => (e.seat !== undefined ? { color: SEAT_COLORS[
 type Ent = { kind: 'player' | 'char' | 'space' | 'card' | 'figure'; id: string; seat?: number };
 /** 版图上的棋子（不是牌）：悬停显示说明 */
 export const FIGURES: Record<string, { icon: string; name: string; text: string }> = {
-  werewolf: { icon: '🐺', name: '狼人', text: '血月扩展。狼人在版图上游荡，被它咬到可能变成狼化者：夜里必须攻击同一格的人，还可能被村民认出来处死。' },
+  werewolf: { icon: '🐺', name: '狼人', text: '血月扩展。狼人在版图上游荡，被它咬到可能变成狼化者：晚上必须攻击同一格的人，还可能被村民认出来处死。' },
   reaper: { icon: '💀', name: '死神', text: '收割者扩展。谁移动时掷出 1，谁就要移动死神；死神停在谁那一格，谁就要掷骰查死神表，最坏会直接死掉。' },
   harbinger: { icon: '👁', name: '先驱者', text: '先驱者扩展。谁抽到事件牌，先驱者就移到谁那里。和它在同一区域时抽的牌换成先驱者牌；停在它那一格还要掷骰查表。' },
 };
@@ -425,7 +425,7 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
       {e.card && e.kind === 'card' && !e.t.includes('【') && <a class="ent ent-card" {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}> 【{CARD[e.card]?.name}】</a>}
       {e.dice && <span class="le-dice">{e.dice.map((d) => <DieFace n={d} />)}</span>}
       {hits[i] && <span class="le-hit" title="掷骰表里命中的这一条">→ {hits[i]}</span>}
-      {e.src && CARD[e.src] && <a class="le-src" title="来源：点开看卡" {...hoverCardProps(e.src)} onClick={() => onCard(e.src!)}>← {CARD[e.src].name}</a>}
+      {e.src && CARD[e.src] && <a class="le-src" title="来源：点开看牌" {...hoverCardProps(e.src)} onClick={() => onCard(e.src!)}>← {CARD[e.src].name}</a>}
       {e.fight && <button class={`le-why ${detail[i] ? 'on' : ''}`} {...hoverTipProps(`fight${i}`, fightTip(e.fight))} onClick={() => setDetail({ ...detail, [i]: !detail[i] })}>为什么</button>}
       {e.fight && detail[i] && <FightDetail f={e.fight} onCard={onCard} />}
     </div>

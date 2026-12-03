@@ -17,7 +17,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   } catch {
     /* 非 JSON */
   }
-  if (res.status === 429 && !data?.error) throw new Error('今天的免费额度用完了，请北京时间 8 点后再来');
+  if (res.status === 429 && !data?.error) throw new Error('服务器今天的免费请求额度用完了（Cloudflare 免费版），北京时间 8 点后恢复。单机模式不受影响');
   if (!res.ok) throw new Error(data?.error || `请求失败（${res.status}）`);
   return data as T;
 }

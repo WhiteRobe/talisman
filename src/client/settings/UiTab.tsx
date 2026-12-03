@@ -12,7 +12,7 @@ export function UiTab() {
   return (
     <>
       <Sec title="文字与缩放">
-        <Row label="日志字号" hint={<span class="st-logdemo" style={{ fontSize: `${p.logFont ?? LOG_FONT.def}px` }}>示例：<span class="le-gain">获得 1 金币</span> · <span class="le-loss">失去 1 生命</span></span>}>
+        <Row label="日志字号" hint={<span class="st-logdemo" style={{ fontSize: `${p.logFont ?? LOG_FONT.def}px` }}>示例：<span class="le-gain">获得 1 金币</span> · <span class="le-loss">失去 1 条生命</span></span>}>
           <Slider label="日志字号" value={p.logFont ?? LOG_FONT.def} min={LOG_FONT.min} max={LOG_FONT.max} step={0.5} fmt={(v) => `${v}px`} set={(v) => setPrefs({ logFont: v })} />
         </Row>
         <Row label="界面缩放" hint="左右两栏、右下角菜单和各个页面一起放大缩小；版图本身不受影响">

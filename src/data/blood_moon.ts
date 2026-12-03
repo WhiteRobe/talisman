@@ -120,25 +120,25 @@ const CHART_TEXT = WEREWOLF_CHART.map((t, i) => `（${i === 5 ? '6 或以上' : 
 // ======================= 冒险牌（111 张） =======================
 const ADVENTURE_DECK: CardDef[] = [
   // ---- 月相事件（16） ----
-  lunar('aegis_of_daylight', '白昼神盾', 'Aegis of Daylight', 'day', '每当有角色被生物击败，此次攻击改为视为平局。'),
+  lunar('aegis_of_daylight', '白昼神盾', 'Aegis of Daylight', 'day', '每当有角色被生物击败，此次攻击视为平局。'),
   lunar('all_hallows_eve', '万圣夜', 'All Hallows Eve', 'night', '每当有角色拜访陌生人或地点，他可以获得 2 金币。'),
   lunar('blinding_radiance', '炫目光辉', 'Blinding Radiance', 'day', '角色可以回避敌人，而不攻击它们。'),
   lunar('children_of_the_night', '暗夜之子', 'Children of the Night', 'night', '每当有角色遭遇写有“抽 1 张或更多冒险牌”的格子，他必须比要求多抽 1 张牌。'),
-  lunar('divine_retribution', '神罚', 'Divine Retribution', 'day', '每当有角色在自己的回合杀死敌人，他可以额外进行一个回合（每名角色每轮只能这样做一次）。'),
+  lunar('divine_retribution', '神罚', 'Divine Retribution', 'day', '每当有角色在自己的回合杀死敌人，他可以额外获得一个回合（每名角色每轮只能这样做一次）。'),
   lunar('fright_night', '惊魂夜', 'Fright Night', 'night', '每当有角色移动进入有敌人的格子，他必须在那里结束移动，而不是按骰子点数走完全程。'),
   lunar('guiding_light', '指引之光', 'Guiding Light', 'day', '每当有角色掷移动骰，他可以移动不超过点数的任意格数，而不必按骰子点数走完全程。'),
   lunar('holy_day', '圣日', 'Holy Day', 'day', '角色祈祷掷骰后，可以把点数加至多 3。'),
   lunar('luminous_blessing', '光辉祝福', 'Luminous Blessing', 'day', '每当有角色开始他的回合，他可以恢复 1 条生命或恢复 1 点命运。'),
-  lunar('midnight_howl', '午夜狼嚎', 'Midnight Howl', 'night', `每当有角色在战斗或灵能战斗中被敌人击败，除失去 1 条生命外，他还须${CHART}。`),
+  lunar('midnight_howl', '午夜狼嚎', 'Midnight Howl', 'night', `每当有角色在战斗或灵能战斗中被敌人击败，除失去 1 条生命外，他还要${CHART}。`),
   lunar('moon_mist', '月雾', 'Moon Mist', 'night', '每当有角色掷移动骰，他必须额外掷 1 颗骰，取较低的结果移动。'),
   lunar('morning_song', '晨歌', 'Morning Song', 'day', '每当有角色刚完成移动，他可以弃掉所在格上任意张他选择的冒险牌。'),
   lunar('night_of_the_pumpkin_king', '南瓜王之夜', 'Night of the Pumpkin King', 'night', '所有田野格都视为“抽 3 张牌”的格子。若田野格已有牌，只抽到总数为 3 张。'),
-  lunar('triumphant_daybreak', '凯旋黎明', 'Triumphant Daybreak', 'day', '每当有角色与生物进行战斗或灵能战斗，他可以把攻击点数 +2。'),
+  lunar('triumphant_daybreak', '凯旋黎明', 'Triumphant Daybreak', 'day', '每当有角色与生物战斗或灵能战斗，他可以把攻击点数 +2。'),
   lunar('vampiric_thirst', '嗜血渴望', 'Vampiric Thirst', 'night', '每当有角色杀死敌人，他可以获得 1 条生命。'),
   lunar('witching_hour', '巫术时刻', 'Witching Hour', 'night', `每当有角色开始他的回合，他可以${FULL_SPELLS}。`),
 
   // ---- 普通事件（2） ----
-  event('growing_suspicions', '疑心渐起', 'Growing Suspicions', 1, '每名角色须掷 1 颗骰，场上每有 1 名狼化者角色，点数 -1（最低为 1）：（1）失去 2 条生命（2–3）失去 1 条生命（4–5）失去下一回合（6）无事发生。随后弃掉此牌。'),
+  event('growing_suspicions', '疑心渐起', 'Growing Suspicions', 1, '每名角色都要掷 1 颗骰，场上每有 1 名狼化者角色，点数 -1（最低为 1）：（1）失去 2 条生命（2–3）失去 1 条生命（4–5）失去下一回合（6）无事发生。随后弃掉此牌。'),
   // talismanwiki 缺页，按波兰语页（Niepokój umarłych）回译（⚠ 见文档）
   event('restless_dead', '亡者不安', 'Restless Dead', 1, '收走每名角色的全部战利品并洗混。从你所在的格子开始按顺时针方向，在每一格各放 1 张正面朝上的敌人，直到战利品放完。随后弃掉此牌。'),
 
@@ -157,7 +157,7 @@ const ADVENTURE_DECK: CardDef[] = [
   enemy('lurking_horror', '潜伏恐魔', 'Lurking Horror', 'monster', 1, 'str', 3, `${REMAIN}${N('若你攻击潜伏恐魔，你不能掷攻击骰。')}`),
   enemy('pit_fiend_shirker', '怠惰坑魔', 'Pit Fiend Shirker', 'monster', 1, 'str', 4, '你可以把怠惰坑魔移到本区域内任意另一格，而不攻击它。'),
   enemy('swamp_creature', '沼泽怪物', 'Swamp Creature', 'monster', 1, 'str', 3, `一只来自沼泽的生物正在威胁这一带。${REMAIN}`),
-  enemy('wolfen', '狼魔', 'Wolfen', 'monster', 2, 'str', 3, `若你落败，除失去 1 条生命外，还须${CHART}。${REMAIN}`),
+  enemy('wolfen', '狼魔', 'Wolfen', 'monster', 2, 'str', 3, `若你落败，除失去 1 条生命外，还要${CHART}。${REMAIN}`),
 
   // ---- 敌人：技巧（遭遇编号 3） ----
   enemy('eventide_invoker', '暮色召唤者', 'Eventide Invoker', 'cultist', 1, 'craft', 4, `${FLIP('night')}若你杀死召唤者，把时间牌翻到白天。${HE_REMAINS}`),
@@ -177,16 +177,16 @@ const ADVENTURE_DECK: CardDef[] = [
   // ---- 陌生人（12） ----
   stranger('cairn_caretaker', '石冢守墓人', 'Cairn Caretaker', `${STAYS('守墓人')}你可以弃掉任意张你的战利品，每弃掉 1 张获得 1 点力量或技巧。`),
   reprint('cauldron_crone', 1),
-  stranger('corpse_collector', '收尸人', 'Corpse Collector', '翻开时，抽 8 张冒险牌，把其中的敌人作为战利品放在此牌上，其余弃掉。每次来访一次，你可以从此牌上拿走 1 张你选择的战利品。战利品全部被拿走后，弃掉此牌。这些战利品不计入这一格的牌数。'),
+  stranger('corpse_collector', '收尸人', 'Corpse Collector', '翻开时，抽 8 张冒险牌，把其中的敌人作为战利品放在此牌上，其余弃掉。每次来访限一次，你可以从此牌上拿走 1 张你选择的战利品。战利品全部被拿走后，弃掉此牌。这些战利品不计入这一格的牌数。'),
   stranger('dawn_bringer', '破晓者', 'Dawn Bringer', `获得 2 点命运，然后本区域内的其他所有角色可以各获得 1 点命运。${N('把时间牌翻到白天，然后弃掉此牌。')}`),
-  stranger('deranged_alchemist', '疯狂炼金术士', 'Deranged Alchemist', '掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去 1 点技巧（3）失去 1 点力量（4）获得 1 点力量（5）获得 1 点技巧（6）你可以把任意点或全部力量换成技巧（或反之），然后弃掉此牌。'),
+  stranger('deranged_alchemist', '疯狂炼金术士', 'Deranged Alchemist', '掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去 1 点技巧（3）失去 1 点力量（4）获得 1 点力量（5）获得 1 点技巧（6）你可以把任意点数（最多全部）的力量换成技巧（或反过来），然后弃掉此牌。'),
   stranger('fallen_adventurer', '阵亡冒险者', 'Fallen Adventurer', `${N('尸体复活，以力量 4 攻击你。')}${D('你可以从购买牌堆免费拿 1 件你选择的物品，然后弃掉此牌。')}`),
   stranger('ghostwood_ent', '鬼木树人', 'Ghostwood Ent', `你可以弃掉 1 张你的战利品，${FULL_SPELLS}。一旦有角色这样做，弃掉此牌。`),
   stranger('lantern_sprite', '提灯精灵', 'Lantern Sprite', `${STAYS('提灯精灵')}秘密查看冒险牌堆顶的 1 张牌，把它面朝下放在你选择的任意一名角色面前。该角色下一回合开始时，必须把这张牌放回冒险牌堆顶。`),
   stranger('mischievous_devil', '捣蛋小恶魔', 'Mischievous Devil', '掷 1 颗骰：（1–2）你必须把你的 1 件物品交给你选择的另一名角色（3–4）你必须随机抛弃你的 1 件物品（5–6）从任意一名角色那里拿走 1 件你选择的物品，然后弃掉此牌。'),
   stranger('night_carriage', '夜行马车', 'Night Carriage', `${D('掷 1 颗骰，把马车顺时针移动相应格数。')}${N('立即移到本区域内任意另一格，然后弃掉此牌。')}`),
   stranger('peasant_mob', '暴民', 'Peasant Mob', '若你是狼化者，你被杀死！若你不是狼化者，可以把暴民移到任意一处有冒险牌的格子，然后弃掉那一格的所有其他冒险牌。'),
-  stranger('the_phantom', '魅影', 'The Phantom', '翻开时，抽 8 张冒险牌，把其中的随从放在此牌上，其余弃掉。每次来访一次，你可以从此牌上拿走 1 名你选择的随从。随从全部被拿走后，弃掉此牌。这些随从不计入这一格的牌数。'),
+  stranger('the_phantom', '魅影', 'The Phantom', '翻开时，抽 8 张冒险牌，把其中的随从放在此牌上，其余弃掉。每次来访限一次，你可以从此牌上拿走 1 名你选择的随从。随从全部被拿走后，弃掉此牌。这些随从不计入这一格的牌数。'),
 
   // ---- 物品（9） ----
   object('book_of_the_dead', '亡者之书', 'Book of the Dead', 1, '每当你在灵能战斗中杀死敌人，可以把它放在此牌上，而不作为战利品。你可以弃掉此牌上任意个敌人，在你选择的一场灵能战斗中把它们的技巧加到你的技巧上。'),
@@ -194,21 +194,21 @@ const ADVENTURE_DECK: CardDef[] = [
   object('prayer_book', '祈祷书', 'Prayer Book', 1, '祈祷掷骰后，你可以把点数加至多 3。'),
   object('tricks_and_treats', '不给糖就捣蛋', 'Tricks and Treats', 2, '若你停在另一名角色所在的格子，可以从他那里拿走 1 件你选择的物品，然后把此牌交给他。这算作你本回合的遭遇。'),
   object('wolfsbane', '狼毒草', 'Wolfsbane', 2, '在狼人表上掷骰后，你可以把点数加至多 2。若你是狼化者，可以弃掉狼毒草来弃掉你的狼化牌。'),
-  object('wooden_stake', '木桩', 'Wooden Stake', 2, '当你即将与生物进行战斗或灵能战斗时，可以弃掉木桩，你的攻击骰自动视为掷出 6。', { sub: 'weapon' }),
+  object('wooden_stake', '木桩', 'Wooden Stake', 2, '当你即将与生物战斗或灵能战斗时，可以弃掉木桩，你的攻击骰自动视为掷出 6。', { sub: 'weapon' }),
 
   // ---- 魔法物品（12） ----
   magic('doomsword', '末日之剑', 'Doomsword', 1, '战斗中你的力量 +3。若你的攻击骰掷出 1，无论攻击点数多少，你都自动落败。', { sub: 'weapon', mods: { battle: 3 } }),
   magic('ghostwood_wand', '鬼木魔杖', 'Ghostwood Wand', 1, '每当有灵体被置入弃牌堆，你可以获得 1 个法术（若技巧允许）。'),
   // 常驻部分记 battle: 1；白天改为 +3 由引擎按时间牌处理
   magic('hammer_of_light', '光明之锤', 'Hammer of Light', 1, `战斗中你的力量 +1。${D('改为战斗中你的力量 +3。')}`, { sub: 'weapon', mods: { battle: 1 } }),
-  magic('holy_water', '圣水', 'Holy Water', 1, '邪恶角色不能持有圣水。你在沙漠中不会失去生命。你可以弃掉圣水，弃掉你即将与之进行灵能战斗的任意个敌人。', { mods: { forbid: 'evil' } }),
+  magic('holy_water', '圣水', 'Holy Water', 1, '邪恶角色不能持有圣水。你在沙漠中不会失去生命。你可以弃掉圣水，弃掉任意个你即将与之灵能战斗的敌人。', { mods: { forbid: 'evil' } }),
   magic('hungering_artefact', '饥渴神器', 'Hungering Artefact', 1, '在你的回合结束时，你必须弃掉你所在格的所有冒险牌。'),
   magic('living_doll', '活人偶', 'Living Doll', 1, '你必须拿走人偶，并抛弃你的其他所有物品。在你拜访城市的炼金术士、弃掉此物品换取 1 金币之前，你不能持有其他物品。'),
-  magic('pharaohs_crown', '法老之冠', "Pharaoh's Crown", 1, '若你与生物进行战斗或灵能战斗，可以迫使该生物重掷攻击骰。每回合只能这样做一次。'),
+  magic('pharaohs_crown', '法老之冠', "Pharaoh's Crown", 1, '若你与生物战斗或灵能战斗，可以迫使该生物重掷攻击骰。每回合只能这样做一次。'),
   magic('self_portrait', '自画像', 'Self-Portrait', 1, '翻开时，在此牌上放 4 条生命。每当你失去 1 条生命，可以改为弃掉自画像上的 1 条生命。自画像上的生命全部弃掉后，弃掉此牌。'),
   // 常驻部分记 psychic: 1；夜晚改为 +3 由引擎按时间牌处理
   magic('shadow_dagger', '暗影匕首', 'Shadow Dagger', 1, `灵能战斗中你的技巧 +1。${N('改为灵能战斗中你的技巧 +3。')}`, { sub: 'weapon', mods: { psychic: 1 } }),
-  magic('sun_shield', '太阳盾', 'Sun Shield', 1, `若你在战斗或灵能战斗中落败，掷 1 颗骰：（1–5）你照常输掉这次攻击（6）你没有输掉，此次攻击改为视为平局。${D('掷骰后你可以把点数加至多 3。')}`, { sub: 'armour' }),
+  magic('sun_shield', '太阳盾', 'Sun Shield', 1, `若你在战斗或灵能战斗中落败，掷 1 颗骰：（1–5）你照常输掉这次攻击（6）你没有输掉，此次攻击视为平局。${D('掷骰后你可以把点数加至多 3。')}`, { sub: 'armour' }),
   magic('syphoning_sceptre', '汲能权杖', 'Syphoning Sceptre', 1, '若你在战斗或灵能战斗中击败一名角色，可以拿走他的 1 点力量或技巧加到你自己身上，代替通常的奖励。', { sub: 'weapon' }),
   magic('witchs_broom', '女巫扫帚', "Witch's Broom", 1, N('你移动时，可以移动不超过骰子点数的任意格数，而不必按骰子点数走完全程。')),
 
@@ -221,7 +221,7 @@ const ADVENTURE_DECK: CardDef[] = [
   follower('keeper_of_the_vigil', '守夜人', 'Keeper of the Vigil', 2, `${FLIP('day')}你抽到 1 张冒险牌后，可以弃掉它，另抽 1 张冒险牌代替，你必须遭遇这张牌。随后守夜人离开，前往弃牌堆。`),
   follower('lost_soul', '迷失之魂', 'Lost Soul', 1, '你拜访礼拜堂或墓地之后，可以弃掉迷失之魂，获得 1 点力量、1 点技巧、1 条生命、1 点命运或 1 个法术（若技巧允许）。'),
   follower('red_riding_hood', '小红帽', 'Red Riding Hood', 1, '你完成移动后，必须把你所在区域内离你最近的敌人移到你所在的格子。若有两个或更多敌人距离相同，由你选择移动哪一个。'),
-  follower('the_bride', '新娘', 'The Bride', 1, '你须弃掉 1 张战利品，新娘才会成为你的随从。你攻击另一名角色时，可以选择进行灵能战斗；被其他角色攻击时不能这样做。'),
+  follower('the_bride', '新娘', 'The Bride', 1, '你必须弃掉 1 张战利品，新娘才会成为你的随从。你攻击另一名角色时，可以选择进行灵能战斗；被其他角色攻击时不能这样做。'),
   follower('torchbearer', '持火炬者', 'Torchbearer', 1, `${FLIP('day')}若你被生物击败，你承受所有惩罚，但可以立即再次攻击该生物，而不结束你的回合。每回合只能这样做一次。`),
   follower('witch_finder', '猎巫人', 'Witch Finder', 1, '你遭遇写有“抽 1 张或更多冒险牌”的格子并抽完要求的张数之后，若你所在格没有敌人，可以额外抽 1 张牌。'),
   // “狼化者角色不能拥有”：CardMods.forbid 只管阵营，需引擎单独判断
@@ -229,14 +229,14 @@ const ADVENTURE_DECK: CardDef[] = [
 
   // ---- 地点（12） ----
   // 遭遇编号 1（英文、波兰语卡页一致）
-  place('boneyard', '骸骨场', 'Boneyard', 1, `${STAYS('骸骨场')}每次来访一次，若冒险弃牌堆顶的牌是敌人，你必须把它放到这一格。`, { enc: 1 }),
+  place('boneyard', '骸骨场', 'Boneyard', 1, `${STAYS('骸骨场')}每次来访限一次，若冒险弃牌堆顶的牌是敌人，你必须把它放到这一格。`, { enc: 1 }),
   place('city_of_the_shadows', '暗影之城', 'City of the Shadows', 1, `掷骰并按点数结算：（1–2）吸血鬼亲王以技巧 9 攻击你（3–5）${CHART}（6–8）获得 1 个法术（9–11）获得 1 点技巧（12）获得 1 张护符，然后弃掉此牌。${D('掷 1 颗骰。')}${N('掷 2 颗骰。')}`),
-  place('gypsy_caravan', '吉普赛篷车', 'Gypsy Caravan', 1, `每次来访一次，你可以支付 3 金币获得下列效果，然后掷 1 颗骰，把篷车顺时针移动相应格数。${D('获得 1 点力量。')}${N('获得 1 点技巧。')}`),
+  place('gypsy_caravan', '吉普赛篷车', 'Gypsy Caravan', 1, `每次来访限一次，你可以支付 3 金币获得下列效果，然后掷 1 颗骰，把篷车顺时针移动相应格数。${D('获得 1 点力量。')}${N('获得 1 点技巧。')}`),
   place('haunted_hamlet', '闹鬼村落', 'Haunted Hamlet', 1, `${STAYS('闹鬼村落')}${D('你拜访闹鬼村落时，视为拜访村庄。')}${N('你拜访闹鬼村落时，必须把任意区域内的 1 个灵体移到这一格。')}`, { enc: 1 }),
   place('laboratory', '实验室', 'Laboratory', 1, '你可以复活你的 1 张战利品（把此牌放在该敌人上）。被复活的敌人成为你的随从，在你选择的一场战斗或灵能战斗中把它的力量或技巧加到你的属性上；之后弃掉此牌和被复活的敌人。'),
   place('raging_volcano', '狂暴火山', 'Raging Volcano', 1, '掷 1 颗骰：（1–2）失去 1 条生命（3–4）弃掉本区域内所有其他冒险牌（5–6）弃掉每个区域内的所有冒险牌（包括此牌）。'),
   place('sacred_ground', '圣地', 'Sacred Ground', 1, `${STAYS('圣地')}${D(PRAY_DAY)}${N(PRAY_NIGHT)}`),
-  place('treasure_trove', '宝藏窖', 'Treasure Trove', 2, '翻开时，掷 2 颗骰，在此牌上放等量的金币。每次来访一次，你可以从此牌上拿走至多 2 金币。金币全部被拿走后，弃掉此牌。'),
+  place('treasure_trove', '宝藏窖', 'Treasure Trove', 2, '翻开时，掷 2 颗骰，在此牌上放等量的金币。每次来访限一次，你可以从此牌上拿走至多 2 金币。金币全部被拿走后，弃掉此牌。'),
   place('twilight_forest', '暮光森林', 'Twilight Forest', 1, `${D('把时间牌翻到夜晚，然后弃掉此牌。')}${N('掷 1 颗骰，抽相应张数的冒险牌。把其中你选择的 1 张放到这一格，其余弃掉。')}`, { enc: 1 }),
   // talismanwiki 缺存档；英文摘要“1 点力量和 1 点技巧”，波兰语页“1 点力量或技巧”（⚠ 见文档）
   place('wall_of_fire', '火墙', 'Wall of Fire', 1, '任何角色在移动中进入这一格，都必须在此结束移动。若你没有护符，失去 1 条生命。若你有护符，获得 1 点力量和 1 点技巧，然后弃掉此牌。', { enc: 1 }),
@@ -251,7 +251,7 @@ const SPELL_DECK: CardDef[] = [
   spell('curse_of_the_werewolf', '狼人诅咒', 'Curse of the Werewolf', 2, ON_OTHER, `若该角色不是狼化者，他变成狼化者。若该角色已是狼化者，他必须${CHART}。`),
   spell('drain_life', '吸取生命', 'Drain Life', 1, '对你即将遭遇的敌人施放', '弃掉该敌人，恢复等同于其力量或技巧的生命。'),
   spell('exorcise', '驱魔术', 'Exorcise', 1, '在你刚完成移动时施放', `弃掉任意区域内的 1 个灵体。${D('你可以把该灵体作为战利品拿走，而不是弃掉。')}`),
-  spell('feral_hunger', '野性饥渴', 'Feral Hunger', 1, '在任意角色即将与生物进行战斗或灵能战斗时施放', `该生物的攻击骰自动视为掷出 6。${N('直到你的下一回合开始前，所有生物的攻击骰都自动视为掷出 6。')}`),
+  spell('feral_hunger', '野性饥渴', 'Feral Hunger', 1, '在任意角色即将与生物战斗或灵能战斗时施放', `该生物的攻击骰自动视为掷出 6。${N('直到你的下一回合开始前，所有生物的攻击骰都自动视为掷出 6。')}`),
   spell('haunting_poltergeist', '缠身骚灵', 'Haunting Poltergeist', 1, ON_OTHER, '该角色必须把此牌收为随从，并且每回合只能移动 1 格。该角色经由桥、木筏或渡船渡过风暴河时，必须弃掉此牌。'),
   spell('reanimate', '复活术', 'Reanimate', 1, '对你刚杀死的敌人施放（把此牌放在该敌人上）', '被复活的敌人成为你的随从，在你选择的 1 场战斗或灵能战斗中把它的力量或技巧加到你的属性上。之后弃掉此牌和被复活的敌人。'),
   spell('solstice_ritual', '至日仪式', 'Solstice Ritual', 1, '随时施放', '翻转时间牌。'),
@@ -293,7 +293,7 @@ const ENDINGS: CardDef[] = [
     '所有玩家开局都使用善良阵营的角色。角色始终是善良阵营；若有效果会改变角色的阵营，他改为失去 1 条生命。' +
     '开局时，每名角色从命运储备中拿 2 点命运放到此牌上。每当夜幕降临，弃掉此牌上的 1 点命运。若最后 1 点命运被弃掉，游戏结束，所有玩家都输了。若在最后 1 点命运被弃掉之前有角色进入谕令王冠，所有玩家都获胜！' +
     '角色之间不能互相攻击。改为：角色彼此遭遇时，可以自由交换金币、物品和随从。' +
-    '若 2 名或更多角色在同一格，他们可以在战斗或灵能战斗中把各自的力量值或技巧值相加。'),
+    '若 2 名或更多角色在同一格，他们可以在战斗或灵能战斗中把各自的力量或技巧相加。'),
 ];
 
 export const BLOOD_MOON_CARDS: CardDef[] = [...ADVENTURE_DECK, ...SPELL_DECK, ...TIME_DECK, ...LYCANTHROPE_DECK, ...ENDINGS];
@@ -345,7 +345,7 @@ export const BLOOD_MOON_CHARACTERS: CharacterDef[] = [
     str: 3, craft: 3, life: 4, fate: 2, align: 'good', start: 'o6', spells: 0,
     abilities: [
       '你遭遇写有“抽 1 张或更多冒险牌”的格子并抽完要求的张数之后，可以进行调查：弃掉你所在格上 1 张不是敌人的牌，再抽 1 张牌代替，你必须遭遇这张牌。',
-      '每当你与敌人进行战斗或灵能战斗，你的攻击骰 +1。',
+      '每当你与敌人战斗或灵能战斗，你的攻击骰 +1。',
       '每当你拜访墓地，可以抽 1 张冒险牌，代替结算该格的指示。',
     ],
   },

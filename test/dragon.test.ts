@@ -131,11 +131,11 @@ describe('dragon expansion', () => {
     ]);
     for (const id of DRAGON_BREATH) expect(card(id).sub, id).toBe('dragon');
     // 灵能战斗前喷吐的是技巧龙
-    for (const id of DRAGON_BREATH.filter((x) => card(x).text.includes('进行灵能战斗之前'))) expect(card(id).craft, id).toBeDefined();
+    for (const id of DRAGON_BREATH.filter((x) => card(x).text.includes('灵能战斗之前'))) expect(card(id).craft, id).toBeDefined();
     expect(card('gilded_dragon').text).toContain('灵能战斗之前'); // FAQ 勘误
     expect(Object.values(DRAGON_KING_BOOST).length).toBe(6);
     for (const [id, lord] of Object.entries(DRAGON_KING_BOOST)) expect(card(id).text, id).toContain(`若${DRACONIC_LORDS.find((l) => l.id === lord)!.name}是龙王`);
-    for (const id of Object.keys(DRAGON_ON_REVEAL)) expect(card(id).text, id).toContain('揭示时');
+    for (const id of Object.keys(DRAGON_ON_REVEAL)) expect(card(id).text, id).toContain('翻开时');
   });
 
   it('items: weapons, armour, mods', () => {

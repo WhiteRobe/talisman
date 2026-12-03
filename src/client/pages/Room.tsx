@@ -16,7 +16,7 @@ export function Room({ id }: { id: string }) {
   useEffect(() => {
     if (me.value === undefined) api.me().then((u) => (me.value = u)).catch(() => (me.value = null));
   }, []);
-  if (me.value === undefined) return <div class="page"><div class="empty-hint">加载中…</div></div>;
+  if (me.value === undefined) return <div class="page"><div class="empty-hint">加载中……</div></div>;
   if (!me.value) return <div class="page"><header class="page-top"><button class="btn ghost" onClick={() => go('/online')}>← 大厅</button><h1>加入房间</h1></header><Login /></div>;
   return <RoomInner id={id} key={me.value.id} />;
 }
@@ -71,7 +71,7 @@ function OnlineHud({ s, names }: { s: OnlineRoom; names: string[] }) {
   const proxy = room?.seats.filter((x) => x?.proxy).map((x) => x!.name) ?? [];
   return (
     <div class="online-hud">
-      <span class={`conn ${st}`} title="连接状态">{st === 'open' ? '● 已连接' : st === 'connecting' ? '◌ 重连中…' : '○ 断线，重连中…'}</span>
+      <span class={`conn ${st}`} title="连接状态">{st === 'open' ? '● 已连接' : st === 'connecting' ? '◌ 重连中……' : '○ 断线，重连中……'}</span>
       {view?.phase !== 'over' && mine && (
         <span class={`turn-me${mine.deadline && left(mine.deadline)! <= 10 ? ' urgent' : ''}`}>
           轮到你{mine.react ? '（可选响应）' : ''}{mine.deadline ? ` · 剩 ${left(mine.deadline)} 秒${mine.react ? '，超时不发动' : '，超时由 AI 代选'}` : ''}
@@ -79,7 +79,7 @@ function OnlineHud({ s, names }: { s: OnlineRoom; names: string[] }) {
       )}
       {view?.phase !== 'over' && others.length > 0 && (
         <span class="turn-wait">
-          <span class="thinking" />等待 {others.map((w) => names[w.seat] ?? `座位 ${w.seat + 1}`).join('、')} 选择…
+          <span class="thinking" />等待 {others.map((w) => names[w.seat] ?? `座位 ${w.seat + 1}`).join('、')} 选择……
           {soonest && ` ${left(soonest.deadline)} 秒`}
         </span>
       )}
@@ -112,7 +112,7 @@ function RoomInner({ id }: { id: string }) {
   const room = s.room.value;
   const [chat, setChat] = useState('');
   const invite = useInviteBase();
-  if (!room) return <div class="page"><div class="empty-hint">{s.status.value === 'closed' ? '连接断开，正在重试…' : '正在进入房间…'}</div></div>;
+  if (!room) return <div class="page"><div class="empty-hint">{s.status.value === 'closed' ? '连接断开，正在重试……' : '正在进入房间……'}</div></div>;
 
   const host = s.host.value;
   const spect = room.spectators ?? [];
@@ -127,7 +127,7 @@ function RoomInner({ id }: { id: string }) {
         <span class="muted">房间码 {room.code}</span>
         {spect.length > 0 && <span class="muted" title={spect.join('、')}> · {spect.length} 人观战</span>}
         {away.map(({ x, i }) => <button type="button" class="btn small ghost" onClick={() => confirm(`让 AI 永久接管 ${x!.name} 的座位？`) && s.send({ type: 'kick', seat: i })}>AI 接管 {x!.name}</button>)}
-        <input class="input chat-in" placeholder="聊天…" value={chat} maxLength={100} onInput={(e) => setChat((e.target as HTMLInputElement).value)} onKeyDown={(e) => {
+        <input class="input chat-in" placeholder="聊天……" value={chat} maxLength={100} onInput={(e) => setChat((e.target as HTMLInputElement).value)} onKeyDown={(e) => {
           if (e.key === 'Enter' && chat.trim()) {
             s.send({ type: 'chat', text: chat });
             setChat('');
@@ -147,7 +147,7 @@ function RoomInner({ id }: { id: string }) {
         <h1>{room.name}</h1>
         <span class="muted">房间码 <b class="code">{room.code}</b></span>
         <button type="button" class="btn small" onClick={() => copy(link, '邀请链接已复制')}>复制邀请链接</button>
-        <span class={`conn ${s.status.value}`}>{s.status.value === 'open' ? '● 已连接' : '○ 重连中…'}</span>
+        <span class={`conn ${s.status.value}`}>{s.status.value === 'open' ? '● 已连接' : '○ 重连中……'}</span>
       </header>
       <div class="home-grid">
         <section class="panel">

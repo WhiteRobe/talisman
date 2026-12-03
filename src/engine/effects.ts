@@ -45,7 +45,7 @@ export function* missTurn(g: Game, q: Player, rest: boolean): Gen {
     throw new EndTurn('失去回合');
   }
   q.miss++;
-  g.log(`${q.name} 将失去下一回合`, { seat: q.seat });
+  g.log(`${q.name} 会失去下一回合`, { seat: q.seat });
 }
 
 const inRegion = (g: Game, region: string) => g.living().filter((q) => regionOf(q.space) === region);
@@ -104,7 +104,7 @@ function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
   removeFrom(g, p, c);
   g.discard(c, p);
   g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
-  if ((isChar(p, 'gypsy') || hasObj(p, 'astrolabe') || hasObj(p, 'lughs_cloak')) && (yield* g.yesNo(p.seat, `${isChar(p, 'gypsy') ? '吉普赛人' : hasObj(p, 'lughs_cloak') ? '卢格的斗篷' : '星盘'}预知了【${d.name}】，要避开它吗？（只对你无效）`, '避开', '照常结算', [0.5, 0], { resp: { src: isChar(p, 'gypsy') ? 'char:gypsy' : hasObj(p, 'lughs_cloak') ? 'lughs_cloak' : 'astrolabe', stakes: 'blind' } }))) {
+  if ((isChar(p, 'gypsy') || hasObj(p, 'astrolabe') || hasObj(p, 'lughs_cloak')) && (yield* g.yesNo(p.seat, `${isChar(p, 'gypsy') ? '吉普赛人' : hasObj(p, 'lughs_cloak') ? '卢格的斗篷' : '星盘'}预知了【${d.name}】，要不要避开？（只是对你不生效）`, '避开', '照常结算', [0.5, 0], { resp: { src: isChar(p, 'gypsy') ? 'char:gypsy' : hasObj(p, 'lughs_cloak') ? 'lughs_cloak' : 'astrolabe', stakes: 'blind' } }))) {
     g.log(`${p.name} 预知了这个事件，没有受到影响`, { seat: p.seat });
     return;
   }
@@ -120,7 +120,7 @@ function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
       return;
     case 'blizzard':
       s.blizzard = { seat: p.seat, left: 2 };
-      g.log('暴风雪笼罩大地：两轮之内所有角色每回合只能走 1 格', { kind: 'warn' });
+      g.log('暴风雪来了：接下来两轮，所有角色每回合只能走 1 格', { kind: 'warn' });
       return;
     case 'book_of_spells':
       yield* g.fillSpells(p);
@@ -210,7 +210,7 @@ export function* wish(g: Game, p: Player, who: string): Gen {
   else if (v === 'spell') yield* g.gainSpell(p, 1);
   else {
     const ring = regionSpaces(p.space);
-    const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
+    const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到哪一格？');
     g.moveTo(p, dest, '被传送');
     throw new Moved(true);
   }
@@ -229,7 +229,7 @@ function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   yield* visitCard(g, p, c, 'stranger');
-  if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `卢格的斗篷：不受【${cardName(c.id)}】影响？`, '避开', '照常遭遇', [0, 0.1], { resp: { src: 'lughs_cloak', stakes: 'blind' } }))) return;
+  if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `【卢格的斗篷】：要不要避开【${cardName(c.id)}】？`, '避开', '照常遭遇', [0, 0.1], { resp: { src: 'lughs_cloak', stakes: 'blind' } }))) return;
   if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);
   switch (kindOf(c.id)) {
     case 'enchanter':
@@ -237,7 +237,7 @@ function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
     case 'phantom': {
       const ok = c.id === 'enchanter' ? craft(s, p) >= 4 : c.id === 'fairy' ? p.align === 'good' : p.align === 'evil';
       if (!ok) {
-        g.log(`${cardName(c.id)}对你不感兴趣`);
+        g.log(`${cardName(c.id)}对 ${p.name} 不感兴趣`);
         return;
       }
       removeFrom(g, p, c);
@@ -246,17 +246,17 @@ function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
       return;
     }
     case 'healer':
-      if (!g.heal(p, 2)) g.log('你不需要治疗');
+      if (!g.heal(p, 2)) g.log(`${p.name} 不需要治疗`);
       return;
     case 'hermit':
       yield* hermitVisit(g, p, c);
       return;
     case 'mage':
       if (p.align === 'good' && p.spells.length < spellLimit(s, p)) yield* g.gainSpell(p, 1);
-      else g.log('法师没有给你法术');
+      else g.log(`法师没给 ${p.name} 法术`);
       return;
     case 'sorcerer':
-      if (p.gold >= 1 && p.spells.length < spellLimit(s, p) && (yield* g.yesNo(p.seat, '术士：1 金币买一个法术？', '买', '不买', [0.4, 0]))) {
+      if (p.gold >= 1 && p.spells.length < spellLimit(s, p) && (yield* g.yesNo(p.seat, '术士：要不要花 1 金币买 1 个法术？', '买', '不买', [0.4, 0]))) {
         p.gold--;
         yield* g.gainSpell(p, 1);
       }
@@ -281,10 +281,10 @@ export function* hermitVisit(g: Game, p: Player, c: CardInst): Gen {
   g.discard(c, p);
   const t = g.takeTalisman();
   if (!t) {
-    g.log('隐士想送你护符，可惜已经没有了');
+    g.log(`隐士想送 ${p.name} 一张护符，可惜已经发完了`);
     return;
   }
-  g.log('隐士送给你一枚护符');
+  g.log(`隐士送给 ${p.name} 一张护符`);
   yield* g.give(p, t);
 }
 
@@ -318,7 +318,7 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
       const val = (x: number) => [0, -1, -0.2, -0.6, 0.5, 0.5, 0.8][Math.min(6, x)];
       const [d0] = yield* g.roll(p, 1, '洞穴', { rate: (x) => val(x[0] + (dwarf ? 1 : 0)) });
       let d = d0;
-      if (dwarf && d < 6 && (yield* g.yesNo(p.seat, `洞穴：掷出 ${d}，矮人可以 +1`, `+1（${d + 1}）`, `保持 ${d}`, [val(d + 1), val(d)], { resp: { src: 'char:dwarf' } }))) d++;
+      if (dwarf && d < 6 && (yield* g.yesNo(p.seat, `洞穴：掷出 ${d}：矮人可以 +1，要不要加？`, `+1（${d + 1}）`, `保持 ${d}`, [val(d + 1), val(d)], { resp: { src: 'char:dwarf' } }))) d++;
       if (d === 1 || d === 2) {
         const r = yield* fightCreature(g, p, d === 1 ? { name: '洞穴里的龙', value: 7, psychic: false, dragon: true } : { name: '洞穴里的哥布林', value: 2, psychic: false }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
@@ -329,7 +329,7 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
       return;
     }
     case 'magic_portal': {
-      if (!(yield* g.yesNo(p.seat, '魔法传送门：要穿过去吗？（掷骰决定去向）', '穿过', '不穿', [0.1, 0]))) return;
+      if (!(yield* g.yesNo(p.seat, '魔法传送门：要不要穿过去？（掷骰决定去哪）', '穿过', '不穿', [0.1, 0]))) return;
       const to = ['o8', 'o0', 'o12', 'm8', 'm12', 'i0'];
       const [r] = yield* g.roll(p, 1, '魔法传送门', {});
       g.moveTo(p, to[r - 1], '穿过传送门');
@@ -341,14 +341,14 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
       return;
     case 'marsh':
       if (strength(s, p) < 5) {
-        g.log('力量不足 5，陷进了沼泽');
+        g.log(`${p.name} 力量不到 5，陷进了沼泽`);
         yield* missTurn(g, p, s.spaces[p.space].cards.some((x) => x !== c && CARD[x.id].type === 'place'));
       }
       return;
     case 'maze':
       if (isChar(p, 'dwarf')) return;
       if (craft(s, p) < 5) {
-        g.log('技巧不足 5，在迷宫里迷了路');
+        g.log(`${p.name} 技巧不到 5，在迷宫里迷了路`);
         yield* missTurn(g, p, s.spaces[p.space].cards.some((x) => x !== c && CARD[x.id].type === 'place'));
       }
       return;
@@ -360,7 +360,7 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
       else if (d === 5) g.gainLife(p, 1);
       else if (d === 6) {
         const ring = regionSpaces(p.space);
-        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '神龛把你传送到');
+        const dest = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '神龛：要传送到哪一格？');
         g.moveTo(p, dest, '被传送');
         throw new Moved(true);
       } else g.log('祈祷没有得到回应');

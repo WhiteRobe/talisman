@@ -123,7 +123,7 @@ const TERRAIN_DECK: CardDef[] = [
   terrain(T_BARRENS, '不毛之地', 'Barrens', '失去 1 条生命。'),
   terrain(T_BOG, '泥沼', 'Bog', DRAW1_ALWAYS + '你在此格时，你的每次掷骰结果 -1（最低为 1）。'),
   terrain('terrain_chasm', '深渊', 'Chasm', '为你自己和你的每名随从各掷 1 颗骰。为你掷出 1 或 2，失去 1 条生命；为随从掷出 1 或 2，该随从被杀死。'),
-  terrain(T_CRATER, '陨坑', 'Crater', '掷 1 颗骰：（1）徒劳搜寻，失去 1 回合（2–3）余温未散，失去 1 条生命（4–5）珍贵矿石，获得 1 金币（6）奇异能量，获得 1 点力量或 1 点技巧。'),
+  terrain(T_CRATER, '陨坑', 'Crater', '掷 1 颗骰：（1）徒劳搜寻，失去一回合（2–3）余温未散，失去 1 条生命（4–5）珍贵矿石，获得 1 金币（6）奇异能量，获得 1 点力量或 1 点技巧。'),
   terrain(T_FLOODLAND, '泽国', 'Floodland', DRAW1_ALWAYS + '然后抛弃你的 1 件物品或 1 名随从。'),
   terrain(T_HELLPITS, '地狱深坑', 'Hellpits', '抽 2 张先驱者牌，即使此格已有牌也要抽。'),
   terrain(T_NECROPOLIS, '亡者之城', 'Necropolis', '把弃牌堆洗混，从中抽 3 张牌。若此格已有牌，只抽到总数为 3 张。'),
@@ -166,7 +166,7 @@ const HARBINGER_DECK: CardDef[] = [
   either('the_beast', '末日之兽', 'The Beast', 18, `启示录之兽已经崛起。角色必须支付 2 条生命才能进入谕令王冠。${REMAIN}`),
 
   // ---- 敌人：力量（遭遇编号 2） ----
-  enemy('skeleton', '骷髅', 'Skeleton', 'undead', 3, 'str', 1, '只要你拥有此牌作为战利品，与你进行战斗或灵能战斗的灵体和亡灵攻击点数 +1。'),
+  enemy('skeleton', '骷髅', 'Skeleton', 'undead', 3, 'str', 1, '只要你拥有此牌作为战利品，与你战斗或灵能战斗的灵体和亡灵攻击点数 +1。'),
   enemy('swarm_of_flies', '蝇群', 'Swarm of Flies', 'animal', 2, 'str', 2, '密密麻麻的蝇群正给这片土地带来毁灭。只要你拥有此牌作为战利品，你的携带上限 -1。'),
   enemy('skeleton_king', '骷髅王', 'Skeleton King', 'undead', 1, 'str', 3, `骷髅王统治着一个白骨与腐朽的王国。你每有 1 点战利品点数，他的攻击点数 +1。${HE_REMAINS}`),
   // talismanwiki 缺页，按波兰语页（Padlinożerne bestie）翻译、俄语页核对（⚠ 见文档）
@@ -175,17 +175,17 @@ const HARBINGER_DECK: CardDef[] = [
   enemy('putrid_zombie', '腐烂僵尸', 'Putrid Zombie', 'undead', 1, 'str', 3, '即使最坚忍的英雄也受不了这只丑恶生物的恶臭。只要你拥有此牌作为战利品，你就不能拥有随从。'),
   enemy('herald_of_war', '战争使者', 'Herald of War', 'demon', 1, 'str', 4, `与战争使者战斗时，若你的任意一颗骰掷出 4、5 或 6，他的攻击点数 +2。${HE_REMAINS}`),
   enemy('nephilim', '拿非利人', 'Nephilim', 'monster', 1, 'str', 5, `当你击败拿非利人，选择另一名角色，他获得 1 点力量和 1 点技巧。拿非利人会留在这里，直到被杀死。`),
-  enemy('bone_giant', '骸骨巨人', 'Bone Giant', 'undead', 1, 'str', 5, `若你击败骸骨巨人，掷 1 颗骰。若掷出 4、5 或 6，此次攻击改为视为平局。${REMAIN}`),
+  enemy('bone_giant', '骸骨巨人', 'Bone Giant', 'undead', 1, 'str', 5, `若你击败骸骨巨人，掷 1 颗骰。若掷出 4、5 或 6，此次攻击视为平局。${REMAIN}`),
   enemy('demon_of_pride', '傲慢恶魔', 'Demon of Pride', 'demon', 1, 'str', 6, `当你击败傲慢恶魔，把你的全部技巧点数换成力量点数。${REMAIN}`),
 
   // ---- 敌人：技巧（遭遇编号 3） ----
-  enemy('herald_of_death', '死亡使者', 'Herald of Death', 'demon', 1, 'craft', 2, `与死亡使者进行灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 条生命。${REMAIN}`),
+  enemy('herald_of_death', '死亡使者', 'Herald of Death', 'demon', 1, 'craft', 2, `与死亡使者灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 条生命。${REMAIN}`),
   enemy('demon_of_sloth', '懒惰恶魔', 'Demon of Sloth', 'demon', 1, 'craft', 2, '只要你拥有此牌作为战利品，若你的移动骰掷出 1，你的回合立即结束。'),
   // 俄语页写“力量 3”，英文、波兰语页都是技巧 3、遭遇编号 3
   enemy('doomsday_prophet', '末日先知', 'Doomsday Prophet', 'cultist', 3, 'craft', 3, `小心骗子和假先知。当你击败这个敌人，掷 1 颗骰。若掷出 1 或 2，弃掉${TOP_OMEN}。${SHE_REMAINS}`),
   enemy('vengeful_ghosts', '复仇幽魂', 'Vengeful Ghosts', 'spirit', 2, 'craft', 3, '它们的死亡哀嚎永不停息。只要你拥有此牌作为战利品，你每张战利品的点数 -1。'),
-  enemy('herald_of_disease', '疫病使者', 'Herald of Disease', 'demon', 1, 'craft', 3, `与疫病使者进行灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 点力量或 1 点技巧。${REMAIN}`),
-  enemy('herald_of_famine', '饥荒使者', 'Herald of Famine', 'demon', 1, 'craft', 4, `与饥荒使者进行灵能战斗时，若你的任意一颗骰掷出 4、5 或 6，你必须杀死你的 1 名随从。${SHE_REMAINS}`),
+  enemy('herald_of_disease', '疫病使者', 'Herald of Disease', 'demon', 1, 'craft', 3, `与疫病使者灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 点力量或 1 点技巧。${REMAIN}`),
+  enemy('herald_of_famine', '饥荒使者', 'Herald of Famine', 'demon', 1, 'craft', 4, `与饥荒使者灵能战斗时，若你的任意一颗骰掷出 4、5 或 6，你必须杀死你的 1 名随从。${SHE_REMAINS}`),
   enemy('infernal_corruptor', '地狱腐化者', 'Infernal Corruptor', 'demon', 1, 'craft', 4, `若你击败地狱腐化者，选择另一名角色，然后把你的 1 名随机随从交给该角色。${HE_REMAINS}`),
   enemy('crypt_horror', '墓穴恐魔', 'Crypt Horror', 'spirit', 1, 'craft', 4, `它承载着千年的厄运与绝望。当你击败墓穴恐魔，失去你的全部命运，并弃掉你的全部法术。${REMAIN}`),
   enemy('essence_eater', '噬魂者', 'Essence Eater', 'demon', 1, 'craft', 5, `它收集了上千个灵魂的生命精华。当你击败噬魂者，其他所有角色将生命全部恢复。${REMAIN}`),
@@ -209,7 +209,7 @@ const HARBINGER_DECK: CardDef[] = [
   magic('black_astrolabe', '黑色星盘', 'Black Astrolabe', '你可以无视任何预兆牌的效果。你在自己的回合中第一次抽到事件时，在先驱者表上掷骰，点数 -1（最低为 1）。'),
   magic('armour_of_humility', '谦卑之甲', 'Armour of Humility', '若你在战斗中落败并刚失去 1 条生命，可以掷 1 颗骰。若掷出 3、4、5 或 6，盔甲保护了你，你没有失去那条生命，但仍然输掉这场战斗。每当你赢得一场战斗，除非支付 1 点命运，否则失去 1 条生命。', { sub: 'armour' }),
   magic('cursed_talisman', '受诅咒的护符', 'Cursed Talisman', '只有拥有一张传说中的护符，你才能进入烈焰谷。你在矿坑和地穴掷骰时，结果 +3。'),
-  magic('ancient_calendar', '古历', 'Ancient Calendar', `每当你抽到事件，你可以把先驱者移到任意一处有角色的格子，代替正常移动先驱者。每当${TOP_OMEN}被弃掉，你必须失去 1 回合。`),
+  magic('ancient_calendar', '古历', 'Ancient Calendar', `每当你抽到事件，你可以把先驱者移到任意一处有角色的格子，代替正常移动先驱者。每当${TOP_OMEN}被弃掉，你必须失去一回合。`),
 
   // ---- 随从（4，全部受诅咒） ----
   follower('white_maiden', '白衣少女', 'White Maiden', '你的技巧 +2。每当你收下 1 名随从（白衣少女除外），失去 1 条生命。', { mods: { craft: 2 } }),
@@ -251,7 +251,7 @@ const OMEN_DECK: CardDef[] = [
   omen('omen_the_conjunction', '合相', 'The Conjunction', `群星的一次大合相使魔法在大地上奔涌。每名角色的法术上限 +1。每名角色${SPELL_IF}。`),
   omen('omen_mysterious_knowledge', '神秘知识', 'Mysterious Knowledge', `奥秘的公式完整地浮现在最普通的人的脑海中。这片土地上的所有居民都为触手可及的魔法而欣喜。每名角色的法术上限 +1。每名角色${FULL_SPELLS}。`),
   omen('omen_power_overwhelming', '力量满溢', 'Power Overwhelming', `合相达到顶峰，魔法浸透大地。善良者与邪恶者都运用新得的力量，伟大的奇迹与更可怕的暴行随处可见。每名角色的法术上限 +2。角色施放法术后，立即${SPELL_IF}。`),
-  omen('omen_arcane_feedback', '奥术反噬', 'Arcane Feedback', '魔法的潮汐开始涨落不定，即使最简单的咒语也变得反复无常而危险。每名角色的法术上限 +2。每当有角色施放法术，他必须失去 1 条生命或 1 点命运。'),
+  omen('omen_arcane_feedback', '奥术反噬', 'Arcane Feedback', '魔法的潮汐开始涨落不定，即使最简单的法术也变得反复无常而危险。每名角色的法术上限 +2。每当有角色施放法术，他必须失去 1 条生命或 1 点命运。'),
   omen('omen_burnt_away', '焚尽', 'Burnt Away', '合相结束，它带来的潜藏魔力在一场诡异的大火中燃起，给所有修习奥术的人带来死亡与苦难。每名角色的法术上限 +1。每名角色每有 1 个法术就失去 1 条生命，然后弃掉他的全部法术。'),
   omen('omen_fleeting_magic', '消逝的魔法', 'Fleeting Magic', '正如先知们所预言，魔法从这片土地上消退。能驾驭奥秘咒语的人寥寥无几，古老的遗物也失去了大半力量。每名角色的法术上限 -1。每名角色只能拥有 1 件魔法物品。'),
   omen('omen_world_without_magic', '没有魔法的世界', 'A World Without Magic', '魔法已完全从世间消失，如今每一个生灵枯萎死去只是时间问题。角色不能获得法术，也不能拥有魔法物品。内域中除危难平原和谕令王冠以外的所有格子都视为空白格。每名角色弃掉他的全部法术和魔法物品。'),

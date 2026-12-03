@@ -36,7 +36,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
       <div class="card-type">
         <span class="card-type-ic"><Icon name={TYPE_ICON_NAME[d.type] ?? 'misc'} /></span>
         <span>{typeLine(id)}</span>
-        {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先结算">{d.enc}</span>}
+        {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先处理">{d.enc}</span>}
       </div>
       {size !== 'sm' && (
         <ClampText fixed={fixed}>

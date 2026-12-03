@@ -36,7 +36,7 @@ function dropQuests(g: Game, p: Player, why: string) {
 /** 从任务牌堆抽一张并接受 */
 function* drawQuest(g: Game, p: Player): Gen {
   if (p.objects.some((o) => o.id === 'false_grail')) {
-    g.log('带着伪圣杯，不能接受任务', { seat: p.seat });
+    g.log(`${p.name} 带着伪圣杯，不能接任务`, { seat: p.seat });
     return;
   }
   if (!g.s.quests.length) return;
@@ -57,10 +57,10 @@ function toad(g: Game, p: Player, n: number) {
 }
 /** 力量 / 技巧标记互换 */
 function* swapStats(g: Game, p: Player, who: string): Gen {
-  const opts: Option[] = [{ v: 'none', label: '不转换', rate: 0 }];
+  const opts: Option[] = [{ v: 'none', label: '不换', rate: 0 }];
   if (p.str) opts.push({ v: 'toCraft', label: `把 ${p.str} 点获得的力量全部换成技巧`, rate: -0.1 });
   if (p.craft) opts.push({ v: 'toStr', label: `把 ${p.craft} 点获得的技巧全部换成力量`, rate: 0.1 });
-  const v = yield* g.ask(p.seat, 'choice', `${who}：力量和技巧互换`, opts);
+  const v = yield* g.ask(p.seat, 'choice', `${who}：要不要把获得的力量和技巧互换？`, opts);
   if (v === 'toCraft') {
     p.craft += p.str;
     p.str = 0;
@@ -74,7 +74,7 @@ function* swapStats(g: Game, p: Player, who: string): Gen {
 function* freePurchase(g: Game, p: Player, subs: string[], who: string): Gen {
   const ids = Object.keys(g.s.purchase).filter((id) => g.s.purchase[id] > 0 && subs.includes(CARD[id].sub ?? ''));
   if (!ids.length) return;
-  const v = yield* g.ask(p.seat, 'buy', `${who}：免费挑一件`, ids.map((id) => ({ v: id, label: cardName(id), rate: 0.5 })));
+  const v = yield* g.ask(p.seat, 'buy', `${who}：免费挑 1 件`, ids.map((id) => ({ v: id, label: cardName(id), rate: 0.5 })));
   const c = g.takePurchase(v);
   if (c) yield* g.give(p, c);
 }
@@ -85,7 +85,7 @@ register({
   ending: {
     end_crown_and_sceptre: {
       id: 'end_crown_and_sceptre', pack: 'frostmarch', name: '王冠与权杖',
-      text: '独占王冠的角色在每名角色回合开始时自动施放谕令术（必定成功）；王冠上有别人时改为攻击对方。一旦有人抵达王冠，所有人都不能再治疗或获得生命。其他人全部阵亡则王冠上的角色获胜。',
+      text: '独占王冠的角色，在每名角色的回合开始时自动施放谕令术（必定成功）；王冠上还有别人时，改为攻击对方。一旦有人登上王冠，所有人都不能再治疗或获得生命。其他人全部阵亡时，王冠上的角色获胜。',
       noHealing: (g) => g.s.crownReached,
       *turnStart(g) {
         const on = g.living().filter((q) => q.space === 'crown');
@@ -102,7 +102,7 @@ register({
     },
     end_ice_queen: {
       id: 'end_ice_queen', pack: 'frostmarch', name: '冰雪女王',
-      text: '王冠上的角色必须与冰雪女王（力量 12、技巧 12、4 条命）作战，每胜一次夺她 1 条命并接着再战；败了失去 1 条生命并掷骰（1–2 失去 2 回合，3–4 失去 1 回合，5–6 逃回危难平原）。夺走她最后一条命的角色获胜。王冠上没人时她会回满。',
+      text: '王冠上的角色必须和冰雪女王（力量 12、技巧 12、4 条生命）战斗：每赢一次，她失去 1 条生命，你接着再打；输了就失去 1 条生命并掷 1 颗骰（1–2 失去 2 回合，3–4 失去一回合，5–6 逃回危难平原）。打掉她最后 1 条生命的角色获胜。王冠上没人时，她会回满生命。',
       deathIsFinal: true,
       *turnStart(g) {
         if (!g.living().some((q) => q.space === 'crown') && iceQueenLives(g) < 4) {
@@ -120,7 +120,7 @@ register({
     },
     end_warlock_quests: {
       id: 'end_warlock_quests', pack: 'frostmarch', name: '术士任务', revealedOnly: true,
-      text: '每名角色开局获得 4 个随机任务；完成的任务留着计数，第 4 个才获得奖励。第一个带着 4 个以上已完成任务抵达谕令王冠的角色获胜。',
+      text: '每名角色开局获得 4 个随机任务；完成的任务留着计数，完成第 4 个才拿奖励。第一个带着至少 4 个已完成任务登上谕令王冠的角色获胜。',
       deathIsFinal: true,
       *setup(g) {
         for (let i = g.s.quests.length - 1; i > 0; i--) {
@@ -146,7 +146,7 @@ register({
   event: {
     *divine_protection(g, p) {
       g.s.ext.divineProtection = { seat: p.seat, left: 3 };
-      g.log('两轮之内，被生物击败不会失去生命', { kind: 'warn' });
+      g.log('接下来两轮，被生物打败不会失去生命', { kind: 'warn' });
     },
     *fate_bound(g) {
       for (const q of g.living()) q.fate = 0;
@@ -154,12 +154,12 @@ register({
     },
     *howl_of_the_wendigo(g) {
       g.s.ext.wendigo = true;
-      g.log('温迪戈的嚎叫：停在其他角色所在格时必须攻击他，胜者必须夺命', { kind: 'warn' });
+      g.log('温迪戈的嚎叫：停在有其他角色的格子时必须攻击他，赢的一方必须让对方失去 1 条生命', { kind: 'warn' });
     },
     *planeswalker(g, p, c) {
-      if (yield* g.yesNo(p.seat, '旅界者：传送到外域或中域任意一格？', '传送', '不用', [0.1, 0])) {
+      if (yield* g.yesNo(p.seat, '旅界者：要不要传送到外域或中域任意一格？', '传送', '不用', [0.1, 0])) {
         const spaces = [...OUTER, ...MIDDLE].filter((x) => x !== p.space);
-        const to = yield* pickSpace(g, p, spaces, '传送到');
+        const to = yield* pickSpace(g, p, spaces, '传送到哪一格？');
         yield* planeswalk(g, c);
         g.moveTo(p, to, '被旅界者传送');
         throw new Moved(true);
@@ -223,7 +223,7 @@ register({
       winCheck: (g, p, c) => {
         if (!c.n) return true;
         c.n--;
-        g.log('巫妖失去 1 个生命标记，没有被杀死');
+        g.log('巫妖失去 1 个生命标记，还没有死');
         return false;
       },
     },
@@ -247,7 +247,7 @@ register({
         if (!qs.length) return;
         const opts: Option[] = [{ v: 'none', label: '不拿', rate: 0 }];
         for (const q of qs) for (const o of q.objects) opts.push({ v: `${q.seat}:${o.uid}`, label: `拿走 ${q.name} 的【${cardName(o.id)}】`, rate: kindOf(o.id) === 'talisman' ? 1 : 0.4 });
-        const v = yield* g.ask(p.seat, 'take', '诡术师倒下了：可以拿走本区域任一角色的一件物品', opts);
+        const v = yield* g.ask(p.seat, 'take', '诡术师倒下了：要不要拿走本区域某个角色的 1 件物品？', opts);
         if (v === 'none') return;
         const [seat, uid] = v.split(':');
         const q = g.p(Number(seat));
@@ -260,7 +260,7 @@ register({
       },
       *onKill(g, p, c) {
         yield* keepTrophy(g, p, c, false);
-        if (!p.quest && g.s.quests.length && (yield* g.yesNo(p.seat, '击败逐荣者：接受一个术士任务？', '接受', '不用', [0.3, 0]))) yield* drawQuest(g, p);
+        if (!p.quest && g.s.quests.length && (yield* g.yesNo(p.seat, '击败了逐荣者：要不要接一个术士任务？', '接受', '不接', [0.3, 0]))) yield* drawQuest(g, p);
       },
     },
   },
@@ -274,7 +274,7 @@ register({
       if (d <= 2) yield* g.loseLife(p, 1, '半人马');
       else if (d >= 5) {
         g.s.ext[`centaur${p.seat}`] = true;
-        g.log('半人马加入了你：可以替你赶走一个即将遭遇的敌人', { seat: p.seat });
+        g.log(`半人马愿意帮 ${p.name}：可以替你赶走 1 个将要遭遇的敌人`, { seat: p.seat });
       }
     },
     *dwarf_smith(g, p, c) {
@@ -285,7 +285,7 @@ register({
     *goblin_sapper(g, p, c) {
       if (p.gold < 1) return;
       const targets = SPACES.filter((sp) => g.s.spaces[sp.id]?.cards.some((x) => x !== c && CARD[x.id]?.deck === 'adventure')).map((sp) => sp.id);
-      if (!targets.length || !(yield* g.yesNo(p.seat, '哥布林工兵：付 1 金币让他去炸掉某格的一张冒险牌？', '付 1 金币', '不用', [0, 0]))) return;
+      if (!targets.length || !(yield* g.yesNo(p.seat, '哥布林工兵：要不要付 1 金币，让他去炸掉某一格的 1 张冒险牌？', '付 1 金币', '不付', [0, 0]))) return;
       p.gold--;
       const to = yield* pickSpace(g, p, targets, '派工兵去哪一格？');
       const list = g.s.spaces[to].cards.filter((x) => x !== c && CARD[x.id]?.deck === 'adventure');
@@ -308,7 +308,7 @@ register({
     },
     *pedlar(g, p, c) {
       yield* shop(g, p, [['p_sword', 1], ['p_water_bottle', 1], ['p_axe', 2], ['p_raft', 1], ['p_helmet', 1], ['p_mule', 2], ['p_shield', 2]], '货郎');
-      if (p.gold >= 2 && p.spells.length < spellLimit(g.s, p) && (yield* g.yesNo(p.seat, '货郎：2 金币买一个法术？', '买', '不买', [0.2, 0]))) {
+      if (p.gold >= 2 && p.spells.length < spellLimit(g.s, p) && (yield* g.yesNo(p.seat, '货郎：要不要花 2 金币买 1 个法术？', '买', '不买', [0.2, 0]))) {
         p.gold -= 2;
         yield* g.gainSpell(p, 1);
       }
@@ -322,8 +322,8 @@ register({
       removeAt(g, p.space, c);
       g.discard(c);
       const ring = regionSpaces(p.space);
-      if (!ring.length || !(yield* g.yesNo(p.seat, '飞马：载你去本区域任意一格？', '骑上飞马', '不用', [0.1, 0]))) return;
-      const to = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '飞马带你去');
+      if (!ring.length || !(yield* g.yesNo(p.seat, '飞马：要不要让它载你去本区域任意一格？', '骑上飞马', '不用', [0.1, 0]))) return;
+      const to = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '飞马带你去哪一格？');
       g.moveTo(p, to, '骑飞马');
       throw new Moved(true);
     },
@@ -360,14 +360,14 @@ register({
       else if (d === 5) yield* g.gainSpell(p, 1);
       else if (d === 6) {
         g.s.extraTurns++;
-        g.log(`${p.name} 立即再进行一个回合`, { kind: 'warn', seat: p.seat });
+        g.log(`${p.name} 马上再来一个回合`, { kind: 'warn', seat: p.seat });
       } else g.log('祈祷没有得到回应');
     },
     *arcane_archive(g, p) {
-      const opts: Option[] = [{ v: 'none', label: '什么都不做', rate: 0 }];
-      if (p.spells.length) opts.push({ v: 'sell', label: '把法术卖掉（每个 1 金币）', rate: -0.4 });
-      if (p.gold >= 1 && p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'buy', label: '1 金币买一个法术', rate: 0.4 });
-      const v = yield* g.ask(p.seat, 'choice', '奥秘书库', opts);
+      const opts: Option[] = [{ v: 'none', label: '不买也不卖', rate: 0 }];
+      if (p.spells.length) opts.push({ v: 'sell', label: '卖法术（每个 1 金币）', rate: -0.4 });
+      if (p.gold >= 1 && p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'buy', label: '花 1 金币买 1 个法术', rate: 0.4 });
+      const v = yield* g.ask(p.seat, 'choice', '奥秘书库：买还是卖法术？', opts);
       if (v === 'buy') {
         p.gold--;
         yield* g.gainSpell(p, 1);
@@ -391,7 +391,7 @@ register({
       else if (d === 6) {
         const ring = regionSpaces(p.space);
         if (!ring.length) return;
-        const to = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到');
+        const to = yield* pickSpace(g, p, ring.filter((x) => x !== p.space), '传送到哪一格？');
         g.moveTo(p, to, '被传送');
         throw new Moved(true);
       } else g.log('宫殿里一片寂静');
@@ -402,7 +402,7 @@ register({
         for (let i = 0; i < 4 && g.s.quests.length; i++) c.held.push(g.s.quests.pop()!);
       }
       if (!c.held.length || p.quest || p.objects.some((o) => o.id === 'false_grail')) return;
-      const v = yield* g.ask(p.seat, 'choice', '幻视之湖：从湖中的任务里挑一个接受', [{ v: 'none', label: '不接', rate: 0 }, ...c.held.map((q) => ({ v: q, label: CARD[q]?.name ?? q, rate: 0.3 }))]);
+      const v = yield* g.ask(p.seat, 'choice', '幻视之湖：要不要从湖里的任务中挑 1 个接下？', [{ v: 'none', label: '不接', rate: 0 }, ...c.held.map((q) => ({ v: q, label: CARD[q]?.name ?? q, rate: 0.3 }))]);
       if (v === 'none') return;
       c.held.splice(c.held.indexOf(v), 1);
       yield* acceptQuest(g, p, v);
@@ -413,14 +413,14 @@ register({
       }
     },
     *mystic_portal(g, p) {
-      if (!(yield* g.yesNo(p.seat, '秘法传送门：要穿过去吗？（1 骰 + 技巧决定去向）', '穿过', '不穿', [0.1, 0]))) return;
+      if (!(yield* g.yesNo(p.seat, '秘法传送门：要不要穿过去？（掷 1 颗骰加技巧，决定去哪）', '穿过', '不穿', [0.1, 0]))) return;
       const [d] = yield* g.roll(p, 1, '秘法传送门', {});
       const n = d + craft(g.s, p);
       const table: Record<number, string> = { 3: 'o8', 4: 'o12', 5: 'o0', 6: 'm15', 7: 'm12' };
       let to = n <= 2 ? p.space : table[n];
-      if (n >= 8) to = yield* pickSpace(g, p, ['o8', 'o12', 'o0', 'm15', 'm12'], '传送到');
+      if (n >= 8) to = yield* pickSpace(g, p, ['o8', 'o12', 'o0', 'm15', 'm12'], '传送到哪一格？');
       if (to === p.space) return;
-      g.moveTo(p, to, '穿过传送门到');
+      g.moveTo(p, to, '穿过传送门，来');
       throw new Moved(true);
     },
     *transmutor(g, p, c) {
@@ -514,10 +514,10 @@ register({
       rate: 0.2,
       *battle(g, p, c, foe) {
         const d = g.d6();
-        g.log(`蟾蜍术：${d}`, { kind: 'roll', dice: [d], seat: p.seat });
+        g.log(`蟾蜍术：掷出 ${d}`, { kind: 'roll', dice: [d], seat: p.seat });
         if (d === 1) {
           toad(g, p, 1);
-          g.log('法术反噬，你变成了蟾蜍', { kind: 'warn', seat: p.seat });
+          g.log(`法术反噬，${p.name} 变成了蟾蜍`, { kind: 'warn', seat: p.seat });
           return { result: 'tie' };
         }
         if (d <= 3) return;
@@ -542,13 +542,13 @@ register({
           g.log('没有可以替换的敌人');
           return;
         }
-        const v = yield* g.ask(p.seat, 'target', '换成哪个敌人？', pool.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的${cardName(x.c.id)}`, rate: -((CARD[x.c.id].str ?? CARD[x.c.id].craft ?? 0)) / 10 })));
+        const v = yield* g.ask(p.seat, 'target', '换成哪个敌人？', pool.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的【${cardName(x.c.id)}】`, rate: -((CARD[x.c.id].str ?? CARD[x.c.id].craft ?? 0)) / 10 })));
         const pick = pool.find((x) => String(x.c.uid) === v)!;
         removeAt(g, pick.space, pick.c);
         removeAt(g, p.space, e);
         g.discard(e);
         g.s.spaces[p.space].cards.push(pick.c);
-        g.log(`${cardName(e.id)}变成了${cardName(pick.c.id)}`, { kind: 'warn', seat: p.seat });
+        g.log(`【${cardName(e.id)}】变成了【${cardName(pick.c.id)}】`, { kind: 'warn', seat: p.seat });
         return { result: 'evade' };
       },
     },
@@ -563,42 +563,42 @@ register({
         const bi = g.s.ext.blackIce as { owner: number } | undefined;
         if (bi && timerSeat(g.s, bi.owner) === p.seat) delete g.s.ext.blackIce;
         if (isChar(p, 'warlock') && p.spells.length < spellLimit(g.s, p)
-          && (yield* g.yesNo(p.seat, '术士：补满法术？', '补满', '不用', [1, 0], { resp: { src: 'char:warlock' } }))) yield* g.fillSpells(p);
+          && (yield* g.yesNo(p.seat, '术士：要不要补满法术？', '补满', '不用', [1, 0], { resp: { src: 'char:warlock' } }))) yield* g.fillSpells(p);
       },
       *moveOverride(g, p) {
         if (g.s.ext.vortex !== p.seat) return null;
         delete g.s.ext.vortex;
         const [d] = yield* g.roll(p, 1, '漩涡', {});
         const to = ['', 'o8', 'o18', 'o12', 'm15', 'm12', 'm0'][d];
-        g.moveTo(p, to, '被漩涡卷到');
+        g.moveTo(p, to, '被漩涡卷');
         return true;
       },
       *moveRoll(g, p, steps, first) {
         if (!first) return steps;
-        if (steps === 6 && isChar(p, 'leprechaun') && ringOf(p.space) && (yield* g.yesNo(p.seat, '掷出 6：矮妖可以传送到本区域任意一格', '传送', '照常移动', [0.2, 0], { resp: { src: 'char:leprechaun' } }))) {
-          const to = yield* pickSpace(g, p, ringOf(p.space)!.filter((x) => x !== p.space), '传送到');
+        if (steps === 6 && isChar(p, 'leprechaun') && ringOf(p.space) && (yield* g.yesNo(p.seat, '掷出 6：要不要用矮妖的能力传送到本区域任意一格？', '传送', '照常移动', [0.2, 0], { resp: { src: 'char:leprechaun' } }))) {
+          const to = yield* pickSpace(g, p, ringOf(p.space)!.filter((x) => x !== p.space), '传送到哪一格？');
           g.moveTo(p, to, '传送');
           return 'land';
         }
         if (steps === 6 && hasObj(p, 'winged_boots') && ringOf(p.space)) {
           const opp = opposite(p.space);
-          if (opp.length && (yield* g.yesNo(p.seat, '掷出 6：穿着飞翼靴飞过风暴河？', '飞过去', '照常移动', [0.1, 0], { resp: { src: 'winged_boots' } }))) {
-            const to = yield* pickSpace(g, p, opp, '飞到');
-            g.moveTo(p, to, '飞过风暴河，落在');
+          if (opp.length && (yield* g.yesNo(p.seat, '掷出 6：要不要穿着飞翼靴飞过风暴河？', '飞过去', '照常移动', [0.1, 0], { resp: { src: 'winged_boots' } }))) {
+            const to = yield* pickSpace(g, p, opp, '飞到哪一格？');
+            g.moveTo(p, to, '飞过风暴河，落');
             return 'land';
           }
         }
         // 幸运符：直接选点数
         const lc = p.objects.find((o) => o.id === 'lucky_charm');
-        if (lc && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}：弃掉幸运符改成想要的点数？`, '用幸运符', '不用', [-0.2, 0], { resp: { src: 'lucky_charm', stakes: 'blind' } }))) {
+        if (lc && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}。要不要弃掉幸运符，改成想要的点数？`, '用幸运符', '不用', [-0.2, 0], { resp: { src: 'lucky_charm', stakes: 'blind' } }))) {
           p.objects = p.objects.filter((o) => o !== lc);
           g.discard(lc);
-          steps = Number(yield* g.ask(p.seat, 'choice', '选择移动点数', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d) }))));
+          steps = Number(yield* g.ask(p.seat, 'choice', '走几格？', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d) }))));
         }
         return steps;
       },
       *spaceVisit(g, p, kind) {
-        if (kind === 'woods' && isChar(p, 'leprechaun') && (yield* g.yesNo(p.seat, '矮妖在树林里：拿 3 金币？', '拿', '不拿', [1, 0], { resp: { src: 'char:leprechaun' } }))) g.gainGold(p, 3);
+        if (kind === 'woods' && isChar(p, 'leprechaun') && (yield* g.yesNo(p.seat, '矮妖在树林里：要不要拿 3 金币？', '拿', '不拿', [1, 0], { resp: { src: 'char:leprechaun' } }))) g.gainGold(p, 3);
         if ((kind === 'woods' || kind === 'forest') && hasFol(p, 'herbalist') && p.lives < lifeValue(p)) g.heal(p, 1);
         if (kind === 'castle') {
           const fg = p.objects.find((o) => o.id === 'false_grail');
@@ -612,7 +612,7 @@ register({
         const bi = g.s.ext.blackIce as { space: string } | undefined;
         if (bi && bi.space === p.space) {
           const to = clockwise(p.space, iceDir(g, p));
-          g.moveTo(p, to, '在黑冰上滑到');
+          g.moveTo(p, to, '在黑冰上滑');
           throw new Moved(true);
         }
         // 召唤号角：把本区域一个敌人引到这里
@@ -621,7 +621,7 @@ register({
           const foes: { space: string; c: CardInst }[] = [];
           for (const sp of SPACES) if (g.s.spaces[sp.id]) if (sp.id !== p.space && regionOf(sp.id) === regionOf(p.space)) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.type === 'enemy') foes.push({ space: sp.id, c });
           if (foes.length) {
-            const v = yield* g.ask(p.seat, 'choice', '召唤号角：把本区域一个敌人引到这里？', [{ v: 'none', label: '不吹', rate: 0 }, ...foes.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的${cardName(x.c.id)}`, rate: (strength(g.s, p, { battle: true }) - (CARD[x.c.id].str ?? CARD[x.c.id].craft ?? 0)) / 6 }))], { resp: { def: 'none', src: 'horn_of_summoning' } });
+            const v = yield* g.ask(p.seat, 'choice', '召唤号角：要不要把本区域的 1 个敌人引到这里？', [{ v: 'none', label: '不吹', rate: 0 }, ...foes.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的【${cardName(x.c.id)}】`, rate: (strength(g.s, p, { battle: true }) - (CARD[x.c.id].str ?? CARD[x.c.id].craft ?? 0)) / 6 }))], { resp: { def: 'none', src: 'horn_of_summoning' } });
             const f = foes.find((x) => String(x.c.uid) === v);
             if (f) {
               removeAt(g, f.space, f.c);
@@ -635,7 +635,7 @@ register({
         for (const o of p.objects) {
           if (o.id === 'treasure_chest') opts.push({ v: 'fm:' + o.uid, label: '打开宝箱', rate: 0.4 });
           if (o.id === 'treasure_map') opts.push({ v: 'fm:' + o.uid, label: '按藏宝图挖金币', rate: p.objects.some((x) => x.id === 'treasure_chest') ? -0.5 : 0.4 });
-          if (o.id === 'book_of_wizardry' && p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'fm:' + o.uid, label: '读巫术之书补满法术', rate: 0.3 });
+          if (o.id === 'book_of_wizardry' && p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'fm:' + o.uid, label: '读巫术之书，补满法术', rate: 0.3 });
         }
         return opts;
       },
@@ -671,7 +671,7 @@ register({
             g.gainGold(p, 3);
             return true;
           }
-          const pick = yield* g.ask(p.seat, 'take', '从宝箱里拿一件物品', objs.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: CARD[x.id].type === 'magic' ? 0.6 : 0.3 })));
+          const pick = yield* g.ask(p.seat, 'take', '从宝箱里拿 1 件物品', objs.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: CARD[x.id].type === 'magic' ? 0.6 : 0.3 })));
           const keep = objs.find((x) => String(x.uid) === pick)!;
           g.s.advDiscard.splice(g.s.advDiscard.lastIndexOf(keep.id), 1);
           yield* g.give(p, keep);
@@ -688,7 +688,7 @@ function* iceQueenBattle(g: Game, p: Player): Gen {
     const lives = iceQueenLives(g);
     const st = strength(g.s, p, { battle: true });
     const cr = craft(g.s, p, { psychic: true });
-    const psychic = (yield* g.ask(p.seat, 'choice', `冰雪女王（还剩 ${lives} 条命）：用力量还是技巧与她作战？`, [
+    const psychic = (yield* g.ask(p.seat, 'choice', `冰雪女王（还剩 ${lives} 条生命）：用力量还是技巧和她战斗？`, [
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 12) / 6 },
       { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 12) / 6 },
     ])) === 'craft';
@@ -697,7 +697,7 @@ function* iceQueenBattle(g: Game, p: Player): Gen {
     if (r === 'win') {
       const left = lives - 1;
       g.s.ext.iceQueen = left;
-      g.log(`冰雪女王失去 1 条命（剩 ${left} 条）`, { kind: 'warn', seat: p.seat });
+      g.log(`冰雪女王失去 1 条生命（还剩 ${left} 条）`, { kind: 'warn', seat: p.seat });
       if (left <= 0) throw new GameOver(p.seat, '击败了冰雪女王');
       continue;
     }
@@ -719,12 +719,12 @@ function* planeswalk(g: Game, c: CardInst): Gen {
   const d = g.d6();
   const to = ['', '', 'm0', 'm6', 'o22', 'o8', 'o0'][d];
   if (!to) {
-    g.log(`旅界者离开了（掷骰 ${d}）`, { dice: [d] });
+    g.log(`旅界者离开了（掷出 ${d}）`, { dice: [d] });
     return;
   }
   g.s.advDiscard.splice(g.s.advDiscard.lastIndexOf(c.id), 1);
   g.s.spaces[to].cards.push(c);
-  g.log(`旅界者去了${spaceName(to)}（掷骰 ${d}）`, { dice: [d], space: to });
+  g.log(`旅界者去了${spaceName(to)}（掷出 ${d}）`, { dice: [d], space: to });
 }
 
 const SPACES_DRAW = (id: string) => !!SPACES.find((s) => s.id === id)?.draw;

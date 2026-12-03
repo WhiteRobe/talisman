@@ -35,7 +35,7 @@ function dropStack(g: Game, p: Player) {
 /** 陷阱匠 / 骨钥匙：抽到陷阱时付 1 金币弃掉，不结算 */
 function* disarm(g: Game, p: Player, c: CardInst): Gen<boolean> {
   if (!isTrap(c.id) || p.gold < 1 || !(hasFol(p, 'trapsmith') || hasObj(p, 'skeleton_key'))) return false;
-  if (!(yield* g.yesNo(p.seat, `付 1 金币拆除陷阱【${cardName(c.id)}】？`, '拆除', '不必', [0.6, 0], { resp: { src: hasFol(p, 'trapsmith') ? 'trapsmith' : 'skeleton_key' } }))) return false;
+  if (!(yield* g.yesNo(p.seat, `要不要付 1 金币，拆除陷阱【${cardName(c.id)}】？`, '拆除', '不拆', [0.6, 0], { resp: { src: hasFol(p, 'trapsmith') ? 'trapsmith' : 'skeleton_key' } }))) return false;
   g.loseGold(p, 1);
   return true;
 }
@@ -107,7 +107,7 @@ function* rulerFight(g: Game, p: Player): Gen {
   const res = yield* fightCreature(g, p, foe, { noEvade: true });
   if (res === 'win') {
     if (loot.length) {
-      const v = loot.length === 1 ? String(loot[0].uid) : yield* g.ask(p.seat, 'take', `击败${r.name}：拿走一件宝物`, loot.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: itemValue(g, p, c) })));
+      const v = loot.length === 1 ? String(loot[0].uid) : yield* g.ask(p.seat, 'take', `击败了${r.name}：拿走哪件宝物？`, loot.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: itemValue(g, p, c) })));
       const c = loot.find((x) => String(x.uid) === v)!;
       removeAt(g, p.space, c);
       yield* g.give(p, c);
@@ -188,7 +188,7 @@ register({
     dragon_wraith: { noFate: true, noSpells: true, noWeapons: true, noArmour: true },
     zombie_knight: {
       *onKill(g, p, c) {
-        if (yield* g.yesNo(p.seat, '收僵尸骑士为随从（一场战斗中加上他的力量），还是留作战利品？', '随从', '战利品', [0.4, 0.3])) {
+        if (yield* g.yesNo(p.seat, '把僵尸骑士收为随从（一场战斗中加上他的力量），还是留作战利品？', '收为随从', '留作战利品', [0.4, 0.3])) {
           c.raised = true;
           p.followers.push(c);
         } else p.trophies.push(c);
@@ -282,10 +282,10 @@ register({
       *turnEnd(g, p) {
         // 万古之书：每轮一次，在谕令王冠上可以连续进行 2 个回合
         if (alive(p) && p.space === 'crown' && g.s.active === p.seat && hasObj(p, 'tome_of_ages') && magicUsable(g.s) && g.s.ext[`tome${p.seat}`] !== g.s.round
-          && (yield* g.yesNo(p.seat, '万古之书：紧接着再进行一个回合？', '再来一回合', '不用', [0.8, 0], { resp: { src: 'tome_of_ages' } }))) {
+          && (yield* g.yesNo(p.seat, '万古之书：要不要紧接着再来一个回合？', '再来一回合', '不用', [0.8, 0], { resp: { src: 'tome_of_ages' } }))) {
           g.s.ext[`tome${p.seat}`] = g.s.round;
           g.s.extraTurns++;
-          g.log(`${p.name} 翻开万古之书，将连续进行两个回合`, { kind: 'warn', seat: p.seat });
+          g.log(`${p.name} 翻开万古之书，连着进行两个回合`, { kind: 'warn', seat: p.seat });
         }
         if (!on(g)) return;
         // 桥格：回合结束把格上的牌洗回桥牌堆
@@ -310,7 +310,7 @@ register({
         for (const q of [a, b]) {
           const o = q === a ? b : a;
           if (!alive(q) || !alive(o) || !hasObj(q, 'horn_of_dread') || !magicUsable(g.s)) continue;
-          if (!(yield* g.yesNo(q.seat, `恐惧号角：吹响号角？（2 你被杀死；3–5 你失去 1 条生命；6–11 ${o.name} 失去 1 条生命；12 ${o.name} 被杀死）`, '吹响', '不吹', [q.lives >= 3 ? 0.4 : 0, 0], { resp: { src: 'horn_of_dread' } }))) continue;
+          if (!(yield* g.yesNo(q.seat, `恐惧号角：要不要吹响号角？（2 你被杀死；3–5 你失去 1 条生命；6–11 ${o.name} 失去 1 条生命；12 ${o.name} 被杀死）`, '吹响', '不吹', [q.lives >= 3 ? 0.4 : 0, 0], { resp: { src: 'horn_of_dread' } }))) continue;
           const d = yield* g.roll(q, 2, '恐惧号角', { rate: (x) => hornRate(x[0] + x[1]) });
           const s = d[0] + d[1];
           if (s === 2) yield* g.loseLife(q, q.lives, '恐惧号角反噬');
@@ -328,14 +328,14 @@ register({
       // 扫把星：拜访占卜师时可以弃掉她
       *spaceVisit(g, p, kind) {
         const jinx = p.followers.find((f) => f.id === 'jinx');
-        if (kind !== 'soothsayer' || !jinx || !(yield* g.yesNo(p.seat, '占卜师：弃掉扫把星？', '弃掉', '留着', [1, -1], { resp: { src: 'jinx' } }))) return;
+        if (kind !== 'soothsayer' || !jinx || !(yield* g.yesNo(p.seat, '占卜师：要不要弃掉【扫把星】？', '弃掉', '留着', [1, -1], { resp: { src: 'jinx' } }))) return;
         g.log(`${p.name} 送走了扫把星`, { seat: p.seat });
         yield* g.loseFollower(p, jinx, '占卜师');
       },
       *skipTurn(g, p) {
         // 万古之书：花 1 点命运取消失去回合
         if (!hasObj(p, 'tome_of_ages') || p.fate < 1) return false;
-        if (!(yield* g.yesNo(p.seat, '万古之书：花 1 点命运，不失去这一回合？', '花命运', '不用', [0.5, 0], { resp: { src: 'tome_of_ages' } }))) return false;
+        if (!(yield* g.yesNo(p.seat, '万古之书：要不要花 1 点命运，保住这一回合？', '花命运', '不用', [0.5, 0], { resp: { src: 'tome_of_ages' } }))) return false;
         p.fate--;
         return true;
       },

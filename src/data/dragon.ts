@@ -60,7 +60,7 @@ const FULL_SPELLS = '按当前技巧将法术补满至上限';
 /** 所有龙主卡上的龙鳞总数（龙之国度格子、崇高之龙等按此加成） */
 const PER_SCALE = '所有龙主卡上每有 1 枚龙鳞';
 /** 喷吐：卡面固定句式 */
-const BREATH = (psychic: boolean, rest: string) => `在你与这条龙进行${psychic ? '灵能战斗' : '战斗'}之前，它先喷吐一次：${rest}`;
+const BREATH = (psychic: boolean, rest: string) => `在你与这条龙${psychic ? '灵能战斗' : '战斗'}之前，它先喷吐一次：${rest}`;
 const ROLL_GE = (stat: '力量' | '技巧', then: string) => `掷 1 颗骰，若点数大于或等于你的${stat}，${then}`;
 /** 小型龙：攻击后没杀死就移到另一条龙那里 */
 const FLEE = (who: string) => `若你攻击了${who}但没有杀死它，把此牌移到你选择的另一条龙那里。若版图上没有其他龙，它改为逃进弃牌堆。`;
@@ -84,7 +84,7 @@ function cultist(deck: LordId, id: string, name: string, en: string, copies: num
 function weakCultist(id: string, name: string, en: string, copies: number, val: number, pron: string): CardDef {
   const who = pron.startsWith('她') ? '她' : '他';
   return c(C, id, 'enemy', name, en, copies,
-    `若你的力量低于你的技巧，必须与${who}进行战斗；否则必须与${who}进行灵能战斗。${IF_KING('cadorus')}此邪教徒的攻击骰 +3。${pron}`,
+    `若你的力量低于你的技巧，必须与${who}战斗；否则必须与${who}灵能战斗。${IF_KING('cadorus')}此邪教徒的攻击骰 +3。${pron}`,
     { sub: 'cultist', str: val, craft: val, either: true, enc: 1 });
 }
 function stranger(deck: DeckId, id: string, name: string, en: string, text: string): CardDef {
@@ -154,7 +154,7 @@ const VARTHRAX_DECK: CardDef[] = [
 
   // ---- 陌生人（3） ----
   stranger(V, 'dream_singer', '梦歌者', 'Dream Singer',
-    '揭示时在这里放共 4 个沉睡标记。每次拜访限一次，你可以从梦歌者处拿 1 个沉睡标记，放到任意区域的一个敌人身上。4 个都被拿走后，梦歌者离去，置入弃牌堆。'),
+    '翻开时，在这里共放 4 个沉睡标记。每次拜访限一次，你可以从梦歌者处拿 1 个沉睡标记，放到任意区域的一个敌人身上。4 个都被拿走后，梦歌者离去，置入弃牌堆。'),
   stranger(V, 'dragon_speaker', '龙语者', 'Dragon Speaker', '龙语者会留在这里，直到游戏结束。查看龙王牌堆顶的 5 张牌，以任意顺序放回牌堆顶。'),
   stranger(V, 'martial_artist', '武术大师', 'Martial Artist', '武术大师会留在这里，直到游戏结束。你可以弃掉任意枚你的龙鳞，每弃掉 1 枚获得 1 点力量或 1 点技巧。'),
 
@@ -167,7 +167,7 @@ const VARTHRAX_DECK: CardDef[] = [
   magic(V, 'dragon_helm', '龙盔', 'Dragon Helm', '战斗中你的力量 +1。你不受龙的喷吐影响。', { sub: 'armour', mods: { battle: 1 } }),
   magic(V, 'dragon_bane', '屠龙刃', 'Dragon Bane', '与龙战斗时你的力量翻倍。若你被龙击败，必须抛弃屠龙刃。', { sub: 'weapon' }),
   magic(V, 'dragonscale_shirt', '龙鳞衫', 'Dragonscale Shirt',
-    '你不受龙的喷吐影响。若你在战斗或灵能战斗中落败，可以弃掉你的 1 枚龙鳞；若这样做，此次攻击改为视为平局。', { sub: 'armour' }),
+    '你不受龙的喷吐影响。若你在战斗或灵能战斗中落败，可以弃掉你的 1 枚龙鳞；若这样做，此次攻击视为平局。', { sub: 'armour' }),
 
   // ---- 随从（4） ----
   follower(V, 'battle_seeker', '求战者', 'Battle Seeker', '若你移入的格子上有 1 个或更多敌人，可以在那里结束移动，而不必走满掷骰点数。'),
@@ -206,7 +206,7 @@ const CADORUS_DECK: CardDef[] = [
   dragon(C, 'amber_dragon', '琥珀龙', 'Amber Dragon', 1, 'str', 7, BREATH(false, ROLL_GE('力量', '你必须失去下一回合。')) + REMAIN),
   // 东方龙（冰霜之地重印）：力量 / 技巧都是 6，遭遇编号 1
   c(C, 'eastern_dragon_g', 'enemy', '东方龙', 'Eastern Dragon', 1,
-    `若你的力量低于你的技巧，必须与它进行战斗；否则必须与它进行灵能战斗。若你落败，除失去 1 条生命外，还须随机丢下 1 件魔法物品。${REMAIN}`,
+    `若你的力量低于你的技巧，必须与它战斗；否则必须与它灵能战斗。若你落败，除失去 1 条生命外，还要随机丢下 1 件魔法物品。${REMAIN}`,
     { enc: 1, sub: 'dragon', str: 6, craft: 6, either: true }),
   dragon(C, 'topaz_dragon', '黄玉龙', 'Topaz Dragon', 1, 'craft', 7, `这条龙不能被回避。${REMAIN}`),
   dragon(C, 'gold_dragon', '金龙', 'Gold Dragon', 2, 'craft', 9,
@@ -244,13 +244,13 @@ const CADORUS_DECK: CardDef[] = [
   object(C, 'dragon_eggs', '龙蛋', 'Dragon Eggs', '你可以在术士洞穴弃掉龙蛋，获得一张护符。若你被龙击败，必须抛弃龙蛋。'),
 
   // ---- 魔法物品（7） ----
-  magic(C, 'wyvern_staff', '飞龙法杖', 'Wyvern Staff', '你可以奴役 1 条你遭遇的龙，而不与它进行战斗（把它放到此牌上）。你可以弃掉法杖和被奴役的龙，直到回合结束前，把那条龙的力量加到你的力量上。'),
+  magic(C, 'wyvern_staff', '飞龙法杖', 'Wyvern Staff', '你可以奴役 1 条你遭遇的龙，而不与它战斗（把它放到此牌上）。你可以弃掉法杖和被奴役的龙，直到本回合结束，把那条龙的力量加到你的力量上。'),
   magic(C, 'dragon_amulet', '龙纹护身符', 'Dragon Amulet', '战斗和灵能战斗中，你的全部龙鳞都视为与对手匹配。'),
   magic(C, 'golden_gauntlet', '黄金护手', 'Golden Gauntlet', '你的力量 +2。', { mods: { str: 2 } }),
   magic(C, 'dragon_bracelet', '龙镯', 'Dragon Bracelet', '只要你持有龙镯，你的力量就视为 7（即使你的实际力量更高）。你不能计入来自其他物品、随从、法术或特殊能力的任何力量加成。'),
   magic(C, 'magic_tankard', '魔法酒杯', 'Magic Tankard', '每当你拜访酒馆，可以在掷骰之前将生命恢复至你的生命值。你在沙漠不会失去生命。'),
   magic(C, 'hand_of_midas', '迈达斯之手', 'Hand of Midas', '迈达斯之手可以把你的任意件物品和任意名随从变成金币：弃掉选定的物品和随从，每弃掉 1 张获得 1 金币。此过程不可逆转。'),
-  magic(C, 'crown_of_domination', '支配王冠', 'Crown of Domination', '你可以奴役 1 条你遭遇的龙，而不与它进行灵能战斗（把它放到此牌上）。你可以弃掉王冠和被奴役的龙，直到回合结束前，把那条龙的技巧加到你的技巧上。'),
+  magic(C, 'crown_of_domination', '支配王冠', 'Crown of Domination', '你可以奴役 1 条你遭遇的龙，而不与它灵能战斗（把它放到此牌上）。你可以弃掉王冠和被奴役的龙，直到本回合结束，把那条龙的技巧加到你的技巧上。'),
 
   // ---- 随从（4） ----
   follower(C, 'hoard_thief', '宝藏窃贼', 'Hoard Thief', '每当你遭遇敌人，可以获得 2 金币。每回合只能这样做一次。'),
@@ -262,7 +262,7 @@ const CADORUS_DECK: CardDef[] = [
   place(C, 'dragon_roost', '龙栖地', 'Dragon Roost',
     '龙栖地会留在这里，直到游戏结束。抽 1 个龙标记。若抽到龙鳞，把它放到本区域任意一个还没有龙鳞的格子；否则正常结算这个龙标记。'),
   place(C, 'cadorus_conclave', '卡多鲁斯秘会', 'Cadorus Conclave', CONCLAVE('秘会', '件物品')),
-  place(C, 'treasure_hoard', '宝藏堆', 'Treasure Hoard', '揭示时在这里放共 8 金币。每次拜访限一次，你可以从宝藏堆拿 2 金币。8 金币都被拿走后，宝藏堆耗尽，置入弃牌堆。'),
+  place(C, 'treasure_hoard', '宝藏堆', 'Treasure Hoard', '翻开时，在这里共放 8 金币。每次拜访限一次，你可以从宝藏堆拿 2 金币。8 金币都被拿走后，宝藏堆耗尽，置入弃牌堆。'),
   place(C, 'shrine_of_cadorus', '卡多鲁斯神龛', 'Shrine of Cadorus', OFFERING('神龛', '弃掉你的全部金币')),
 ];
 
@@ -288,13 +288,13 @@ const GRILIPUS_DECK: CardDef[] = [
   dragon(G, 'wyrmling', '小龙', 'Wyrmling', 2, 'craft', 3, FLEE('小龙')),
   dragon(G, 'arboreal_dragon', '树龙', 'Arboreal Dragon', 1, 'craft', 7, `若你杀死这条龙，可以${FULL_SPELLS}。${REMAIN}`),
   dragon(G, 'mist_dragon', '雾龙', 'Mist Dragon', 1, 'craft', 7,
-    `在你与这条龙进行灵能战斗之前，掷 2 颗骰。你必须用较低的点数作为你的攻击骰，这条龙用较高的点数作为它的攻击骰。${REMAIN}`),
+    `在你与这条龙灵能战斗之前，掷 2 颗骰。你必须用较低的点数作为你的攻击骰，这条龙用较高的点数作为它的攻击骰。${REMAIN}`),
   dragon(G, 'vapour_dragon', '水汽龙', 'Vapour Dragon', 1, 'craft', 7, BREATH(true, ROLL_GE('力量', '你必须失去下一回合。')) + REMAIN),
   dragon(G, 'woodland_drake_g', '林地幼龙', 'Woodland Drake', 1, 'craft', 6, `若在树林遭遇这条龙，它的攻击骰 +3。${REMAIN}`),
   dragon(G, 'emerald_dragon', '翡翠龙', 'Emerald Dragon', 1, 'craft', 7, `这条龙不能被回避。${REMAIN}`),
   dragon(G, 'spectral_dragon', '幽灵龙', 'Spectral Dragon', 1, 'craft', 7, BREATH(true, ROLL_GE('力量', '你必须弃掉你的全部法术。')) + REMAIN),
-  dragon(G, 'slumbering_dragon', '沉睡之龙', 'Slumbering Dragon', 1, 'craft', 9, `揭示时在这条龙身上放 1 个沉睡标记。${REMAIN}`),
-  dragon(G, 'venomous_dragon', '毒龙', 'Venomous Dragon', 1, 'craft', 7, BREATH(true, ROLL_GE('力量', '你若落败，额外失去 2 条生命。')) + REMAIN),
+  dragon(G, 'slumbering_dragon', '沉睡之龙', 'Slumbering Dragon', 1, 'craft', 9, `翻开时，在这条龙身上放 1 个沉睡标记。${REMAIN}`),
+  dragon(G, 'venomous_dragon', '毒龙', 'Venomous Dragon', 1, 'craft', 7, BREATH(true, ROLL_GE('力量', '若你落败，额外失去 2 条生命。')) + REMAIN),
   dragon(G, 'nether_drake', '冥界幼龙', 'Nether Drake', 1, 'craft', 6, `若你支付命运重掷攻击骰而掷出更低的点数，你被杀死。${REMAIN}`),
   dragon(G, 'amethyst_dragon', '紫晶龙', 'Amethyst Dragon', 1, 'craft', 8, `一条强大的紫晶龙凭借它渊博的奥术技艺统治着这片区域。${REMAIN}`),
   dragon(G, 'plague_dragon', '瘟疫龙', 'Plague Dragon', 1, 'craft', 7, BREATH(true, ROLL_GE('力量', '失去 1 点力量。')) + REMAIN),
@@ -309,17 +309,17 @@ const GRILIPUS_DECK: CardDef[] = [
   // ---- 陌生人（4） ----
   stranger(G, 'celestial_dragon', '天界龙', 'Celestial Dragon', '你可以选择将生命恢复至你的生命值，或将命运补满至你的命运值。随后这条龙飞进弃牌堆。'),
   stranger(G, 'sprite_dragon', '精怪龙', 'Sprite Dragon',
-    `揭示时抽 4 个法术，正面朝上放到此牌上。每次拜访限一次，你可以从此牌上拿 1 个你选择的法术（若技巧允许）。4 个法术都被拿走后，这条龙飞进弃牌堆。这些法术不计入此格的牌数。`),
+    `翻开时，抽 4 个法术，正面朝上放到此牌上。每次拜访限一次，你可以从此牌上拿 1 个你选择的法术（若技巧允许）。4 个法术都被拿走后，这条龙飞进弃牌堆。这些法术不计入此格的牌数。`),
   stranger(G, 'spell_caller', '唤法者', 'Spell Caller', '唤法者会留在这里，直到游戏结束。你可以拿走弃牌堆最上面的法术（若技巧允许）。你不能在拿到它的同一轮施放这个法术。'),
   stranger(G, 'st_george', '圣乔治', 'St. George', '你可以把圣乔治移到任意一个有龙牌的格子。然后你必须选择那一格上的 1 张龙牌并弃掉它。'),
 
   // ---- 魔法物品（6） ----
   magic(G, 'dragonskull_wand', '龙颅魔杖', 'Dragonskull Wand', `你可以弃掉你的 1 枚龙鳞，${FULL_SPELLS}。`),
-  magic(G, 'dragonfire_skull', '龙火颅骨', 'Dragonfire Skull', '若你与角色或生物进行战斗或灵能战斗，可以在掷出攻击骰后弃掉颅骨，无论攻击点数多少都自动获胜。'),
+  magic(G, 'dragonfire_skull', '龙火颅骨', 'Dragonfire Skull', '若你与角色或生物战斗或灵能战斗，可以在掷出攻击骰后弃掉颅骨，无论攻击点数多少都自动获胜。'),
   magic(G, 'psionic_wand', '灵能魔杖', 'Psionic Wand', '战斗中你可以用你的技巧代替力量。', { sub: 'weapon' }),
-  magic(G, 'dragon_charm', '龙形挂饰', 'Dragon Charm', '当你刚完成移动时，可以把同一区域的 1 枚龙鳞移到你所在的格子。每轮只能这样做一次。你可以弃掉你的 1 枚龙鳞，直到回合结束前回避任何龙。'),
+  magic(G, 'dragon_charm', '龙形挂饰', 'Dragon Charm', '当你刚完成移动时，可以把同一区域的 1 枚龙鳞移到你所在的格子。每轮只能这样做一次。你可以弃掉你的 1 枚龙鳞，在本回合结束前回避任何龙。'),
   magic(G, 'wand_of_terror', '恐惧魔杖', 'Wand of Terror',
-    '当你即将与敌人进行战斗或灵能战斗时，可以使用此魔杖：掷 2 颗骰。若点数大于或等于该敌人的力量或技巧，把它移到本区域的任意另一格；若较低，照常结算这次攻击。'),
+    '当你即将与敌人战斗或灵能战斗时，可以使用此魔杖：掷 2 颗骰。若点数大于或等于该敌人的力量或技巧，把它移到本区域的任意另一格；若较低，照常结算这次攻击。'),
   magic(G, 'dragon_lore', '龙之学识', 'Dragon Lore', '每当你抽龙牌，可以弃掉 1 张你不想遭遇的牌，再从同一牌堆抽 1 张代替它，你必须遭遇新抽的牌。若你被邪教徒击败，必须抛弃龙之学识。'),
 
   // ---- 随从（4） ----
@@ -470,7 +470,7 @@ export const DRAGON_CHARACTERS: CharacterDef[] = [
     abilities: [
       '你开局时从购买牌堆拿 1 把斧头。',
       '你可以不掷骰移动，改为移动到你所在区域中另一格上离你最近的龙那里。若有两条或更多龙距离相同，由你选择移到哪一条。',
-      '每当你与敌人进行战斗，可以使出致命一击：掷 2 颗骰，以两者之和作为你的攻击骰点数。若你使出致命一击且掷出对子，无论攻击点数多少，你都自动落败。',
+      '每当你与敌人战斗，可以使出致命一击：掷 2 颗骰，以两者之和作为你的攻击骰点数。若你使出致命一击且掷出对子，无论攻击点数多少，你都自动落败。',
     ],
   },
   {
@@ -478,7 +478,7 @@ export const DRAGON_CHARACTERS: CharacterDef[] = [
     str: 2, craft: 4, life: 4, fate: 3, align: 'neutral', start: 'o4', spells: 0,
     abilities: [
       '在你的回合开始时，你可以获得 1 个法术（若技巧允许）。',
-      '每当你即将与角色或生物进行战斗，可以掷出炎爆：掷 1 颗骰，加上你的技巧。若点数高于该角色的力量，他失去 1 条生命；若高于该生物的力量，它被杀死，被这样杀死的敌人不能作为战利品。若点数等于或低于该角色或生物的力量，炎爆无效，战斗照常结算，但你不能掷攻击骰。',
+      '每当你即将与角色或生物战斗，可以掷出炎爆：掷 1 颗骰，加上你的技巧。若点数高于该角色的力量，他失去 1 条生命；若高于该生物的力量，它被杀死，被这样杀死的敌人不能作为战利品。若点数等于或低于该角色或生物的力量，炎爆无效，战斗照常结算，但你不能掷攻击骰。',
       '你不受龙的喷吐影响。',
     ],
   },
@@ -486,7 +486,7 @@ export const DRAGON_CHARACTERS: CharacterDef[] = [
     id: 'dragon_rider', pack: 'dragon', name: '驭龙者', en: 'Dragon Rider',
     str: 3, craft: 4, life: 4, fate: 3, align: 'good', start: 'o22', spells: 0,
     abilities: [
-      '每当你与龙进行战斗或灵能战斗，你的攻击骰 +3。',
+      '每当你与龙战斗或灵能战斗，你的攻击骰 +3。',
       '若你击败一条龙，可以俘获它，把它当作随从而不是战利品。你同时只能有 1 条被俘获的龙。拥有被俘获的龙时，你获得以下好处：掷移动骰后，可以把点数加至多 3；战斗和灵能战斗中可以掷 2 颗骰，取较高者作为攻击骰点数。',
     ],
   },
@@ -548,7 +548,7 @@ export const DRAGON_REALM_SPACES: SpaceDef[] = [
     '1–2）失去 1 条生命；3–4）失去 2 条生命；5–6）失去 3 条生命；7–8）失去 4 条生命；9–10）失去 5 条生命；11 及以上）失去 6 条生命。', 4, 2),
   DR('i3', 'dr_hatchery', '龙巢', 'Dragon Hatchery',
     `掷 1 颗骰，与相应数量的幼龙逐一交战，直到你被击败或击败所有幼龙。每只幼龙的技巧为 4，${PER_SCALE}，它的攻击点数 +1。击败所有幼龙之前你不能继续前进。`, 4, 3),
-  DR('i4', 'valley_of_fire', '烈焰谷', 'Valley of Fire', '你必须持有护符才能进入。只有持有护符才能进入此格；若没有，必须回头。谕令王冠只能从此格进入。', 4, 4),
+  DR('i4', 'valley_of_fire', '烈焰谷', 'Valley of Fire', '只有持有护符才能进入此格；若没有，必须回头。谕令王冠只能从此格进入。', 4, 4),
   DR('i5', 'dr_hydra', '九头蛇龙', 'Hydra Dragon',
     `为你自己掷 2 颗骰，${PER_SCALE}，点数 +1，以此决定这条龙的力量，然后与它战斗。若你落败，失去 1 条生命，并在下一回合再次与同一条龙战斗。击败这条龙之前你不能继续前进。`, 3, 4),
   // 文字含官方 FAQ 1.1 勘误（没有金币时改为失去 1 条生命）

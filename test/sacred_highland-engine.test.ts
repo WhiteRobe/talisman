@@ -156,7 +156,7 @@ describe('圣池：角色', () => {
     const before = g.s.decks.reward.length;
     // 牧师 3 + 4 对 深渊恶魔 4 + 4：要靠骑士 +3 才能赢
     dice(g, [4, 4]);
-    driveEnd(g, fightGroup(g, p, [c], false, { blocked: false }), [when('赶过去援助', 'yes'), when('与', 'roll')]);
+    driveEnd(g, fightGroup(g, p, [c], false, { blocked: false }), [when('赶过去援助', 'yes'), when('和', 'roll')]);
     expect(k.space).toBe('o1');
     expect(p.trophies.map((x) => x.id)).toEqual(['pit_fiend']);
     expect(k.miss).toBe(1);
@@ -183,7 +183,7 @@ describe('圣池：角色', () => {
     g.d6 = () => {
       throw new Error('虔敬术不该掷骰');
     };
-    drive(g, pray(g, p, 'chapel'), [when('虔敬术', 'yes'), when('直接选择', '6')]);
+    drive(g, pray(g, p, 'chapel'), [when('虔敬术', 'yes'), when('祈祷结果选几', '6')]);
     expect(p.fate).toBe(1);
     expect(p.spells.length).toBe(1);
     expect(p.spells[0].id).not.toBe('reverence');
@@ -256,7 +256,7 @@ describe('圣池：法术与物品', () => {
     p.spells = [g.inst('retribution')];
     // 第一次 1 对 6 落败，第二次 6 对 1 获胜
     dice(g, [1, 6, 6, 1]);
-    const r = drive(g, fightCreature(g, p, foeOf(g, 'pit_fiend'), {}), [when('报复术', 'yes'), when('与', 'roll')]);
+    const r = drive(g, fightCreature(g, p, foeOf(g, 'pit_fiend'), {}), [when('报复术', 'yes'), when('和', 'roll')]);
     expect(r).toBe('win');
     expect(p.spells.length).toBe(0);
     expect(p.lives).toBe(4);
@@ -271,7 +271,7 @@ describe('圣池：法术与物品', () => {
     a.spells = [g.inst('retribution')];
     // 第一次 1 对 6，第二次 6 对 1
     dice(g, [1, 6, 6, 1]);
-    drive(g, characterBattle(g, a, b, false), [when('报复术', 'yes'), when(/与.*战斗/, 'roll'), when('胜利奖励', 'life')]);
+    drive(g, characterBattle(g, a, b, false), [when('报复术', 'yes'), when(/和.*战斗/, 'roll'), when('选一项奖励', 'life')]);
     expect([a.lives, b.lives]).toEqual([4, 3]);
     expect(a.spells.length).toBe(0);
   });
@@ -285,7 +285,7 @@ describe('圣池：法术与物品', () => {
     b.followers = [g.inst('mendicant')];
     // 牧师技巧 4 + 6 对 魔导师技巧 4 + 随从 1 + 1
     dice(g, [6, 1]);
-    drive(g, characterBattle(g, a, b, true), [when('额外杀死', 'yes'), when(/与.*灵能战斗/, 'roll'), when('胜利奖励', 'life')]);
+    drive(g, characterBattle(g, a, b, true), [when('再杀死', 'yes'), when(/和.*灵能战斗/, 'roll'), when('选一项奖励', 'life')]);
     expect(b.followers).toEqual([]);
     expect(b.lives).toBe(3);
   });
@@ -324,7 +324,7 @@ describe('圣池：法术与物品', () => {
     p.objects = [g.inst('sword_of_truth')];
     // 牧师 3 + 剑 1 + 2 对 深渊恶魔 4 + 5：改成 6 后 10 > 9
     dice(g, [2, 5]);
-    expect(drive(g, fightCreature(g, p, foeOf(g, 'pit_fiend'), {}), [when('与', 'roll')])).toBe('win');
+    expect(drive(g, fightCreature(g, p, foeOf(g, 'pit_fiend'), {}), [when('和', 'roll')])).toBe('win');
   });
 
   it('怒生魔杖：攻击骰低于技巧值时再掷 1 骰加上', () => {
@@ -334,7 +334,7 @@ describe('圣池：法术与物品', () => {
     p.objects = [g.inst('wrathborn_wand')];
     // 恐怖骑士技巧 3 + 魔杖 1 + 1（低于技巧值 3，再加 5）= 10 对 影魂 4 + 5
     dice(g, [1, 5, 5]);
-    expect(drive(g, fightCreature(g, p, foeOf(g, 'shadowsoul', true), {}), [when('与', 'roll')])).toBe('win');
+    expect(drive(g, fightCreature(g, p, foeOf(g, 'shadowsoul', true), {}), [when('和', 'roll')])).toBe('win');
   });
 });
 
@@ -373,7 +373,7 @@ describe('高地', () => {
     g.s.spaces.o3.cards = [g.inst('gilded_compass')];
     expect(hlHook().moreDests!(g, p, 4).map((d) => d.space)).toEqual(['o3']);
     dice(g, [1, 6]);
-    driveEnd(g, fightCreature(g, p, foeOf(g, 'pit_fiend'), {}), [when('与', 'roll')]);
+    driveEnd(g, fightCreature(g, p, foeOf(g, 'pit_fiend'), {}), [when('和', 'roll')]);
     expect(p.followers.some((f) => kindOf(f.id) === 'treasure_hunter')).toBe(false);
   });
 
@@ -383,7 +383,7 @@ describe('高地', () => {
     setChar(p, 'cleric', 'o1');
     p.objects = [g.inst('spellsword')];
     dice(g, [6, 1]);
-    expect(drive(g, fightCreature(g, p, foeOf(g, 'shadowsoul', true), {}), [when('与', 'roll')])).toBe('win');
+    expect(drive(g, fightCreature(g, p, foeOf(g, 'shadowsoul', true), {}), [when('和', 'roll')])).toBe('win');
     expect(p.spells.length).toBe(1);
   });
 
@@ -394,7 +394,7 @@ describe('高地', () => {
     p.spells = [g.inst('feeble_mind'), g.inst('soul_shatter'), g.inst('immobility'), g.inst('bolster')];
     const seen: Decision[] = [];
     dice(g, [6, 1]);
-    drive(g, fightCreature(g, p, foeOf(g, 'windlasher', true), {}), [when('与', 'roll')], seen);
+    drive(g, fightCreature(g, p, foeOf(g, 'windlasher', true), {}), [when('和', 'roll')], seen);
     const opts = seen.filter((d) => d.tag === 'fight').flatMap((d) => d.options.map((o) => o.label));
     expect(opts.some((l) => l.includes('心智衰弱') || l.includes('碎魂术') || l.includes('定身'))).toBe(false);
     // 对自己施放的法术不受影响
@@ -402,7 +402,7 @@ describe('高地', () => {
     // 换成普通灵体就可以
     seen.length = 0;
     dice(g, [6, 1]);
-    drive(g, fightCreature(g, p, foeOf(g, 'shadowsoul', true), {}), [when('与', 'roll')], seen);
+    drive(g, fightCreature(g, p, foeOf(g, 'shadowsoul', true), {}), [when('和', 'roll')], seen);
     expect(seen.filter((d) => d.tag === 'fight').flatMap((d) => d.options.map((o) => o.label)).some((l) => l.includes('心智衰弱'))).toBe(true);
   });
 
@@ -416,7 +416,7 @@ describe('高地', () => {
     a.followers = [giant];
     // 巨人 6 + 6 对 牧师 3 + 1
     dice(g, [6, 1]);
-    driveEnd(g, characterBattle(g, a, b, false), [when('与', 'hl:giant'), when(/与.*战斗/, 'roll')]);
+    driveEnd(g, characterBattle(g, a, b, false), [when('和', 'hl:giant'), when(/和.*战斗/, 'roll')]);
     expect(b.lives).toBe(3);
     expect(a.followers).toEqual([]);
     expect(g.s.spaces.o1.cards).toContain(giant);
@@ -424,7 +424,7 @@ describe('高地', () => {
     g.s.spaces.o1.cards = [];
     a.followers = [giant];
     dice(g, [1, 4]);
-    const ended = driveEnd(g, characterBattle(g, a, b, false), [when('与', 'hl:giant'), when(/与.*战斗/, 'roll'), when('女武神', 'no')]);
+    const ended = driveEnd(g, characterBattle(g, a, b, false), [when('和', 'hl:giant'), when(/和.*战斗/, 'roll'), when('女武神', 'no')]);
     expect(ended).toBe(true);
     expect(a.followers).toEqual([]);
     expect(g.s.spaces.o1.cards).not.toContain(giant);

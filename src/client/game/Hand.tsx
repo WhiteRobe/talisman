@@ -156,7 +156,7 @@ export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string)
               <div class="hand-cards">{extras.map((x, i) => <div class="hand-slot" style={{ '--i': i } as Record<string, number>}><MiniCard id={x.id} tag={x.k} onClick={() => onCard(x.id)} /></div>)}</div>
             </div>
           )}
-          {me.spellCount > me.spells.length && <span class="hand-empty">另有 {me.spellCount - me.spells.length} 个暗置法术</span>}
+          {me.spellCount > me.spells.length && <span class="hand-empty">另有 {me.spellCount - me.spells.length} 个扣着的法术</span>}
         </div>
       )}
     </div>

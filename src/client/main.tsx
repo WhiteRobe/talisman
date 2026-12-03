@@ -34,7 +34,7 @@ function OfflineGame({ id }: { id: string }) {
     setSession(s);
     return () => s.close();
   }, [id]);
-  if (!session) return <div class="page"><div class="empty-hint">加载中…</div></div>;
+  if (!session) return <div class="page"><div class="empty-hint">加载中……</div></div>;
   return <Board session={session} />;
 }
 

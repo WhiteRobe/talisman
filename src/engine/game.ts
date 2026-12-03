@@ -180,8 +180,8 @@ export class Game {
   submit(seat: number, v: Choice): string | null {
     if (this.over) return '对局已结束';
     const i = this.waiting.findIndex((d, j) => d.seat === seat && this.answers[j] === undefined);
-    if (i < 0) return '现在不是你的选择';
-    if (!this.waiting[i].options.some((o) => o.v === v)) return '非法选项';
+    if (i < 0) return '现在还没轮到你选';
+    if (!this.waiting[i].options.some((o) => o.v === v)) return '这个选项不能选';
     this.answers[i] = v;
     this.history.push({ seat, v });
     if (this.answers.every((a) => a !== undefined)) this.resume(this.answers as Choice[]);
@@ -427,7 +427,7 @@ export class Game {
         if (!s.cityDiscard.length) return null;
         s.decks.city = shuffle(s, s.cityDiscard);
         s.cityDiscard = [];
-        this.log('城市牌堆用完，弃牌洗回成为新牌堆');
+        this.log('城市牌堆抽完了，把弃牌堆洗成新牌堆');
       }
       return this.inst(s.decks.city.pop()!);
     }
@@ -438,7 +438,7 @@ export class Game {
         if (!dis.length) return null;
         s.decks[deck] = shuffle(s, dis);
         s.decks[`${deck}_discard`] = [];
-        this.log(`${PILE_DECKS[deck]}牌堆用完，弃牌洗回成为新牌堆`);
+        this.log(`${PILE_DECKS[deck]}牌堆抽完了，把弃牌堆洗成新牌堆`);
       }
       return this.inst(s.decks[deck].pop()!);
     }
@@ -447,7 +447,7 @@ export class Game {
         if (!s.dungeonDiscard.length) return null;
         s.dungeonDeck = shuffle(s, s.dungeonDiscard);
         s.dungeonDiscard = [];
-        this.log('地下城牌堆用完，弃牌洗回成为新牌堆');
+        this.log('地下城牌堆抽完了，把弃牌堆洗成新牌堆');
       }
       return this.inst(s.dungeonDeck.pop()!);
     }
@@ -455,7 +455,7 @@ export class Game {
       if (!s.advDiscard.length) return null;
       s.adventure = shuffle(s, s.advDiscard);
       s.advDiscard = [];
-      this.log('冒险牌堆用完，弃牌洗回成为新牌堆');
+      this.log('冒险牌堆抽完了，把弃牌堆洗成新牌堆');
     }
     return this.inst(s.adventure.pop()!);
   }
@@ -606,7 +606,7 @@ export class Game {
 
   /** 失去力量：只移除标记，不会低于印刷值 */
   loseStr(p: Player, n = 1) {
-    if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(this.s)) return void this.log('努阿达的项环：力量不会减少', { seat: p.seat });
+    if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(this.s)) return void this.log(`【努阿达的项环】：${p.name} 的力量不会减少`, { seat: p.seat });
     if (p.toad > 0) p.tStr = Math.max(0, p.tStr - n);
     else if (p.str > 0) {
       p.str = Math.max(0, p.str - n);
@@ -650,7 +650,7 @@ export class Game {
   }
 
   gainFate(p: Player, n = 1, kind?: 'light' | 'dark') {
-    if (p.path === 'ill_fated_path' || p.noFate) return void this.log(`${p.noFate ? '命运弄人' : '不祥之途'}：不能获得命运`, { seat: p.seat });
+    if (p.path === 'ill_fated_path' || p.noFate) return void this.log(`【${p.noFate ? '命运弄人' : '不祥之途'}】：${p.name} 不能获得命运`, { seat: p.seat });
     const side = this.fateSide(p, kind);
     p.dark = darkFate(p) + (side === 'dark' ? n : 0);
     p.fate += n;
@@ -676,13 +676,13 @@ export class Game {
   }
 
   gainLife(p: Player, n = 1) {
-    if (p.path === 'vile_path') return void this.log('污秽之途：不能获得生命', { seat: p.seat });
+    if (p.path === 'vile_path') return void this.log(`【污秽之途】：${p.name} 不能获得生命`, { seat: p.seat });
     if (REG.ending[this.s.ending]?.noHealing?.(this) || REG.hooks.some((h) => h.noHealing?.(this, p))) {
-      this.log('王冠已被占领，无法获得生命', { seat: p.seat });
+      this.log('已经有人登上王冠，不能再获得生命', { seat: p.seat });
       return;
     }
     p.lives += n;
-    this.log(`${p.name} 获得 ${n} 点生命`, { kind: 'gain', seat: p.seat });
+    this.log(`${p.name} 获得 ${n} 条生命`, { kind: 'gain', seat: p.seat });
     for (const h of REG.hooks) h.afterGainLife?.(this, p, n, false);
   }
 
@@ -693,7 +693,7 @@ export class Game {
     const k = Math.min(n, Math.max(0, lifeValue(p) - p.lives));
     if (k > 0) {
       p.lives += k;
-      this.log(`${p.name} 治疗 ${k} 点生命`, { kind: 'gain', seat: p.seat });
+      this.log(`${p.name} 治疗了 ${k} 条生命`, { kind: 'gain', seat: p.seat });
       for (const h of REG.hooks) h.afterGainLife?.(this, p, k, true);
     }
     return k;
@@ -744,7 +744,7 @@ export class Game {
       }
       // 殉道圣徒：战败时弃掉他代替失去生命
       const martyr = opts.fight && !noFol ? p.followers.find((f) => f.id === 'hieromartyr') : undefined;
-      if (martyr && (yield* this.yesNo(p.seat, '让殉道圣徒代你承受这次伤害？', '让他牺牲', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'hieromartyr', stakes: lifeStakes(p) } }))) {
+      if (martyr && (yield* this.yesNo(p.seat, '要不要让【殉道圣徒】替你挡下这次伤害？', '让他牺牲', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'hieromartyr', stakes: lifeStakes(p) } }))) {
         yield* this.loseFollower(p, martyr, '殉道圣徒');
         this.log(`【${cardName(martyr.id)}】代 ${p.name} 牺牲了`, { seat: p.seat });
         continue;
@@ -762,14 +762,14 @@ export class Game {
       }
       // 生魂替身：弃掉它忽略这次失去生命
       const fetch = noFol ? undefined : p.followers.find((f) => f.id === 'fetch');
-      if (fetch && (yield* this.yesNo(p.seat, '弃掉生魂替身，忽略这次失去生命？', '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'fetch', stakes: lifeStakes(p) } }))) {
+      if (fetch && (yield* this.yesNo(p.seat, '要不要弃掉【生魂替身】，免掉这次失去生命？', '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'fetch', stakes: lifeStakes(p) } }))) {
         yield* this.loseFollower(p, fetch, '生魂替身');
         this.log(`【${cardName(fetch.id)}】代 ${p.name} 承受了这次伤害`, { seat: p.seat });
         continue;
       }
       // 不朽者（天命）：每轮一次，花 1 点黑暗命运防止失去 1 条生命
       if (destiniesOf(p).includes('the_immortal') && spendDark(p) > 0 && this.s.ext[`immortal${p.seat}`] !== this.s.round
-        && (yield* this.yesNo(p.seat, '不朽者：花 1 点黑暗命运，防止失去这条生命？', '花命运', '不用', [p.lives <= 2 ? 1 : 0.4, 0], { resp: { src: 'the_immortal', stakes: lifeStakes(p) } }))) {
+        && (yield* this.yesNo(p.seat, '【不朽者】：要不要花 1 点黑暗命运，免掉这次失去生命？', '花命运', '不用', [p.lives <= 2 ? 1 : 0.4, 0], { resp: { src: 'the_immortal', stakes: lifeStakes(p) } }))) {
         this.s.ext[`immortal${p.seat}`] = this.s.round;
         // 天选者没有黑暗命运时花光明命运
         p.dark = Math.max(0, darkFate(p) - 1);
@@ -781,20 +781,20 @@ export class Game {
       if (p.rewards?.includes('qr_glass_guardians')) {
         const k = `glass${p.seat}`;
         const left = (this.s.ext[k] as number | undefined) ?? 4;
-        if (left > 0 && (yield* this.yesNo(p.seat, `用琉璃守卫上的生命代替？（还剩 ${left}）`, '用', '不用', [1, 0], { resp: { src: 'qr_glass_guardians', stakes: lifeStakes(p) } }))) {
+        if (left > 0 && (yield* this.yesNo(p.seat, `要不要用【琉璃守卫】上的生命顶替？（还剩 ${left} 条）`, '用', '不用', [1, 0], { resp: { src: 'qr_glass_guardians', stakes: lifeStakes(p) } }))) {
           this.s.ext[k] = left - 1;
           this.log(`【${cardName('qr_glass_guardians')}】代 ${p.name} 承受了这次伤害（还剩 ${left - 1}）`, { seat: p.seat });
           if (left - 1 <= 0) {
             p.rewards = p.rewards.filter((x) => x !== 'qr_glass_guardians');
             delete this.s.ext[k];
-            this.log('琉璃守卫碎了', { seat: p.seat });
+            this.log('【琉璃守卫】碎了', { seat: p.seat });
           }
           continue;
         }
       }
       // 守护之戒：战斗或灵能战斗落败时弃掉它代替失去生命
       const ring = opts.fight && !noObj ? p.objects.find((o) => o.id === 'ring_of_protection') : undefined;
-      if (ring && magicUsable(this.s) && (yield* this.yesNo(p.seat, '弃掉守护之戒，代替失去这条生命？', '弃掉戒指', '不用', [p.lives <= 2 ? 1 : 0.4, 0], { resp: { src: 'ring_of_protection', stakes: lifeStakes(p) } }))) {
+      if (ring && magicUsable(this.s) && (yield* this.yesNo(p.seat, '要不要弃掉【守护之戒】，顶替这条生命？', '弃掉戒指', '不用', [p.lives <= 2 ? 1 : 0.4, 0], { resp: { src: 'ring_of_protection', stakes: lifeStakes(p) } }))) {
         p.objects = p.objects.filter((o) => o !== ring);
         this.discard(ring, p);
         this.log(`${p.name} 弃掉【${cardName(ring.id)}】，代替失去这条生命`, { seat: p.seat });
@@ -802,13 +802,13 @@ export class Game {
       }
       // 晨曦石：用石上的 2 条生命代替
       const dawn = noObj ? undefined : p.objects.find((o) => o.id === 'dawnstone' && (o.n ?? 2) > 0);
-      if (dawn && magicUsable(this.s) && (yield* this.yesNo(p.seat, `用晨曦石上的生命代替？（还剩 ${dawn.n ?? 2}）`, '用晨曦石', '不用', [1, 0], { resp: { src: 'dawnstone', stakes: lifeStakes(p) } }))) {
+      if (dawn && magicUsable(this.s) && (yield* this.yesNo(p.seat, `要不要用【晨曦石】上的生命顶替？（还剩 ${dawn.n ?? 2} 条）`, '用晨曦石', '不用', [1, 0], { resp: { src: 'dawnstone', stakes: lifeStakes(p) } }))) {
         dawn.n = (dawn.n ?? 2) - 1;
         this.log(`【${cardName(dawn.id)}】代 ${p.name} 承受了这次伤害（还剩 ${dawn.n}）`, { seat: p.seat });
         if (dawn.n <= 0) {
           p.objects = p.objects.filter((o) => o !== dawn);
           this.discard(dawn, p);
-          this.log('晨曦石碎裂了', { seat: p.seat });
+          this.log('【晨曦石】碎了', { seat: p.seat });
         }
         continue;
       }
@@ -819,7 +819,7 @@ export class Game {
       if (!opts.rule?.noSpells && (yield* preserve(this, p, why))) continue;
       // 凤凰药水：失去最后一条生命时恢复全部生命
       const phoenix = p.lives === 1 && !noObj ? p.objects.find((o) => o.id === 'phoenix_potion') : undefined;
-      if (phoenix && magicUsable(this.s) && (yield* this.yesNo(p.seat, '就要失去最后一条生命了：喝下凤凰药水恢复全部生命？', '喝', '不喝', [1, 0], { resp: { src: 'phoenix_potion', stakes: 'high' } }))) {
+      if (phoenix && magicUsable(this.s) && (yield* this.yesNo(p.seat, '就要失去最后 1 条生命了：要不要喝下【凤凰药水】，把生命全部恢复？', '喝', '不喝', [1, 0], { resp: { src: 'phoenix_potion', stakes: 'high' } }))) {
         p.objects = p.objects.filter((o) => o !== phoenix);
         this.discard(phoenix, p);
         p.lives = Math.max(p.lives, lifeValue(p));
@@ -828,17 +828,17 @@ export class Game {
       }
       p.lives--;
       lost++;
-      this.log(`${p.name} 失去 1 点生命（${why}）`, { kind: 'loss', seat: p.seat });
+      this.log(`${p.name} 失去 1 条生命（${why}）`, { kind: 'loss', seat: p.seat });
       // 生命药剂：失去生命时可以喝
       const elixir = noObj ? undefined : p.objects.find((o) => o.id === 'elixir_of_life');
-      if (elixir && p.lives > 0 && magicUsable(this.s) && (yield* this.yesNo(p.seat, '喝一口生命药剂？（1 药剂耗尽，2 再失去 1 条，3 无事，4–5 治疗 1，6 治疗 2）', '喝', '不喝', [p.lives <= 2 ? 0.4 : 0.1, 0], { resp: { src: 'elixir_of_life' } }))) {
+      if (elixir && p.lives > 0 && magicUsable(this.s) && (yield* this.yesNo(p.seat, '要不要喝一口【生命药剂】？（掷 1 颗骰：1 药剂喝光，2 再失去 1 条生命，3 没效果，4–5 治疗 1 条，6 治疗 2 条）', '喝', '不喝', [p.lives <= 2 ? 0.4 : 0.1, 0], { resp: { src: 'elixir_of_life' } }))) {
         const [d] = yield* this.roll(p, 1, '生命药剂', { rate: (x) => [0, -0.5, -1, 0, 0.5, 0.5, 1][x[0]] });
         if (d === 1) {
           p.objects = p.objects.filter((o) => o !== elixir);
           this.discard(elixir, p);
         } else if (d === 2) {
           p.lives--;
-          this.log(`${p.name} 又失去 1 条生命（药剂）`, { kind: 'loss', seat: p.seat });
+          this.log(`${p.name} 又失去 1 条生命（生命药剂）`, { kind: 'loss', seat: p.seat });
         } else if (d >= 4) this.heal(p, d === 6 ? 2 : 1);
       }
       if (p.lives <= 0) {
@@ -893,7 +893,7 @@ export class Game {
       if (!c) return;
       let got = c;
       if ((isChar(p, 'philosopher') || p.followers.some((f) => f.id === 'familiar'))
-        && !(yield* this.yesNo(p.seat, `抽到法术【${cardName(c.id)}】，要留下吗？（不要就弃掉重抽一张，新抽的必须留下）`, '留下', '重抽', [0.3, 0], { resp: { def: 'yes', src: isChar(p, 'philosopher') ? 'char:philosopher' : 'familiar' } }))) {
+        && !(yield* this.yesNo(p.seat, `抽到法术【${cardName(c.id)}】，要不要留下？（不要就弃掉重抽 1 张，新抽的必须留下）`, '留下', '重抽', [0.3, 0], { resp: { def: 'yes', src: isChar(p, 'philosopher') ? 'char:philosopher' : 'familiar' } }))) {
         this.discard(c, p);
         const r = this.drawSpellCard();
         if (!r) return;
@@ -917,11 +917,11 @@ export class Game {
   /** 法术超出上限：立即弃到上限 */
   *fixSpells(p: Player, glade = false): Gen {
     while (p.spells.length > spellLimit(this.s, p, { glade })) {
-      const v = yield* this.ask(p.seat, 'drop', `法术超出上限（${spellLimit(this.s, p, { glade })} 个），弃掉一个`, p.spells.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
+      const v = yield* this.ask(p.seat, 'drop', `法术超过上限（${spellLimit(this.s, p, { glade })} 个），弃掉 1 个`, p.spells.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
       const c = p.spells.find((x) => String(x.uid) === v)!;
       p.spells = p.spells.filter((x) => x !== c);
       this.discard(c, p);
-      this.log(`${p.name} 弃掉了一个法术`, { seat: p.seat });
+      this.log(`${p.name} 弃掉了 1 个法术`, { seat: p.seat });
     }
   }
 
@@ -933,7 +933,7 @@ export class Game {
       // 受诅咒的物品不能抛弃
       const list = p.objects.filter((c) => !protectedObj(c) && !isCursed(c.id));
       if (!list.length) break;
-      const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选一件留在格上`, list.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
+      const v = yield* this.ask(p.seat, 'drop', `物品超过携带上限（${capacity(p)} 件），选 1 件留在这一格`, list.map((c) => ({ v: String(c.uid), label: cardName(c.id) })));
       const c = p.objects.find((x) => String(x.uid) === v)!;
       this.ditch(p, c);
     }
@@ -968,14 +968,14 @@ export class Game {
       return true;
     }
     if (!canOwn(p, c.id)) {
-      this.log(`${ALIGN_ZH[p.align]}角色不能拥有【${d.name}】`, { seat: p.seat });
+      this.log(`${p.name} 是${ALIGN_ZH[p.align]}角色，不能拥有【${d.name}】`, { seat: p.seat });
       this.s.spaces[p.space].cards.push(c);
       return false;
     }
     for (const h of REG.hooks) if (h.beforeGain && !(yield* h.beforeGain(this, p, c))) return false;
     if (d.type === 'follower') {
       if (hasFol(p, 'cursed_by_a_hag') && c.id !== 'cursed_by_a_hag') {
-        this.log('被老妖婆缠着，不能有其他随从', { seat: p.seat });
+        this.log(`${p.name} 被老妖婆缠着，不能有其他随从`, { seat: p.seat });
         this.s.spaces[p.space].cards.push(c);
         return false;
       }
@@ -1007,19 +1007,19 @@ export class Game {
       return false;
     }
     if (p.alignTurn === this.s.turn) {
-      this.log(`${p.name} 本回合已改变过阵营，不能再变`, { seat: p.seat });
+      this.log(`${p.name} 这回合已经换过阵营，不能再换`, { seat: p.seat });
       return false;
     }
     p.align = a;
     p.alignTurn = this.s.turn;
-    this.log(`${p.name} 变为${ALIGN_ZH[a]}阵营`, { kind: 'warn', seat: p.seat });
+    this.log(`${p.name} 变成${ALIGN_ZH[a]}阵营`, { kind: 'warn', seat: p.seat });
     for (const o of [...p.objects]) if (!canOwn(p, o.id)) this.ditch(p, o);
     return true;
   }
 
   /** 变成蟾蜍 3 回合：物品、随从、金币留在格上 */
   toadify(p: Player) {
-    if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(this.s)) return void this.log('努阿达的项环：不会变成蟾蜍', { seat: p.seat });
+    if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(this.s)) return void this.log(`【努阿达的项环】：${p.name} 不会变成蟾蜍`, { seat: p.seat });
     const sp = this.s.spaces[p.space];
     for (const o of p.objects) sp.cards.push(o);
     for (const f of p.followers) {
@@ -1062,7 +1062,7 @@ export class Game {
       s.ending = pool[this.rand(pool.length)].id;
       s.endingRevealed = !s.options.endingHidden;
     } else if (REG.ending[s.options.ending] && s.options.packs.includes(REG.ending[s.options.ending].pack)) s.ending = s.options.ending;
-    if (s.ending !== 'command') this.log(s.endingRevealed ? `本局结局：【${REG.ending[s.ending].name}】` : '本局结局暗置，有人抵达谕令王冠时揭晓', { kind: 'warn' });
+    if (s.ending !== 'command') this.log(s.endingRevealed ? `本局结局：【${REG.ending[s.ending].name}】` : '本局结局先盖着，等有人登上谕令王冠时揭晓', { kind: 'warn' });
     for (const h of REG.hooks) if (h.setup) yield* h.setup(this);
     yield* this.pickCharacters();
     // 冰霜之地：任务卡改为抽牌堆顶，先洗匀
@@ -1113,7 +1113,7 @@ export class Game {
     const decs: Decision[] = s.players.map((p, i) => ({
       seat: p.seat,
       tag: 'pickChar',
-      prompt: n > 1 ? '选择你的角色' : '你的角色',
+      prompt: n > 1 ? '选一个角色' : '你的角色',
       options: offers[i].map((id) => ({ v: id, label: CHARACTER[id].name, hint: charHint(id) })),
     }));
     const picks = yield* this.askAll(decs);
@@ -1138,10 +1138,10 @@ export class Game {
     p.align = c.align;
     p.str = 0;
     p.craft = 0;
-    this.log(`${p.name} 选择了${c.name}，从${spaceName(c.start)}出发`, { kind: 'turn', seat: p.seat, space: c.start });
+    this.log(`${p.name} 选了${c.name}，从${spaceName(c.start)}出发`, { kind: 'turn', seat: p.seat, space: c.start });
     noteRegion(this.s, p, p.space);
     if (this.s.options.bonusStat) {
-      const v = yield* this.ask(p.seat, 'bonus', '开局额外获得 1 点', [
+      const v = yield* this.ask(p.seat, 'bonus', '开局多拿 1 点：力量还是技巧？', [
         { v: 'str', label: '力量', rate: c.str <= c.craft ? 0.1 : 0.2 },
         { v: 'craft', label: '技巧', rate: c.craft > c.str ? 0.2 : 0.1 },
       ]);
@@ -1168,7 +1168,7 @@ export class Game {
       return;
     }
     const offer = pool.slice(0, this.s.options.charPick === 'choose3' ? 3 : 1);
-    const id = yield* this.ask(p.seat, 'pickChar', '选择新角色', offer.map((x) => ({ v: x, label: CHARACTER[x].name, hint: charHint(x) })));
+    const id = yield* this.ask(p.seat, 'pickChar', '选一个新角色', offer.map((x) => ({ v: x, label: CHARACTER[x].name, hint: charHint(x) })));
     yield* this.startCharacter(p, id);
   }
 }
@@ -1202,7 +1202,7 @@ function bestArmour(g: Game, p: Player): CardInst | null {
 function* preserve(g: Game, p: Player, why: string): Gen<boolean> {
   const sp = p.spells.find((c) => c.id === 'preservation' || c.id === 'restoration');
   if (!sp || !canCastNow(g, p)) return false;
-  const ok = yield* g.yesNo(p.seat, `即将失去 1 点生命（${why}），施放【${cardName(sp.id)}】抵消？`, '施放', '不施放', [p.lives <= 1 ? 1 : 0.3, 0], { resp: { src: sp.id, stakes: lifeStakes(p) } });
+  const ok = yield* g.yesNo(p.seat, `就要失去 1 条生命（${why}）了，要不要施放【${cardName(sp.id)}】抵消？`, '施放', '不施放', [p.lives <= 1 ? 1 : 0.3, 0], { resp: { src: sp.id, stakes: lifeStakes(p) } });
   if (!ok) return false;
   if (!(yield* castSpell(g, p, sp))) return false;
   g.log(`【${cardName(sp.id)}】保住了 ${p.name} 的生命`, { seat: p.seat });
@@ -1230,7 +1230,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
   // 抄写员：有 2 个以上法术时，施放后可以留下这个法术，改为弃掉另一个
   const scribe = !keep && p.spells.length ? p.followers.find((f) => f.id === 'scribe') : undefined;
   let kept = false;
-  if (scribe && (yield* g.yesNo(p.seat, `抄写员：留下【${cardName(c.id)}】，改为弃掉另一个法术？（抄写员随后离开）`, '留下', '不用', [0.3, 0], { resp: { src: 'scribe' } }))) {
+  if (scribe && (yield* g.yesNo(p.seat, `【抄写员】：要不要留下【${cardName(c.id)}】，改为弃掉另一个法术？（抄写员会随后离开）`, '留下', '不用', [0.3, 0], { resp: { src: 'scribe' } }))) {
     const v = yield* g.ask(p.seat, 'drop', '弃掉哪个法术？', p.spells.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
     const o = p.spells.find((x) => String(x.uid) === v)!;
     p.spells = p.spells.filter((x) => x !== o);
@@ -1248,7 +1248,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
     if (ring) {
       p.objects = p.objects.filter((o) => o !== ring);
       g.discard(ring, p);
-      g.log('法术指环的法术用掉了，指环随之消失', { seat: p.seat });
+      g.log('【法术指环】里的法术用掉了，指环也跟着消失了', { seat: p.seat });
     }
   }
   delete g.s.ext.reflected;
@@ -1276,8 +1276,8 @@ function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
   const ans = yield* g.askAll(who.map((q) => ({
     seat: q.seat,
     tag: 'spell' as const,
-    prompt: `${caster.name} 用掉了【${cardName(c.id)}】，${callers.includes(q) ? '施放【夺咒】把它拿走' : '吉普赛人可以把它拿走'}？`,
-    options: [{ v: 'yes', label: '拿走', rate: 0.5 }, { v: 'no', label: '不要', rate: 0 }],
+    prompt: `${caster.name} 用掉了【${cardName(c.id)}】，${callers.includes(q) ? '要不要施放【夺咒】把它拿走' : '要不要用吉普赛人的能力把它拿走'}？`,
+    options: [{ v: 'yes', label: '拿走', rate: 0.5 }, { v: 'no', label: '不拿', rate: 0 }],
     resp: { def: 'no', src: callers.includes(q) ? 'spell_call' : 'char:gypsy' },
   })));
   const i = ans.indexOf('yes');
@@ -1313,7 +1313,7 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
   const answers = yield* g.askAll(holders.map((q) => {
     const opts: Option[] = [{ v: 'no', label: '不理会', rate: 0 }];
     if (counterOf(q)) opts.push({ v: 'counter', label: `施放【${cardName(counterOf(q)!.id)}】抵消它`, rate: what === '谕令术' ? 1 : q === target ? 0.4 : -0.2 });
-    if (reflectOf(q)) opts.push({ v: 'reflect', label: '施放【反射】把它转回施法者', rate: q === target ? 0.6 : -0.3 });
+    if (reflectOf(q)) opts.push({ v: 'reflect', label: '施放【反射】，把它弹回施法者', rate: q === target ? 0.6 : -0.3 });
     return { seat: q.seat, tag: 'spell' as const, prompt: `${caster.name} 施放了【${what}】${target ? `，目标是 ${target === q ? '你' : target.name}` : ''}`, options: opts, resp: { def: 'no', src: counterOf(q)?.id ?? 'reflection' } };
   }));
   const i = answers.findIndex((a) => a !== 'no');
@@ -1334,12 +1334,12 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
   }
   if (c.id === 'dispellation') {
     const mo = caster.objects.filter((o) => CARD[o.id]?.type === 'magic' && !isCursed(o.id));
-    const v = mo.length ? yield* g.ask(caster.seat, 'drop', `【驱散术】要抵消你的【${what}】：弃掉 1 件魔法物品保住它？`, [{ v: 'no', label: '不弃', rate: 0 }, ...mo.map((o) => ({ v: String(o.uid), label: `弃掉【${cardName(o.id)}】`, rate: what === '谕令术' ? 1 : -0.4 }))], { resp: { def: 'no', src: 'dispellation' } }) : 'no';
+    const v = mo.length ? yield* g.ask(caster.seat, 'drop', `【驱散术】要抵消你的【${what}】：要不要弃掉 1 件魔法物品保住它？`, [{ v: 'no', label: '不弃', rate: 0 }, ...mo.map((o) => ({ v: String(o.uid), label: `弃掉【${cardName(o.id)}】`, rate: what === '谕令术' ? 1 : -0.4 }))], { resp: { def: 'no', src: 'dispellation' } }) : 'no';
     const o = mo.find((x) => String(x.uid) === v);
     if (o) {
       caster.objects = caster.objects.filter((x) => x !== o);
       g.discard(o, caster);
-      g.log(`${caster.name} 弃掉【${cardName(o.id)}】，抵挡住了驱散术`, { seat: caster.seat });
+      g.log(`${caster.name} 弃掉【${cardName(o.id)}】，挡住了【驱散术】`, { seat: caster.seat });
       yield* g.fixSpells(caster);
       return false;
     }
