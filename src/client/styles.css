@@ -2402,3 +2402,15 @@ html:not(.lux-glow-off) .tfx-face:has(> .card.type-spell)::before { background: 
 .set-fight-off { top: 45%; }
 .set-fight-note { bottom: 8%; font-size: 13px; }
 .set-try { margin-left: 8px; }
+
+/* 城门通缉榜：木告示板 + 钉着的羊皮纸通缉令 */
+.wanted-board { fill: #5a3a1c; stroke: #2a1808; stroke-width: 4; filter: drop-shadow(0 6px 8px #000a); }
+.wanted-inner { fill: none; stroke: #8a6236; stroke-width: 2; stroke-dasharray: 2 6; opacity: .7; }
+.wanted-plank { fill: #3a2410; stroke: #c9962e; stroke-width: 2.5; }
+.wanted-nail { fill: #c9a050; stroke: #3a2410; stroke-width: 2; }
+.wanted-title { fill: #ffe08a; font: 800 26px var(--serif); letter-spacing: 6px; text-anchor: middle; paint-order: stroke; stroke: #1b0e04; stroke-width: 4px; }
+.wanted-paper { fill: #f1e0b4; stroke: #a07a40; stroke-width: 2; filter: drop-shadow(0 3px 3px #0008); }
+.wanted-pin { fill: #b8321f; stroke: #5a1008; stroke-width: 2; }
+.wanted-tag { fill: #a8321f; font: 900 24px var(--serif); letter-spacing: 4px; text-anchor: middle; }
+.wanted-rule { stroke: #a07a40; stroke-width: 1.5; stroke-dasharray: 3 3; }
+.wanted-name { fill: #2b1d10; font: 700 22px var(--serif); text-anchor: middle; }

@@ -406,11 +406,34 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           if (!list.length) return null;
           // 放在城门左上方的空白处
           return (
-            <g transform={`translate(${RECTS.c1 ? Math.min(RECTS.c1[0], BOARD_W - 270) : 690},${RECTS.c1 ? Math.min(RECTS.c1[3] + 20, BOARD_H - 300) : 520})`} pointer-events="none">
-              <rect x="0" y="0" width="250" height={70 + list.length * 44} rx="12" fill="#1b130ce6" stroke="#e8b830" stroke-width="3" />
-              <text x="125" y="40" class="badge-n gold">城门通缉榜</text>
-              {list.map((id, i) => <text key={i} x="125" y={88 + i * 44} class="badge-n">{CARD[id]?.name.replace('通缉：', '') ?? id}</text>)}
-            </g>
+            // 一块钉在城门边的木制告示板：顶上一条刻字横木，下面钉着一张张羊皮纸通缉令（两列，微微歪斜）
+            (() => {
+              const cols = list.length > 1 ? 2 : 1;
+              const rows = Math.ceil(list.length / cols);
+              const W = cols * 124 + 26, H = 74 + rows * 104;
+              return (
+                <g class="wanted" transform={`translate(${RECTS.c1 ? Math.min(RECTS.c1[0], BOARD_W - W - 20) : 690},${RECTS.c1 ? Math.min(RECTS.c1[3] + 20, BOARD_H - H - 20) : 520})`} pointer-events="none">
+                  <rect x="0" y="0" width={W} height={H} rx="8" class="wanted-board" />
+                  <rect x="6" y="6" width={W - 12} height={H - 12} rx="5" class="wanted-inner" />
+                  <rect x="-10" y="8" width={W + 20} height="44" rx="6" class="wanted-plank" />
+                  <circle cx="2" cy="30" r="5" class="wanted-nail" /><circle cx={W - 2} cy="30" r="5" class="wanted-nail" />
+                  <text x={W / 2} y="40" class="wanted-title">城门通缉榜</text>
+                  {list.map((id, i) => {
+                    const x = 13 + (i % cols) * 124, y = 64 + Math.floor(i / cols) * 104;
+                    const tilt = [-3, 2.5, -1.5, 3, -2.5, 1.5][i % 6];
+                    return (
+                      <g key={i} transform={`translate(${x + 56},${y + 46}) rotate(${tilt})`}>
+                        <rect x="-54" y="-44" width="108" height="90" rx="3" class="wanted-paper" />
+                        <circle cx="0" cy="-36" r="5" class="wanted-pin" />
+                        <text x="0" y="-8" class="wanted-tag">通 缉</text>
+                        <line x1="-40" y1="2" x2="40" y2="2" class="wanted-rule" />
+                        <text x="0" y="32" class="wanted-name">{CARD[id]?.name.replace(/^通缉[:：]\s*/, '') ?? id}</text>
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })()
           );
         })()}
         {/* 火焰之地：地形牌和火域标记 */}
