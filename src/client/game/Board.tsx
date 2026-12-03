@@ -111,8 +111,11 @@ const TRAY_GUESS = 100;
 export interface Leave { to: string; label: string; note?: string; hint: string; confirm?: string }
 const LEAVE_OFFLINE: Leave = { to: '/', label: '回首页', note: '单机会自动存档', hint: '回到首页（单机对局会自动存档）' };
 
-/** extra：右栏顶部的附加内容；top：中间一栏顶部的状态条（在线对局的连接状态、倒计时）；leave：左上角 ← 和快捷菜单“离开”的行为 */
-export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session: GameSession; extra?: preact.ComponentChildren; top?: preact.ComponentChildren; leave?: Leave }) {
+/**
+ * extra：右栏顶部的附加内容；top：中间一栏顶部的状态条（在线对局的连接状态、倒计时）；leave：左上角 ← 和快捷菜单“离开”的行为；
+ * tutorial：剧本教学关（引导卡由教学关自己画：不出按局面的提示、不自动应答、结束时不弹对局总结）
+ */
+export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = false }: { session: GameSession; extra?: preact.ComponentChildren; top?: preact.ComponentChildren; leave?: Leave; tutorial?: boolean }) {
   const view = session.view.value;
   const log = session.log.value;
   const [hover, setHover] = useState<string | null>(null);
@@ -194,7 +197,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
   });
   const inset = Math.min(0.3, trayH / Math.max(1, wrapH));
   // 响应类询问按设置自动应答（这一步不渲染托盘）
-  const auto = useAutoResponder(session, view);
+  const auto = useAutoResponder(session, view, tutorial);
   const ahead = session.ahead?.value ?? null;
   /** 玩家亲手选择：先记下（延续或结束“全部跳过”），再提交 */
   const pick = (v: string) => {
@@ -390,7 +393,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
   // 新手引导：当前这条；点掉后旧的那张留一会儿折起来（钩子要在提前返回之前调用）
   // 选角色的翻牌界面铺满屏幕，会盖住引导卡：这时先不出引导（选角色的建议写在翻牌界面里）；
   // 回放和观战（没有“我”）也不出，免得在看别人的局时把提示消耗掉
-  const tip = view && view.me !== null && prefs.value.tutorial !== false && view.phase !== 'over' && view.decision?.tag !== 'pickChar' ? nextTip(view, tipsSeen) : null;
+  const tip = !tutorial && view && view.me !== null && prefs.value.tutorial !== false && view.phase !== 'over' && view.decision?.tag !== 'pickChar' ? nextTip(view, tipsSeen) : null;
   const tipOut = useLinger(tip, 380, (t) => t.id);
   if (!view) return <div class="hero"><div class="empty-hint">加载中……</div></div>;
   const names = view.players.map((p) => p.name);
@@ -570,14 +573,14 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
         </div>}
       </aside>
       <TableFx session={session} view={view} />
-      <LuxRoot session={session} view={view} fx={fx} />
+      <LuxRoot session={session} view={view} fx={fx} noFinale={tutorial} />
       <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} leave={leave} />
       {/* 对局总结放在卡牌预览、手册、悬停卡片之前，让它们能叠在总结上面 */}
-      {view.phase === 'over' && sumOpen && (
+      {view.phase === 'over' && sumOpen && !tutorial && (
         <Summary view={view} log={log} onClose={() => setSumOpen(false)} onHome={() => go('/')}
           onReplay={session.replay ? () => session.replay!() : undefined} onRematch={session.rematch ? () => session.rematch!() : undefined} />
       )}
-      {view.phase === 'over' && !sumOpen && (
+      {view.phase === 'over' && !sumOpen && !tutorial && (
         <button class="sum-reopen" onClick={() => setSumOpen(true)}>♛ {winner ? `${winner.name} 获胜` : '对局结束'} · 查看总结</button>
       )}
       {peek && (

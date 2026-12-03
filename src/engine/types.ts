@@ -36,6 +36,22 @@ export interface GameSetup {
   seats: SeatSetup[];
   /** 引擎版本：存档回放用 */
   v?: number;
+  /** 剧本（只给教学关用）：预设骰子、牌堆顶、固定角色。不传时引擎行为和随机数消耗完全不变；它是 setup 的一部分，回放照样一致 */
+  script?: GameScript;
+}
+
+/** 教学关的剧本：把要教的局面定死 */
+export interface GameScript {
+  /** 每个座位的固定角色（按座位号）：开局不再选角色 */
+  chars?: string[];
+  /** 预设骰子：依次作为每一颗 d6 的点数（移动、战斗、重掷……都算），用完后照常随机 */
+  dice?: number[];
+  /** 冒险牌堆顶：依次抽到这些牌（第一个最先抽到）。开局洗牌后从牌堆里挪到顶上，牌堆里没有就补一张 */
+  adventure?: string[];
+  /** 这些座位的回合直接跳过（教学关里的 AI 原地休息） */
+  idle?: number[];
+  /** 里程碑：某座位走完第 turns 个自己的回合后对局结束，算他获胜 */
+  end?: { seat: number; turns: number; reason: string };
 }
 
 export type Choice = string;
@@ -320,6 +336,8 @@ export interface GameState {
   options: GameOptions;
   rng: number;
   rngCount: number;
+  /** 剧本骰子用到了第几颗（只有带剧本的对局才有） */
+  scriptDie?: number;
   phase: 'setup' | 'play' | 'over';
   /** 全局回合计数（每个角色的一个回合 +1） */
   turn: number;

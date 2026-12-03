@@ -241,6 +241,15 @@ export class Game {
   }
 
   d6() {
+    // 教学剧本：先按预设点数出，用完再照常随机（不带剧本时不经过这里的分支，随机数消耗不变）
+    const sd = this.setup.script?.dice;
+    if (sd) {
+      const i = this.s.scriptDie ?? 0;
+      if (i < sd.length) {
+        this.s.scriptDie = i + 1;
+        return sd[i];
+      }
+    }
     return this.rand(6) + 1;
   }
 
@@ -1056,6 +1065,15 @@ export class Game {
       shuffle(s, s.dungeonDeck);
       shuffle(s, s.spellDeck);
     }
+    // 教学剧本：把指定的牌挪到冒险牌堆顶（数组末尾是顶，第一个最先抽到）
+    const top = this.setup.script?.adventure;
+    if (top) {
+      for (const id of top) {
+        const i = s.adventure.lastIndexOf(id);
+        if (i >= 0) s.adventure.splice(i, 1);
+      }
+      s.adventure.push(...[...top].reverse());
+    }
     // 结局：标准谕令术，或从启用的扩展结局里随机 / 指定
     const pool = Object.values(REG.ending).filter((e) => s.options.packs.includes(e.pack) && !(s.options.endingHidden && e.revealedOnly) && !(!s.options.endingHidden && e.hiddenOnly) && (e.requires ?? []).every((x) => s.options.packs.includes(x)));
     if (s.options.ending === 'random' && pool.length) {
@@ -1070,11 +1088,18 @@ export class Game {
     const end = REG.ending[s.ending];
     if (end?.setup) yield* end.setup(this);
     s.phase = 'play';
+    const script = this.setup.script;
     for (;;) {
       const p = this.cur;
       s.turn++;
       tallyOf(s, p.seat).turns++;
-      yield* turn(this, p);
+      // 教学剧本：跳过的座位原地休息
+      if (script?.idle?.includes(p.seat)) {
+        this.log(`—— ${p.name}（${charName(p)}）的回合 ——`, { kind: 'turn', seat: p.seat });
+        this.log(`${p.name} 这回合原地休息`, { seat: p.seat });
+      } else yield* turn(this, p);
+      // 教学剧本：走到里程碑就结束
+      if (script?.end && p.seat === script.end.seat && tallyOf(s, p.seat).turns >= script.end.turns) throw new GameOver(p.seat, script.end.reason);
       // 对局统计：回合结束时记下属性最高值和所在区域
       for (const q of s.players) noteStats(s, q);
       if (alive(p)) noteRegion(s, p, p.space);
@@ -1106,6 +1131,12 @@ export class Game {
 
   private *pickCharacters(): Gen {
     const s = this.s;
+    // 教学剧本：角色定死，不选
+    const fixed = this.setup.script?.chars;
+    if (fixed) {
+      for (const p of s.players) yield* this.startCharacter(p, fixed[p.seat]);
+      return;
+    }
     const cf = REG.ending[s.ending]?.charFilter;
     const pool = shuffle(s, CHARACTERS.filter((c) => s.options.packs.includes(c.pack) && (!cf || cf(c.id))).map((c) => c.id));
     const n = s.options.charPick === 'choose3' ? Math.max(1, Math.min(3, Math.floor(pool.length / s.players.length))) : 1;

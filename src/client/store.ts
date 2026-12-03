@@ -14,7 +14,8 @@ export type Route =
   | { name: 'cards' }
   | { name: 'stats' }
   | { name: 'achievements' }
-  | { name: 'replay'; id: string };
+  | { name: 'replay'; id: string }
+  | { name: 'tutorial' };
 
 function parse(h: string): Route {
   const p = h.replace(/^#\/?/, '').split('/');
@@ -25,6 +26,7 @@ function parse(h: string): Route {
   if (p[0] === 'cards') return { name: 'cards' };
   if (p[0] === 'stats') return { name: 'stats' };
   if (p[0] === 'achievements') return { name: 'achievements' };
+  if (p[0] === 'tutorial') return { name: 'tutorial' };
   if (p[0] === 'replay' && p[1]) return { name: 'replay', id: decodeURIComponent(p[1]) };
   return { name: 'home' };
 }
