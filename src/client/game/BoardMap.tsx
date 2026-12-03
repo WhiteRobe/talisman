@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../../data';
 import { prefs } from '../store';
@@ -12,7 +12,7 @@ import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './lay
 import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 import { CITY_EXTRA, CITY_H, CITY_RECTS, CITY_W } from './city-layout';
 import { HIGHLAND_EXTRA, HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from './highland-layout';
-import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
+import { WOODLAND_CONTENT, WOODLAND_EXTRA, WOODLAND_H, WOODLAND_HOLE, WOODLAND_RECTS, WOODLAND_W } from './woodland-layout';
 import { CHALLENGE_TOWER_RECTS, TOWER_H, TOWER_RECTS, TOWER_W } from './tower-layout';
 import { DEEP_H, DEEP_RECTS, DEEP_W } from './deep-layout';
 import { VfxLayer } from './vfx/VfxLayer';
@@ -56,14 +56,14 @@ type Corner = 'dungeon' | 'city' | 'highland' | 'woodland';
 const EXTRAS: Partial<Record<BoardId, Record<string, Rect[]>>> = { dungeon: DUNGEON_EXTRA, city: CITY_EXTRA, highland: HIGHLAND_EXTRA, woodland: WOODLAND_EXTRA };
 const HOLES: Record<Corner, Rect> = {
   highland: [633, 0, 1540, 763],
-  woodland: [0, 0, 916, 751],
+  woodland: WOODLAND_HOLE,
   dungeon: [616, 0, 1550, 793],
   city: [0, 0, 966, 790],
 };
 /** 扫描图去掉四周黑边后的范围（拼接处不留黑缝） */
 const CONTENT: Record<Corner, Rect> = {
   highland: [36, 1, 1540, 1349],
-  woodland: [0, 1, 1514, 1349],
+  woodland: WOODLAND_CONTENT,
   dungeon: [36, 15, 1550, 1364],
   city: [0, 40, 1564, 1389],
 };
@@ -102,8 +102,8 @@ const placeTransform = (c: Place) => (c.flip
   : `translate(${c.ox},${c.oy}) scale(${c.sc})`);
 const mainHref = () => (small ? '/art/board/board-s.webp' : '/art/board/board.webp');
 
-/** 画布上要画的扫描图。board / up：角落版图的扫描图（重绘模式下换成 BoardArt），up = 它在屏幕上整体转了多少度 */
-type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect; board?: Corner; up?: number };
+/** 画布上要画的扫描图。board / up / sc：角落版图的扫描图（重绘模式下换成 BoardArt），up = 它在屏幕上整体转了多少度，sc = 它相对画布坐标的缩放 */
+type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect; board?: Corner; up?: number; sc?: number };
 /** 没有扫描图、需要自绘的格子（全景里的深渊国度卡） */
 type Tile = { id: string; rect: Rect; realm: 'wraith' | 'rat' };
 type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: { rect: Rect; realm: 'wraith' | 'rat' }[]; X?: [string, Rect][] };
@@ -129,7 +129,7 @@ function baseLayout(board: BoardId, packs: string[], challenge = false): Layout 
     for (const [b, c] of places) {
       for (const [id, r] of Object.entries(LAYOUTS[b][0] as Record<string, Rect>)) R[id] = sh(placeRect(c, r));
       for (const [id, rs] of Object.entries(EXTRAS[b] ?? {})) for (const r of rs) X.push([id, sh(placeRect(c, r))]);
-      imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b], board: b, up: c.flip ? 180 : 0 });
+      imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b], board: b, up: c.flip ? 180 : 0, sc: c.sc });
     }
     imgs.push({ href: mainHref(), w: W0, h: H0, transform: `translate(${-minX},${-minY})`, clip: 'frame' });
     // 深渊国度：两张国度卡按规则摆在地下城和城市之间（亡灵领主领域靠地下城、鼠后巢穴靠城市），
@@ -162,7 +162,7 @@ function baseLayout(board: BoardId, packs: string[], challenge = false): Layout 
     const hole = HOLES[board as Corner];
     // 扫描图的空角是不透明的黑色，主版图要画在它上面
     return { R: R0, W: W0, H: H0, hole, X: Object.entries(EXTRAS[board] ?? {}).flatMap(([id, rs]) => rs.map((r): [string, Rect] => [id, r])), imgs: [
-      { href: `/art/board/${board}.webp`, w: W0, h: H0, transform: '', crop: CONTENT[board as Corner], board: board as Corner, up: 0 },
+      { href: `/art/board/${board}.webp`, w: W0, h: H0, transform: '', crop: CONTENT[board as Corner], board: board as Corner, up: 0, sc: 1 },
       { href: mainHref(), w: MAIN_W, h: MAIN_H, transform: inv, clip: 'hole', dim: hole },
     ] };
   }
@@ -209,6 +209,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   const RECTS = geo.rects;
   // 重绘版图：素材画齐了一部分的角落版图换成 BoardArt（没画的格子 / 版图自动退回经典扫描图）
   const redrawn = prefs.value.boardStyle === 'redrawn';
+  const scenePick = prefs.value.boardScene;
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
   const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
@@ -218,6 +219,16 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   const pctX = (x: number) => ((x - cam.x) / cam.w) * 100;
   const pctY = (y: number) => ((y - cam.y) / cam.h) * 100;
   const mapRef = useRef<HTMLDivElement>(null);
+  // 版图在屏幕上的像素尺寸：重绘版图按“每个版图像素占几个屏幕像素”决定名牌要不要显示规则摘要
+  const [mapPx, setMapPx] = useState<[number, number]>([0, 0]);
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setMapPx([e.contentRect.width, e.contentRect.height]));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const pxPerUnit = mapPx[0] ? Math.min(mapPx[0] / cam.w, mapPx[1] / cam.h) : 0;
   const drag = useRef<{ x: number; y: number; cam: Cam; moved: boolean } | null>(null);
   const toBoard = (clientX: number, clientY: number): [number, number] => {
     const b = mapRef.current!.getBoundingClientRect();
@@ -321,13 +332,13 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           : <g>
             {geo.imgs.length > 2 && <rect width={BOARD_W} height={BOARD_H} class="table-bg" />}
             <g transform={geo.imgTransform}>
-            {geo.imgs.map((im) => { const plan = redrawn && im.board ? redrawPlan(im.board) : null; return im.clip === 'hole'
+            {geo.imgs.map((im) => { const plan = redrawn && im.board ? redrawPlan(im.board, undefined, scenePick) : null; return im.clip === 'hole'
               ? <g clip-path="url(#hole)">
                 <g transform={im.transform}><image href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>
                 {im.dim && <rect x={im.dim[0]} y={im.dim[1]} width={im.dim[2] - im.dim[0]} height={im.dim[3] - im.dim[1]} class="hole-dim" />}
               </g>
               : <g transform={im.transform}>
-                {plan ? <BoardArt plan={plan} up={im.up} classic={im} /> : <>
+                {plan ? <BoardArt plan={plan} up={im.up} zoom={pxPerUnit * (im.sc ?? 1)} classic={im} /> : <>
                 {im.crop && <clipPath id={`crop-${im.href.replace(/\W/g, '')}`}><rect x={im.crop[0]} y={im.crop[1]} width={im.crop[2] - im.crop[0]} height={im.crop[3] - im.crop[1]} /></clipPath>}
                 <image href={im.href} width={im.w} height={im.h} clip-path={im.clip ? `url(#${im.clip})` : im.crop ? `url(#crop-${im.href.replace(/\W/g, '')})` : undefined} />
                 </>}

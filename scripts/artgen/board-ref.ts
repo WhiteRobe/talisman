@@ -1,41 +1,86 @@
-// 版图重绘的参考图：按 board-assets.json 里每条的 refCrop，从经典底图（public/art/board/<版图>.webp）裁出原版格子，
-// 存到 art-src/board-ref/<版图>/<id>.png（art-src 不提交）。生图时 codex-artgen 用 `codex exec -i` 把它附给 Codex。
-// 用法：`npx tsx scripts/artgen/board-ref.ts [--force]`；board-gen.ts 生图前也会自动补裁缺的参考图。
+// 版图重绘（方案 B）的两张参考图，按 board-assets.json 里每块版图的 boards.<版图> 规格生成到 art-src/board-ref/<版图>/（art-src 不提交）：
+//   scene-masked.png：经典底图，把 mask 里的英文文字框（连同宝石角花、箭头路牌）涂掉——用四周画面的颜色扩散填进去
+//                     （先在 1/8 分辨率上反复模糊、只写回涂掉的区域，再在原尺寸上抹几遍），免得 Codex 照抄英文；
+//   scene-layout.png：布局示意图，每格涂地形色块（图例在提示词里），土路沿移动路径连起每格中心，特殊格子画地标圆点，没有任何文字。
+// 两张都按 canvas 补黑边到 Codex 的画幅（经典底图放在 canvas.x / y），生成的风景按同一个 canvas 裁回来。
+// 用法：`npx tsx scripts/artgen/board-ref.ts [--force]`；board-gen.ts 生图前也会自动补齐缺的参考图。
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { BOARD_FILE, type BoardManifest } from './board-manifest';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { BOARD_FILE, type BoardManifest, type BoardSpec } from './board-manifest';
 
-// 裁切、转正，并放大到长边至少 768（原版格子只有 200 像素左右，太小 Codex 看不清地标）
-const CROP_PY = String.raw`
-import sys
-from PIL import Image
-src, dst, x0, y0, x1, y1, rot = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:8])
-im = Image.open(src).convert('RGB').crop((x0, y0, x1, y1))
-if rot:
-    im = im.rotate(-rot, expand=True)
-s = max(1, 768 / max(im.size))
-if s > 1:
-    im = im.resize((round(im.size[0] * s), round(im.size[1] * s)), Image.LANCZOS)
-im.save(dst)
+const REF_PY = String.raw`
+import sys, json
+from PIL import Image, ImageDraw, ImageFilter
+spec = json.load(open(sys.argv[1]))
+masked_dst, layout_dst = sys.argv[2], sys.argv[3]
+W, H = spec['w'], spec['h']
+cv = spec['canvas']
+BG = (14, 10, 7)
+
+def on_canvas(im):
+    out = Image.new('RGB', (cv['w'], cv['h']), BG)
+    out.paste(im, (cv['x'], cv['y']))
+    return out
+
+# 1. 去文字框：先在 1/8 分辨率上反复“模糊 → 只写回涂掉的区域”，让四周的颜色扩散进来；放大回原尺寸当初值，再在原尺寸上抹几遍
+im = Image.open(spec['src']).convert('RGB')
+mask = Image.new('L', im.size, 0)
+d = ImageDraw.Draw(mask)
+for r in spec['mask']:
+    d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=255)
+def diffuse(img, m, radius, n):
+    for _ in range(n):
+        img = Image.composite(img.filter(ImageFilter.BoxBlur(radius)), img, m)
+    return img
+S = 8
+small = im.resize((W // S, H // S), Image.BOX)
+msmall = mask.resize(small.size, Image.BOX).point(lambda v: 255 if v > 0 else 0)
+small = diffuse(small, msmall, 3, 120)
+filled = Image.composite(small.resize(im.size, Image.BICUBIC), im, mask)
+filled = diffuse(filled, mask, 6, 12)
+on_canvas(filled).save(masked_dst)
+
+# 2. 布局示意图
+lay = Image.new('RGB', (W, H), BG)
+d = ImageDraw.Draw(lay)
+hex2 = lambda s: tuple(int(s[i:i+2], 16) for i in (1, 3, 5))
+for c in spec['map']['cells']:
+    for r in c['rects']:
+        d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=hex2(c['color']))
+road = [tuple(p) for p in spec['map']['road']]
+d.line(road, fill=(120, 84, 48), width=34, joint='curve')
+d.line(road, fill=(205, 165, 105), width=24, joint='curve')
+for k in spec['map']['marks']:
+    x, y, R = k['x'], k['y'], 30
+    d.ellipse([x - R - 6, y - R - 6, x + R + 6, y + R + 6], fill=(20, 14, 10))
+    d.ellipse([x - R, y - R, x + R, y + R], fill=hex2(k['color']), outline=(250, 240, 210), width=5)
+on_canvas(lay).save(layout_dst)
 `;
 
-/** 裁出缺的参考图，返回新裁了几张 */
-export function cropRefs(m: BoardManifest, force = false): number {
+/** 生成一块版图的两张参考图 */
+export function sceneRefs(spec: BoardSpec): void {
+  if (!existsSync(spec.src)) throw new Error(`没有经典底图 ${spec.src}`);
+  mkdirSync(dirname(spec.refs.masked), { recursive: true });
+  mkdirSync(dirname(spec.refs.layout), { recursive: true });
+  const tmp = join(tmpdir(), `board-ref-${process.pid}.json`);
+  writeFileSync(tmp, JSON.stringify(spec));
+  execFileSync('python3', ['-I', '-c', REF_PY, tmp, spec.refs.masked, spec.refs.layout], { stdio: 'inherit' });
+}
+
+/** 补齐缺的参考图，返回新生成了几块版图的 */
+export function cropRefs(m: BoardManifest, force = false, only?: string | null): number {
   let n = 0;
-  for (const it of m.items) {
-    if (!it.ref || !it.refCrop) continue;
-    if (!force && existsSync(it.ref)) continue;
-    const src = m.boards[it.board]?.src;
-    if (!src || !existsSync(src)) { console.error(`${it.board} 没有经典底图 ${src}，跳过 ${it.id} 的参考图`); continue; }
-    mkdirSync(dirname(it.ref), { recursive: true });
-    execFileSync('python3', ['-I', '-c', CROP_PY, src, it.ref, ...it.refCrop.map(String), String(it.refRot ?? 0)]);
-    n++;
+  for (const [board, spec] of Object.entries(m.boards)) {
+    if (only && board !== only) continue;
+    if (!force && existsSync(spec.refs.masked) && existsSync(spec.refs.layout)) continue;
+    try { sceneRefs(spec); n++; } catch (e) { console.error(`${board} 的参考图没生成：${String(e).slice(0, 160)}`); }
   }
   return n;
 }
 
 if (process.argv[1]?.endsWith('board-ref.ts')) {
   const m = JSON.parse(readFileSync(BOARD_FILE, 'utf8')) as BoardManifest;
-  console.log(`参考图：新裁 ${cropRefs(m, process.argv.includes('--force'))} 张 → art-src/board-ref/`);
+  console.log(`参考图：新生成 ${cropRefs(m, process.argv.includes('--force'))} 块版图 → art-src/board-ref/<版图>/scene-{masked,layout}.png`);
 }

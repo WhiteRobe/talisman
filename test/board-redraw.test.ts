@@ -1,92 +1,116 @@
-// 版图重绘：素材清单（scripts/artgen/board-manifest.ts）与渲染层的回退逻辑（src/client/game/board-art.ts）
+// 版图重绘（方案 B：连续风景 + 细格线）：素材清单（scripts/artgen/board-manifest.ts）与渲染层的回退、名牌几何（src/client/game/board-art.ts）
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildBoardManifest, cellKinds, describeSpace, nearestAspect, woodlandPicture, BOARD_FILE } from '../scripts/artgen/board-manifest';
-import { loopCorners, loopEdges, redrawPlan, ruleSummary, uprightBox } from '../src/client/game/board-art';
-import { insetLoops } from '../src/client/game/outline';
+import { buildBoardManifest, sceneCanvas, woodlandMask, BOARD_FILE } from '../scripts/artgen/board-manifest';
+import { DETAIL_ZOOM, PLATE_FONT, SCENE_IDS, SCENE_PLACEHOLDER, plateBox, redrawPlan, ruleSummary, sceneChoices, textWidth, uprightBox } from '../src/client/game/board-art';
 import { WOODLAND_SPACES } from '../src/data';
-import { WOODLAND_EXTRA, WOODLAND_RECTS } from '../src/client/game/woodland-layout';
+import { WOODLAND_CONTENT, WOODLAND_EXTRA, WOODLAND_H, WOODLAND_HOLE, WOODLAND_RECTS, WOODLAND_W } from '../src/client/game/woodland-layout';
 
+type Rect = [number, number, number, number];
 const m = buildBoardManifest();
-const cells = m.items.filter((x) => x.kind === 'cells');
+const scenes = m.items.filter((x) => x.kind === 'scene');
+const inside = (r: Rect, o: Rect) => r[0] >= o[0] && r[1] >= o[1] && r[2] <= o[2] && r[3] <= o[3];
+const overlap = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
-describe('版图重绘素材清单', () => {
+describe('版图重绘素材清单（方案 B）', () => {
   it('提交的 board-assets.json 与生成脚本一致（改了数据要重跑 board-manifest.ts）', () => {
     expect(JSON.parse(readFileSync(BOARD_FILE, 'utf8'))).toEqual(JSON.parse(JSON.stringify(m)));
   });
-  it('林地同种格子合并成一张，每格都有插画来源', () => {
+  it('林地：3 张风景候选 + 1 个名牌零件，方案 A 的条目全部弃用', () => {
+    expect(scenes.map((x) => x.id)).toEqual([...SCENE_IDS]);
+    expect(m.items.filter((x) => x.kind === 'frame').map((x) => x.id)).toEqual(['plate']);
+    expect(m.items.length).toBe(4);
     const kinds = new Set(WOODLAND_SPACES.map((s) => s.kind));
-    expect(cells.map((c) => c.id).sort()).toEqual([...kinds].sort());
-    expect(cells.flatMap((c) => c.spaces ?? []).sort()).toEqual(Object.keys(WOODLAND_RECTS).sort());
-    expect(cells.find((c) => c.id === 'glade')!.spaces).toEqual(['w3', 'w8', 'w12', 'w15', 'w20']);
+    expect(m.deprecated).toEqual(expect.arrayContaining([...kinds].map((k) => `woodland/${k}`)));
+    expect(m.deprecated).toEqual(expect.arrayContaining(['woodland/ground', 'woodland/border', 'woodland/corner']));
+    for (const it of m.items) expect(m.deprecated).not.toContain(`${it.board}/${it.id}`);
   });
-  it('林地总量 15–20 张：格子插画 + 底纹 + 框饰（边框、名牌、角花）', () => {
-    expect(m.items.length).toBeGreaterThanOrEqual(15);
-    expect(m.items.length).toBeLessThanOrEqual(20);
-    expect(m.items.filter((x) => x.kind === 'ground').map((x) => x.id)).toEqual(['ground']);
-    expect(m.items.filter((x) => x.kind === 'frame').map((x) => x.id).sort()).toEqual(['border', 'corner', 'plate']);
-    const keys = m.items.map((x) => `${x.board}/${x.id}`);
-    expect(new Set(keys).size).toBe(keys.length);
+  it('风景画布：林地 1550×1365 放进 1:1 画布居中，裁回来正好是经典底图', () => {
+    const b = m.boards.woodland;
+    expect([b.w, b.h]).toEqual([WOODLAND_W, WOODLAND_H]);
+    expect(b.canvas).toEqual({ w: 1550, h: 1550, x: 0, y: 93, aspect: '1:1' });
+    expect(b.content).toEqual(WOODLAND_CONTENT);
+    expect(b.hole).toEqual(WOODLAND_HOLE);
+    for (const s of scenes) expect(s.aspect).toBe('1:1');
+    // 竖的版图用竖画幅
+    expect(sceneCanvas(1000, 1400)).toEqual({ w: 1050, h: 1400, x: 25, y: 0, aspect: '3:4' });
+    expect(sceneCanvas(1920, 1000)).toMatchObject({ aspect: '16:9', x: 0, y: 40 });
+    expect(sceneCanvas(1024, 1024)).toEqual({ w: 1024, h: 1024, x: 0, y: 0, aspect: '1:1' });
   });
-  it('画幅按格子矩形比例取最接近的 Codex 画幅；拐角格是竖的，天命之约是宽的', () => {
-    expect(nearestAspect(1)).toBe('1:1');
-    expect(nearestAspect(0.68)).toBe('3:4');
-    expect(nearestAspect(1.69)).toBe('16:9');
-    const by = Object.fromEntries(cells.map((c) => [c.id, c]));
-    expect(by.faerie_ring.aspect).toBe('3:4');
-    expect(by.meeting_with_destiny.aspect).toBe('16:9');
-    const r = WOODLAND_RECTS.w29;
-    expect(by.meeting_with_destiny.ratio).toBeCloseTo((r[2] - r[0]) / (r[3] - r[1]), 2);
-  });
-  it('描述含格子英文名、人工地标和规则要素；参考图去掉文字框', () => {
-    const fv = WOODLAND_SPACES.find((s) => s.kind === 'faerie_village')!;
-    const d = describeSpace(fv);
-    expect(d).toContain('Faerie Village');
-    expect(d).toContain('lantern');
-    expect(d).toContain('fate');
-    for (const c of cells) {
-      expect(c.ref).toBe(`art-src/board-ref/woodland/${c.id}.png`);
-      expect(c.prompt.length).toBeGreaterThan(40);
+  it('两张参考图：去文字框的经典底图 + 布局示意图，提示词交代各自用途', () => {
+    for (const s of scenes) {
+      expect(s.ref).toEqual(['art-src/board-ref/woodland/scene-masked.png', 'art-src/board-ref/woodland/scene-layout.png']);
+      expect(s.refNote).toContain('{1}');
+      expect(s.refNote).toContain('{2}');
+      expect(s.refNote).toMatch(/legend/i);
     }
-    // 竖臂格去掉右侧竖排文字框并转正，横带格去掉下方文字框，拐角格两边都去
-    expect(woodlandPicture('w2', WOODLAND_RECTS.w2)).toEqual({ crop: [916, 218, 1055, 434], rot: 90 });
-    expect(woodlandPicture('w7', WOODLAND_RECTS.w7).rot).toBe(0);
-    expect(woodlandPicture('w7', WOODLAND_RECTS.w7).crop[3]).toBe(WOODLAND_RECTS.w7[3] - 64);
-    expect(woodlandPicture('w4', WOODLAND_RECTS.w4)).toEqual({ crop: [916, 650, 1055, 891], rot: 0 });
+    expect(new Set(scenes.map((s) => s.prompt)).size).toBe(3);
   });
-  it('参考图取同种格子里面积最大的那一格', () => {
-    const k = cellKinds(WOODLAND_SPACES, WOODLAND_RECTS).find((x) => x.kind === 'dense_forest')!;
-    expect(k.spaces).toEqual(['w13', 'w22', 'w28']);
-    const area = (id: string) => { const r = WOODLAND_RECTS[id]; return (r[2] - r[0]) * (r[3] - r[1]); };
-    const big = k.spaces.reduce((a, b) => (area(b) > area(a) ? b : a));
-    expect(k.ref.crop).toEqual(WOODLAND_RECTS[big]);
+  it('提示词：连续风景、地标按位置点名、禁止文字和格线', () => {
+    const p = scenes[0].prompt;
+    expect(p).toMatch(/continuous/);
+    for (const name of ['Witch Tree', 'Faerie Ring', "Mab's Lair", 'Woodland Entrance', 'Crossroads', 'Meeting with Destiny']) expect(p).toContain(name);
+    expect(p).toMatch(/Witch Tree[^;]*centred about \d+% from the left, \d+% from the top/);
+    expect(p).toMatch(/no grid lines/);
+    expect(p).toMatch(/No text/);
+    expect(m.negative).toMatch(/no text/);
+  });
+  it('文字框涂抹区：每格都盖到（竖臂在右、横带在下、拐角格两边），不越过有效范围', () => {
+    const mask = woodlandMask();
+    for (const r of mask) expect(inside(r, WOODLAND_CONTENT)).toBe(true);
+    for (const [id, r] of Object.entries(WOODLAND_RECTS)) expect(mask.some((k) => overlap(k, r)), id).toBe(true);
+    // 竖臂格 w2：右侧 64 宽的竖条
+    expect(mask.some((k) => k[0] <= WOODLAND_RECTS.w2[2] - 64 && k[2] >= WOODLAND_RECTS.w2[2] && k[1] <= WOODLAND_RECTS.w2[1])).toBe(true);
+    // 底排靠右的泥沼 w25 在 x ≥ 916，但文字框在下方
+    const w25 = WOODLAND_RECTS.w25;
+    expect(mask.some((k) => k[0] <= w25[0] && k[2] >= w25[2] && k[1] <= w25[3] - 64)).toBe(true);
+    // 拐角格 w4：下方横条把伸出去的附加区也盖上
+    expect(mask.some((k) => k[0] <= WOODLAND_EXTRA.w4[0][0] && k[1] <= WOODLAND_RECTS.w4[3] - 64)).toBe(true);
+  });
+  it('布局示意图：29 格都有地形色，土路按路径走完全部格子，特殊格子有地标点', () => {
+    const map = m.boards.woodland.map;
+    expect(map.cells.map((c) => c.id).sort()).toEqual(Object.keys(WOODLAND_RECTS).sort());
+    expect(map.cells.find((c) => c.id === 'w4')!.rects).toEqual([WOODLAND_RECTS.w4, ...WOODLAND_EXTRA.w4]);
+    expect(map.road.length).toBe(30);
+    expect(map.marks.map((k) => k.kind)).toEqual(expect.arrayContaining(['witch_tree', 'faerie_ring', 'mabs_lair', 'woodland_entrance', 'crossroads', 'meeting_with_destiny']));
+    const color = (id: string) => map.cells.find((c) => c.id === id)!.color;
+    expect(color('w17')).toBe(color('w14')); // 泥沼与沼泽地同属沼泽
+    expect(color('w2')).not.toBe(color('w3'));
   });
 });
 
-describe('重绘版图的回退', () => {
+describe('重绘版图的回退与风景选择', () => {
   const all = new Set(m.items.map((x) => `${x.board}/${x.id}`));
-  it('素材齐全：每格都有插画、底纹和框饰', () => {
+  it('风景齐全：默认用第一张，名牌底图有就用', () => {
     const p = redrawPlan('woodland', (k) => all.has(k))!;
     expect(p.cells).toHaveLength(29);
-    expect(p.cells.every((c) => c.art)).toBe(true);
-    expect(p.ground).toBe('/art/board-redraw/woodland/ground.webp');
+    expect(p.scene).toBe('/art/board-redraw/woodland/scene-a.webp');
+    expect(p.sceneId).toBe('scene-a');
+    expect(p.plate).toBe('/art/board-redraw/woodland/plate.webp');
     expect(p.cells.find((c) => c.id === 'w4')!.extra).toEqual(WOODLAND_EXTRA.w4);
-    expect(p.cells.find((c) => c.id === 'w3')!.art).toBe('/art/board-redraw/woodland/glade.webp');
   });
-  it('一张格子插画都没有，或者没有重绘方案的版图 → 整块经典', () => {
+  it('设置里指定候选；指定的没画好就退回第一张已画好的', () => {
+    const has = (k: string) => k === 'woodland/scene-b' || k === 'woodland/scene-c';
+    expect(sceneChoices('woodland', has)).toEqual(['scene-b', 'scene-c']);
+    expect(redrawPlan('woodland', has)!.sceneId).toBe('scene-b');
+    expect(redrawPlan('woodland', has, 'scene-c')!.scene).toBe('/art/board-redraw/woodland/scene-c.webp');
+    expect(redrawPlan('woodland', has, 'scene-a')!.sceneId).toBe('scene-b');
+    expect(redrawPlan('woodland', has)!.plate).toBeNull();
+  });
+  it('一张风景都没有 → 整块经典；开了经典占位 → 用经典底图垫底，格线名牌照画', () => {
     expect(redrawPlan('woodland', () => false)).toBeNull();
-    expect(redrawPlan('woodland', (k) => k === 'woodland/ground')).toBeNull();
-    expect(redrawPlan('city', () => true)).toBeNull();
-    expect(redrawPlan('main', () => true)).toBeNull();
+    expect(redrawPlan('woodland', (k) => k === 'woodland/plate' || k === 'woodland/glade')).toBeNull();
+    const ph = redrawPlan('woodland', () => false, SCENE_PLACEHOLDER)!;
+    expect(ph.scene).toBeNull();
+    expect(ph.sceneId).toBe('classic');
+    expect(ph.cells).toHaveLength(29);
+    // 有风景也能强制占位
+    expect(redrawPlan('woodland', (k) => all.has(k), SCENE_PLACEHOLDER)!.scene).toBeNull();
   });
-  it('只画了一部分：没画的格子退回经典（art = null），底纹、框饰缺了用 SVG 兜底', () => {
-    const p = redrawPlan('woodland', (k) => k === 'woodland/glade' || k === 'woodland/woods')!;
-    expect(p).not.toBeNull();
-    expect(p.ground).toBeNull();
-    expect(p.border).toBeNull();
-    expect(p.plate).toBeNull();
-    expect(p.cells.filter((c) => c.art).map((c) => c.id).sort()).toEqual(['w10', 'w12', 'w15', 'w16', 'w2', 'w20', 'w3', 'w6', 'w8'].sort());
-    expect(p.cells.find((c) => c.id === 'w4')!.art).toBeNull();
+  it('没有重绘方案的版图 → 整块经典', () => {
+    expect(redrawPlan('city', () => true)).toBeNull();
+    expect(redrawPlan('main', () => true, SCENE_PLACEHOLDER)).toBeNull();
+    expect(sceneChoices('city', () => true)).toEqual([]);
   });
   it('名牌上的中文名和规则摘要', () => {
     const p = redrawPlan('woodland', (k) => all.has(k))!;
@@ -99,19 +123,39 @@ describe('重绘版图的回退', () => {
   });
 });
 
-describe('BoardArt 的几何', () => {
+describe('名牌几何', () => {
   it('转正：转 90° / 270° 时宽高对调，中心不变', () => {
     expect(uprightBox([0, 0, 200, 300], 0)).toEqual({ cx: 100, cy: 150, w: 200, h: 300 });
     expect(uprightBox([0, 0, 200, 300], 270)).toEqual({ cx: 100, cy: 150, w: 300, h: 200 });
     expect(uprightBox([0, 0, 200, 300], 180 + 90 * 2).w).toBe(200);
   });
-  it('L 形拐角格：6 条边，5 个凸角放角花，凹角不放', () => {
-    const [loop] = insetLoops([WOODLAND_RECTS.w4, ...WOODLAND_EXTRA.w4], 6);
-    expect(loopEdges(loop)).toHaveLength(6);
-    expect(loopCorners(loop)).toHaveLength(5);
-    // 单个矩形：左上角的角花不转，出边朝右
-    const [sq] = insetLoops([[0, 0, 100, 100]], 0);
-    expect(loopCorners(sq).map((k) => k.angle)).toEqual([0, 90, 180, -90]);
-    expect(loopEdges(sq)[0]).toEqual({ x: 0, y: 0, len: 100, angle: 0 });
+  it('名牌在转正后的左上角，宽度不超过格子；放大后多一行摘要', () => {
+    const r: Rect = [100, 200, 300, 416];
+    const a = plateBox(r, 0, '林间空地', '抽 1 张', false);
+    expect(a.x).toBeGreaterThan(100);
+    expect(a.y).toBeGreaterThan(200);
+    expect(a.x - 100).toBeLessThan(20);
+    expect(a.w).toBeLessThan(200);
+    expect(a.nameSize).toBe(PLATE_FONT.name);
+    expect(a.sumSize).toBe(0);
+    const b = plateBox(r, 0, '林间空地', '抽 1 张', true);
+    expect(b.sumSize).toBe(PLATE_FONT.sum);
+    expect(b.h).toBeGreaterThan(a.h);
+    expect(b.sumY).toBeGreaterThan(b.nameY);
+    expect(b.sumY).toBeLessThan(b.y + b.h);
+    // 转 90°：转正坐标系里格子是横的，名牌贴着转正后的左上角
+    const c = plateBox(r, 90, '林间空地', '', true);
+    const u = uprightBox(r, 90);
+    expect(c.x).toBeCloseTo(u.cx - u.w / 2 + 9);
+    expect(c.y).toBeCloseTo(u.cy - u.h / 2 + 9);
+    expect(c.sumSize).toBe(0);
+  });
+  it('长摘要缩小字号，不超出格子', () => {
+    const r: Rect = [0, 0, 120, 200];
+    const p = plateBox(r, 0, '天命之约', '掷 2 骰 · 抽差值张抽差值张', true);
+    expect(p.w).toBeLessThanOrEqual(120 - 18);
+    expect(p.sumSize).toBeLessThan(PLATE_FONT.sum);
+    expect(textWidth('抽 1 张', 10)).toBeCloseTo(10 * (2 + 3 * 0.55));
+    expect(DETAIL_ZOOM).toBeGreaterThan(0.85);
   });
 });

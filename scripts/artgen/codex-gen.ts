@@ -3,7 +3,7 @@
 // 已有 webp 的条目会跳过；Codex 额度用尽时以退出码 3 结束，并打印重置时间。
 // `--replace`：只重画 provenance.json 里登记为 Workers AI 的图（用 Codex 版本替换）。
 // `--manifest scripts/artgen/ui-assets.json`：改画界面素材（图标、标记物、卡背、立牌），交给 ui-gen.ts，见 docs/ART.md。
-// `--manifest scripts/artgen/board-assets.json`：版图重绘素材（格子插画、底纹、框饰，带原版参考图），交给 board-gen.ts，见 docs/BOARD-REDRAW.md。
+// `--manifest scripts/artgen/board-assets.json`：版图重绘素材（方案 B：整块版图的连续风景候选 + 小名牌，带去文字框的原版底图和地形布局示意图两张参考图），交给 board-gen.ts，见 docs/BOARD-REDRAW.md。
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { loadProv, mark } from './provenance';

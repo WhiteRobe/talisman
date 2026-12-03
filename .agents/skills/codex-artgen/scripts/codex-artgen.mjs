@@ -21,7 +21,7 @@ for (let i = 0; i < argv.length; i++) {
 const HELP = `codex-artgen —— 用 Codex CLI 批量生图
 
 输入（二选一）：
-  --manifest <file.json>   条目列表：{ "style"?: "...", "items": [{ "id", "prompt", "aspect"?, "kind"?, "out"?, "w"?, "h"?, "ref"? }] }
+  --manifest <file.json>   条目列表：{ "style"?: "...", "items": [{ "id", "prompt", "aspect"?, "kind"?, "out"?, "w"?, "h"?, "ref"?, "refNote"? }] }
   --prompt "<文字>" --id <名字>   只画一张
   --ref <图片>[,<图片>]     参考图（单张模式；清单里用条目的 ref 字段），用 codex exec -i 附给 Codex：
                            参考它的构图和地标，画风统一成 --style，画面里不出现任何文字
@@ -160,6 +160,8 @@ async function runBatch(items, n) {
     const fs = refsOf(it);
     if (!fs.length) return '';
     const nos = fs.map((f, j) => { images.push(f); copyFileSync(f, join(dir, `ref-${it.id}-${j + 1}.png`)); return `#${images.length}`; });
+    // 条目自带说明（refNote）：{1} {2}… 换成第几张附件和工作目录里的副本名，各张参考图分别交代用途
+    if (typeof it.refNote === 'string') return ' ' + it.refNote.replace(/\{(\d+)\}/g, (m, k) => (nos[k - 1] ? `attached image ${nos[k - 1]} (ref-${it.id}-${k}.png)` : m));
     return ` Reference: attached image ${nos.join(' and ')} (also saved here as ${fs.map((_, j) => `ref-${it.id}-${j + 1}.png`).join(', ')}) shows the original version of this subject — keep its composition, layout and key landmarks, but repaint it completely in the art style described above so it matches the rest of this project's illustrations; ignore any text, labels, text boxes, parchment panels or borders in the reference and never reproduce them — the new image must contain no text at all.`;
   };
   const list = items.map((it, i) => `${i + 1}. File name: ${it.id}.png — aspect ratio ${aspectOf(it)}. Prompt: ${promptOf(it)}${refNote(it)}`).join('\n');

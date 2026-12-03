@@ -2,9 +2,11 @@
 import { prefs, setPrefs, toast } from '../store';
 import { Row, Sec, Seg, Slider } from './controls';
 import { HOVER_ZOOM } from './apply';
+import { SCENE_PLACEHOLDER, sceneChoices } from '../game/board-art';
 
 export function ViewTab() {
   const p = prefs.value;
+  const scenes = sceneChoices('woodland');
   const rotated = Object.values(p.rot ?? {}).filter((r) => ((r % 4) + 4) % 4 !== 0).length;
   return (
     <>
@@ -12,9 +14,16 @@ export function ViewTab() {
         <Row label="棋子" hint="版图上的棋子样式">
           <Seg label="棋子" value={p.tokenStyle === 'disc' ? 'disc' : 'standee'} list={[['standee', '立牌'], ['disc', '圆形']]} set={(v) => setPrefs({ tokenStyle: v })} />
         </Row>
-        <Row label="版图风格" hint="经典：原版扫描图；重绘：按原版布局重画的插画和中文名牌。目前只有林地有重绘版，其他版图仍显示经典">
+        <Row label="版图风格" hint="经典：原版扫描图；重绘：按原版布局重画的整块连续风景，细金线勾出格子，左上角小名牌写中文格名。目前只有林地有重绘版，其他版图仍显示经典">
           <Seg label="版图风格" value={p.boardStyle === 'redrawn' ? 'redrawn' : 'classic'} list={[['classic', '经典'], ['redrawn', <>重绘<sup class="st-soon">试画·林地</sup></>, '目前只有林地有重绘版']]} set={(v) => setPrefs({ boardStyle: v })} />
         </Row>
+        {p.boardStyle === 'redrawn' && (
+          <Row label="林地风景" hint={scenes.length ? '自动：用挑定的那张（没挑就用第一张）；A / B / C 是生成的几张候选；经典占位：用原版扫描图垫底，只看格线和名牌（调试）' : '风景图还没生成，林地仍显示经典。选「经典占位」可以先用原版扫描图垫底看格线和名牌效果（调试）'}>
+            <Seg label="林地风景" value={p.boardScene && (p.boardScene === SCENE_PLACEHOLDER || scenes.includes(p.boardScene)) ? p.boardScene : 'auto'}
+              list={[['auto', '自动'], ...scenes.map((id): [string, string] => [id, id.replace('scene-', '').toUpperCase()]), [SCENE_PLACEHOLDER, '经典占位', '调试：用原版扫描图当风景']]}
+              set={(v) => setPrefs({ boardScene: v === 'auto' ? undefined : v })} />
+          </Row>
+        )}
         <Row label="默认镜头" hint="跟随：自动对准正在操作的角色；锁定：停在你调好的位置（滚轮缩放、拖动平移）。对局里版图右上角的按钮也能切换">
           <Seg label="默认镜头" value={p.camMode ?? 'follow'} list={[['follow', '🎯 跟随'], ['lock', '🔒 锁定']]} set={(v) => setPrefs({ camMode: v })} />
         </Row>
@@ -35,5 +44,5 @@ export function ViewTab() {
 }
 
 export function resetView() {
-  setPrefs({ tokenStyle: undefined, boardStyle: undefined, camMode: undefined, rot: {}, compactPlayers: undefined, hoverZoom: undefined });
+  setPrefs({ tokenStyle: undefined, boardStyle: undefined, boardScene: undefined, camMode: undefined, rot: {}, compactPlayers: undefined, hoverZoom: undefined });
 }

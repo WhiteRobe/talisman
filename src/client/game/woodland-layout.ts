@@ -7,6 +7,10 @@ export const WOODLAND_W = 1550;
 export const WOODLAND_H = 1365;
 
 type R = [number, number, number, number];
+/** 左上角的空白区（全景里被主版图盖住；单看林地时透出变暗的主版图） */
+export const WOODLAND_HOLE: R = [0, 0, 916, 751];
+/** 扫描图去掉四周黑边后的范围（拼接处不留黑缝）；重绘风景图按同一范围裁切 */
+export const WOODLAND_CONTENT: R = [0, 1, 1514, 1349];
 // 竖臂的三列与行（第 1 列最靠内，入口在其顶端）
 const C1: [number, number] = [916, 1119];
 const C2: [number, number] = [1119, 1313];

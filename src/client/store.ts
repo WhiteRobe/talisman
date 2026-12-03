@@ -77,8 +77,10 @@ export interface Prefs {
   autoSingle?: boolean;
   /** 悔棋前要再点一次确认（缺省关） */
   undoConfirm?: boolean;
-  /** 版图画风：经典（原版扫描图，缺省）/ 重绘（Codex 重画的格子插画 + 代码排的中文名牌；目前只有林地，素材没画齐的版图退回经典） */
+  /** 版图画风：经典（原版扫描图，缺省）/ 重绘（Codex 重画的整块连续风景 + 细金格线 + 代码排的中文名牌；目前只有林地，风景没画好的版图退回经典） */
   boardStyle?: 'classic' | 'redrawn';
+  /** 重绘版图用哪张连续风景：缺省自动（挑定的 / 第一张已画好的），'scene-a' 等指定候选，'classic' = 用经典底图占位（调试：风景没画好时先看格线和名牌） */
+  boardScene?: string;
   /** 悬停卡牌的放大倍数（缺省 1） */
   hoverZoom?: number;
   /** 日志字号（px，缺省 12.5） */

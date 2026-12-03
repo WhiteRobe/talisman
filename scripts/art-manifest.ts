@@ -2,7 +2,7 @@
 // ART_UI：界面素材（public/art/ui/<kind>/<id>.webp，清单见 scripts/artgen/ui-assets.json），键是 "<kind>/<id>"；
 // 没有位图的条目前端用手绘 SVG 顶上（src/client/icons.tsx、game/CardBack.tsx、game/Standee.tsx）。
 // ART_BOARD：版图重绘素材（public/art/board-redraw/<版图>/<id>.webp，清单见 scripts/artgen/board-assets.json），键是 "<版图>/<id>"；
-// 素材没画齐的格子 / 版图退回经典底图（src/client/game/board-art.ts）。
+// 某块版图一张风景都没画好时退回经典底图（src/client/game/board-art.ts）。
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 
 const webps = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.webp') && !f.endsWith('.t.webp')).map((f) => f.slice(0, -5)).sort() : []);

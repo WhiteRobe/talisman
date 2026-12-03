@@ -1,44 +1,49 @@
-// 重绘版图（prefs.boardStyle = 'redrawn'）的素材判断与名牌文字：纯函数，测试里也能用。渲染见 BoardArt.tsx，计划见 docs/BOARD-REDRAW.md。
-// 素材清单 scripts/artgen/board-assets.json：格子插画按格子种类（SpaceDef.kind）合并成一张，键 "<版图>/<kind>"；
-// 另有底纹 "<版图>/ground"、框饰 "<版图>/border|plate|corner"。是否已经画好看 art-manifest.ts 的 ART_BOARD。
-// 回退规则：
-//   - 这块版图还没有重绘方案，或者一张格子插画都没有 → 整块用经典底图（返回 null）；
-//   - 某种格子还没画 → 这些格子仍用经典底图裁出来的那一块（cell.art = null）；
-//   - 底纹、框饰没画 → 用 SVG 手绘的兜底（苔绿渐变底、羊皮纸名牌、描边）。
+// 重绘版图（prefs.boardStyle = 'redrawn'，方案 B：连续风景 + 细格线）的素材判断、名牌文字与几何：纯函数，测试里也能用。
+// 渲染见 BoardArt.tsx，计划见 docs/BOARD-REDRAW.md，素材清单 scripts/artgen/board-assets.json。
+// 每块版图一张连续风景（"<版图>/scene-a|b|c" 三张候选，尺寸与经典底图一致），外加可选的名牌底图 "<版图>/plate"；
+// 是否已经画好看 art-manifest.ts 的 ART_BOARD。
+// 风景用哪张：设置里选的（prefs.boardScene）> SCENE_PICK 里定下的 > 第一张已画好的；
+//   prefs.boardScene = 'classic'（调试用）：用经典底图当风景占位，先看格线和名牌效果。
+// 回退：这块版图还没有重绘方案，或者一张风景都没有（也没开占位）→ 整块用经典底图（返回 null）；名牌底图没画 → SVG 羊皮纸。
 import { ART_BOARD } from '../art-manifest';
 import { SPACE } from '../../data';
 import type { SpaceDef } from '../../data/types';
 import { WOODLAND_EXTRA, WOODLAND_RECTS } from './woodland-layout';
 
 type Rect = [number, number, number, number];
-/** 有重绘方案的版图（目前只有林地在试画） */
+/** 有重绘方案的版图（目前只有林地） */
 export type RedrawBoard = 'woodland';
 const LAYOUT: Record<RedrawBoard, { rects: Record<string, Rect>; extra: Record<string, Rect[]> }> = {
   woodland: { rects: WOODLAND_RECTS, extra: WOODLAND_EXTRA },
 };
 export const REDRAW_BOARDS = Object.keys(LAYOUT) as RedrawBoard[];
 
-/** 边框饰条（"<版图>/border"）的宽高比：board-gen.ts 后处理把它拼成可无缝平铺的这个比例 */
-export const STRIP_RATIO = 8;
+/** 每块版图的风景候选（board-manifest.ts 按这个列表出清单） */
+export const SCENE_IDS = ['scene-a', 'scene-b', 'scene-c'] as const;
+/** 挑定的风景：生成后看对比挑一张写进来；没写就用第一张已画好的 */
+export const SCENE_PICK: Partial<Record<RedrawBoard, string>> = {};
+/** prefs.boardScene 的这个值：用经典底图当风景占位（调试） */
+export const SCENE_PLACEHOLDER = 'classic';
 
 export const boardArtHref = (board: string, id: string) => `/art/board-redraw/${board}/${id}.webp`;
 
 export interface RedrawCell {
   id: string;
-  /** 主矩形（插画裁进这里）与拐角格伸出去的附加区（用底纹补齐，外轮廓连成一体） */
+  /** 主矩形与拐角格伸出去的附加区（格线描它们的并集轮廓） */
   rect: Rect; extra: Rect[];
-  /** 格子插画；null = 还没画，这一格退回经典底图 */
-  art: string | null;
   name: string; summary: string;
 }
 export interface RedrawPlan {
   board: RedrawBoard;
-  ground: string | null;
-  border: string | null; plate: string | null; corner: string | null;
+  /** 连续风景图；null = 占位，用经典底图 */
+  scene: string | null;
+  /** 用的是哪张候选（占位时是 'classic'） */
+  sceneId: string;
+  plate: string | null;
   cells: RedrawCell[];
 }
 
-/** 规则摘要（名牌第二行）：完整规则文字悬停格子时看 */
+/** 规则摘要（放大后名牌第二行）：完整规则文字悬停格子时看 */
 const SUMMARY: Record<string, string> = {
   woodland_entrance: '抽 1 张 · 通往森林',
   faerie_village: '+1 命运 · 抽 1 张',
@@ -61,43 +66,73 @@ export function ruleSummary(sp: Pick<SpaceDef, 'kind' | 'text' | 'draw'>): strin
   return first.length > 10 ? first.slice(0, 9) + '…' : first;
 }
 
-/** 某块版图的重绘方案；null = 整块用经典底图 */
-export function redrawPlan(board: string, has: (key: string) => boolean = (k) => ART_BOARD.has(k)): RedrawPlan | null {
+const hasArt = (k: string) => ART_BOARD.has(k);
+
+/** 这块版图已经画好的风景候选 */
+export const sceneChoices = (board: string, has: (key: string) => boolean = hasArt): string[] => (LAYOUT[board as RedrawBoard] ? SCENE_IDS.filter((id) => has(`${board}/${id}`)) : []);
+
+/** 某块版图的重绘方案；null = 整块用经典底图。pick = prefs.boardScene */
+export function redrawPlan(board: string, has: (key: string) => boolean = hasArt, pick?: string): RedrawPlan | null {
   const lay = LAYOUT[board as RedrawBoard];
   if (!lay) return null;
-  const opt = (id: string) => (has(`${board}/${id}`) ? boardArtHref(board, id) : null);
+  const ready = sceneChoices(board, has);
+  const sceneId = pick === SCENE_PLACEHOLDER ? SCENE_PLACEHOLDER
+    : [pick, SCENE_PICK[board as RedrawBoard]].find((id): id is string => !!id && ready.includes(id)) ?? ready[0];
+  if (!sceneId) return null;
   const cells = Object.entries(lay.rects).map(([id, rect]): RedrawCell => {
     const sp = SPACE[id];
-    const kind = sp?.kind ?? id;
-    return { id, rect, extra: lay.extra[id] ?? [], art: opt(kind), name: sp?.name ?? id, summary: sp ? ruleSummary(sp) : '' };
+    return { id, rect, extra: lay.extra[id] ?? [], name: sp?.name ?? id, summary: sp ? ruleSummary(sp) : '' };
   });
-  if (!cells.some((c) => c.art)) return null;
-  return { board: board as RedrawBoard, ground: opt('ground'), border: opt('border'), plate: opt('plate'), corner: opt('corner'), cells };
+  return {
+    board: board as RedrawBoard,
+    scene: sceneId === SCENE_PLACEHOLDER ? null : boardArtHref(board, sceneId),
+    sceneId,
+    plate: has(`${board}/plate`) ? boardArtHref(board, 'plate') : null,
+    cells,
+  };
 }
 
 /** 当前设置下这块版图是否画重绘版（素材不够时自动退回经典） */
-export const redrawnOn = (style: string | undefined, board: string | undefined): boolean => style === 'redrawn' && !!board && !!redrawPlan(board);
-
-type Pt = [number, number];
-const deg = (a: Pt, b: Pt) => Math.round((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI);
-/** 一圈轮廓（顺时针）的每条边：起点、长度、方向角；边框饰条沿边平铺，右手边（饰条的 +y）朝里 */
-export const loopEdges = (loop: Pt[]) => loop.map((p, i) => {
-  const q = loop[(i + 1) % loop.length];
-  return { x: p[0], y: p[1], len: Math.hypot(q[0] - p[0], q[1] - p[1]), angle: deg(p, q) };
-});
-/** 一圈轮廓的凸角（右转）：角花默认朝左上，转 angle 度（出边方向）摆到这个角上；凹角不放角花 */
-export const loopCorners = (loop: Pt[]) => loop.flatMap((p, i) => {
-  const a = loop[(i - 1 + loop.length) % loop.length], b = loop[(i + 1) % loop.length];
-  const cross = (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]);
-  return cross > 0 ? [{ x: p[0], y: p[1], angle: deg(p, b) }] : [];
-});
+export const redrawnOn = (style: string | undefined, board: string | undefined, pick?: string): boolean => style === 'redrawn' && !!board && !!redrawPlan(board, hasArt, pick);
 
 /**
- * 转正：版图在屏幕上整体转了 up 度（全景里上边两块转 180°，再加玩家的旋转），格子插画和名牌反着转回来，
+ * 转正：版图在屏幕上整体转了 up 度（全景里上边两块转 180°，再加玩家的旋转），名牌反着转回来，
  * 屏幕上永远是正的。返回转正后（以矩形中心为原点）的宽高：转 90° / 270° 时宽高对调。
  */
 export function uprightBox(r: Rect, up: number): { cx: number; cy: number; w: number; h: number } {
   const w = r[2] - r[0], h = r[3] - r[1];
   const side = (((up % 360) + 360) % 360) % 180 === 90;
   return { cx: (r[0] + r[2]) / 2, cy: (r[1] + r[3]) / 2, w: side ? h : w, h: side ? w : h };
+}
+
+/** 名牌字号（版图图片坐标）：格子名 / 规则摘要 */
+export const PLATE_FONT = { name: 17, sum: 12.5 } as const;
+/** 名牌离格子边的距离、名牌内边距 */
+const PLATE_INSET = 9, PLATE_PAD = 7;
+/**
+ * 屏幕上每个版图像素至少有这么多 CSS 像素时，名牌下多显示一行规则摘要（摘要字号在屏幕上约 ≥ 11px，格子约 ≥ 180px 宽）。
+ * 1600×1000 窗口里单看林地 ×1 时约 0.6，放大到 ×1.5 左右开始显示；全景里林地缩得更小，要放得更大才显示。
+ */
+export const DETAIL_ZOOM = 0.9;
+/** 一行字的大致宽度：汉字按 1 个字号，数字、字母、空格、标点按半个 */
+export const textWidth = (s: string, size: number) => [...s].reduce((w, ch) => w + (/[⺀-￿]/.test(ch) ? 1 : 0.55), 0) * size;
+
+/**
+ * 名牌的位置：转正后的格子左上角（转正 = 绕格子中心转 -up 度，所以版图怎么转名牌都在屏幕上这格的左上角、文字朝上）。
+ * 坐标都在“转正坐标系”里（BoardArt 外面套 rotate(-up, cx, cy)）。detail：多一行规则摘要；名牌不超过格子宽度。
+ */
+export function plateBox(r: Rect, up: number, name: string, summary: string, detail: boolean) {
+  const b = uprightBox(r, up);
+  const maxW = b.w - PLATE_INSET * 2;
+  const showSum = detail && !!summary;
+  const nameSize = Math.min(PLATE_FONT.name, (maxW - PLATE_PAD * 2) / Math.max(1, textWidth(name, 1)));
+  const sumSize = showSum ? Math.min(PLATE_FONT.sum, (maxW - PLATE_PAD * 2) / Math.max(1, textWidth(summary, 1))) : 0;
+  const w = Math.min(maxW, Math.max(textWidth(name, nameSize), showSum ? textWidth(summary, sumSize) : 0) + PLATE_PAD * 2);
+  const h = nameSize * 1.45 + (showSum ? sumSize * 1.35 : 0) + 4;
+  const x = b.cx - b.w / 2 + PLATE_INSET, y = b.cy - b.h / 2 + PLATE_INSET;
+  return {
+    cx: b.cx, cy: b.cy, x, y, w, h, nameSize, sumSize,
+    nameY: y + 2 + nameSize * 0.75, sumY: y + 2 + nameSize * 1.45 + sumSize * 0.68,
+    textX: x + w / 2,
+  };
 }

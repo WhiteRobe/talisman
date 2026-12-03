@@ -1,145 +1,246 @@
-// 生成版图重绘的素材清单 scripts/artgen/board-assets.json（计划见 docs/BOARD-REDRAW.md）。
-// 用法：`npx tsx scripts/artgen/board-manifest.ts`（改了格子数据、地标描述或画风后重跑；目前只有林地一块在试画）
-// 清单内容：
-//   - 格子插画（kind = cells）：同一块版图上同种格子（SpaceDef.kind 相同，如林地的 5 格林间空地）合并成一张；
-//     描述由格子名 + 规则文字里能入画的要素自动拼出，再补上 LANDMARKS 里人工写的关键地标；
-//     画幅按这种格子各格主矩形宽高比的中位数取最接近的 Codex 画幅，ratio 记下真实比例供后处理裁切；
-//     ref / refCrop：参考图（经典底图里面积最大的那一格，去掉印着英文规则的文字框，只留画面），由 board-ref.ts 裁出到 art-src/board-ref/<版图>/。
-//   - 地表底纹（kind = ground）：整块版图下面铺的一张大幅底图，拐角格伸出去的那一截（*_EXTRA）也由它补齐。
-//   - 框饰零件（kind = frame）：格子边框（可平铺的横向饰条）、名牌卷轴、角花。
+// 生成版图重绘的素材清单 scripts/artgen/board-assets.json（计划见 docs/BOARD-REDRAW.md，方案 B：连续风景 + 细格线）。
+// 用法：`npx tsx scripts/artgen/board-manifest.ts`（改了格子数据、地形、地标描述或画风后重跑；目前只有林地一块）
+// 清单内容（每块版图）：
+//   - 风景候选（kind = scene，scene-a / b / c）：一整张连续风景，尺寸、比例与经典底图一致，放置方式也和经典底图一样，
+//     所以格子坐标天然对齐。Codex 只有 1:1、4:3 等固定画幅，参考图先按 canvas 补黑边到最接近的画幅（林地是 1:1，经典底图居中），
+//     生成后按同一个 canvas 把版图那一块裁回来，缩放到经典底图的尺寸（board-gen.ts 的 scene 后处理）。
+//     两张参考图（board-ref.ts 生成到 art-src/board-ref/<版图>/）：
+//       masked：经典底图，按格子矩形把印着英文规则的文字框（连同宝石角花、箭头）涂掉，填成周围的颜色，免得 Codex 照抄英文；
+//       layout：布局示意图，每格按地形种类涂色块（图例写进提示词），画上沿路径走的土路和地标记号，不含任何文字。
+//   - 名牌底图（kind = frame，plate，可选）：小羊皮纸标签；没画时 BoardArt 用 SVG 羊皮纸。
+// 方案 A（每格一张插画 + 底纹 + 框饰）的条目已删除，列在 deprecated 里；已生成的文件留在 public/art/board-redraw/<版图>/，渲染层不再使用。
+// 以后主版图、城市、地下城、高地照同样方式加一块：照 woodlandSpec() 写这块版图的文字框、地形和地标，在 buildBoardManifest 里加进 boards 和 items。
 // 生图：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json`（交给 board-gen.ts）。
 import { writeFileSync } from 'node:fs';
 import { WOODLAND_SPACES } from '../../src/data/woodland-board';
 import type { SpaceDef } from '../../src/data/types';
-import { WOODLAND_EXTRA, WOODLAND_H, WOODLAND_RECTS, WOODLAND_W } from '../../src/client/game/woodland-layout';
+import { SCENE_IDS } from '../../src/client/game/board-art';
+import { WOODLAND_CONTENT, WOODLAND_EXTRA, WOODLAND_H, WOODLAND_HOLE, WOODLAND_RECTS, WOODLAND_W } from '../../src/client/game/woodland-layout';
 
 type Rect = [number, number, number, number];
-export type BoardFit = 'cell' | 'plain' | 'square' | 'trim' | 'strip';
+type Pt = [number, number];
+export type BoardKind = 'scene' | 'frame';
+export type BoardFit = 'scene' | 'trim';
 export interface BoardKindSpec { width: number; alpha: boolean; fit: BoardFit; quality: number; style: string }
+/** 参考图 / 生图画布：经典底图（w × h）放在 canvas 里的 (x, y)，四周补黑边凑成 Codex 的画幅 */
+export interface SceneCanvas { w: number; h: number; x: number; y: number; aspect: string }
+/** 布局示意图上的一格：并集矩形 + 地形色 */
+export interface MapCell { id: string; kind: string; rects: Rect[]; color: string }
+export interface BoardSpec {
+  /** 经典底图与尺寸（风景图输出成同样尺寸） */
+  src: string; w: number; h: number;
+  /** 经典底图去黑边的范围 / 左上空洞（都在 BoardMap 里按经典底图裁切，风景图照用） */
+  content: Rect; hole: Rect;
+  canvas: SceneCanvas;
+  /** 参考图：去文字框的经典底图、布局示意图（相对仓库根目录，不提交） */
+  refs: { masked: string; layout: string };
+  /** 要涂掉的文字框（经典底图坐标） */
+  mask: Rect[];
+  /** 布局示意图：格子色块、土路折线、地标记号 */
+  map: { cells: MapCell[]; road: Pt[]; marks: { kind: string; x: number; y: number; color: string }[] };
+}
 export interface BoardItem {
-  board: string; kind: 'cells' | 'ground' | 'frame'; id: string; prompt: string; aspect: string;
-  /** 格子插画：用到这张图的格子；ratio = 格子主矩形的宽高比（后处理按它裁） */
-  spaces?: string[]; name?: string; ratio?: number;
-  /** 参考图（相对仓库根目录）与它在经典底图上的裁切范围 */
-  ref?: string; refCrop?: Rect;
-  /** 参考图裁出后顺时针转多少度才是正的（原版有的格子画是横着印的） */
-  refRot?: number;
+  board: string; kind: BoardKind; id: string; prompt: string; aspect: string;
+  /** 参考图（相对仓库根目录）与给 Codex 的参考图说明（{1} {2} 是第几张附件） */
+  ref?: string[]; refNote?: string;
   /** 覆盖类别的输出宽度 / 后处理方式 */
   width?: number; fit?: BoardFit;
 }
 export interface BoardManifest {
   _doc: string; negative: string;
-  boards: Record<string, { src: string; w: number; h: number }>;
-  kinds: Record<'cells' | 'ground' | 'frame', BoardKindSpec>;
+  boards: Record<string, BoardSpec>;
+  kinds: Record<BoardKind, BoardKindSpec>;
   items: BoardItem[];
+  /** 已弃用的方案 A 素材（"<版图>/<id>"），文件可以保留，渲染层不再使用 */
+  deprecated: string[];
 }
 
 export const BOARD_FILE = 'scripts/artgen/board-assets.json';
 /** 参考图目录（不提交） */
 export const REF_DIR = 'art-src/board-ref';
+// 风景候选的 id（scene-a / b / c）定义在 board-art.ts 的 SCENE_IDS：渲染层按它的顺序取第一张已画好的，或用设置里选的那张
+export { SCENE_IDS };
 
 // 与 prompts.json 里卡牌 / 角色插画同一套画风描述（前缀 + 后缀），保证版图和卡面是一家人
 const STYLE_HEAD = 'Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art.';
 const STYLE_TAIL = 'Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly.';
 
-/** 关键地标（人工补充）：照着原版格子的画面写，保证重绘后一眼认得出是哪一格 */
-const LANDMARKS: Record<string, string> = {
-  woodland_entrance: 'the edge of an ancient forest where a worn dirt path leaves sunny open grassland and enters between two huge gnarled oaks, a weathered wooden signpost with blank unpainted arrow boards pointing into the trees, carved standing stones half hidden in ferns',
-  woods: 'a peaceful sunlit deciduous wood, tall oak and beech trunks, a narrow leaf-strewn footpath winding between them, ferns and mossy roots, dappled light',
-  glade: 'a bright open forest clearing ringed by tall trees, soft green grass and wildflowers, a mossy fallen log and a few grey boulders, shafts of warm sunlight falling into the clearing',
-  thicket: 'a tangled thicket of bramble, thorny bushes and young saplings crowding together, a barely visible animal trail pushing through the undergrowth, dim green light',
-  dense_forest: 'a dark dense primeval forest, enormous twisted trunks packed close together, thick hanging vines and spider webs, faint glowing eyes watching from the gloom, almost no sky visible',
-  faerie_village: 'a hidden faerie village built into the hollows and roots of giant trees, tiny round doors and windows glowing with warm lantern light, floating sparkling wisps of light among mushrooms',
-  blasted_heath: 'a blasted heath inside the forest: a withered clearing of dead grey grass and leafless blackened trees, cracked dry earth, a lone hollow dead tree, cold pale light, life drained away',
-  bog: 'a murky forest bog, stagnant green-brown water between grassy tussocks, rotten half-sunken logs and dead reeds, mist hanging low over the water, drowned trees',
-  swampland: 'a vast misty swampland, sucking black mud and reed beds, a broken boardwalk sinking into the mire, thick fog, a twisted mangrove-like tree with roots in the water',
-  faerie_ring: 'a ring of red-capped toadstools on a mossy forest floor, tiny glowing winged faeries dancing above the circle, magical sparkles, a path of fallen autumn leaves curving around it',
-  witch_tree: 'a single enormous ancient dead white tree with a gnarled pale trunk and bare twisting branches like grasping fingers, an owl perched in it, crows circling, an eerie face hinted in the bark, standing alone against a pale sky',
-  crossroads: 'a lonely forest crossroads where two dirt paths cross between old trees, a broken wooden cart wheel and scattered stones at the junction, an old moss-covered way marker post with no writing',
-  mystic_glen: 'a mystic hidden glen in a mossy hollow, a small clear spring with swirling silvery-blue magical mist rising from it, glowing motes of light, ancient roots arching overhead',
-  mabs_lair: "the eerie lair of Queen Mab the dark faerie queen: a dead blackened grove with a circle of thorny stumps, a jagged grey stone throne-like spire in the centre, skulls on stakes and horned animal skulls, sinister torchlight",
-  meeting_with_destiny: 'the deepest heart of the woodland: a huge ancient hollow tree stump whose roots coil like serpents around a dark opening, a cloaked figure standing before it, fateful golden light, a sense of destiny',
+/** 地形种类：布局示意图上的色块颜色 + 图例里的说明（同一种颜色在提示词里只解释一次） */
+interface Terrain { color: string; name: string; label: string }
+const TERRAIN: Record<string, Terrain> = {
+  open: { color: '#d8c886', name: 'pale straw', label: 'open sunny grassland at the forest edge' },
+  woods: { color: '#4f8a3a', name: 'mid green', label: 'ordinary sunlit deciduous woodland (oaks and beeches, mossy floor)' },
+  glade: { color: '#b9d86a', name: 'light lime green', label: 'a bright open grassy clearing with wildflowers' },
+  thicket: { color: '#7c7a2a', name: 'olive', label: 'tangled bramble thicket and dense undergrowth' },
+  dense: { color: '#1e3b1b', name: 'very dark green', label: 'very dark dense primeval forest, huge trunks packed close together' },
+  swamp: { color: '#3f6662', name: 'dark teal', label: 'murky bog and swamp: dark water, reeds, mud and drowned trees' },
+  heath: { color: '#8a8478', name: 'warm grey', label: 'a withered blasted heath: dead grey grass and leafless black trees' },
+  faerie: { color: '#7d5cae', name: 'violet', label: 'woodland with a hidden faerie village glowing among giant tree roots' },
+  ring: { color: '#c0504a', name: 'brick red', label: 'a mossy clearing with a ring of red toadstools and dancing faerie lights' },
+  witch: { color: '#ecebe2', name: 'off-white', label: 'the lone giant pale-white dead Witch Tree' },
+  cross: { color: '#c79a5c', name: 'tan', label: 'a crossroads where two dirt paths cross' },
+  glen: { color: '#4ea3d4', name: 'sky blue', label: 'a mystic glen with a small magical spring and silvery-blue mist' },
+  lair: { color: '#5a1818', name: 'dark crimson', label: 'the dead blackened grove of Queen Mab with a jagged stone throne-spire, skulls and thorny stumps' },
+  destiny: { color: '#d9a92e', name: 'gold', label: 'the heart of the woodland: an enormous hollow ancient stump with serpent-like roots and golden fateful light' },
+};
+/** 林地每种格子（SpaceDef.kind）的地形 */
+const WOODLAND_TERRAIN: Record<string, keyof typeof TERRAIN> = {
+  woodland_entrance: 'open', woods: 'woods', glade: 'glade', thicket: 'thicket', dense_forest: 'dense',
+  bog: 'swamp', swampland: 'swamp', blasted_heath: 'heath', faerie_village: 'faerie', faerie_ring: 'ring',
+  witch_tree: 'witch', crossroads: 'cross', mystic_glen: 'glen', mabs_lair: 'lair', meeting_with_destiny: 'destiny',
+};
+/** 地标（只给特殊格子写）：放在对应格子的位置，提示词里按画面百分比位置逐个点名 */
+const WOODLAND_LANDMARKS: Record<string, string> = {
+  woodland_entrance: 'the Woodland Entrance — the dirt road arrives from open grassland and passes between two huge gnarled oaks into the forest, with carved standing stones half hidden in ferns',
+  witch_tree: 'the Witch Tree — one enormous ancient dead white tree with bare twisting branches like grasping fingers, crows circling',
+  faerie_ring: 'the Faerie Ring — a ring of red-capped toadstools with tiny glowing winged faeries dancing above it',
+  crossroads: 'the Crossroads — two dirt paths cross between old trees, an old mossy way-marker post with no writing',
+  swampland: 'the Swampland — a wide misty mire with a broken boardwalk sinking into black mud',
+  bog: 'a Bog — stagnant green-brown water between grassy tussocks and half-sunken logs',
+  faerie_village: 'a Faerie Village — tiny round doors and windows glowing with lantern light in the roots of giant trees',
+  blasted_heath: 'the Blasted Heath — a withered clearing of dead grey grass around a lone hollow dead tree',
+  mystic_glen: 'the Mystic Glen — a clear spring in a mossy hollow with swirling silvery-blue magical mist',
+  mabs_lair: "Mab's Lair — Queen Mab's dead blackened grove: a circle of thorny stumps around a jagged grey stone spire, skulls on stakes, sinister torchlight",
+  meeting_with_destiny: 'the Meeting with Destiny — the deepest heart of the woodland, a huge ancient hollow stump whose roots coil like serpents around a dark opening, bathed in golden fateful light',
 };
 
-/** 规则文字里能入画的要素 → 画面提示（自动补在描述后面） */
-const RULE_HINTS: [RegExp, string][] = [
-  [/命运/, 'faint golden motes of fate drifting in the air'],
-  [/法术/, 'a few tiny arcane sparkles'],
-  [/传送/, 'a subtle shimmering magical light'],
-  [/战斗|直面/, 'a menacing, dangerous atmosphere'],
-  [/陷在|沼泽/, 'sticky sucking mud'],
-  [/抽 3 张/, 'many hidden things to discover'],
-];
-
-/** 一种格子的画面描述（格子名 + 规则要素 + 地标） */
-export function describeSpace(sp: Pick<SpaceDef, 'kind' | 'name' | 'en' | 'text'>, region = 'Woodland'): string {
-  const hints = RULE_HINTS.filter(([re]) => re.test(sp.text)).map(([, h]) => h);
-  const mark = LANDMARKS[sp.kind];
-  return `The "${sp.en}" space of the ${region} board: ${mark ?? `a ${sp.en.toLowerCase()} in a fantasy forest`}${hints.length ? `, ${hints.join(', ')}` : ''}.`;
-}
-
 const ASPECTS: [string, number][] = [['16:9', 16 / 9], ['4:3', 4 / 3], ['1:1', 1], ['3:4', 3 / 4], ['9:16', 9 / 16]];
-/** 最接近的 Codex 画幅（按对数比例） */
-export const nearestAspect = (r: number) => ASPECTS.reduce((a, b) => (Math.abs(Math.log(b[1] / r)) < Math.abs(Math.log(a[1] / r)) ? b : a))[0];
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
-const area = (r: Rect) => (r[2] - r[0]) * (r[3] - r[1]);
+/**
+ * 生图画布：Codex 各画幅的总像素差不多（方图 1254 × 1254，3:4 是 1086 × 1448，都约 157 万），
+ * 所以取补边最少（版图占画幅面积比例最大）的画幅，经典底图居中、两边（或上下）补黑边。
+ * 林地 1550 × 1365（1.14）→ 1:1 画布 1550 × 1550，上下各补约 93；生成后裁回中间这块（约 1254 × 1104），放大到 1550 × 1365。
+ */
+export function sceneCanvas(w: number, h: number): SceneCanvas {
+  const r = w / h;
+  const use = (x: number) => (x >= r ? r / x : x / r);
+  const [aspect, a] = ASPECTS.reduce((best, cur) => (use(cur[1]) > use(best[1]) ? cur : best));
+  return a >= r
+    ? { w: Math.round(h * a), h, x: Math.round((h * a - w) / 2), y: 0, aspect }
+    : { w, h: Math.round(w / a), x: 0, y: Math.round((w / a - h) / 2), aspect };
+}
 
 /** 文字框的厚度（经典底图像素）：竖臂格的竖排文字框在右侧，横带格的文字框在下方，拐角格两边都有 */
 const WOODLAND_PANEL = 64;
+/** 往外多涂一圈，把文字框两头的宝石角花和描边一起盖住 */
+const PANEL_PAD = 12;
 /**
- * 林地经典底图上一格里真正有画的部分（去掉文字框），参考图只裁这一块，免得 Codex 照抄英文；
- * 竖臂上的普通格整幅画是横着印的（天空朝左），rot = 90 表示裁出来后顺时针转正。拐角格的画是正的。
+ * 林地经典底图上要涂掉的部分：每格的英文文字框（竖臂在右、横带在下、拐角格两边都有），外加几处印着字的箭头路牌。
  */
-export function woodlandPicture(id: string, r: Rect): { crop: Rect; rot: number } {
-  const arm = r[0] >= 916, corner = !!WOODLAND_EXTRA[id];
-  return { crop: [r[0], r[1], arm ? r[2] - WOODLAND_PANEL : r[2], !arm || corner ? r[3] - WOODLAND_PANEL : r[3]], rot: arm && !corner ? 90 : 0 };
+export function woodlandMask(): Rect[] {
+  const out: Rect[] = [];
+  // 往外扩一圈，但不越过扫描图的有效范围（外面是黑边）
+  const [cx0, cy0, cx1, cy1] = WOODLAND_CONTENT;
+  const pad = (r: Rect): Rect => [Math.max(cx0, r[0] - PANEL_PAD), Math.max(cy0, r[1] - PANEL_PAD), Math.min(cx1, r[2] + PANEL_PAD), Math.min(cy1, r[3] + PANEL_PAD)];
+  // 竖臂三列的格子（含拐角格）左边界正好是 916 / 1119 / 1313；底排靠右的格子虽然也在 x ≥ 916，但文字框在下方
+  const ARM_X = [916, 1119, 1313];
+  for (const [id, r] of Object.entries(WOODLAND_RECTS)) {
+    const arm = ARM_X.includes(r[0]) && r[1] < 1150, corner = !!WOODLAND_EXTRA[id];
+    if (arm) out.push(pad([r[2] - WOODLAND_PANEL, r[1], r[2], r[3]]));
+    if (!arm || corner) {
+      const x0 = Math.min(r[0], ...(WOODLAND_EXTRA[id] ?? []).map((e) => e[0]));
+      out.push(pad([x0, r[3] - WOODLAND_PANEL, r[2], r[3]]));
+    }
+  }
+  // “To the Forest” 路牌（入口格左侧）、横带左端和竖臂顶端的方向箭头
+  out.push([916, 110, 985, 215], [30, 900, 110, 965], [1265, 8, 1330, 70]);
+  return out;
 }
-type Picture = (id: string, r: Rect) => { crop: Rect; rot: number };
 
-/** 一块版图的格子种类：同 kind 合并，按路径上第一次出现的顺序；picture 把格子矩形换成参考图的裁切范围 */
-export function cellKinds(spaces: SpaceDef[], rects: Record<string, Rect>, picture: Picture = (_, r) => ({ crop: r, rot: 0 })): { kind: string; name: string; en: string; text: string; spaces: string[]; ratio: number; ref: { crop: Rect; rot: number } }[] {
-  const by = new Map<string, SpaceDef[]>();
-  for (const sp of spaces) if (rects[sp.id]) by.set(sp.kind, [...(by.get(sp.kind) ?? []), sp]);
-  return [...by.entries()].map(([kind, list]) => {
-    const rs = list.map((sp) => rects[sp.id]);
-    const ratio = Math.round(median(rs.map((r) => (r[2] - r[0]) / (r[3] - r[1]))) * 1000) / 1000;
-    const big = list.reduce((a, b) => (area(rects[b.id]) > area(rects[a.id]) ? b : a));
-    const ref = picture(big.id, rects[big.id]);
-    return { kind, name: list[0].name, en: list[0].en, text: list[0].text, spaces: list.map((sp) => sp.id), ratio, ref };
+/** 格子中心（并集里主矩形的中心） */
+const centre = (r: Rect): Pt => [Math.round((r[0] + r[2]) / 2), Math.round((r[1] + r[3]) / 2)];
+
+/** 布局示意图：每格涂地形色，土路按移动路径连起每格中心，特殊格子画地标记号 */
+export function boardMap(spaces: SpaceDef[], rects: Record<string, Rect>, extra: Record<string, Rect[]>, terrain: Record<string, string>, landmarks: Record<string, string>, entry?: Pt): BoardSpec['map'] {
+  const list = spaces.filter((sp) => rects[sp.id]);
+  const cells: MapCell[] = list.map((sp) => ({ id: sp.id, kind: sp.kind, rects: [rects[sp.id], ...(extra[sp.id] ?? [])], color: TERRAIN[terrain[sp.kind] ?? 'woods'].color }));
+  const road: Pt[] = [...(entry ? [entry] : []), ...list.map((sp) => centre(rects[sp.id]))];
+  const marks = list.filter((sp) => landmarks[sp.kind]).map((sp) => {
+    const [x, y] = centre(rects[sp.id]);
+    return { kind: sp.kind, x, y, color: TERRAIN[terrain[sp.kind] ?? 'woods'].color };
   });
+  return { cells, road, marks };
 }
 
-/** 一块版图的全部素材条目：格子插画 + 底纹 + 框饰 */
-export function boardItems(board: string, region: string, spaces: SpaceDef[], rects: Record<string, Rect>, picture: Picture, ground: string): BoardItem[] {
-  const cells: BoardItem[] = cellKinds(spaces, rects, picture).map((k) => ({
-    board, kind: 'cells', id: k.kind, name: k.name, spaces: k.spaces, ratio: k.ratio, aspect: nearestAspect(k.ratio),
-    prompt: `${describeSpace(k, region)} Composed as a single scene that fills the whole frame edge to edge.`,
-    ref: `${REF_DIR}/${board}/${k.kind}.png`, refCrop: k.ref.crop, ...(k.ref.rot ? { refRot: k.ref.rot } : {}),
-  }));
+/** 版图坐标在生图画布上的百分比位置（提示词里点名地标用） */
+const pctOn = (c: SceneCanvas, [x, y]: Pt) => `${Math.round(((x + c.x) / c.w) * 100)}% from the left, ${Math.round(((y + c.y) / c.h) * 100)}% from the top`;
+
+/** 风景提示词：整体构图 + 逐个地标的位置 */
+export function scenePrompt(spec: BoardSpec, spaces: SpaceDef[], landmarks: Record<string, string>, region: string, mood: string): string {
+  const seen = new Set<string>();
+  const marks = spaces.filter((sp) => spec.map.cells.some((c) => c.id === sp.id) && landmarks[sp.kind]).map((sp) => {
+    const at = pctOn(spec.canvas, centre(spec.map.cells.find((c) => c.id === sp.id)!.rects[0]));
+    const first = !seen.has(sp.kind);
+    seen.add(sp.kind);
+    return first ? `${landmarks[sp.kind]} (centred about ${at})` : `another ${sp.en.toLowerCase()} (about ${at})`;
+  });
   return [
-    ...cells,
-    { board, kind: 'ground', id: 'ground', aspect: '1:1', prompt: ground },
-    { board, kind: 'frame', id: 'border', aspect: '16:9', fit: 'strip', width: 1024,
-      prompt: 'One long straight horizontal ornamental border strip running the full width of the image: a carved dark oak wooden batten wrapped with twisting green ivy and small oak leaves, a thin gilded bronze inlay line along both edges. The strip is a narrow horizontal band across the middle of the image, the same thickness everywhere, evenly lit so it can repeat seamlessly; above and below it is a perfectly flat pure white (#FFFFFF) background.' },
-    { board, kind: 'frame', id: 'plate', aspect: '16:9', fit: 'trim', width: 768,
-      prompt: 'One blank aged parchment name plate shaped like a short unrolled scroll with curled ends, warm cream and tan vellum with soft stains, a thin dark brown inked border line, completely blank with nothing written on it. Viewed straight on, centred, isolated on a perfectly flat pure white (#FFFFFF) background with no cast shadow.' },
-    { board, kind: 'frame', id: 'corner', aspect: '1:1', fit: 'square', width: 192,
-      prompt: 'One ornamental corner piece for a picture frame: an L-shaped Celtic knotwork corner of gilded bronze and carved dark wood with a small teal-green gemstone set at the corner and two short oak leaves, the corner pointing to the top-left, the two arms running right and down. Centred, isolated on a perfectly flat pure white (#FFFFFF) background with no cast shadow.' },
+    `One single continuous painted fantasy ${region.toLowerCase()} landscape filling an L-shaped game board, seen from a high bird's-eye view looking almost straight down like a painted fantasy map, so there is no horizon and no sky and it still reads naturally when the board is turned around.`,
+    'A winding dirt road runs through the whole L shape following the route in the layout map; bands of woodland, thickets, dark dense forest, swamps and sunny clearings flow across many spaces and blend naturally into each other — one coherent place, not a patchwork of separate pictures.',
+    `Landmarks, each painted at its place in the layout: ${marks.join('; ')}.`,
+    `The near-black areas of the references (the empty top-left block and the left and right margins) are outside the board: paint them as deep forest shadow fading to almost black, with no detail.`,
+    mood,
+    'No text anywhere, no borders, no frames, no grid lines, no tiles, no parchment boxes, no gems or ornaments, no arrows — just the landscape.',
+  ].join(' ');
+}
+
+/** 两张参考图各自的用途（{1} = 去文字框的经典底图，{2} = 布局示意图） */
+export function sceneRefNote(terrain: Record<string, string>): string {
+  const used = [...new Set(Object.values(terrain))];
+  const legend = used.map((k) => `${TERRAIN[k].name} (${TERRAIN[k].color}) = ${TERRAIN[k].label}`).join('; ');
+  return [
+    'References: {1} is the original printed board with its rule text boxes painted out; follow its overall layout and the L shape exactly — where the forest bands, swamps, clearings and the road are — but repaint everything in the art style above.',
+    `{2} is a colour-coded terrain map of the same board at exactly the same scale and position: each flat colour block is one board space, the tan line is the dirt road and the dots mark landmarks. Colour legend: ${legend}.`,
+    'Put each terrain and landmark at exactly its place in the map, so the painting lines up with the board spaces, but blend neighbouring terrains smoothly with no visible block edges or straight seams.',
+    'The final image must keep the same framing as the references (same aspect ratio, the board in the same place). Never reproduce any text, text boxes, gems, knotwork, arrows, colour blocks or grid lines from the references.',
+  ].join(' ');
+}
+
+/** 三张风景候选的光线 / 季节（同一构图，便于挑选） */
+const MOODS: [typeof SCENE_IDS[number], string][] = [
+  ['scene-a', 'Warm late-afternoon sunlight slanting through the canopy, rich deep greens with golden highlights.'],
+  ['scene-b', 'Soft misty morning light, cooler greens, pale blue-grey mist pooling over the swamps and in the dense forest.'],
+  ['scene-c', 'Early autumn: deep greens mixed with golden, amber and russet foliage, long soft shadows.'],
+];
+
+/** 林地的版图规格（参考图、文字框、示意图） */
+export function woodlandSpec(): BoardSpec {
+  const canvas = sceneCanvas(WOODLAND_W, WOODLAND_H);
+  return {
+    src: 'public/art/board/woodland.webp', w: WOODLAND_W, h: WOODLAND_H, content: WOODLAND_CONTENT, hole: WOODLAND_HOLE, canvas,
+    refs: { masked: `${REF_DIR}/woodland/scene-masked.png`, layout: `${REF_DIR}/woodland/scene-layout.png` },
+    mask: woodlandMask(),
+    // 土路从林地入口（w1）上方的版图边缘进来
+    map: boardMap(WOODLAND_SPACES, WOODLAND_RECTS, WOODLAND_EXTRA, WOODLAND_TERRAIN, WOODLAND_LANDMARKS, [1017, 1]),
+  };
+}
+
+/** 一块版图的素材条目：2–3 张风景候选 + 名牌底图 */
+export function boardItems(board: string, region: string, spec: BoardSpec, spaces: SpaceDef[], terrain: Record<string, string>, landmarks: Record<string, string>): BoardItem[] {
+  const ref = [spec.refs.masked, spec.refs.layout];
+  const refNote = sceneRefNote(terrain);
+  return [
+    ...MOODS.map(([id, mood]): BoardItem => ({ board, kind: 'scene', id, aspect: spec.canvas.aspect, prompt: scenePrompt(spec, spaces, landmarks, region, mood), ref, refNote })),
+    { board, kind: 'frame', id: 'plate', aspect: '16:9', fit: 'trim', width: 384,
+      prompt: 'One small blank aged parchment label, a short rectangle with slightly torn soft edges and a tiny curl at each end, warm cream and tan vellum with soft stains, a thin dark brown inked border line, completely blank with nothing written on it. Viewed straight on, centred, isolated on a perfectly flat pure white (#FFFFFF) background with no cast shadow.' },
   ];
 }
 
+/** 方案 A 的旧条目（格子插画按 kind、底纹、框饰），只做记录 */
+const deprecatedA = (board: string, spaces: SpaceDef[]) => [...new Set(spaces.map((s) => s.kind)), 'ground', 'border', 'corner'].map((id) => `${board}/${id}`);
+
 export function buildBoardManifest(): BoardManifest {
+  const woodland = woodlandSpec();
   return {
-    _doc: '版图重绘素材清单（由 scripts/artgen/board-manifest.ts 生成，勿手改）。用法见 docs/BOARD-REDRAW.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json。cells 是格子插画（同种格子合并），ground 是地表底纹，frame 是框饰零件；输出到 public/art/board-redraw/<board>/<id>.webp。',
-    negative: 'absolutely no text, no letters, no numbers, no runes, no captions, no labels, no signs with writing, no text boxes or parchment panels, no watermark, no signature',
-    boards: { woodland: { src: 'public/art/board/woodland.webp', w: WOODLAND_W, h: WOODLAND_H } },
+    _doc: '版图重绘素材清单（方案 B：连续风景 + 细格线；由 scripts/artgen/board-manifest.ts 生成，勿手改）。用法见 docs/BOARD-REDRAW.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json。scene 是整块版图的连续风景候选（参考图 = 去文字框的经典底图 + 地形布局示意图，画布见 boards.<版图>.canvas），frame 是小名牌底图；输出到 public/art/board-redraw/<board>/<id>.webp。deprecated 是方案 A 的旧素材，不再使用。',
+    negative: 'absolutely no text, no letters, no numbers, no runes, no captions, no labels, no signs with writing, no text boxes or parchment panels, no grid lines, no borders or frames, no watermark, no signature',
+    boards: { woodland },
     kinds: {
-      cells: { width: 640, alpha: false, fit: 'cell', quality: 80, style: `${STYLE_HEAD} ${STYLE_TAIL} A board game board space illustration seen from a slightly elevated three-quarter view.` },
-      ground: { width: 1600, alpha: false, fit: 'plain', quality: 76, style: `${STYLE_HEAD} ${STYLE_TAIL} A seamless top-down background texture with no focal point, even lighting and low contrast so it sits quietly behind other artwork.` },
-      frame: { width: 512, alpha: true, fit: 'trim', quality: 86, style: 'Hand-painted fantasy board game frame ornament in the style of classic 1990s Games Workshop Talisman components, rich materials, thick dark brown ink outline, soft top-left lighting.' },
+      // width 0：风景图输出成这块版图经典底图的尺寸（boards.<版图>.w × h）
+      scene: { width: 0, alpha: false, fit: 'scene', quality: 82, style: `${STYLE_HEAD} ${STYLE_TAIL}` },
+      frame: { width: 384, alpha: true, fit: 'trim', quality: 86, style: 'Hand-painted fantasy board game component in the style of classic 1990s Games Workshop Talisman components, rich materials, thin dark brown ink outline, soft top-left lighting.' },
     },
-    items: boardItems('woodland', 'Woodland', WOODLAND_SPACES, WOODLAND_RECTS, woodlandPicture,
-      'Top-down view straight down onto a mossy forest floor: soft green moss, fallen oak leaves, small ferns, tiny roots and pebbles, dark rich soil showing between, gentle dappled shade.'),
+    items: boardItems('woodland', 'Woodland', woodland, WOODLAND_SPACES, WOODLAND_TERRAIN, WOODLAND_LANDMARKS),
+    deprecated: deprecatedA('woodland', WOODLAND_SPACES),
   };
 }
 
@@ -147,5 +248,5 @@ if (process.argv[1]?.endsWith('board-manifest.ts')) {
   const m = buildBoardManifest();
   writeFileSync(BOARD_FILE, JSON.stringify(m, null, 1) + '\n');
   const n = (k: string) => m.items.filter((x) => x.kind === k).length;
-  console.log(`版图素材清单：格子插画 ${n('cells')}，底纹 ${n('ground')}，框饰 ${n('frame')}，共 ${m.items.length} 张 → ${BOARD_FILE}`);
+  console.log(`版图素材清单（方案 B）：风景候选 ${n('scene')}，零件 ${n('frame')}，共 ${m.items.length} 张 → ${BOARD_FILE}`);
 }

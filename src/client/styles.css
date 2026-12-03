@@ -746,14 +746,16 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
 .hole-dim { fill: #120a05; opacity: 0.55; }
 /* 全景拼图的空隙：深色桌面 */
 .table-bg { fill: #2a1a0e; }
-/* 重绘版图（BoardArt.tsx）：外沿、格子投影、名牌文字、兜底描边 */
-.ba-rim { fill: none; stroke: #1b120a; stroke-width: 10px; }
-.ba-shadow { fill: #000; opacity: 0.35; }
-.ba-plate { stroke: #6b4a22; stroke-width: 1.5px; }
+/* 重绘版图（BoardArt.tsx，方案 B）：细金格线 + 暗色外晕（线宽是屏幕像素），左上角小羊皮纸名牌 */
+.ba-grid path { fill: none; stroke-linejoin: miter; }
+.ba-halo { stroke: #0c0703; stroke-width: 4.5px; opacity: 0.55; }
+.ba-line { stroke: #e6c46a; stroke-width: 1.4px; opacity: 0.95; }
+.ba-halo.ba-outer { stroke-width: 7px; opacity: 0.7; }
+.ba-line.ba-outer { stroke: #d7b057; stroke-width: 2.4px; }
+.ba-tag-shadow { fill: #000; opacity: 0.35; }
+.ba-plate { stroke: #6b4a22; stroke-width: 1.2px; }
 .ba-name { fill: #3a2210; font-family: var(--serif); font-weight: 700; text-anchor: middle; dominant-baseline: middle; letter-spacing: 0.04em; }
 .ba-sum { fill: #5a3a1c; font-family: var(--sans); font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
-.ba-edge { fill: none; stroke: #3b2410; stroke-width: 5px; }
-.ba-edge-in { fill: none; stroke: #c9a24a; stroke-width: 1.5px; opacity: 0.85; }
 
 /* =================== 对局布局 v3：左栏竖排角色，右栏可收起，右下角悬浮控件 =================== */
 .game {
