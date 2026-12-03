@@ -267,3 +267,44 @@ describe('火焰之地核对：结局与文字', () => {
     expect(CARD.shamshir_of_khamsin.text).toContain('在你的回合中限一次');
   });
 });
+
+describe('火焰之地核对：询问期间牌不悬空', () => {
+  it('军阀征召海老人：询问时海老人已经骑在背上，征召后换成被征召的随从', () => {
+    const g = setup();
+    const p = prep(g, 0, 'warlord', 'o1');
+    const c = g.inst('old_man_of_the_sea');
+    const gen = REG.onDraw.old_man_of_the_sea(g, p, c);
+    let r = gen.next(undefined as never);
+    expect(r.done).toBe(false);
+    expect(p.followers).toContain(c);
+    r = gen.next((r.value as Decision[]).map(() => 'yes'));
+    expect(r.done).toBe(true);
+    expect(p.followers.includes(c)).toBe(false);
+    expect(p.followers.some((f) => f.on?.includes(c))).toBe(true);
+  });
+
+  it('大集市：遭遇买下的牌时大集市一直留在格上', () => {
+    const g = setup();
+    const p = prep(g, 0, 'warrior', 'o1');
+    p.gold = 1;
+    const bz = g.inst('grand_bazaar');
+    g.s.spaces.o1.cards.push(bz);
+    g.s.adventure.push('bag_of_gold');
+    // 买下一只能遭遇的敌人：战斗询问时大集市仍在格上（只是暂时不遭遇）
+    g.s.adventure.push('wolf');
+    const gen = REG.place.grand_bazaar(g, p, bz);
+    let r = gen.next(undefined as never);
+    let fights = 0;
+    while (!r.done) {
+      const ds = r.value as Decision[];
+      if (ds.some((d) => d.tag === 'fight')) {
+        fights++;
+        expect(g.s.spaces.o1.cards).toContain(bz);
+      }
+      r = gen.next(ds.map((d) => (d.prompt.includes('大集市：要不要') ? 'yes' : d.prompt.includes('付 1 金币') ? (d.options.find((o) => o.label === '狼')?.v ?? 'done') : aiChoose(g, d))));
+    }
+    expect(fights).toBeGreaterThan(0);
+    expect(g.s.spaces.o1.cards).toContain(bz);
+    expect(bz.hiddenBy).toBeUndefined();
+  });
+});

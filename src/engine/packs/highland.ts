@@ -5,7 +5,7 @@ import {
 } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName } from '../game';
 import {
-  alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength,
+  alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellLimit, strength,
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
@@ -19,6 +19,15 @@ const inHighland = (sp: string) => SPACE[sp]?.region === 'highland';
 const removeAt = (g: Game, space: string, c: CardInst) => {
   g.s.spaces[space].cards = g.s.spaces[space].cards.filter((x) => x !== c);
 };
+
+/** 高地 / 林地的符文门重印牌 */
+const RUNE_GATES = ['rune_gate_h', 'rune_gate_h_adv', 'rune_gate_w'];
+/** 符文门能传送到的格子：另一张正面朝上的符文门所在格，或任意符文格（同大灾变的符文门） */
+function runeTargets(g: Game, p: Player): string[] {
+  const own = (g.s.ext[`hwRune${p.seat}`] as { uid: number } | undefined)?.uid;
+  return Object.entries(g.s.spaces).filter(([sp, st]) => sp !== p.space
+    && (st.cards.some((c) => c.uid !== own && !c.jailed && kindOf(c.id) === 'rune_gate') || ['runes', 'cx_runes'].includes(spaceAt(g.s, sp).kind))).map(([sp]) => sp);
+}
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
   g.discard(c, p);
@@ -665,6 +674,12 @@ register({
 
   // ---------------- 地点 ----------------
   place: {
+    // 符文门（高地牌堆 / 冒险牌堆 / 林地牌堆的重印）：下一回合可以不正常移动，改为传送到另一张正面朝上的符文门或任意符文格；
+    // 用过一次就弃掉。原牌 rune_gate 的效果在地下城包里（只记一个“可以传送”的标记），这里按卡面单独登记
+    ...Object.fromEntries(RUNE_GATES.map((id) => [id, function* (g: Game, p: Player, c: CardInst) {
+      g.s.ext[`hwRune${p.seat}`] = { turn: g.s.turn, uid: c.uid };
+      g.log(`${p.name} 下回合可以传送到另一扇符文门或任意符文格`, { seat: p.seat });
+    }])),
     *cave_highland(g, p, c) {
       const [d] = yield* g.roll(p, 1, '洞穴', { rate: (x) => [0, -0.8, -0.5, -0.4, 0.3, 0.5, 0.7][x[0]] });
       if (d === 1) {
@@ -882,9 +897,14 @@ register({
           }
         }
         delete g.s.ext[`charge${p.seat}`];
+        // 符文门只管“下一回合”：那一回合结束还没用就作废
+        const rune = g.s.ext[`hwRune${p.seat}`] as { turn: number } | undefined;
+        if (rune && rune.turn !== g.s.turn && g.s.active === p.seat) delete g.s.ext[`hwRune${p.seat}`];
       },
       turnMenu(g, p) {
         const opts: Option[] = [];
+        const rune = g.s.ext[`hwRune${p.seat}`] as { turn: number } | undefined;
+        if (rune && rune.turn !== g.s.turn && runeTargets(g, p).length) opts.push({ v: 'hl:rune', label: '穿过符文门传送', hint: '到另一扇符文门或任意符文格', rate: 0.1 });
         if (g.s.ext[`tracker${p.seat}`] && nearestEnemiesAll(g, p).length) opts.push({ v: 'hl:tracker', label: '用追踪者：直接走到本区域的一个敌人那里', rate: 0.1 });
         if (g.s.ext[`trail${p.seat}`]) opts.push({ v: 'hl:trail', label: '沿山路走到高地入口', rate: 0.2 });
         if (g.s.ext[`astro${p.seat}`] && typeof g.s.ext[`astro${p.seat}`] === 'string') opts.push({ v: 'hl:astro', label: `把占星师给的【${cardName(g.s.ext[`astro${p.seat}`] as string)}】放回牌堆顶`, rate: -0.4 });
@@ -909,6 +929,22 @@ register({
         const [, act, x, y] = v.split(':');
         const o = p.objects.find((z) => String(z.uid) === x);
         switch (act) {
+          case 'rune': {
+            const rune = g.s.ext[`hwRune${p.seat}`] as { uid: number };
+            const spots = runeTargets(g, p);
+            delete g.s.ext[`hwRune${p.seat}`];
+            if (!spots.length) return true;
+            // 用过的符文门消失，置入弃牌堆
+            for (const [sp, st] of Object.entries(g.s.spaces)) {
+              const gate = st.cards.find((z) => z.uid === rune.uid);
+              if (gate) {
+                removeAt(g, sp, gate);
+                g.discard(gate, p);
+              }
+            }
+            g.moveTo(p, yield* pickSpace(g, p, spots, '传送到哪一格？'), '穿过符文门，来');
+            return 'land';
+          }
           case 'tracker': {
             delete g.s.ext[`tracker${p.seat}`];
             const list = nearestEnemiesAll(g, p);

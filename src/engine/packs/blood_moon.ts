@@ -1624,18 +1624,19 @@ function* drift(g: Game, p: Player, c: CardInst, burn: boolean): Gen {
   if (!ring.length || !g.s.spaces[p.space].cards.includes(c)) return;
   const d = g.d6();
   let sp = p.space;
-  removeAt(g, p.space, c);
+  // 一格一格挪：途中失去生命时可能有人提问，牌要一直在版图上（不悬空）
   for (let i = 0; i < d; i++) {
+    removeAt(g, sp, c);
     sp = ring[(ring.indexOf(sp) + 1) % ring.length];
+    g.s.spaces[sp].cards.push(c);
     if (!burn) continue;
     const st = g.s.spaces[sp];
-    for (const x of st.cards.filter((y) => !y.jailed)) {
+    for (const x of st.cards.filter((y) => y !== c && !y.jailed)) {
       st.cards = st.cards.filter((y) => y !== x);
       g.discard(x);
     }
     for (const q of g.living().filter((y) => y.space === sp)) yield* g.loseLife(q, 1, cardName(c.id));
   }
-  g.s.spaces[sp].cards.push(c);
   g.log(`【${cardName(c.id)}】走到了${spaceName(sp)}`, { dice: [d] });
 }
 

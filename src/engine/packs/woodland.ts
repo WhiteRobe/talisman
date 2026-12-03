@@ -996,6 +996,9 @@ register({
       if (!top.length) return;
       g.log(`${p.name} 看见了自己的未来（${top.length} 张牌）`, { seat: p.seat });
       g.log(`斯库尔德的幻象（从上到下）：${[...top].reverse().map(cardName).join('、')}`, { to: p.seat });
+      // 先摆成私人牌摞再挑要弃的牌：询问期间牌不悬空（top 就是这摞牌本身）
+      g.s.decks[skuldKey(p)] = top;
+      g.s.ext[skuldFrom(p)] = from;
       let left = p.fate;
       while (left > 0 && top.length) {
         const v = yield* g.ask(p.seat, 'choice', `斯库尔德：弃掉哪张？（还可以弃 ${left} 张，从上到下排列）`, [
@@ -1008,9 +1011,11 @@ register({
         g.log(`${p.name} 弃掉了幻象中的【${cardName(id)}】`, { seat: p.seat, card: id });
         left--;
       }
-      if (!top.length) return;
-      g.s.decks[skuldKey(p)] = top;
-      g.s.ext[skuldFrom(p)] = from;
+      if (!top.length) {
+        delete g.s.decks[skuldKey(p)];
+        delete g.s.ext[skuldFrom(p)];
+        return;
+      }
       g.log(`${p.name} 面前放着 ${top.length} 张命中注定的牌`, { seat: p.seat });
     },
     *tapestry_rewoven(g, p) {
@@ -1274,15 +1279,16 @@ register({
       const fae = [...new Set(dis.filter((id) => CARD[id]?.sub === 'fae'))];
       if (!fae.length) return;
       const v = yield* g.ask(p.seat, 'choice', '妖精丘：从林地弃牌堆里找出哪个妖精？', fae.map((id) => ({ v: id, label: cardName(id), rate: (CARD[id].str ?? CARD[id].craft ?? 0) / 10 })));
+      const s = fbSide(p, 'faerie_mound');
+      // 黑暗面先选好放到哪个牌堆，再把牌从弃牌堆拿出来（询问期间牌不悬空）
+      const wl = s === 'dark' && (yield* g.yesNo(p.seat, `妖精丘：把【${cardName(v)}】放到哪个牌堆顶？`, '林地牌堆', '冒险牌堆', inWoodland(p.space) ? [-0.2, 0.2] : [0.2, -0.2]));
       dis.splice(dis.indexOf(v), 1);
       const c = g.inst(v);
-      const s = fbSide(p, 'faerie_mound');
       if (s === 'light') {
         p.trophies.push(c);
         g.log(`${p.name} 把【${cardName(v)}】收作战利品`, { seat: p.seat });
       } else if (s === 'dark') {
-        // 放回冒险牌堆或林地牌堆顶，由你选；AI 放到自己接下来要抽的那个牌堆之外
-        const wl = yield* g.yesNo(p.seat, `妖精丘：把【${cardName(v)}】放到哪个牌堆顶？`, '林地牌堆', '冒险牌堆', inWoodland(p.space) ? [-0.2, 0.2] : [0.2, -0.2]);
+        // 放回冒险牌堆或林地牌堆顶，由你选（上面已问过）；AI 放到自己接下来要抽的那个牌堆之外
         (wl ? (g.s.decks.woodland ??= []) : g.s.adventure).push(v);
         g.log(`【${cardName(v)}】被放回了${wl ? '林地' : '冒险'}牌堆顶`);
       } else g.s.spaces[p.space].cards.push(c);
@@ -1992,15 +1998,23 @@ register({
       *followerDiscarded(g, p, f, why) {
         // 高贵者：别人弃掉的随从（不是被杀死的），可以当场花光明命运拿走
         if (!on(g) || !nobleable(f)) return false;
-        for (const q of holders(g, 'the_noble')) {
-          if (q === p || spendLight(q) <= 0 || !canOwn(q, f.id) || hasFol(q, 'cursed_by_a_hag')) continue;
-          if (!(yield* g.yesNo(q.seat, `高贵者：${p.name} 弃掉了【${cardName(f.id)}】（${why}），要不要花 1 点光明命运拿走它？`, '拿走', '不要', [itemValue(g, q, f) > 0.1 ? 0.4 : -0.2, 0], { resp: { src: 'the_noble' } }))) continue;
-          if (!(yield* payFate(g, q, 'light'))) break;
-          g.log(`${q.name} 收留了 ${p.name} 弃掉的【${cardName(f.id)}】`, { seat: q.seat, card: f.id });
-          yield* g.give(q, f);
-          return true;
+        const cands = holders(g, 'the_noble').filter((q) => q !== p && spendLight(q) > 0 && canOwn(q, f.id) && !hasFol(q, 'cursed_by_a_hag'));
+        if (!cands.length) return false;
+        // 核心已把随从从他身上拿下：询问期间先放回去，问完再拿走（不让牌悬空）
+        p.followers.push(f);
+        try {
+          for (const q of cands) {
+            if (!(yield* g.yesNo(q.seat, `高贵者：${p.name} 弃掉了【${cardName(f.id)}】（${why}），要不要花 1 点光明命运拿走它？`, '拿走', '不要', [itemValue(g, q, f) > 0.1 ? 0.4 : -0.2, 0], { resp: { src: 'the_noble' } }))) continue;
+            if (!(yield* payFate(g, q, 'light'))) break;
+            p.followers = p.followers.filter((x) => x !== f);
+            g.log(`${q.name} 收留了 ${p.name} 弃掉的【${cardName(f.id)}】`, { seat: q.seat, card: f.id });
+            yield* g.give(q, f);
+            return true;
+          }
+          return false;
+        } finally {
+          p.followers = p.followers.filter((x) => x !== f);
         }
-        return false;
       },
       mustStop(g, p) {
         // 别人的蛛网、织网蛛：进入就必须停下

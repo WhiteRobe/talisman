@@ -128,8 +128,12 @@ function* drawUntil(g: Game, p: Player, type: string): Gen {
       continue;
     }
     g.log(`${p.name} 翻出了【${cardName(c.id)}】`, { kind: 'card', card: c.id });
-    // 可以拿走它（不拿就没有奖励）
-    if (yield* g.yesNo(p.seat, `要不要拿走【${cardName(c.id)}】？（不拿就没有奖励）`, '拿走', '不要', [itemValue(g, p, c), 0], { card: c.id })) yield* g.give(p, c);
+    // 可以拿走它（不拿就没有奖励）。询问期间它先摆在弃牌堆顶，拿走时再取出（不让牌悬空）
+    g.s.advDiscard.push(c.id);
+    const take = yield* g.yesNo(p.seat, `要不要拿走【${cardName(c.id)}】？（不拿就没有奖励）`, '拿走', '不要', [itemValue(g, p, c), 0], { card: c.id });
+    const i = g.s.advDiscard.lastIndexOf(c.id);
+    if (i >= 0) g.s.advDiscard.splice(i, 1);
+    if (take) yield* g.give(p, c);
     else g.discard(c);
     return;
   }
@@ -592,7 +596,9 @@ register({
       for (let i = 0; i < 6 && g.s.adventure.length; i++) cards.push(g.s.adventure.pop()!);
       const events = cards.filter((id) => CARD[id]?.type === 'event');
       for (const id of cards) if (CARD[id]?.type !== 'event') g.s.advDiscard.push(id);
-      // 事件按玩家选的顺序面朝下放回牌堆顶：先选的在最上面
+      // 事件按玩家选的顺序面朝下放回牌堆顶：先选的在最上面。
+      // 先原样放回牌堆顶，选完顺序再重排这几张（询问期间牌不悬空）
+      g.s.adventure.push(...events);
       const order: string[] = [];
       const left = [...events];
       while (left.length > 1) {
@@ -600,8 +606,8 @@ register({
         order.push(...left.splice(left.indexOf(v), 1));
       }
       order.push(...left);
-      g.s.adventure.push(...order.reverse());
-      if (events.length) g.log(`占卜师排好的事件：${[...order].reverse().map((id) => '【' + cardName(id) + '】').join('、')}`, { to: p.seat });
+      g.s.adventure.splice(g.s.adventure.length - events.length, events.length, ...[...order].reverse());
+      if (events.length) g.log(`占卜师排好的事件：${order.map((id) => '【' + cardName(id) + '】').join('、')}`, { to: p.seat });
       g.log(`占卜师：${events.length} 张事件被放回了冒险牌堆顶`, { seat: p.seat });
       if (!events.length) discardHere(g, p, c);
     },
@@ -891,7 +897,7 @@ register({
       *afterLoseLife(g, p) {
         if (!g.s.ext[`stalk${p.seat}`]) return;
         delete g.s.ext[`stalk${p.seat}`];
-        if (!alive(p) || !hasFol(p, 'deathstalker')) return;
+        if (!alive(p) || !p.followers.some((f) => f.id === 'deathstalker')) return; // 只管圣池原牌；冥界重印 deathstalker_n 由冥界包结算
         g.log(`死亡追猎者扑向了 ${p.name}`, { kind: 'warn', seat: p.seat });
         yield* g.die(p, '死亡追猎者');
       },

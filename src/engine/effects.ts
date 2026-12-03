@@ -84,7 +84,9 @@ function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
     // 扩展：另行处理（军阀征召）
     for (const h of REG.hooks) if (h.forcedFollower && (yield* h.forcedFollower(g, p, c))) return;
     if (c.id === 'cursed_by_a_hag') {
-      for (const f of [...p.followers]) yield* g.loseFollower(p, f, '老妖婆');
+      // 先缠上再赶走其他随从：赶走时可能有人提问（高贵者），老妖婆不能悬空
+      p.followers.push(c);
+      for (const f of p.followers.filter((x) => x !== c)) yield* g.loseFollower(p, f, '老妖婆');
       p.followers = [c];
       g.log(`${p.name} 被老妖婆缠上了，其他随从全都离开了`, { kind: 'warn', seat: p.seat, card: c.id });
       yield* g.fixObjects(p);

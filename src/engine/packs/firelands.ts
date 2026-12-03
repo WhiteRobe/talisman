@@ -398,11 +398,13 @@ register({
 
   onDraw: {
     *old_man_of_the_sea(g, p, c) {
+      // 先骑上来再问军阀要不要征召：询问期间牌不悬空
+      p.followers.push(c);
       if (isChar(p, 'warlord') && (yield* g.yesNo(p.seat, '军阀：要不要把海老人征召为随从？（无视他的文字）', '征召', '照常收下', [0.8, -0.5], { resp: { src: 'char:warlord' } }))) {
+        p.followers = p.followers.filter((x) => x !== c);
         conscript(g, p, c);
         return true;
       }
-      p.followers.push(c);
       g.log(`海老人骑到了 ${p.name} 的背上`, { kind: 'warn', seat: p.seat, card: c.id });
       return true;
     },
@@ -579,14 +581,16 @@ register({
       const chosen = picked.map((id) => g.inst(id));
       g.s.advDiscard.push(...left);
       if (!chosen.length) return;
-      // 大集市本身留在格上（原文只弃掉剩下的翻开牌）；遭遇买下的牌时先把它拿开，免得再次遭遇
-      const home = p.space;
-      removeAt(g, home, c);
+      // 大集市本身留在格上（原文只弃掉剩下的翻开牌）；遭遇买下的牌时临时标成“不遭遇”（同隐秘小径标记），免得再次遭遇。
+      // 牌一直留在格上，不悬空
+      const was = c.hiddenBy;
+      c.hiddenBy = -1;
       st.cards.push(...chosen);
       try {
         yield* resolveCards(g, p, { blocked: false });
       } finally {
-        g.s.spaces[home].cards.push(c);
+        if (was === undefined) delete c.hiddenBy;
+        else c.hiddenBy = was;
       }
     },
     *lava_pools(g, p) {
@@ -1310,7 +1314,15 @@ register({
         // 军阀：遭遇必须收下的随从（老妖婆、骚灵……）时也可以征召，无视它的文字
         if (!on(g) || !isChar(p, 'warlord')) return false;
         const bad = ['cursed_by_a_hag', 'poltergeist'].includes(c.id);
-        if (!(yield* g.yesNo(p.seat, `军阀：要不要把【${cardName(c.id)}】征召为随从？（无视它的文字）`, '征召', '照常收下', [bad ? 0.9 : 0.3, 0], { card: c.id, resp: { src: 'char:warlord' } }))) return false;
+        // 核心已把牌从格上拿起：询问期间先放回原格（标成被囚禁，不遭遇、不能拿），问完再拿起，免得牌悬空
+        const st = g.s.spaces[p.space];
+        const was = c.jailed;
+        c.jailed = true;
+        st.cards.push(c);
+        const yes = yield* g.yesNo(p.seat, `军阀：要不要把【${cardName(c.id)}】征召为随从？（无视它的文字）`, '征召', '照常收下', [bad ? 0.9 : 0.3, 0], { card: c.id, resp: { src: 'char:warlord' } });
+        st.cards = st.cards.filter((x) => x !== c);
+        c.jailed = was;
+        if (!yes) return false;
         conscript(g, p, c);
         return true;
       },

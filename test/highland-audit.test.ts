@@ -263,3 +263,44 @@ describe('高地核对：法术与角色', () => {
     expect((r as GameOver).winner).toBe(a.seat);
   });
 });
+
+describe('高地核对：符文门重印牌', () => {
+  const hl = () => REG.hooks.find((h) => h.turnMenu && h.turnAction && h.turnEnd && String(h.turnAction).includes('hl:'))!;
+  const canRune = (g: Game, p: Player) => hl().turnMenu!(g, p).some((o) => o.v === 'hl:rune');
+
+  it('高地 / 林地的符文门：下一回合可以传送到另一张符文门或符文格，用过的符文门弃掉', () => {
+    const g = newGame(7, 3, ['base', 'highland', 'woodland']);
+    const p = g.s.players[0];
+    p.space = 'o1';
+    g.s.active = p.seat;
+    const gate = g.inst('rune_gate_h');
+    g.s.spaces.o1.cards.push(gate);
+    const other = g.inst('rune_gate_w');
+    g.s.spaces.o5.cards.push(other);
+    drive(g, REG.place.rune_gate_h(g, p, gate));
+    // 当回合还不能用
+    expect(canRune(g, p)).toBe(false);
+    g.s.turn++;
+    expect(canRune(g, p)).toBe(true);
+    expect(drive(g, hl().turnAction!(g, p, 'hl:rune'), [when('传送到哪一格', 'o5')])).toBe('land');
+    expect(p.space).toBe('o5');
+    expect(g.s.spaces.o1.cards).not.toContain(gate);
+    expect(g.s.spaces.o5.cards).toContain(other);
+  });
+
+  it('符文门只管下一回合：那一回合没用就作废；林地版和高地冒险牌堆版共用这份效果', () => {
+    const g = newGame(7, 3, ['base', 'highland', 'woodland']);
+    const p = g.s.players[0];
+    p.space = 'o1';
+    g.s.active = p.seat;
+    for (const id of ['rune_gate_w', 'rune_gate_h_adv']) expect(REG.place[id]).toBeDefined();
+    const gate = g.inst('rune_gate_w');
+    g.s.spaces.o1.cards.push(gate);
+    drive(g, REG.place.rune_gate_w(g, p, gate));
+    drive(g, hl().turnEnd!(g, p));
+    g.s.turn++;
+    expect(canRune(g, p)).toBe(true);
+    drive(g, hl().turnEnd!(g, p));
+    expect(canRune(g, p)).toBe(false);
+  });
+});

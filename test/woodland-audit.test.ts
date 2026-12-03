@@ -393,3 +393,36 @@ describe('林地核对：路途 / 法术', () => {
     expect(a.objects.length).toBe(1);
   });
 });
+
+describe('林地核对：询问期间牌不悬空', () => {
+  it('斯库尔德：挑要弃的牌时，看过的牌已经是私人牌摞', () => {
+    const { g, a } = ready();
+    const total = () => g.s.adventure.length + g.s.advDiscard.length + (g.s.decks[`skuld${a.seat}`]?.length ?? 0);
+    const before = total();
+    let asked = 0;
+    drive(g, REG.event.skuld(g, a, g.inst('skuld'), false), (d) => {
+      if (!d.prompt.startsWith('斯库尔德')) return undefined;
+      asked++;
+      expect(total()).toBe(before);
+      return asked === 1 ? d.options[1].v : 'done';
+    });
+    expect(asked).toBe(2);
+    expect(g.s.decks[`skuld${a.seat}`]).toHaveLength(9);
+    expect(total()).toBe(before);
+  });
+
+  it('高贵者：别人弃掉随从、问要不要拿走时，随从还在原主身上', () => {
+    const { g, a, b } = ready();
+    b.destinies = ['the_noble'];
+    const f = give(g, a, 'unicorn_w');
+    let asked = 0;
+    drive(g, g.loseFollower(a, f, '测试'), (d) => {
+      if (!d.prompt.startsWith('高贵者')) return undefined;
+      asked++;
+      expect(a.followers).toContain(f);
+      return 'no';
+    });
+    expect(asked).toBe(1);
+    expect(a.followers).not.toContain(f);
+  });
+});
