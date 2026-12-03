@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, CARDS, CHARACTERS, PACKS } from '../../data';
 import { MANUAL, type ManualSection } from '../manual';
 import { cardArt, charArt, hasCardArt, hasCharArt, hideOnError } from '../art';
 import { Icon } from '../icons';
-import { fxLevel } from '../fxlevel';
+import { usePageTurn } from '../pageturn';
 import { TYPE_ZH } from './CardView';
 import '../book.css';
 
@@ -28,10 +28,17 @@ export function ManualBody({ s, bullet }: { s: ManualSection; bullet?: string })
   return <>{out}</>;
 }
 
-/** 引言的首字下沉：第一个字放大成带金框的彩饰字 */
-function Incipit({ text }: { text: string }) {
-  const ch = Array.from(text)[0] ?? '';
-  return <p class="chap-brief"><span class="dropcap">{ch}</span>{text.slice(ch.length)}</p>;
+/**
+ * 章节引言：左边一枚金框徽记（本章图标），右边整句引言加金色引号。
+ * 不做首字下沉：引言多是“变强 → 拿到护符 → …”这类流程短句，拆出第一个字会把词拆开
+ */
+function Incipit({ text, icon }: { text: string; icon: string }) {
+  return (
+    <div class="chap-brief">
+      <span class="chap-seal" aria-hidden="true"><Icon name={icon} title="" /></span>
+      <p class="chap-quote">{text}</p>
+    </div>
+  );
 }
 
 // ---------------- 每章的图标与插画 ----------------
@@ -115,7 +122,6 @@ const NARROW = '(max-width: 899px)';
  */
 export function ManualModal({ packs, start, onClose }: { packs?: string[]; start?: string; onClose: () => void }) {
   const [cur, setCur] = useState(start ?? 'goal');
-  const [dir, setDir] = useState<0 | 1 | -1>(0);
   const [all, setAll] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const base = MANUAL.filter((m) => m.pack === 'base');
@@ -127,11 +133,14 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
   const idx = order.findIndex((m) => m.id === sec.id);
   const go = (id: string) => {
     if (id === sec.id) return;
-    const j = order.findIndex((m) => m.id === id);
-    setDir(fxLevel('paper') > 0 ? (j >= idx ? 1 : -1) : 0);
     setCur(id);
     setDrawer(false);
   };
+  // 翻页：一张书页以中缝为轴翻过去（pageturn.ts），窄屏时整页向左卷走
+  const bookRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
+  const tocRef = useRef<HTMLElement>(null);
+  usePageTurn(sec.id, order.map((m) => m.id), () => ({ host: bookRef.current, page: pageRef.current, opposite: tocRef.current }));
   const prev = idx > 0 ? order[idx - 1] : null;
   const next = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : null;
 
@@ -201,9 +210,9 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
 
   return (
     <div class="modal book-modal" onClick={onClose}>
-      <div class={`book tome ${drawer ? 'drawer-open' : ''}`} role="dialog" aria-modal="true" aria-label="游戏手册" onClick={(e) => e.stopPropagation()}>
+      <div ref={bookRef} class={`book tome ${drawer ? 'drawer-open' : ''}`} role="dialog" aria-modal="true" aria-label="游戏手册" onClick={(e) => e.stopPropagation()}>
         <button type="button" class="book-ribbon" title="合上手册（Esc）" aria-label="合上手册" onClick={onClose}><span>✕</span></button>
-        <nav class="bpage page-l" aria-label="目录">
+        <nav ref={tocRef} class="bpage page-l" aria-label="目录">
           <div class="pg-frame" aria-hidden="true" />
           <header class="toc-head">
             <div class="book-h">游戏手册</div>
@@ -222,7 +231,7 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
         </nav>
         <div class="toc-scrim" onClick={() => setDrawer(false)} />
         <div class="spine" aria-hidden="true" />
-        <article class={`bpage page-r ${dir ? `flip-${dir}` : ''}`} key={sec.id}>
+        <article ref={pageRef} class="bpage page-r" key={sec.id}>
           <div class="pg-frame" aria-hidden="true" />
           <div class="pg-scroll">
             <div class="pg-sheet">
@@ -232,7 +241,7 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
                 <h2 class="chap-title">{sec.title}</h2>
                 <Flourish />
               </header>
-              <Incipit text={sec.brief} />
+              <Incipit text={sec.brief} icon={iconOf(sec)} />
               <div class="chap-main">
                 {plate && !short && plateFig}
                 <div class="chap-body"><ManualBody s={sec} bullet={iconOf(sec)} /></div>
