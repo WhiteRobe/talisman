@@ -17,8 +17,9 @@ export function Online() {
   return (
     <div class="page">
       <header class="page-top">
-        <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
-        <h1>在线大厅</h1>
+        <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回首页</button>
+        <h1>在线对局</h1>
+        <span class="muted setup-sub">开个房间，叫朋友各用各的设备玩</span>
         {u && (
           <div class="who">
             {u.name}{u.guest && '（游客）'}
@@ -99,10 +100,10 @@ function LobbyBody() {
 
   return (
     <div class="home-grid">
-      {/* 建房表单和首页“新的冒险”同一套版式：分节 + 吸底开始栏 */}
+      {/* 创建房间和单机开局页同一套版式：分节 + 吸底开始栏，只是多了房间选项 */}
       <section class="panel newgame">
         <div class="ng-head">
-          <h2>建房</h2>
+          <h2>创建房间</h2>
           <span class="muted">开好房间后把邀请链接发给朋友</span>
         </div>
         <div class="opt-sec">

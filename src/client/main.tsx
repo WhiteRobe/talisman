@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import './styles.css';
 import { route, toastMsg, go } from './store';
 import { Home } from './pages/Home';
+import { Play } from './pages/Play';
 import { Board } from './game/Board';
 import { getSave, offlineSession } from './game/offline';
 import type { GameSession } from './game/session';
@@ -44,6 +45,7 @@ function App() {
   const r = route.value;
   let page;
   if (r.name === 'offline') page = <OfflineGame id={r.id} key={r.id} />;
+  else if (r.name === 'play') page = <Play />;
   else if (r.name === 'online') page = <Online />;
   else if (r.name === 'room') page = <Room id={r.id} key={r.id} />;
   else if (r.name === 'cards') page = <Cards />;
@@ -56,7 +58,7 @@ function App() {
   return (
     <>
       {page}
-      {/* 规则说明（#/rules）：首页上摊开同一本游戏手册，合上回到首页（首页留在底下，填了一半的开局设置不丢） */}
+      {/* 规则说明（#/rules）：首页上摊开同一本游戏手册，合上回到首页（首页标题画面留在底下） */}
       {r.name === 'rules' && <ManualModal onClose={closeRules} />}
       <Settings />
       <AchPopup />

@@ -7,6 +7,7 @@ export const me = signal<Me | null | undefined>(undefined);
 
 export type Route =
   | { name: 'home' }
+  | { name: 'play' }
   | { name: 'offline'; id: string }
   | { name: 'online' }
   | { name: 'room'; id: string }
@@ -20,6 +21,7 @@ export type Route =
 function parse(h: string): Route {
   const p = h.replace(/^#\/?/, '').split('/');
   if (p[0] === 'offline' && p[1]) return { name: 'offline', id: p[1] };
+  if (p[0] === 'play') return { name: 'play' };
   if (p[0] === 'online') return { name: 'online' };
   if (p[0] === 'room' && p[1]) return { name: 'room', id: p[1] };
   if (p[0] === 'rules') return { name: 'rules' };

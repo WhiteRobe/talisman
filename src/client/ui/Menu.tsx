@@ -1,5 +1,5 @@
 // 下拉操作菜单：“⋯”按钮点开一列操作，每一项都写成“图标 + 文字”（悬停提示只做补充说明）。
-// 点外面、按 Esc、选了某一项都会合上；下方放不下时向上展开。首页存档的“⋯”、存档区的“⋯ 管理”共用
+// 点外面、按 Esc、选了某一项都会合上；下方放不下时向上展开。首页账号菜单等共用
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
