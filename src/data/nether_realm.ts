@@ -45,7 +45,7 @@ function c(deck: DeckId, id: string, type: CardType, name: string, en: string, t
 const REMAIN = '它会留在这里，直到被杀死。';
 const HE_REMAINS = '他会留在这里，直到被杀死。';
 /** 喷吐：与龙扩展（dragon.ts）同一句式 */
-const BREATH = (psychic: boolean, rest: string) => `在你与这条龙进行${psychic ? '灵能战斗' : '战斗'}之前，它先喷吐一次：${rest}`;
+const BREATH = (psychic: boolean, rest: string) => `在你与这条龙${psychic ? '灵能战斗' : '战斗'}之前，它先喷吐一次：${rest}`;
 /** 星标：影响所有角色，不论身处哪个区域 */
 const STAR = '★';
 
@@ -98,7 +98,7 @@ const NETHER_DECK: CardDef[] = [
   enemy('temple_drake', '神庙幼龙', 'Temple Drake', 'dragon', 'str', 9,
     `在你与神庙幼龙战斗之前，它索要祭品：你必须随机弃掉 1 名随从。若你没有随从，改为失去 1 条生命。${REMAIN}`),
   enemy('wrathborn_wyvern', '怒生飞龙', 'Wrathborn Wyvern', 'dragon', 'str', 5,
-    `若它的攻击骰点数低于其力量，再掷 1 颗骰，将点数加到它的攻击点数上。${REMAIN}`),
+    `若它的攻击骰点数低于它的力量，再掷 1 颗骰，将点数加到它的攻击点数上。${REMAIN}`),
   R(DRAGON_CARDS, 'mist_dragon'),
   R(DRAGON_CARDS, 'nether_drake'),
   R(DRAGON_CARDS, 'dragon_toad'),
@@ -108,7 +108,7 @@ const NETHER_DECK: CardDef[] = [
   enemy('boukha', '布卡', 'Boukha', 'spirit', 'craft', 8, `与阴险的布卡交战时，你不能使用任何随从。${REMAIN}`),
   // ⚠ [PL] / [RU]
   enemy('glimmer', '微光魅影', 'Glimmer', 'spirit', 'craft', 6,
-    `微光魅影突然出现，在你来得及反应之前就发起攻击。与它进行灵能战斗时，你不能为攻击掷骰。${REMAIN}`),
+    `微光魅影突然出现，在你来得及反应之前就发起攻击。与它灵能战斗时，你不能为攻击掷骰。${REMAIN}`),
   // ⚠ [PL] / [RU]
   enemy('nether_torment', '冥界苦魂', 'Nether Torment', 'spirit', 'craft', 5,
     `若你的攻击骰点数低于冥界苦魂的攻击骰点数，你被杀死。${REMAIN}`),
@@ -118,7 +118,7 @@ const NETHER_DECK: CardDef[] = [
   // ⚠ [PL] / [RU]：三种形态的名字没有英文原文
   enemy('changeling', '换生灵', 'Changeling', 'spirit', 'craft', 0,
     '掷 1 颗骰，看换生灵化作什么形态：（1–2）巫魔（技巧 11）（3–4）沼泽怨鬼（技巧 9）（5–6）附身幽影（技巧 7）。' +
-    `若你杀死它，获得 1 点技巧，但须将它弃掉，不能作为战利品保留。${REMAIN}`),
+    `若你杀死它，获得 1 点技巧，但必须弃掉它，不能作为战利品保留。${REMAIN}`),
   R(BLOOD_MOON_CARDS, 'sepulchre_spectre'),
   R(REAPER_CARDS, 'nightmare'),
   R(SACRED_POOL_CARDS, 'dark_fey'),
@@ -139,7 +139,7 @@ const NETHER_DECK: CardDef[] = [
   // ⚠ [PL] / [RU]（[RU] 页头写“力量 12”，与卡面形态表不符，按 [PL]）
   enemy('polymorph', '变形怪', 'Polymorph', 'monster', 'str', 0,
     '掷 1 颗骰，看变形怪化作什么形态：（1–2）山丘巨人（力量 10）（3–4）冰霜食人魔（力量 8）（5–6）哥布林蛮兵（力量 6）。' +
-    `若你杀死它，获得 1 点力量，但须将它弃掉，不能作为战利品保留。${REMAIN}`),
+    `若你杀死它，获得 1 点力量，但必须弃掉它，不能作为战利品保留。${REMAIN}`),
   R(FROSTMARCH_CARDS, 'basilisk'),
   R(DUNGEON_CARDS, 'mimic'),
 
@@ -178,7 +178,7 @@ const ENDINGS: CardDef[] = [
   c(ENDING, 'end_the_hunt', 'event', '狩猎', 'The Hunt',
     '使用此替代结局时，必须使用冥界牌堆。\n' +
     `${STAR}开局时，把此牌与冥界牌堆一起放在版图旁。\n` +
-    `${STAR}每当角色须抽冒险牌时，他可以弃掉其中 1 张他不想遭遇的牌，改从冥界牌堆抽 1 张替补，并且必须遭遇这张替补牌。\n` +
+    `${STAR}每当角色要抽冒险牌时，他可以弃掉其中 1 张他不想遭遇的牌，改从冥界牌堆抽 1 张替补，并且必须遭遇这张替补牌。\n` +
     `${STAR}被击败的冥界敌人被兑换或以其他方式弃掉时，不进入弃牌堆，而是面朝下放在该角色的游戏区。\n` +
     `${STAR}若角色被杀死，他必须保留所有被他击败的冥界敌人（面朝下的和战利品）。\n` +
     `${STAR}第一个游戏区中有 4 个或更多被击败的冥界敌人（面朝下的和战利品）并抵达谕令王冠的角色赢得游戏！`),

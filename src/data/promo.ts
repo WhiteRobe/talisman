@@ -24,10 +24,10 @@ const STAR = '★';
 
 export const PROMO_CARDS: CardDef[] = [
   c(A, 'instructor', 'stranger', '教官', 'Instructor',
-    '教官将留在这里直到游戏结束。他乐意教你，但要收费。你每支付 3 金币，必须失去 1 个回合，并获得 1 点力量或 1 点技巧（任选）。', { enc: 4 }),
+    '教官将留在这里直到游戏结束。他乐意教你，但要收费。你每支付 3 金币，必须失去一回合，并获得 1 点力量或 1 点技巧（任选）。', { enc: 4 }),
   // 力量“?”：始终与对手相同（同地下城拟形怪），数据写 0
   c(A, 'doppelganger', 'enemy', '二重身', 'Doppelganger',
-    '二重身的力量总值始终与对手相同（包括所有加成）。若你杀死它，获得 1 点力量，但须将它弃掉，不能作为战利品保留。它会留在这里，直到被杀死。',
+    '二重身的力量总值始终与对手相同（包括所有加成）。若你杀死它，获得 1 点力量，但必须把它弃掉，不能作为战利品保留。它会留在这里，直到被杀死。',
     { enc: 2, sub: 'monster', str: 0 }),
   // 标准（Standard）
   c(ENDING, 'end_crown_of_command', 'event', '谕令王冠', 'Crown of Command',
@@ -35,7 +35,7 @@ export const PROMO_CARDS: CardDef[] = [
     '若谕令王冠上还有其他角色，他必须遭遇那名角色，而不施放谕令术。'),
   // 标准（Standard）；第一条影响所有角色（⚠ 星标按文意推断）
   c(ENDING, 'end_danse_macabre', 'event', '死亡之舞', 'Danse Macabre',
-    `${STAR}每当角色在死神表上掷骰，点数须减 1（最低为 1）。\n` +
+    `${STAR}每当角色在死神表上掷骰，点数减 1（最低为 1）。\n` +
     '若谕令王冠上只有一名角色，他必须派死神去拜访任意区域中的任意一名角色。\n' +
     '若谕令王冠上还有其他角色，他在回合开始时必须攻击那名角色，而不是派死神去拜访其他角色。'),
 ];
@@ -51,5 +51,5 @@ export const DANSE_MACABRE_REAPER_MOD = -1;
 export const CROWN_OF_COMMAND_HIT_ON = [4, 5, 6];
 /** 数值等于对手总值的敌人 */
 export const PROMO_VARIABLE_STAT: Record<string, 'match'> = { doppelganger: 'match' };
-/** 教官：每 3 金币换 1 点力量 / 技巧并失去 1 回合；留在格上直到游戏结束 */
+/** 教官：每 3 金币换 1 点力量 / 技巧并失去一回合；留在格上直到游戏结束 */
 export const INSTRUCTOR_PRICE = 3;

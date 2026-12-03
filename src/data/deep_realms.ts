@@ -78,9 +78,9 @@ const BRIDGE_DECK: CardDef[] = [
   // 规则单卡图印遭遇编号 1（[PL] 同；[RU] 写 5）
   card(BRIDGE, 'jinx', 'follower', '扫把星', 'Jinx', '你必须收她为随从。若你支付命运重掷并掷出相同的点数，你被杀死！若你拜访占卜师，可以弃掉扫把星。', { enc: 1 }),
   // ⚠ [PL] / [RU]
-  card(BRIDGE, 'trapsmith', 'follower', '陷阱匠', 'Trapsmith', '一位擅长拆除陷阱的专家乐意加入你的冒险。当你抽到陷阱时，可以支付 1 金币将其弃掉，不结算其效果。'),
+  card(BRIDGE, 'trapsmith', 'follower', '陷阱匠', 'Trapsmith', '一位擅长拆除陷阱的专家乐意加入你的冒险。当你抽到陷阱时，可以支付 1 金币把它弃掉，不结算它的效果。'),
   // ---- 敌人（10） ----
-  enemy(BRIDGE, 'dragon_wraith', '龙亡灵', 'Dragon Wraith', 'dragon', 'craft', 7, `与这条龙进行灵能战斗时，你不能使用盔甲或武器、施放法术或花费命运。${REMAIN}`),
+  enemy(BRIDGE, 'dragon_wraith', '龙亡灵', 'Dragon Wraith', 'dragon', 'craft', 7, `与这条龙灵能战斗时，你不能使用盔甲或武器、施放法术或花费命运。${REMAIN}`),
   // ⚠ [PL] / [RU]：子类型亡灵（Undead）
   enemy(BRIDGE, 'zombie_knight', '僵尸骑士', 'Zombie Knight', 'undead', 'str', 4,
     `若你在战斗中击败僵尸骑士，可以不把他作为战利品保留，改为收他为随从。在一场战斗中，他把自己的力量加到你的力量上，随后化为尘土，置入弃牌堆。${HE_REMAINS}`),
@@ -100,7 +100,7 @@ const BRIDGE_DECK: CardDef[] = [
   // ---- 魔法物品（2） ----
   // ⚠ [PL] / [RU]
   card(BRIDGE, 'tome_of_ages', 'magic', '万古之书', 'Tome of Ages',
-    '若你须失去 1 个或更多回合，可以花费 1 点命运取消此效果。每轮一次，当你在谕令王冠上时，可以连续进行 2 个回合，然后才轮到下一名玩家。'),
+    '若你要失去 1 个或更多回合，可以花费 1 点命运取消此效果。每轮一次，当你在谕令王冠上时，可以连续进行 2 个回合，然后才轮到下一名玩家。'),
   RB(BLOOD_MOON_CARDS, 'pharaohs_crown'),
 ];
 
@@ -119,7 +119,7 @@ const TUNNEL_DECK: CardDef[] = [
     `${TRAP}天花板和墙壁开始向你挤压过来。掷 2 颗骰：若点数不高于你的力量，你撑住墙壁足够久，安然脱身；若高于你的力量，你失去 1 条生命。随后弃掉此牌。`),
   // ---- 敌人（12） ----
   enemy(TUNNEL, 'rat_pack', '鼠群', 'Rat Pack', 'animal', 'str', 0,
-    `掷 2 颗骰决定鼠群的力量总值。若你杀死它们，获得 1 点力量，但须将此牌弃掉，不能作为战利品保留。${THEY_REMAIN}`),
+    `掷 2 颗骰决定鼠群的力量总值。若你杀死它们，获得 1 点力量，但必须弃掉此牌，不能作为战利品保留。${THEY_REMAIN}`),
   // ⚠ [PL] / [RU]
   enemy(TUNNEL, 'plague_rat', '瘟疫鼠', 'Plague Rat', 'animal', 'str', 5,
     `这只令人作呕的生物挡住了你的去路。若你落败并失去 1 条生命，伤口感染化脓，你再失去 1 条生命。${REMAIN}`),
@@ -128,7 +128,7 @@ const TUNNEL_DECK: CardDef[] = [
     `若牛头人在战斗中击败你，除失去 1 条生命外，你还失去 1 点力量，然后在此牌上放 1 个力量标记。此牌上每有 1 个标记，牛头人的力量 +1。${HE_REMAINS}`),
   // ⚠ [PL] / [RU]
   enemy(TUNNEL, 'will_o_the_wisps', '鬼火', "Will o' the Wisps", 'spirit', 'craft', 0,
-    `掷 2 颗骰决定鬼火的技巧总值。若你杀死它们，获得 1 点技巧，但须将此牌弃掉，不能作为战利品保留。${THEY_REMAIN}`),
+    `掷 2 颗骰决定鬼火的技巧总值。若你杀死它们，获得 1 点技巧，但必须弃掉此牌，不能作为战利品保留。${THEY_REMAIN}`),
   // ⚠ [PL] / [RU]
   enemy(TUNNEL, 'harbinger_wraith', '先驱亡灵', 'Harbinger Wraith', 'spirit', 'craft', 6,
     `这个怨灵预示着世界的末日。当你遭遇它时，失去你的全部命运，并弃掉你的全部法术。${REMAIN}`),
@@ -144,7 +144,7 @@ const TUNNEL_DECK: CardDef[] = [
   // ---- 物品（1） ----
   // ⚠ [PL]：陷阱一句 [PL] 作“支付 1 金币”，[RU] 作“花费 1 点命运”
   card(TUNNEL, 'skeleton_key', 'object', '骨钥匙', 'Skeleton Key',
-    '当你尝试以力量或技巧打开威能之门时，只需掷 1 颗骰。当你抽到陷阱时，可以支付 1 金币将其弃掉，不结算其效果。'),
+    '当你尝试以力量或技巧打开威能之门时，只需掷 1 颗骰。当你抽到陷阱时，可以支付 1 金币把它弃掉，不结算它的效果。'),
   // ---- 魔法物品（2） ----
   // ⚠ [PL] / [RU]：[PL] 的掷骰表 6–11 都是“对方失去 1 条生命”，[RU] 作 6–8 失去 1 条、9–11 失去 2 条
   card(TUNNEL, 'horn_of_dread', 'magic', '恐惧号角', 'Horn of Dread',
@@ -152,7 +152,7 @@ const TUNNEL_DECK: CardDef[] = [
     '（2）你被杀死（3–5）你失去 1 条生命（6–11）该角色失去 1 条生命（12）该角色被杀死。'),
   // ⚠ [PL] / [RU]：第一句是护符的卡面文字，按护符处理（DEEP_REALMS_COUNTS_AS_TALISMAN）
   card(TUNNEL, 'stygian_talisman', 'magic', '冥河护符', 'Stygian Talisman',
-    '只有持有一枚传说中的护符，你才能进入烈焰谷。当你在谕令王冠上时，其他角色不能恢复或获得生命。'),
+    '只有持有一张传说中的护符，你才能进入烈焰谷。当你在谕令王冠上时，其他角色不能恢复或获得生命。'),
 ];
 
 export const DEEP_REALMS_CARDS: CardDef[] = [...BRIDGE_DECK, ...TUNNEL_DECK];
@@ -196,7 +196,7 @@ const LAYOUT: { id: string; kind: string; name: string; en: string; region: Deep
   { id: 'x5', kind: 'catacombs', name: '地下墓穴', en: 'Catacombs', region: 'wraith_domain', text: `${TUNNEL_TEXT}\n${SPIRIT_BONUS}`, gx: 0, gy: 1 },
   {
     id: 'x6', kind: 'throne_room', name: '王座厅', en: 'Throne Room', region: 'wraith_domain', gx: 1, gy: 1,
-    text: `与亡灵领主战斗：你必须与亡灵领主进行灵能战斗。他的技巧为 4，此格上每有 1 张宝藏牌再 +1。\n${SPIRIT_BONUS}`,
+    text: `与亡灵领主战斗：你必须与亡灵领主灵能战斗。他的技巧为 4，此格上每有 1 张宝藏牌再 +1。\n${SPIRIT_BONUS}`,
   },
 ];
 
@@ -239,10 +239,10 @@ export const DEEP_REALMS_RULERS: DeepRealmRuler[] = [
 export const DEEP_REALMS_RULER_TEXT: Record<'rat_queen' | 'wraith_lord', string> = {
   rat_queen:
     '角色遭遇鼠巢时，不能拿取此格上的物品，而是与鼠后战斗。鼠后不能被回避，随从、法术、物品都不能代替角色作战。鼠后力量 3，鼠巢上每有 1 件物品，她在战斗中力量 +1。' +
-    '若角色击败鼠后，他从鼠巢上剩余的物品中任选 1 件拿走，然后传送到外域任意一格。若角色被鼠后击败，除失去生命外，还须随机抛弃 1 件物品。' +
+    '若角色击败鼠后，他从鼠巢上剩余的物品中任选 1 件拿走，然后传送到外域任意一格。若角色被鼠后击败，除失去生命外，还要随机抛弃 1 件物品。' +
     '若结果是平局或角色被击败，他移到城市的老鼠路，回合结束。',
   wraith_lord:
-    '角色遭遇王座厅时，不能拿取此格上的宝藏牌，而是与亡灵领主进行灵能战斗。亡灵领主不能被回避，随从、法术、物品都不能代替角色作战。亡灵领主技巧 4，王座厅上每有 1 张宝藏牌，他在灵能战斗中技巧 +1。' +
+    '角色遭遇王座厅时，不能拿取此格上的宝藏牌，而是与亡灵领主灵能战斗。亡灵领主不能被回避，随从、法术、物品都不能代替角色作战。亡灵领主技巧 4，王座厅上每有 1 张宝藏牌，他在灵能战斗中技巧 +1。' +
     '若角色击败亡灵领主，他从王座厅上剩余的宝藏牌中任选 1 张拿走，然后传送到外域任意一格。若角色被亡灵领主击败，除失去生命外，还失去 1 点技巧，并从宝藏牌堆随机拿 1 张牌正面朝上放到王座厅。' +
     '若结果是平局或角色被击败，他移到地下城的黑暗大厅，回合结束。',
 };
