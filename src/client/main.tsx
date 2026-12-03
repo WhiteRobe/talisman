@@ -12,7 +12,6 @@ import { Cards } from './pages/Cards';
 import { ManualModal } from './game/Manual';
 import { Replay } from './pages/Replay';
 import { Stats } from './pages/Stats';
-import { Achievements } from './pages/Achievements';
 import { AchPopup } from './achievements/AchPopup';
 import { initAch } from './achievements/store';
 import { Settings } from './settings/Settings';
@@ -49,7 +48,8 @@ function App() {
   else if (r.name === 'room') page = <Room id={r.id} key={r.id} />;
   else if (r.name === 'cards') page = <Cards />;
   else if (r.name === 'stats') page = <Stats />;
-  else if (r.name === 'achievements') page = <Achievements />;
+  // 成就并进了战绩页：#/achievements 打开战绩页的“成就”页签
+  else if (r.name === 'achievements') page = <Stats ach />;
   else if (r.name === 'tutorial') page = <TutorialGame />;
   else if (r.name === 'replay') page = <Replay id={r.id} key={r.id} />;
   else page = <Home />;

@@ -128,13 +128,13 @@ function Player({ setup, history, onExport }: { setup: GameSetup; history: Histo
         ]} /></span>
       </div>
     <span class="replay-ctl">
-      <button class="btn small" onClick={() => jump(0)} title="开头">⏮</button>
+      <button class="btn small" onClick={() => jump(0)} title="跳到开局">⏮ 开头</button>
       <button class="btn small" onClick={prevTurn} title="上一回合">◀ 回合</button>
-      <button class="btn small" onClick={() => jump(k - 1)} title="上一步">‹</button>
+      <button class="btn small" onClick={() => jump(k - 1)} title="退回一步">‹ 上一步</button>
       <button class="btn small primary" onClick={() => setPlaying(!playing)}>{playing ? '暂停' : '播放'}</button>
-      <button class="btn small" onClick={() => jump(k + 1)} title="下一步">›</button>
+      <button class="btn small" onClick={() => jump(k + 1)} title="前进一步">下一步 ›</button>
       <button class="btn small" onClick={nextTurn} title="下一回合">回合 ▶</button>
-      <button class="btn small" onClick={() => jump(total)} title="结尾">⏭</button>
+      <button class="btn small" onClick={() => jump(total)} title="跳到最后">结尾 ⏭</button>
       <input type="range" min="0" max={total} value={k} onInput={(e) => jump(Number((e.target as HTMLInputElement).value))} />
       <span class="muted">{k}/{total} 步</span>
       <button class="btn small" onClick={onExport} title="导出这局的回放文件，别人导入后能看">导出</button>
@@ -142,5 +142,5 @@ function Player({ setup, history, onExport }: { setup: GameSetup; history: Histo
     </span>
     </div>
   );
-  return <Board session={session} extra={controls} leave={{ to: '/stats', label: '回战绩', hint: '回到战绩与复盘' }} />;
+  return <Board session={session} extra={controls} leave={{ to: '/stats', label: '回战绩', hint: '回到战绩与成就' }} />;
 }

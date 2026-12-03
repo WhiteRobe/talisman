@@ -8,10 +8,12 @@ import type { OfflineSave } from '../game/session';
 import '../achievements/achievements.css';
 import { go, prefs, setPrefs } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
-import { audioPrefs, setAudioPrefs, setMusicTrack } from '../audio';
+import { setMusicTrack } from '../audio';
 import { openSettings, resetTips } from '../settings/state';
 import { HeroBanner, SaveAvatars } from './HomeBanner';
-import { Chip, Stepper } from '../ui/controls';
+import { Stepper, Toggle } from '../ui/controls';
+import { Menu } from '../ui/Menu';
+import { Icon } from '../icons';
 import { StartBar } from '../ui/StartBar';
 import { tutorialDone } from '../tutorial-script/progress';
 import '../tutorial-script/tutorial-script.css';
@@ -61,9 +63,51 @@ function exportOne(s: OfflineSave) {
   downloadJson(saveFileName(kind, s), buildSaveFile([s], kind));
 }
 
+/** 存档卡片上的时间：刚才 / N 分钟前 / N 小时前 / 昨天 / 几月几日 */
+function ago(t: number): string {
+  const m = Math.floor((Date.now() - t) / 60000);
+  if (m < 1) return '刚才';
+  if (m < 60) return `${m} 分钟前`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} 小时前`;
+  const d = new Date(t);
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return '昨天';
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+}
+
+/** 存档里各座位的显示名：选了角色用角色名，否则用座位名 */
+const saveNames = (s: OfflineSave) => s.seats.map((x, i) => (s.summary.chars[i] ? CHARACTER[s.summary.chars[i]!]?.name : null) ?? x.name);
+
+/** 首页右栏最多列几份没打完的存档，其余点“查看全部”展开 */
+const SHOW_SAVES = 4;
+
+/** 首页顶部导航：单机（就是首页，滚到新的冒险）、在线对局、图鉴、战绩与成就、规则、设置 */
+function HomeNav({ toNew }: { toNew: () => void }) {
+  const items: [string, string, string, () => void][] = [
+    ['dice', '单机', '自己和 AI 玩，或者几个人轮流用这台设备玩', toNew],
+    ['follower', '在线对局', '开个房间，叫朋友各用各的设备玩', () => go('/online')],
+    ['spell', '图鉴', '翻看所有的牌和角色', () => go('/cards')],
+    ['trophy', '战绩与成就', '打完的局、统计、回放和成就', () => go('/stats')],
+    ['book', '规则', '游戏手册：不会玩？从这里看起', () => go('/rules')],
+  ];
+  return (
+    <nav class="home-nav" aria-label="首页导航">
+      {items.map(([icon, label, hint, act], i) => (
+        <button type="button" class={i === 0 ? 'on' : ''} aria-current={i === 0 ? 'page' : undefined} title={hint} onClick={act}>
+          <span aria-hidden="true"><Icon name={icon} /></span>{label}
+        </button>
+      ))}
+      <button type="button" class="hn-set" title="游戏性、动画、特效、画面、声音（含静音）、界面" onClick={() => openSettings()}>
+        <span aria-hidden="true" class="hn-gear">⚙</span>设置
+      </button>
+    </nav>
+  );
+}
+
 export function Home() {
   setMusicTrack('menu');
-  const snd = audioPrefs.value.music || audioPrefs.value.sfx;
   const [n, setN] = useState(4);
   const [humans, setHumans] = useState<boolean[]>([true, false, false, false, false, false]);
   const [names, setNames] = useState<string[]>(['你', '玩家 2', '玩家 3', '玩家 4', '玩家 5', '玩家 6']);
@@ -72,11 +116,17 @@ export function Home() {
   const [tutDone] = useState(tutorialDone);
   const [io, setIo] = useState<IoMsg | null>(null);
   const [dragging, setDragging] = useState(false);
-  // 存档多时先列最近的 12 份，其余点“显示全部”再展开
+  // 没打完的存档多时先列最近几份，其余点“查看全部”再展开
   const [allSaves, setAllSaves] = useState(false);
-  // 最近一局没打完的：横幅上放一个“继续上一局”，不用往下翻
-  const last = saves.find((s) => !s.summary.over);
+  const [flash, setFlash] = useState(false);
+  // 首页只列没打完的；打完的去战绩里看回放
+  const open = saves.filter((s) => !s.summary.over);
+  const overN = saves.length - open.length;
+  // 最近一局没打完的：横幅的主按钮就是“继续上一局”
+  const last = open[0];
   const fileRef = useRef<HTMLInputElement>(null);
+  const newRef = useRef<HTMLElement>(null);
+  const tipsOn = prefs.value.tutorial !== false;
   const doImport = (files: { name: string; text: string }[]) => {
     if (!files.length) return;
     setIo(importTexts(files));
@@ -86,7 +136,19 @@ export function Home() {
     const all = listSaves();
     if (!all.length) return setIo({ ok: false, title: '没有可以导出的存档', lines: [] });
     downloadJson(saveFileName('all'), buildSaveFile(all, 'all'));
-    setIo({ ok: true, title: `导出了 ${all.length} 份存档`, lines: ['文件在浏览器的下载目录里。到别的设备上点“导入存档”，或者把文件拖到首页就行。'] });
+    setIo({ ok: true, title: `导出了 ${all.length} 份存档`, lines: ['文件在浏览器的下载目录里。到别的设备上点“⋯ 管理 → 导入存档”，或者把文件拖到首页就行。'] });
+  };
+  const remove = (s: OfflineSave) => {
+    if (!confirm('删除这个存档？删了就找不回来了。')) return;
+    deleteSave(s.id);
+    setSaves(listSaves());
+  };
+  // 滚到“新的冒险”，闪一下，焦点放到开始按钮上
+  const toNew = () => {
+    newRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    newRef.current?.querySelector<HTMLElement>('.start-btn')?.focus({ preventScroll: true });
+    setFlash(true);
+    setTimeout(() => setFlash(false), 1200);
   };
   // 拖放导入：拖进窗口时盖一层提示
   const dragOver = (e: DragEvent) => {
@@ -111,6 +173,11 @@ export function Home() {
     const save = newSave(seats, opts);
     go(`/offline/${save.id}`);
   };
+  const setTips = (on: boolean) => {
+    // 重新打开引导时，之前看过的提示也重新出现（和设置 → 游戏性里的开关一样）
+    if (on) resetTips();
+    setPrefs({ tutorial: on });
+  };
 
   return (
     <div class="page home" onDragOver={dragOver} onDragLeave={(e) => { if (!e.relatedTarget) setDragging(false); }} onDrop={drop}>
@@ -119,31 +186,42 @@ export function Home() {
         <div class="hero-title">
           <h1>圣符国度</h1>
           <p>Talisman · 修订第四版</p>
-          {last && (
-            <button type="button" class="btn primary hero-continue" onClick={() => go(`/offline/${last.id}`)}>
-              ▶ 继续上一局
-              <small>第 {last.summary.round} 轮 · {last.summary.chars.map((c, i) => (c ? CHARACTER[c]?.name : null) ?? last.seats[i]?.name).join('、')}</small>
+          {last ? (
+            <button type="button" class="btn primary hero-cta" onClick={() => go(`/offline/${last.id}`)}>
+              <b>▶ 继续上一局</b>
+              <small>第 {last.summary.round} 轮 · {saveNames(last).join('、')} · {ago(last.updatedAt)}</small>
+            </button>
+          ) : (
+            <button type="button" class="btn primary hero-cta" onClick={toNew}>
+              <b>▶ 开始新冒险</b>
+              <small>选好人数和扩展就能开打</small>
             </button>
           )}
         </div>
-        <div class="hero-audio">
-          <button type="button" class="btn ghost" title={snd ? '静音（音量在“设置 → 声音”里调）' : '打开声音'} aria-label={snd ? '静音' : '打开声音'} aria-pressed={!snd} onClick={() => setAudioPrefs({ music: !snd, sfx: !snd, ambient: !snd })}>{snd ? '🔊' : '🔇'}</button>
-          <button type="button" class="btn ghost home-gear" title="设置：游戏性、动画、特效、画面、声音、界面" onClick={() => openSettings()}>⚙ 设置</button>
-        </div>
+        <HomeNav toNew={toNew} />
       </HeroBanner>
 
       <div class="home2">
-        <section class="panel newgame">
+        <section class={`panel newgame${flash ? ' flash' : ''}`} ref={newRef}>
           <div class="ng-head">
             <h2>新的冒险</h2>
-            <span class="muted">自己和 AI 玩，或者几个人轮流用这台设备玩</span>
+            <span class="muted ng-sub">自己和 AI 玩，或者几个人轮流用这台设备玩</span>
+            {/* 新手：教学关玩过之后缩成一行小链接，和“对局里显示提示”开关放在一起 */}
+            <div class="newbie">
+              {tutDone && <button type="button" class="link-btn" title="再走一遍核心玩法：移动、战斗、命运重掷、战利品" onClick={() => go('/tutorial')}>↻ 重玩教学关</button>}
+              <span title="对局中按局面弹出提示，也会介绍已开启扩展的新机制。也可以在 ⚙ 设置 → 游戏性 里开关">
+                <Toggle on={tipsOn} set={setTips} label="对局里显示提示">对局里显示提示</Toggle>
+              </span>
+            </div>
           </div>
 
-          {/* 剧本教学关：第一次来、还没有任何存档时高亮推荐；走完之后改成“重玩” */}
-          <button type="button" class={`tut-entry ${!tutDone && !saves.length ? 'hot' : ''}`} onClick={() => go('/tutorial')}>
-            <b>{tutDone ? '↻ 重玩教学关' : '▶ 教学关（5 分钟上手）'}</b>
-            <small>{tutDone ? '再走一遍核心玩法：移动、战斗、命运重掷、战利品' : '跟着引导打一小局，学会移动、战斗和命运重掷'}</small>
-          </button>
+          {/* 剧本教学关：没玩过时醒目推荐；走完之后缩成上面的“重玩教学关” */}
+          {!tutDone && (
+            <button type="button" class="tut-entry hot" onClick={() => go('/tutorial')}>
+              <b>▶ 教学关（5 分钟上手）</b>
+              <small>跟着引导打一小局，学会移动、战斗和命运重掷</small>
+            </button>
+          )}
 
           <div class="opt-sec">
             <div class="opt-head">
@@ -167,76 +245,65 @@ export function Home() {
 
           <StartBar label="开始冒险" onStart={start} summary={<>
             <b>{n} 人</b>（{humans.slice(0, n).filter(Boolean).length || 1} 名真人）
-            <span class="muted"> · {optionsSummary(opts)}</span>
-          </>}>
-            <Chip class="tut-chip" on={prefs.value.tutorial !== false} title="对局中按局面弹出提示，也会介绍已开启扩展的新机制。也可以在 ⚙ 设置 → 游戏性 里开关" onClick={() => {
-              const on = prefs.value.tutorial === false;
-              // 重新打开引导时，之前看过的提示也重新出现（和设置 → 游戏性里的开关一样）
-              if (on) resetTips();
-              setPrefs({ tutorial: on });
-            }}>💡 新手引导{prefs.value.tutorial !== false ? '：开' : '：关'}</Chip>
-          </StartBar>
+            <span class="muted"> · {optionsSummary(opts)}{tipsOn ? '' : ' · 不显示提示'}</span>
+          </>} />
         </section>
 
         <aside class="home-side">
-          <section class="panel">
-            <div class="nav-tiles">
-              <button type="button" class="nav-tile primary" onClick={() => go('/online')}><b>在线对局</b><small>开个房间，叫朋友各用各的设备玩</small></button>
-              <button type="button" class="nav-tile" onClick={() => go('/cards')}><b>卡牌图鉴</b><small>翻看所有的牌和角色</small></button>
-              <button type="button" class="nav-tile" onClick={() => go('/stats')}><b>战绩与复盘</b><small>看打完的局，一步步回放</small></button>
-              <button type="button" class="nav-tile" onClick={() => go('/rules')}><b>规则说明</b><small>不会玩？从这里看起</small></button>
-              <button type="button" class="nav-tile" style={{ gridColumn: '1 / -1' }} onClick={() => go('/achievements')}><b>🏆 成就</b><small>看看解锁了哪些，还差多少</small></button>
-            </div>
-          </section>
-          <section class="panel">
-            <h2>继续冒险</h2>
-            <div class="save-tools">
-              <button type="button" class="btn small" title="选一个或几个 .json 文件；也可以直接拖到首页" onClick={() => fileRef.current?.click()}>导入存档</button>
+          <section class="panel saves-panel">
+            <div class="sp-head">
+              <h2>继续冒险</h2>
+              {open.length > 0 && <span class="muted">{open.length} 局没打完</span>}
+              <Menu label="管理存档" title="导入、导出存档" class="sp-manage" items={[
+                { icon: '📥', label: '导入存档…', hint: '选 .json 文件；也可以直接拖到首页', onClick: () => fileRef.current?.click() },
+                { icon: '📤', label: '导出全部存档', hint: saves.length ? `共 ${saves.length} 份，含打完的局` : '还没有存档', disabled: !saves.length, onClick: exportAll },
+                { icon: '🏆', label: '打完的局', hint: overN ? `${overN} 局，去战绩里看回放` : '去战绩里看回放', onClick: () => go('/stats') },
+              ]}>⋯ 管理</Menu>
               <input ref={fileRef} type="file" accept=".json,application/json" multiple hidden onChange={async (e) => {
                 const el = e.target as HTMLInputElement;
                 const files = [...(el.files ?? [])];
                 el.value = '';
                 doImport(await readFiles(files));
               }} />
-              <button type="button" class="btn small" disabled={!saves.length} onClick={exportAll}>导出全部存档</button>
             </div>
             {io && (
               <div class={`io-msg${io.ok ? '' : ' bad'}`} role="status">
-                <button type="button" class="io-x" title="关闭" onClick={() => setIo(null)}>✕</button>
+                <button type="button" class="io-x" title="关闭这条提示" onClick={() => setIo(null)}>✕ 关闭</button>
                 <b>{io.ok ? '✔ ' : '✘ '}{io.title}</b>
                 {!!io.lines.length && <ul>{io.lines.map((l) => <li>{l}</li>)}</ul>}
               </div>
             )}
-            {!saves.length && <div class="empty-hint">还没有存档。开一局吧！</div>}
-            <div class="saves">
-              {(allSaves ? saves : saves.slice(0, 12)).map((s) => (
-                <div class="save2">
-                  <button type="button" class="save-main" onClick={() => go(s.summary.over ? `/replay/local:${s.id}` : `/offline/${s.id}`)}>
-                    <span class="sv-top">
-                      <SaveAvatars chars={s.summary.chars} names={s.seats.map((x) => x.name)} winner={s.summary.over ? s.summary.winner : null} />
-                      {s.summary.over
-                        ? <span class="sv-badge over">{s.summary.winner ? `♛ ${s.summary.winner} 获胜` : '已结束'}</span>
-                        : <span class="sv-badge">第 {s.summary.round} 轮</span>}
+            {!open.length && (
+              <div class="sp-empty">
+                没有打到一半的存档。<br />开一局吧！也可以把存档文件拖到这里导入。
+              </div>
+            )}
+            <div class="saves3">
+              {(allSaves ? open : open.slice(0, SHOW_SAVES)).map((s) => (
+                <div class="save3">
+                  <button type="button" class="s3-main" title="点击继续" onClick={() => go(`/offline/${s.id}`)}>
+                    <SaveAvatars chars={s.summary.chars} names={s.seats.map((x) => x.name)} />
+                    <span class="s3-text">
+                      <span class="s3-who">{saveNames(s).join('、')}</span>
+                      <small>第 {s.summary.round} 轮 · {ago(s.updatedAt)}</small>
                     </span>
-                    <span class="save-who">
-                      {s.seats.map((x, i) => (
-                        <span class="save-p" style={{ color: SEAT_COLORS[i] }}>{s.summary.chars[i] ? CHARACTER[s.summary.chars[i]!]?.name : x.name}</span>
-                      ))}
-                    </span>
-                    <small>{s.summary.over ? '点开看回放' : '点击继续'} · {new Date(s.updatedAt).toLocaleString()}</small>
                   </button>
-                  <button type="button" class="save-exp" title={s.summary.over ? '导出回放文件' : '导出存档文件'} onClick={() => exportOne(s)}>⤓</button>
-                  <button type="button" class="save-del" title="删除存档" onClick={() => { if (confirm('删除这个存档？删了就找不回来了。')) { deleteSave(s.id); setSaves(listSaves()); } }}>✕</button>
+                  <Menu label="这份存档的操作" title="继续、导出、删除" class="s3-menu" items={[
+                    { icon: '▶', label: '继续', onClick: () => go(`/offline/${s.id}`) },
+                    { icon: '📤', label: '导出为文件', hint: '存成 .json，换设备也能接着玩', onClick: () => exportOne(s) },
+                    { icon: '🗑', label: '删除存档', danger: true, onClick: () => remove(s) },
+                  ]}>⋯</Menu>
                 </div>
               ))}
             </div>
-            {saves.length > 12 && (
-              <button type="button" class="btn small ghost saves-more" onClick={() => setAllSaves(!allSaves)}>{allSaves ? '只看最近 12 份' : `显示全部 ${saves.length} 份存档`}</button>
+            {open.length > SHOW_SAVES && (
+              <button type="button" class="link-btn sp-more" onClick={() => setAllSaves(!allSaves)}>{allSaves ? '只看最近几局 ▴' : `查看全部（${open.length}） ▾`}</button>
             )}
+            {overN > 0 && <button type="button" class="link-btn sp-more" onClick={() => go('/stats')}>打完的 {overN} 局在“战绩与成就”里 →</button>}
           </section>
-          <p class="note">非商业的爱好者复刻，仅供自娱。Talisman 的名称、规则与版图美术版权归 Games Workshop 及其授权方所有。</p>
         </aside>
       </div>
+      <footer class="home-foot">非商业的爱好者复刻，仅供自娱。Talisman 的名称、规则与版图美术版权归 Games Workshop 及其授权方所有。</footer>
     </div>
   );
 }

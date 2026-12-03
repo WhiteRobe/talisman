@@ -66,15 +66,14 @@
 .ach-card .ach-rate { margin-left: auto; }
 
 /* =================== 存档导入导出 =================== */
-.save-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 10px; }
-.save-exp { border: 0; background: transparent; color: var(--muted); padding: 0 8px; border-radius: 8px; }
-.save-exp:hover { color: var(--gold); background: #2e2010; }
 .io-msg { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5;
   background: linear-gradient(#f1e2bd, #e3cf9e); color: var(--ink); border: 1px solid #b8862a; position: relative; }
 .io-msg.bad { background: linear-gradient(#f3d2c4, #e0b4a0); border-color: #a03a22; }
 .io-msg b { font-family: var(--serif); }
 .io-msg ul { margin: 4px 0 0; padding-left: 18px; }
-.io-msg .io-x { position: absolute; top: 4px; right: 6px; border: 0; background: transparent; color: #6a5030; }
+.io-msg { margin: 12px 0 0; }
+.io-msg > b { display: block; padding-right: 56px; }
+.io-msg .io-x { position: absolute; top: 6px; right: 6px; border: 0; background: transparent; color: #6a5030; font-size: 12px; }
 .drop-mask { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none;
   background: #120a05cc; border: 3px dashed var(--gold); }
 .drop-mask div { font: 700 26px var(--serif); color: var(--gold); text-align: center; text-shadow: 0 2px 8px #000; }

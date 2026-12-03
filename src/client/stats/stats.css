@@ -1,5 +1,5 @@
 /* =================== 战绩统计 =================== */
-.page-top .st-ach { margin-left: auto; }
+.save .st-del:hover { color: #ff8a7a; }
 .st-filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 14px; }
 .st-busy { animation: st-blink 1.4s ease-in-out infinite; }
 @keyframes st-blink { 50% { opacity: 0.5; } }
