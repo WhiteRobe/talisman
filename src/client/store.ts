@@ -101,6 +101,8 @@ export interface Prefs {
   recommend?: boolean;
   /** 落点风险预览：移动选目的地时，格子信息卡里的“如果停在这里”（缺省开） */
   landing?: boolean;
+  /** 与你有关的结算（自己的战斗、抽牌、有后果的掷骰、自己的关键事件缎带）：'click' 停在结果帧上点击后才消失（缺省）；数字 = 停留这么多秒后自动消失（见 game/fx/hold） */
+  holdMine?: 'click' | number;
   /** 术语解释：卡牌、日志、托盘问句、格子信息卡、手册里的术语加下划线，悬停看解释（缺省开） */
   terms?: boolean;
 }

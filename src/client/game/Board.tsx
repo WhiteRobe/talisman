@@ -14,8 +14,9 @@ import { FightFx } from './FightFx';
 import { DiceRoll } from './fx/Dice';
 import { CardDraw } from './fx/CardDraw';
 import { TableFx } from './fx/TableFx';
-import { setQueueBusy, turbo } from './fx/core';
-import { fightTimes, planFx, type Fx } from './fx/timing';
+import { fxHold, setQueueBusy, turbo } from './fx/core';
+import { CARD_MS, fightTimes, planFx, type Fx } from './fx/timing';
+import { HOLD_DEADLINE_MS, holdMode, holdPoint, holdsFx, holdsHerald, type HoldMine } from './fx/hold';
 import type { GameSession } from './session';
 import { setAmbience, setMusicTrack, sfx, type Sfx, type Track } from '../audio';
 import { audioPrefs, setAudioPrefs } from '../audio';
@@ -155,6 +156,14 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   const heraldTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const heraldSeq = useRef(0);
   const fxBusy = useRef(false);
+  // 与你有关的结算停在结果帧上（fx/hold）：hold 是逻辑用的（计时器、按键里读，不等重绘），held 是画面用的（提示、藏托盘）
+  // anims：停住时暂停的动画；p：停在哪、从哪接着播；herald：停住的是关键事件缎带
+  const hold = useRef<{ anims: Animation[]; p?: ReturnType<typeof holdPoint>; herald?: boolean } | null>(null);
+  const [held, setHeld] = useState<{ mode: HoldMine; herald?: boolean; id: number } | null>(null);
+  const holdSeq = useRef(0);
+  const dlWatch = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  // 继续之后淡出（战斗、掷骰）：这时再点一下直接跳到下一项
+  const [leaving, setLeaving] = useState(false);
   // 对局总结：结束后稍等片刻再弹出（让最后的动画放完）；可以收起看棋盘，再点开
   const [sumOpen, setSumOpen] = useState(false);
   const [boardTab, setBoardTab] = useState<BoardId>('main');
@@ -250,13 +259,78 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     // 掷骰 / 抽牌 / 战斗排队播放（时长与单机 AI 的等待 fxTime 同出 fx/timing）
     // 不丢、不合并、不压缩：积压时一项项按倍速播完（单机 AI 和自动应答都会等队列放完再走）
     queue.current.push(...planFx(log, from, skip));
-    if (!fx) next();
+    // 停在自己的关键事件缎带上时先不播，点掉缎带后接着放
+    if (!fx && !hold.current) next();
     if (!herald && heralds.current.length) nextHerald();
   }, [log.length]);
 
+  /** 这一刻能不能停住：有动画、不是回放（会话知道哪些是本机真人座位）；在线限时快到了不停 */
+  const canHold = () => !!prefs.value.speed && !!session.mine && !nearDeadline();
+  /** 在线限时：轮到你做选择、离截止不到 HOLD_DEADLINE_MS */
+  const nearDeadline = () => {
+    const me = session.view.peek()?.me;
+    const dl = me !== null && me !== undefined ? session.deadline?.(me) : null;
+    return !!dl && dl - Date.now() < HOLD_DEADLINE_MS;
+  };
+  const mineSeat = (s: number) => !!session.mine?.(s);
+  /** 进入停住：暂停 anims，fxBusy 保持为真（AI、自动应答等着）；自动模式按秒数（不受倍速影响）继续 */
+  const enterHold = (anims: Animation[], p?: ReturnType<typeof holdPoint>, herald = false) => {
+    for (const a of anims) a.pause();
+    hold.current = { anims, p, herald };
+    fxHold.value = true;
+    setQueueBusy(true);
+    const mode = holdMode(prefs.value.holdMine);
+    setHeld({ mode, herald, id: ++holdSeq.current });
+    if (mode !== 'click') timer.current = setTimeout(resume, mode * 1000);
+    // 在线限时：停着的时候轮到你、而截止快到了，自动继续（留时间做选择）
+    clearInterval(dlWatch.current);
+    if (session.deadline) dlWatch.current = setInterval(() => nearDeadline() && resume(), 500);
+  };
+  const leaveHold = () => {
+    clearInterval(dlWatch.current);
+    if (!hold.current) return;
+    hold.current = null;
+    fxHold.value = false;
+    setHeld(null);
+  };
+  /** 继续：抽牌跳到飞走，战斗 / 掷骰淡出，然后推进队列；停住的是缎带就点掉它 */
+  const resume = () => {
+    const h = hold.current;
+    if (!h) return;
+    clearTimeout(timer.current);
+    if (h.herald) {
+      clearTimeout(heraldTimer.current);
+      return nextHerald();
+    }
+    leaveHold();
+    const p = h.p!;
+    const sp = prefs.value.speed || 1;
+    if (p.fade) setLeaving(true);
+    else for (const a of h.anims) {
+      // 抽牌的几段动画同一时长：跳到飞走那一刻接着播；其他（卡面自己的小动画）原地接着播
+      const d = a.effect?.getComputedTiming().duration;
+      if (typeof d === 'number' && Math.abs(d - CARD_MS * sp) < 2) a.currentTime = p.resume * sp;
+      a.play();
+    }
+    timer.current = setTimeout(next, p.rest * sp);
+  };
+  /** 暂停的对象：动画覆盖层（战斗、掷骰）和抽牌图层里的这一张；循环动画（呼吸光）不停 */
+  const fxAnims = (): Animation[] => {
+    const roots = [wrapRef.current?.querySelector('.fx'), ...document.querySelectorAll('.tfx-layer > .tfx-draw-root')].filter(Boolean) as Element[];
+    return roots.flatMap((r) => r.getAnimations({ subtree: true })).filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity);
+  };
+
   const next = () => {
     clearTimeout(timer.current);
+    leaveHold();
+    setLeaving(false);
     const f = queue.current.shift() ?? null;
+    // 队列放完、下一条缎带是你自己的：先亮出缎带停住，再放开忙碌（不然 AI 会在这一瞬间抢先走）
+    if (!f && heralds.current[0] && prefs.value.speed && session.mine && holdsHerald(heralds.current[0], mineSeat) && !nearDeadline()) {
+      setFx(null);
+      fxBusy.current = false;
+      return nextHerald();
+    }
     setFx(f);
     fxBusy.current = !!f;
     setQueueBusy(!!f);
@@ -271,11 +345,27 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
       if (f.pre) setTimeout(() => sfx('dice'), (T.dice + T.rr) * sp);
       setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), T.result * sp);
     } else if (f.kind === 'dice' && f.prev) setTimeout(() => sfx('dice'), 1000 * sp);
-    timer.current = setTimeout(next, f.ms * sp);
+    // 与你有关的结算：播到结果帧停住（fx/hold），其余照常播完自动消失
+    const names = session.view.peek()?.players.map((p) => p.name) ?? [];
+    if (canHold() && holdsFx(f, names, mineSeat)) {
+      const p = holdPoint(f);
+      timer.current = setTimeout(() => (canHold() ? enterHold(fxAnims(), p) : (timer.current = setTimeout(next, Math.max(0, f.ms - p.at) * sp))), p.at * sp);
+    } else timer.current = setTimeout(next, f.ms * sp);
   };
 
   const nextHerald = () => {
     clearTimeout(heraldTimer.current);
+    // 点掉停住的缎带：之后队列空着就放开忙碌，排着动画就接着放
+    const wasHeld = !!hold.current?.herald;
+    if (wasHeld) {
+      clearTimeout(timer.current);
+      leaveHold();
+    }
+    const release = () => {
+      if (!wasHeld || fxBusy.current) return;
+      if (queue.current.length) next();
+      else setQueueBusy(false);
+    };
     // 战斗 / 掷骰动画还在放：等它放完再亮出提示，免得叠在一起
     if (fxBusy.current && heralds.current.length) {
       setHerald(null);
@@ -283,7 +373,29 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
       return;
     }
     const h = heralds.current.shift() ?? null;
+    // 你自己的关键事件（获得护符、阵亡……）：和自己的结算一样停住；动画排着时先放动画
+    if (h && !queue.current.length && canHold() && holdsHerald(h, mineSeat)) {
+      setHerald(h);
+      enterHold([], undefined, true);
+      // 入场放完、停在亮着的那一刻（缎带和黑边的 CSS 动画按倍速播，16%–85% 之间是静止的）
+      const sp = prefs.value.speed || 1;
+      heraldTimer.current = setTimeout(() => {
+        if (!hold.current?.herald) return;
+        const els = wrapRef.current?.querySelectorAll(':scope > .herald, :scope > .cine-bars') ?? [];
+        const anims = [...els].flatMap((x) => x.getAnimations({ subtree: true })).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity && !(a.effect as KeyframeEffect | null)?.target?.closest('.fx-hold'));
+        for (const a of anims) a.pause();
+        hold.current.anims = anims;
+      }, 1000 * sp);
+      return;
+    }
+    if (h && wasHeld && queue.current.length) {
+      // 缎带后面排着动画：先放动画，这条缎带放回去等动画放完
+      heralds.current.unshift(h);
+      setHerald(null);
+      return release();
+    }
     setHerald(h);
+    release();
     // 后面还排着别的提示时放快一点，免得拖
     if (h) heraldTimer.current = setTimeout(nextHerald, heralds.current.length ? 1800 : 2800);
   };
@@ -291,6 +403,9 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   useEffect(() => () => {
     clearTimeout(timer.current);
     clearTimeout(heraldTimer.current);
+    clearInterval(dlWatch.current);
+    hold.current = null;
+    fxHold.value = false;
     setQueueBusy(false);
     setMusicTrack('menu');
     setAmbience(null);
@@ -326,13 +441,47 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   }, [view?.decision?.prompt, view?.seq]);
 
   // 快捷键：1–9 选择选项，空格选第一个，Esc 关闭弹窗 / 收起总结 / 收起托盘，L 开关日志，? 打开快捷键说明。
+  // 停在与你有关的结算上时，空格 / 回车 / Esc 先是“继续”（hold 是 ref，计时器和按键里都读最新的）。
   // 监听只装一次，状态从 keys 里读：连按时下一次按键可能早于重绘（闭包里还是旧状态），所以处理完立刻把改动写回 keys
+  const resumeRef = useRef(resume);
+  resumeRef.current = resume;
+  // 停住期间动画覆盖层不挡鼠标（版图照常滚轮缩放、拖动，悬停看卡）：在版图区域里点一下（没拖动）就是继续，
+  // 这一下在捕获阶段拦下，不再落到格子上；镜头按钮、版图书签照常可点
+  const fxHeld = !!held && !held.herald;
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!fxHeld || !wrap) return;
+    let at: [number, number] | null = null;
+    const down = (e: PointerEvent) => (at = [e.clientX, e.clientY]);
+    const click = (e: MouseEvent) => {
+      const t = e.target as Element;
+      if (t.closest?.('.cam-bar, .bookmarks, .tray, .dock, .coach')) return;
+      if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 6) return;
+      e.stopPropagation();
+      e.preventDefault();
+      resumeRef.current();
+    };
+    wrap.addEventListener('pointerdown', down, true);
+    wrap.addEventListener('click', click, true);
+    return () => {
+      wrap.removeEventListener('pointerdown', down, true);
+      wrap.removeEventListener('click', click, true);
+    };
+  }, [fxHeld]);
   const keys = useRef<{ peek: typeof peek; manual: string | null; sumOpen: boolean; sideTab: typeof sideTab; picked: GameView | null; narrow: boolean; drawer: boolean }>({ peek, manual, sumOpen, sideTab, picked: null, narrow, drawer });
   Object.assign(keys.current, { peek, manual, sumOpen, sideTab, narrow, drawer });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (hold.current && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) {
+        // 不让按键落到焦点所在的按钮上；按住不放的连发只算一次
+        e.preventDefault();
+        if (!e.repeat) resumeRef.current();
+        return;
+      }
+      // 停住时托盘是藏着的：数字键不去选看不见的选项
+      if (hold.current && /^[1-9]$/.test(e.key)) return;
       // 焦点在按钮上时空格是“按下这个按钮”，不再当成“选第一个选项”（否则一下按了两样）
       if (e.key === ' ' && tag === 'BUTTON') return;
       const k = keys.current;
@@ -403,7 +552,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   const d = view.decision;
 
   // 操作面板贴在版图下沿（选角色那种大面板仍放在右栏）
-  const docked = !!d && d.tag !== 'pickChar' && !auto;
+  // 停在与你有关的结算上时不弹托盘（免得点击穿透到新选项上），点继续之后再出来
+  const docked = !!d && d.tag !== 'pickChar' && !auto && !held;
   // 选角色：铺满屏幕的翻牌仪式（CharPick），不占右栏
   const picking = !!d && d.tag === 'pickChar' && !auto;
   // 右栏收起时只留一条竖边；要在右栏做选择时强制展开
@@ -496,9 +646,10 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           )}
           {herald && big(herald) && <div key={'cine' + herald.id} class="cine-bars" style={{ '--cine': String(fxLevel('cinematic')) } as Record<string, string>}><i /><i /></div>}
           {herald && (
-            <div key={herald.id} class={`herald h-${herald.tone} ${fxLevel('herald') < 0.5 ? 'h-lite' : ''} ${big(herald) ? 'h-big' : ''}`} style={herald.seat !== undefined ? { '--seat': SEAT_COLORS[herald.seat] } as Record<string, string> : undefined} onClick={nextHerald} title="点击跳过">
+            <div key={herald.id} class={`herald h-${herald.tone} ${fxLevel('herald') < 0.5 ? 'h-lite' : ''} ${big(herald) ? 'h-big' : ''} ${held?.herald ? 'h-held' : ''}`} style={herald.seat !== undefined ? { '--seat': SEAT_COLORS[herald.seat] } as Record<string, string> : undefined} onClick={nextHerald} title={held?.herald ? HOLD_TITLE : '点击跳过'}>
               <i class="hd-icon">{herald.icon}</i>
               <div class="hd-text"><b>{herald.title}</b>{herald.sub && <small>{herald.sub}</small>}</div>
+              {held?.herald && <HoldMark key={held.id} mode={held.mode} session={session} />}
             </div>
           )}
           {/* 点“知道了”后旧的引导卡折起来，下一张（如果有）同时展开 */}
@@ -523,7 +674,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" aria-label="旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>}>
             {(cam, setLock) => <>
               <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} tipMark={mark} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
-            {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
+            {fx && <FxLayer fx={fx} names={names} held={held && !held.herald ? <HoldMark key={held.id} mode={held.mode} session={session} /> : null} leaving={leaving} onClick={() => (hold.current ? resume() : next())} from={(() => {
               // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
               const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
               const r = p ? geo.rects[p.space] : undefined;
@@ -605,12 +756,44 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
 /** 大场面：阵亡、出局、结局揭晓（设置 → 特效 → 大场面过场开着时，缎带放大、版图上下压黑边） */
 const big = (h: Herald) => fxLevel('cinematic') > 0 && (h.icon === '☠' || h.icon === '⚰' || h.icon === '📜');
 
-function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClick: () => void; from: [number, number] }) {
+/** 停住时的完整说明（画面上只放图标，说明放在悬停提示里） */
+const HOLD_TITLE = '与你有关的结算：点击、空格、回车或 Esc 继续（⚙ 设置 → 游戏性 里可以改成自动消失）';
+
+/**
+ * 停住的标记：点击模式是一个轻轻呼吸的 ⏎ 键帽；自动模式是一条按秒数缩短的细线（不受倍速影响，用 WAAPI 免得被全局倍速改速）。
+ * 在线限时：轮到你做选择时旁边亮出剩余秒数（不到 20 秒变红；不到 HOLD_DEADLINE_MS 时 Board 自动继续）
+ */
+function HoldMark({ mode, session }: { mode: HoldMine; session: GameSession }) {
+  const bar = useRef<HTMLElement>(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (mode === 'click' || !bar.current) return;
+    const a = bar.current.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: mode * 1000, fill: 'forwards' });
+    return () => a.cancel();
+  }, []);
+  const me = session.view.value?.me;
+  const dl = me !== null && me !== undefined ? session.deadline?.(me) ?? null : null;
+  useEffect(() => {
+    if (!dl) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [!!dl]);
+  const left = dl ? Math.max(0, Math.ceil((dl - now) / 1000)) : null;
+  return (
+    <div class={`fx-hold ${mode === 'click' ? 'click' : 'auto'}`} title={HOLD_TITLE} aria-label="继续">
+      {mode === 'click' ? <kbd class="fh-key">⏎</kbd> : <i class="fh-bar" ref={bar} />}
+      {left !== null && <span class={`fh-dl ${left < 20 ? 'low' : ''}`} title="限时：剩余秒数">⏱{left}</span>}
+    </div>
+  );
+}
+
+function FxLayer({ fx, names, onClick, from, held, leaving }: { fx: Fx; names: string[]; onClick: () => void; from: [number, number]; held?: preact.ComponentChildren; leaving?: boolean }) {
   const e = fx.e;
   const who = e.seat !== undefined ? names[e.seat] : '';
   const color = e.seat !== undefined ? SEAT_COLORS[e.seat] : '#fff';
   return (
-    <div class="fx" onClick={onClick}>
+    <div class={`fx ${held ? 'held' : ''} ${leaving ? 'fx-out' : ''}`} onClick={onClick} title={held ? HOLD_TITLE : undefined}>
+      {held}
       {fx.kind === 'dice' && (
         <DiceRoll key={fx.e.t + String(fx.e.dice)} dice={e.dice!} prev={fx.prev} from={from} color={color} label={`${who} ${e.t.replace(/^.*?(掷骰|重掷)/, '$1')}`} />
       )}
@@ -838,7 +1021,8 @@ function Hud({ undo, onManual, leave }: { undo?: () => void; onManual: () => voi
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      // 停在与你有关的结算上时，Esc 先是“继续”（交给对局的快捷键处理）
+      if (e.key !== 'Escape' || fxHold.peek()) return;
       e.stopImmediatePropagation();
       setOpen(false);
     };

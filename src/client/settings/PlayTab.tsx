@@ -1,9 +1,10 @@
-// 设置 → 游戏性：倍速、询问档位与按来源设置、AI 演示、新手引导、唯一选项自动确认、悔棋确认、推荐选项、落点风险预览
+// 设置 → 游戏性：倍速、与你有关的结算（停住 / 自动消失）、询问档位与按来源设置、AI 演示、新手引导、唯一选项自动确认、悔棋确认、推荐选项、落点风险预览
 import { prefs, setPrefs, toast } from '../store';
 import { AskSettings } from '../game/respond';
 import { Row, Sec, Seg, Toggle } from './controls';
 import { SPEEDS, resetTips, setSpeed, speedHint, speedIdx } from './state';
 import { recommendOn } from '../game/recommend';
+import { HOLD_SECS, holdMode, type HoldMine } from '../game/fx/hold';
 
 export function PlayTab() {
   const p = prefs.value;
@@ -12,6 +13,9 @@ export function PlayTab() {
       <Sec title="节奏">
         <Row label="倍速" hint="动画和 AI 的节奏。♾️ 超级快进：AI 一路快进到需要你决定为止，你自己的动画按 ×3 播放；“无动画”不播放任何动画">
           <Seg label="倍速" value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, speedHint(i)])} set={setSpeed} />
+        </Row>
+        <Row label="与你有关的结算" hint="你的战斗、抽牌、有后果的掷骰和关键事件停在结果上，点一下或按空格继续；也可以几秒后自动消失。移动骰、AI 之间的结算照常自动消失">
+          <Seg<HoldMine> label="与你有关的结算" value={holdMode(p.holdMine)} list={[['click', '点击后才消失', '停在结果上，点一下或按空格 / 回车 / Esc 才继续'], ...HOLD_SECS.map((s): [HoldMine, string, string] => [s, `自动 ${s} 秒`, `停在结果上 ${s} 秒后自动继续（不受倍速影响）`])]} set={(v) => setPrefs({ holdMine: v })} />
         </Row>
         <Row label="AI 演示它的选择" hint="AI 行动前在托盘上摆出它面前的选项，再亮出它选了哪个。关掉后 AI 仍会等动画放完再走，只是不展示选项">
           <Toggle label="AI 演示它的选择" on={p.aiDemo !== false} set={(v) => setPrefs({ aiDemo: v })} />
@@ -45,5 +49,5 @@ export function PlayTab() {
 }
 
 export function resetPlay() {
-  setPrefs({ speed: 1, turbo: false, aiDemo: undefined, autoSingle: undefined, undoConfirm: undefined, tutorial: undefined, ask: undefined, recommend: undefined, landing: undefined });
+  setPrefs({ speed: 1, turbo: false, holdMine: undefined, aiDemo: undefined, autoSingle: undefined, undoConfirm: undefined, tutorial: undefined, ask: undefined, recommend: undefined, landing: undefined });
 }

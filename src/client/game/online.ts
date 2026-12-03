@@ -89,6 +89,8 @@ export function onlineSession(roomId: string): OnlineRoom {
     notices,
     // 超级快进只影响本地播放：AI 座位、掉线托管的座位的日志不播动画
     aiDriven: (e: LogEntry) => e.seat !== undefined && !!(room.value?.seats[e.seat]?.ai || room.value?.seats[e.seat]?.proxy),
+    // 只算自己入座的座位（观战时没有）
+    mine: (seat: number) => you.value === seat,
     deadline: (seat: number) => {
       const w = turn.value.find((x) => x.seat === seat);
       return w?.deadline ? w.deadline - clockSkew.value : null;

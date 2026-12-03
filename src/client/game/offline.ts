@@ -263,6 +263,7 @@ export function offlineSession(save: OfflineSave): GameSession {
 
   return {
     kind: 'offline',
+    mine: (seat: number) => humans.includes(seat),
     aiDriven: (e: LogEntry) => aiEntries.has(e) || (e.seat !== undefined && !!save.seats[e.seat]?.ai),
     view,
     log,

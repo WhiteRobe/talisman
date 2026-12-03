@@ -6,13 +6,12 @@ import { CARD } from '../../../data';
 import type { LogEntry } from '../../../engine/types';
 import { CardView } from '../CardView';
 import { bagEl, centerOf, deckPt, fxK, fxLayer, mapRect, spacePt, tokenPt, type Pt } from './core';
-import { CARD_MS } from './timing';
+import { CARD_MS, CARD_T as T } from './timing';
 import { fxLevel } from '../../fxlevel';
 import { CardBack } from '../CardBack';
 import { myEquip } from '../../cosmetics/store';
 
-/** 时间线（占 CARD_MS 的比例）：飞到中央（约 0.3 秒）→ 翻面（约 0.2 秒）→ 停留看牌（约 1.9 秒）→ 飞走（约 0.36 秒） */
-const T = { arrive: 0.103, flipEnd: 0.18, leave: 0.871 };
+// 时间线见 fx/timing 的 CARD_T（与你有关的结算停在翻面完成之后，继续时跳到飞走：见 fx/hold）
 
 export function CardDraw({ e, color }: { e: LogEntry; color: string }) {
   const id = e.card!;
