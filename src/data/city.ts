@@ -50,7 +50,7 @@ const LAW = 'law' as CardSub;
 const TRINKET = '【饰品】';
 const REMAIN = '它会留在这里，直到被杀死。';
 const HE_REMAINS = '他会留在这里，直到被杀死。';
-const THEY_REMAIN = '他们会留在这里，直到被击败。';
+const THEY_REMAIN = '他们会留在这里，直到被杀死。';
 const ONCE = '一旦有角色这样做，弃掉此牌。';
 /** 价格写进文字开头，方便界面直接显示 */
 const PRICE = (g: number) => `售价 ${g} 金币。`;
@@ -104,7 +104,7 @@ const CITY_DECK: CityCardDef[] = [
   event('lottery', '彩票', 'Lottery', '所有角色各掷 1 颗骰，点数最高的角色（点数相同就重掷）获得与他最终点数相等的金币。随后弃掉此牌。'),
   event('loyal_companion', '忠实伙伴', 'Loyal Companion', '一只流浪的宠物选中了你做它的新主人。免费获得 1 张宠物牌，随后弃掉此牌。'),
   event('taxation', '征税', 'Taxation', '掷 1 颗骰，决定向谁征收 2 金币的税：（1–2）所有善良角色（3–4）所有中立角色（5–6）所有邪恶角色。付不起的角色被投入监狱。随后税令撤销，置入弃牌堆。'),
-  event('trading_day', '集市日', 'Trading Day', '今天是全境的集市日。从你开始按顺时针顺序，本区域内的每名角色可以从任意一个商店牌堆购买 1 张牌（若能负担）。随后集市日结束，置入弃牌堆。'),
+  event('trading_day', '交易日', 'Trading Day', '今天是全境的交易日。从你开始按顺时针顺序，本区域内的每名角色可以从任意一个商店牌堆购买 1 张牌（若能负担）。随后交易日结束，置入弃牌堆。'),
   event('travelling_bazaar', '流动集市', 'Travelling Bazaar', '把街道格上所有其他牌收起洗混，面朝下放在基础版冒险牌堆顶。', 2),
 
   // ---- 敌人（18） ----
@@ -202,7 +202,7 @@ const EMPORIUM_DECK: CityCardDef[] = [
 const STABLES_DECK: CityCardDef[] = [
   follower(STABLES, 'riding_horse_c', '坐骑', 'Riding Horse', 2, `${PRICE(2)}你可以掷 2 颗骰，以两者之和作为移动步数。`, { price: 2 }),
   follower(STABLES, 'mule_c', '骡子', 'Mule', 2, `${PRICE(3)}骡子可以为你额外携带 4 件物品。若你失去骡子，必须立即把多出的物品（由你选择）弃在你所在的格子上。`, { mods: { capacity: 4 }, price: 3 }),
-  follower(STABLES, 'warhorse_c', '战马', 'Warhorse', 2, `${PRICE(4)}战斗中你可以把技巧值加到力量上。若你在任何战斗或灵能战斗中失去生命，必须弃掉战马。`, { price: 4 }),
+  follower(STABLES, 'warhorse_c', '战马', 'Warhorse', 2, `${PRICE(4)}战斗中把你的技巧值加到力量上。若你在任何战斗或灵能战斗中失去生命，必须弃掉战马。`, { price: 4 }),
   follower(STABLES, 'horse_and_cart_c', '马车', 'Horse and Cart', 2, `${PRICE(5)}马车可以为你额外携带 8 件物品。若你失去马车，必须把多出的物品（由你选择）留在你所在的格子上。`, { mods: { capacity: 8 }, price: 5 }),
 ];
 
