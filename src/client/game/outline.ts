@@ -55,18 +55,24 @@ const unit = (a: Pt, b: Pt): Pt => {
   return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
 };
 
-/**
- * 并集轮廓的 SVG 路径：整体往里收 inset（和单个格子框 x+4 / width-8 一致），拐角按 radius 倒圆（凹角也倒）
- */
-export function unionPath(rects: Rect[], inset = 4, radius = 14): string {
+/** 并集轮廓整体往里收 inset：每个拐点沿进、出两条边的内法线（前进方向的右手边）各挪 inset */
+export function insetLoops(rects: Rect[], inset = 4): Pt[][] {
   return unionLoops(rects).map((loop) => {
     const n = loop.length;
-    // 往里收：每个拐点沿进、出两条边的内法线（前进方向的右手边）各挪 inset
-    const pts = loop.map((p, i): Pt => {
+    return loop.map((p, i): Pt => {
       const a = loop[(i - 1 + n) % n], b = loop[(i + 1) % n];
       const din = unit(a, p), dout = unit(p, b);
       return [p[0] + inset * (-din[1] - dout[1]), p[1] + inset * (din[0] + dout[0])];
     });
+  });
+}
+
+/**
+ * 并集轮廓的 SVG 路径：整体往里收 inset（和单个格子框 x+4 / width-8 一致），拐角按 radius 倒圆（凹角也倒）
+ */
+export function unionPath(rects: Rect[], inset = 4, radius = 14): string {
+  return insetLoops(rects, inset).map((pts) => {
+    const n = pts.length;
     const seg = (i: number) => {
       const p = pts[i], a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
       const r = Math.min(radius, Math.hypot(p[0] - a[0], p[1] - a[1]) / 2, Math.hypot(b[0] - p[0], b[1] - p[1]) / 2);

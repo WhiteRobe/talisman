@@ -21,8 +21,10 @@ for (let i = 0; i < argv.length; i++) {
 const HELP = `codex-artgen —— 用 Codex CLI 批量生图
 
 输入（二选一）：
-  --manifest <file.json>   条目列表：{ "style"?: "...", "items": [{ "id", "prompt", "aspect"?, "kind"?, "out"?, "w"?, "h"? }] }
+  --manifest <file.json>   条目列表：{ "style"?: "...", "items": [{ "id", "prompt", "aspect"?, "kind"?, "out"?, "w"?, "h"?, "ref"? }] }
   --prompt "<文字>" --id <名字>   只画一张
+  --ref <图片>[,<图片>]     参考图（单张模式；清单里用条目的 ref 字段），用 codex exec -i 附给 Codex：
+                           参考它的构图和地标，画风统一成 --style，画面里不出现任何文字
 画风与提示词：
   --style "<文字>" | --style-file <file>   通用画风描述（不给则用 manifest.style）
   --style-mode prepend|append|none         画风拼在提示词前 / 后 / 不拼（默认 prepend；提示词里已包含画风时自动跳过）
@@ -65,7 +67,7 @@ const KIND_W = Object.fromEntries(String(flags['kind-width'] ?? '').split(',').f
 
 let manifest = { items: [] };
 if (flags.manifest) manifest = JSON.parse(readFileSync(String(flags.manifest), 'utf8'));
-else if (flags.prompt && flags.id) manifest = { items: [{ id: String(flags.id), prompt: String(flags.prompt) }] };
+else if (flags.prompt && flags.id) manifest = { items: [{ id: String(flags.id), prompt: String(flags.prompt), ...(flags.ref ? { ref: String(flags.ref).split(',') } : {}) }] };
 else { console.error('需要 --manifest，或者 --prompt 加 --id。--help 查看说明'); process.exit(1); }
 
 const STYLE = flags['style-file'] ? readFileSync(String(flags['style-file']), 'utf8').trim() : String(flags.style ?? manifest.style ?? '').trim();
@@ -78,6 +80,8 @@ const ext = FORMAT === 'raw' ? 'png' : FORMAT;
 const aspectOf = (it) => it.aspect ?? (it.w && it.h ? (it.w > it.h * 1.2 ? '4:3' : it.h > it.w * 1.2 ? '3:4' : '1:1') : DEF_ASPECT);
 const outPath = (it, thumb = false) => it.out ? resolve(it.out + (thumb ? '.t' : '') + '.' + ext) : join(OUT, it.kind ?? '', `${it.id}${thumb ? '.t' : ''}.${ext}`);
 const rawPath = (it) => join(RAW, it.kind ?? '', `${it.id}.png`);
+/** 条目的参考图（ref 可以是一个路径或路径数组，相对当前目录）；找不到的文件跳过并提示 */
+const refsOf = (it) => [it.ref ?? []].flat().map((f) => resolve(String(f))).filter((f) => existsSync(f) || (console.error(`${it.id} 的参考图 ${f} 不存在，按无参考图画`), false));
 const promptOf = (it) => {
   let p = String(it.prompt).trim();
   if (STYLE && STYLE_MODE !== 'none' && !p.includes(STYLE.slice(0, 40))) p = STYLE_MODE === 'append' ? `${p} ${STYLE}` : `${STYLE} ${p}`;
@@ -94,7 +98,7 @@ const batches = [];
 for (let i = 0; i < todo.length; i += BATCH) batches.push(todo.slice(i, i + BATCH));
 console.log(`待生成 ${todo.length} 张：${batches.length} 批，${JOBS} 路并行，每批 ${BATCH} 张 → ${FORMAT}${WIDTH ? ` ${WIDTH}px` : ''}${THUMB || Object.keys(KIND_T).length ? ' + 缩略图' : ''}`);
 if (flags['dry-run']) {
-  batches.forEach((b, i) => console.log(`#${i}`, b.map((x) => `${x.kind ? x.kind + '/' : ''}${x.id}(${aspectOf(x)})`).join(', ')));
+  batches.forEach((b, i) => console.log(`#${i}`, b.map((x) => `${x.kind ? x.kind + '/' : ''}${x.id}(${aspectOf(x)}${x.ref ? '+参考图' : ''})`).join(', ')));
   process.exit(0);
 }
 
@@ -133,11 +137,13 @@ function finish(it, png) {
 
 // ---------------- 调用 Codex ----------------
 let exhausted = null;
-function codex(dir, prompt) {
+function codex(dir, prompt, images = []) {
   const args = ['exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', dir];
   if (flags.model) args.push('-m', String(flags.model));
   if (flags['codex-args']) args.push(...String(flags['codex-args']).split(' ').filter(Boolean));
-  args.push(prompt);
+  // 参考图：每张一个 -i；-i 能吃多个值，所以提示词前面要用 -- 隔开
+  for (const f of images) args.push('-i', f);
+  args.push('--', prompt);
   return new Promise((res) => {
     const c = execFile('codex', args, { maxBuffer: 64 << 20, timeout: TIMEOUT }, (err, stdout, stderr) => res({ err, text: `${stdout}\n${stderr}` }));
     c.stdin?.end(); // 不关 stdin 的话 codex exec 会一直等管道输入
@@ -148,9 +154,17 @@ async function runBatch(items, n) {
   const dir = join(tmpdir(), 'codex-artgen', `${process.pid}-b${n}`);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const list = items.map((it, i) => `${i + 1}. File name: ${it.id}.png — aspect ratio ${aspectOf(it)}. Prompt: ${promptOf(it)}`).join('\n');
-  const prompt = `Use your image generation tool to create ${items.length} separate images, one per item below, and save each into the current directory with exactly the given file name (PNG). Never put text, letters, captions, borders or watermarks inside the images.${STYLE ? ' Keep every image in one consistent art style.' : ''}${EXTRA ? ' ' + EXTRA : ''}\n${list}\nAfter saving, only list the saved file names.`;
-  const { err, text } = await codex(dir, prompt);
+  // 参考图按条目顺序附上（第 k 张附件），同时复制一份到工作目录（ref-<id>-<n>.png），方便 Codex 打开细看
+  const images = [];
+  const refNote = (it) => {
+    const fs = refsOf(it);
+    if (!fs.length) return '';
+    const nos = fs.map((f, j) => { images.push(f); copyFileSync(f, join(dir, `ref-${it.id}-${j + 1}.png`)); return `#${images.length}`; });
+    return ` Reference: attached image ${nos.join(' and ')} (also saved here as ${fs.map((_, j) => `ref-${it.id}-${j + 1}.png`).join(', ')}) shows the original version of this subject — keep its composition, layout and key landmarks, but repaint it completely in the art style described above so it matches the rest of this project's illustrations; ignore any text, labels, text boxes, parchment panels or borders in the reference and never reproduce them — the new image must contain no text at all.`;
+  };
+  const list = items.map((it, i) => `${i + 1}. File name: ${it.id}.png — aspect ratio ${aspectOf(it)}. Prompt: ${promptOf(it)}${refNote(it)}`).join('\n');
+  const prompt = `Use your image generation tool to create ${items.length} separate images, one per item below, and save each into the current directory with exactly the given file name (PNG). Never put text, letters, captions, borders or watermarks inside the images.${STYLE ? ' Keep every image in one consistent art style.' : ''}${images.length ? ' Some items come with an attached reference image: use it only as a guide for composition and landmarks, never copy its art style or any of its text.' : ''}${EXTRA ? ' ' + EXTRA : ''}\n${list}\nAfter saving, only list the saved file names.`;
+  const { err, text } = await codex(dir, prompt, images);
   const limit = /usage limit|rate limit|quota/i.test(text);
   if (limit) {
     const at = text.match(/\\?"resets_at\\?":\s*(\d+)/)?.[1];

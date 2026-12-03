@@ -31,8 +31,8 @@ function take(args: string[], k: string): string | null {
   return v;
 }
 
-/** 后处理脚本：抠底、裁边、补画布、缩放、存 webp */
-const POST_PY = String.raw`
+/** 后处理脚本：抠底、裁边、补画布、缩放、存 webp（board-gen.ts 的框饰零件也用它抠底） */
+export const POST_PY = String.raw`
 import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 src, dst, width, alpha, fit, tdst, twidth, q = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4] == '1', sys.argv[5], sys.argv[6], int(sys.argv[7]), int(sys.argv[8])

@@ -8,6 +8,11 @@
 - Codex：`npx tsx scripts/artgen/codex-gen.ts [--jobs=4 --batch=6 --limit=10]`，输出 `public/art/{cards,characters}/<id>.webp` 和 `.t.webp` 缩略图。
 - `--replace`：用 Codex 重画 `provenance.json` 里登记为 Workers AI 的图。
 
+## 版图重绘素材
+
+清单 `scripts/artgen/board-assets.json`（由 `scripts/artgen/board-manifest.ts` 生成），用法和渲染见 `docs/BOARD-REDRAW.md` 第 7 节：
+`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json`，输出 `public/art/board-redraw/<版图>/<id>.webp`，原图 `art-src/board-redraw/`，参考图 `art-src/board-ref/`。
+
 ## 界面素材（图标、标记物、卡背、立牌）
 
 清单：`scripts/artgen/ui-assets.json`，共 164 项：

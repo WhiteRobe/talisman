@@ -57,6 +57,15 @@ if (process.argv[1]?.endsWith('provenance.ts')) {
       if (!p[key]) p[key] = { by: 'codex', at: statSync(`public/art/ui/${kind}/${f}`).mtime.toISOString() };
     }
   }
+  // 版图重绘素材（public/art/board-redraw/<版图>/）只有 Codex 画（board-gen.ts 画完会直接登记，这里补登漏掉的）
+  if (existsSync('public/art/board-redraw')) for (const b of readdirSync('public/art/board-redraw')) {
+    if (!statSync(`public/art/board-redraw/${b}`).isDirectory()) continue;
+    for (const f of readdirSync(`public/art/board-redraw/${b}`)) {
+      if (!f.endsWith('.webp') || f.endsWith('.t.webp')) continue;
+      const key = `board-redraw/${b}/${f.slice(0, -5)}`;
+      if (!p[key]) p[key] = { by: 'codex', at: statSync(`public/art/board-redraw/${b}/${f}`).mtime.toISOString() };
+    }
+  }
   saveProv(p);
   const li = process.argv.indexOf('--list');
   if (li > 0) {

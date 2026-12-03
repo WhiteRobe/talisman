@@ -1,6 +1,6 @@
 # 版图重绘计划（Codex）
 
-> 状态：**排队中**。卡牌、角色和 UI 素材（图标、卡背、立牌）全部画完、Workers AI 的图也都换成 Codex 版之后才开始。
+> 状态：**试画林地中，等你确认画风**。工具链和渲染层已就绪（见下方「试画林地：已实现」），其他版图还没开始。
 > 目标：用 Codex 按原版布局重绘全部版图。选项里可以在「经典版图」（原版扫描）和「重绘版图」之间切换，随时能切回去。
 
 ## 1. 现状
@@ -82,3 +82,15 @@
 | 同种格子在不同版图上画风不一致 | 同一批里把同区域的格子一起生成，并固定同一套风格描述 |
 | 拐角 L 形格子 | 格子插画按主矩形裁切，`extra` 区域用同区域底纹补齐，外轮廓连成一体 |
 | 参考图附带版权内容 | 纯自用，不在意 |
+
+## 7. 试画林地：已实现
+
+- 清单：`npx tsx scripts/artgen/board-manifest.ts` → `scripts/artgen/board-assets.json`（19 张：15 种格子插画 + 地表底纹 + 边框饰条 / 名牌 / 角花）。
+  同种格子按 `SpaceDef.kind` 合并；描述 = 英文格子名 + 规则要素 + `LANDMARKS` 人工地标；画幅取格子主矩形宽高比中位数最接近的 Codex 画幅，`ratio` 供后处理裁切。
+- 参考图：`npx tsx scripts/artgen/board-ref.ts` → `art-src/board-ref/woodland/<kind>.png`。只裁画面部分（去掉英文文字框），竖臂上横着印的画顺时针转正，放大到长边 768。
+- 生图：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json`（交给 `board-gen.ts`；`--only cells|ground|frame`、`--ids`、`--force`、`--post-only`），
+  codex-artgen 的 `ref` 字段经 `codex exec -i` 附上参考图。输出 `public/art/board-redraw/woodland/<id>.webp`，登记 provenance（`board-redraw/<版图>/<id>`），刷新 `art-manifest.ts` 的 `ART_BOARD`。
+- 渲染：`src/client/game/BoardArt.tsx`（画面）+ `board-art.ts`（素材判断、名牌摘要、几何）。`boardGeometry` 给角落版图的扫描图标上 `board` 和 `up`（屏幕上整体转了多少度），
+  `BoardMap` 在 `prefs.boardStyle === 'redrawn'` 且有方案时把这张扫描图换成 `BoardArt`，坐标系不变。插画和名牌按 `up` 反向旋转，全景里转了 180° 的林地也是正的。
+- 回退：一张格子插画都没有 → 整块经典；某种格子没画 → 这些格子用经典扫描图裁出这一格；底纹 / 框饰没画 → 苔绿渐变、SVG 羊皮纸名牌、描边兜底。
+- 设置：设置 → 画面 → 版图风格「经典 / 重绘」，缺省经典。

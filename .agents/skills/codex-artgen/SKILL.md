@@ -19,7 +19,8 @@ description: 用本机 Codex CLI 的生图功能批量生成美术资源（卡�
   "items": [
     { "id": "wild_boar", "kind": "cards", "prompt": "A huge wild boar charging through a misty forest", "aspect": "4:3" },
     { "id": "wizard", "kind": "characters", "prompt": "...", "w": 768, "h": 1024 },
-    { "id": "logo", "prompt": "...", "out": "public/img/logo" }
+    { "id": "logo", "prompt": "...", "out": "public/img/logo" },
+    { "id": "chapel", "kind": "board", "prompt": "...", "ref": "art-src/ref/chapel.png" }
   ]
 }
 ```
@@ -27,8 +28,9 @@ description: 用本机 Codex CLI 的生图功能批量生成美术资源（卡�
 - `kind`：分类，输出放到 `<out-dir>/<kind>/`，也可以按 kind 设不同尺寸。
 - `aspect`（`4:3` `3:4` `1:1` `16:9` `9:16`）或 `w`/`h`（自动换算横 / 竖 / 方）。
 - `out`：单独指定输出路径（不含扩展名），优先于 out-dir/kind。
+- `ref`：参考图路径（相对当前目录，可以是数组）。生成时用 `codex exec -i <图片>` 附给 Codex，提示词要求：照参考图的构图和关键地标画，但画风统一成 `style` 描述的本项目画风，参考图里的文字、文字框、边框一律不照抄，新图里不能有任何文字。适合“重绘原版素材”（例如按原版格子重画版图）。文件不存在时提示并按无参考图画。
 
-**单张**：`--prompt "..." --id name`。
+**单张**：`--prompt "..." --id name`（可加 `--ref a.png[,b.png]`）。
 
 ## 参数（全部可选，`--help` 查看）
 | 分组 | 参数 | 说明 |
@@ -38,6 +40,7 @@ description: 用本机 Codex CLI 的生图功能批量生成美术资源（卡�
 | | `--negative "<文字>"` | 追加禁止项，默认 `no text, no letters, no border, no watermark` |
 | | `--aspect 4:3` | 默认画幅 |
 | | `--extra "<文字>"` | 给 Codex 的额外统一要求（配色、光照、构图…） |
+| | `--ref a.png[,b.png]` | 单张模式的参考图（清单里用条目的 `ref`），经 `codex exec -i` 附上，照构图和地标重画、不抄文字 |
 | 输出 | `--out-dir dir` | 输出根目录（默认 `./art-out`） |
 | | `--raw-dir dir` | 原图 PNG 保存处（默认 `<out-dir>/_raw`） |
 | | `--format webp\|png\|jpg\|raw` | 输出格式（默认 webp） |
@@ -62,6 +65,7 @@ description: 用本机 Codex CLI 的生图功能批量生成美术资源（卡�
 - 必须关闭 codex 的 stdin（脚本已处理），否则 `codex exec` 会一直等管道输入而卡住。
 - 生成的 PNG 约 1448×1086（4:3），网页里显示时建议压成 webp、宽 480–512，另出 160–200 宽的缩略图。
 - 画风统一靠同一段画风描述 + `--extra`；Codex 偶尔会画进文字，可在 `--negative` 里强调。
+- 带参考图时，参考图里如果印着文字（原版扫描的规则框等），最好先裁掉再给，Codex 比较容易照抄；参考图太小（两三百像素）时先放大，否则它看不清地标。带参考图的批次建议 `--batch` 小一点（3–4），每张图都要对上自己的附件。
 
 ## 示例
 ```bash
