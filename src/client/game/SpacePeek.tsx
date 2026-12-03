@@ -5,6 +5,34 @@ import { alive, spaceAt } from '../../engine/stats';
 import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../art';
 import { MiniCard } from './Hand';
 import { FIGURES } from './Panels';
+import { termify } from '../ui/Terms';
+import { RISK_ZH, landingOn, landingPreview, type Landing } from './landing';
+
+/** 正在选移动目的地、这一格是可去的落点时：算“如果停在这里” */
+function landingFor(view: GameView, id: string): Landing | null {
+  const d = view.decision;
+  if (!d || d.tag !== 'move' || view.me === null || d.seat !== view.me || !landingOn()) return null;
+  const opts = d.options.filter((o) => o.v === id || (o.v === 'portal' && id === 'm0'));
+  if (!opts.length) return null;
+  // 威能之门格既能停下、也能试着开门：没有单纯停下的选项时按开门算
+  const o = opts.find((x) => x.v === id) ?? opts[0];
+  return landingPreview(view, d.seat, id, { bridge: !!o.hint?.includes('经哨兵桥过河'), portal: o.v === 'portal' });
+}
+
+/** “如果停在这里”小节：风险色 + 一句话总结 + 逐条说明 */
+function LandingBlock({ l }: { l: Landing }) {
+  return (
+    <div class={`spk-land risk-${l.risk}`}>
+      <div class="spk-land-h"><i class="risk-dot" /><b>如果停在这里</b><span class="risk-tag">{RISK_ZH[l.risk]}</span></div>
+      <p class="spk-land-sum">{l.summary}</p>
+      {l.items.length > (l.lead !== undefined ? 1 : 0) && (
+        <ul>
+          {l.items.map((x, i) => (i === l.lead ? null : <li class={x.risk ? `r-${x.risk}` : x.good ? 'r-good' : ''}><i>{x.icon}</i><span>{x.text}</span></li>))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 const REGION_ZH: Record<string, string> = {
   outer: '外域', middle: '中域', inner: '内域', crown: '王冠', dungeon: '地下城', city: '城市', highland: '高地', woodland: '林地', rat_lair: '鼠后巢穴', wraith_domain: '亡灵领域',
@@ -51,13 +79,14 @@ export function SpaceInfo({ id, view, onCard, full }: { id: string; view: GameVi
   const marks = marksAt(view, id);
   const region = REGION_ZH[SPACE[id]?.region ?? ''];
   const shown = full ? cards : cards.slice(0, 6);
+  const land = landingFor(view, id);
   return (
     <div class={`spk ${full ? 'spk-full' : ''}`}>
       <div class="spk-head">
         <b>{sp.name}</b>
         {region && <small>{region}</small>}
       </div>
-      {sp.text && <div class="spk-text">{sp.text}</div>}
+      {sp.text && <div class="spk-text">{termify(sp.text)}</div>}
       {marks.length > 0 && (
         <div class="spk-marks">
           {marks.map((m) => <div class={`spk-mark ${m.tone ?? ''}`}><i>{m.icon}</i><span><b>{m.name}</b>{m.text}</span></div>)}
@@ -83,6 +112,7 @@ export function SpaceInfo({ id, view, onCard, full }: { id: string; view: GameVi
           {(st?.gold ?? 0) > 0 && <span class="spk-gold" title="格上的金币">●<b>{st.gold}</b></span>}
         </div>
       )}
+      {land && <LandingBlock l={land} />}
     </div>
   );
 }

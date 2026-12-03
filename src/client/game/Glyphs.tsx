@@ -1,6 +1,7 @@
 // 阵营徽章、能力 / 效果段落前的类型图标
 import type { Alignment } from '../../engine/types';
 import { ALIGN_ICON, Icon } from '../icons';
+import { termify } from '../ui/Terms';
 
 const ALIGN: Record<string, { icon: string; name: string }> = {
   good: { icon: '✦', name: '善良' },
@@ -33,7 +34,8 @@ export function effectKind(t: string): [string, string] {
 }
 
 /** 一段效果文字：前面带类型图标 */
-export function EffectLine({ t, cls }: { t: string; cls?: string }) {
+/** seen：同一张牌的几行文字共用，术语只标第一次（见 ui/Terms） */
+export function EffectLine({ t, cls, seen }: { t: string; cls?: string; seen?: Set<string> }) {
   const [k, ic] = effectKind(t);
-  return <p class={`fx-line fx-${k}${cls ? ' ' + cls : ''}`}><i class="fx-ic"><Icon name={ic} /></i><span>{t}</span></p>;
+  return <p class={`fx-line fx-${k}${cls ? ' ' + cls : ''}`}><i class="fx-ic"><Icon name={ic} /></i><span>{termify(t, seen)}</span></p>;
 }

@@ -34,6 +34,7 @@ import { CharPick } from './CharPick';
 import { LuxRoot, afterFinale } from './lux/LuxRoot';
 import { useLinger } from './lux/paper';
 import { Seg } from '../ui/controls';
+import { useManualHandler } from '../ui/Terms';
 
 /** 背景音乐跟着镜头：正在行动的角色在哪个区域就放哪首（他阵亡时跟着你）；血月的夜里外域换成夜曲 */
 function trackFor(v: GameView): Track {
@@ -123,6 +124,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   const [peek, setPeek] = useState<{ card?: string; char?: string; space?: string } | null>(null);
   const [fx, setFx] = useState<Fx | null>(null);
   const [manual, setManual] = useState<string | null>(null);
+  // 点术语：打开对局里的手册（已经打开着就由手册自己翻页）
+  useManualHandler((id) => setManual(id));
   // 新手引导：看过的提示记在本地，以后的对局不再重复
   const [tipsSeen, setTipsSeen] = useState(() => new Set<string>(JSON.parse(localStorage.getItem(TIPS_KEY) || '[]') as string[]));
   // 设置面板里“重置已看过的提示”：重新读一遍
@@ -519,7 +522,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           )}
           <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" aria-label="旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>}>
             {(cam, setLock) => <>
-              <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
+              <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} tipMark={mark} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
             {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
               // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
               const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
@@ -537,7 +540,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
               peek={aiPeek} who={view.players[aiPeek.seat]?.name} color={SEAT_COLORS[aiPeek.seat]} />
           )}
           {docked && (d!.options.length <= 24
-            ? <DecisionWheel key={d!.prompt + view.seq} view={view} choose={pick} onHoverOpt={setMark} hoverSpace={hover} open={!dockMin} setOpen={(v) => setDockMin(!v)} onCard={(id) => setPeek({ card: id })}
+            ? <DecisionWheel key={d!.prompt + view.seq} view={view} choose={pick} onHoverOpt={setMark} hoverSpace={hover} open={!dockMin} noRec={tutorial} setOpen={(v) => setDockMin(!v)} onCard={(id) => setPeek({ card: id })}
               extra={d!.resp && <RespBar view={view} d={d!} ahead={session.kind === 'offline' ? ahead : undefined} choose={(v, m) => session.choose(v, m)} onCard={(id) => setPeek({ card: id })} />} />
             : <div class={`dock ${dockMin ? 'min' : ''}`}>
               <button class="dock-toggle" title={dockMin ? '展开操作面板' : '收起操作面板，看清版图'} onClick={() => setDockMin(!dockMin)}>{dockMin ? '▲ 展开' : '▼ 收起'}</button>

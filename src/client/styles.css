@@ -2675,3 +2675,54 @@ html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { tra
 .setup-page { max-width: 980px; }
 .setup-sub { font-size: 13px; }
 .newgame > .opt-sec.first { border-top: 0; margin-top: 0; }
+
+/* =================== 帮助理解局面：胜率、推荐、落点风险、术语 =================== */
+/* 托盘说明里的胜率 */
+.tray-odds { display: block; margin-top: 2px; font: 700 11.5px/1.35 var(--sans); color: #4a3010; cursor: help; }
+.tray-odds.good { color: #2e6a2a; }
+.tray-odds.bad { color: #a8321e; }
+.tray-odds em { font-style: normal; font-weight: 600; margin-left: 4px; color: #6a4a28; }
+.tray-odds .odds-note { font-style: normal; margin-left: 4px; opacity: .7; }
+/* 选项上的胜率角标、推荐角标、落点风险色点 */
+.tile-odds { grid-column: 2; font: 700 10.5px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile-odds.good { color: #2e6a2a; }
+.tile-odds.mid { color: #8a5a10; }
+.tile-odds.bad { color: #a8321e; }
+.tile-rec { position: absolute; top: -8px; right: -6px; padding: 1px 7px; border-radius: 999px; font: 700 10.5px var(--sans); font-style: normal; letter-spacing: .05em;
+  background: linear-gradient(#5fbf6a, #2e8a3a); color: #fff; border: 1px solid #1e5a26; box-shadow: 0 2px 6px #0007; pointer-events: none; }
+.tile.rec { box-shadow: 0 0 0 2px #4aa856, 0 3px 0 #6a4418, 0 6px 12px #0008; }
+.tile.rec:hover { box-shadow: 0 0 0 2px #4aa856, 0 3px 0 #8a5a10, 0 0 18px #ffd84a99, 0 10px 16px #0009; }
+.tile-risk { position: absolute; bottom: 5px; right: 6px; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff8, 0 1px 3px #0008; }
+.risk-safe.tile-risk, .spk-land.risk-safe .risk-dot { background: #3fa04c; }
+.risk-warn.tile-risk, .spk-land.risk-warn .risk-dot { background: #e0a020; }
+.risk-danger.tile-risk, .spk-land.risk-danger .risk-dot { background: #d9483b; }
+/* 大面板（选项很多时）的同款提示 */
+.d-rec { margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 700 10.5px var(--sans); font-style: normal; background: #2e8a3a; color: #fff; }
+.d-odds { color: #4a3010; font-weight: 700; }
+.d-rec-why { color: #2e6a2a; }
+/* 格子信息卡里的“如果停在这里” */
+.spk-land { margin-top: 2px; padding: 6px 8px; border-radius: 8px; border: 1px solid #ffffff22; background: #ffffff0a; border-left: 4px solid #8a6a3a; }
+.spk-land.risk-safe { border-left-color: #3fa04c; background: #3fa04c14; }
+.spk-land.risk-warn { border-left-color: #e0a020; background: #e0a0201a; }
+.spk-land.risk-danger { border-left-color: #d9483b; background: #d9483b1f; }
+.spk-land-h { display: flex; align-items: center; gap: 6px; }
+.spk-land-h b { font: 700 13px var(--serif); color: var(--gold); }
+.spk-land .risk-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.risk-tag { margin-left: auto; font: 700 11px var(--sans); padding: 0 7px; border-radius: 999px; background: #0004; }
+.risk-safe .risk-tag { color: #8be08f; }
+.risk-warn .risk-tag { color: #ffd270; }
+.risk-danger .risk-tag { color: #ff9a8a; }
+.spk-land-sum { margin: 3px 0 2px; font-size: 12px; font-weight: 700; color: var(--parch); line-height: 1.45; }
+.spk-land ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.spk-land li { display: flex; gap: 5px; font-size: 11.5px; line-height: 1.45; color: var(--parch2); }
+.spk-land li i { font-style: normal; flex: none; width: 15px; text-align: center; }
+.spk-land li.r-danger span { color: #ffb0a4; }
+.spk-land li.r-warn span { color: #ffe0a0; }
+.spk-land li.r-good span { color: #b8f0b0; }
+/* 术语：细虚线下划线（实体是实线 / 波浪线 / 粗点线，区分开），悬停浮出一句解释 */
+.term { text-decoration: underline dashed 1px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 3px; cursor: help; border-radius: 2px; }
+.term:hover, .term:focus-visible { text-decoration-color: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); outline: none; }
+.term-tip { position: fixed; z-index: 400; max-width: 280px; padding: 7px 11px; border-radius: 9px; pointer-events: none; display: flex; flex-direction: column; gap: 2px;
+  background: #1b130cf4; border: 1px solid var(--gold2, #c9962e); color: var(--parch, #f3e2b0); font-size: 12.5px; line-height: 1.55; box-shadow: 0 8px 24px #000c; }
+.term-tip b { color: var(--gold, #e8c870); font: 700 13.5px var(--serif); }
+.term-tip small { color: #c9a878; font-size: 10.5px; }

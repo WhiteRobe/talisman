@@ -21,6 +21,7 @@ import { Settings } from './settings/Settings';
 import './settings/apply';
 import { installLux } from './game/lux/global';
 import { TutorialGame } from './tutorial-script/TutorialGame';
+import { TermHost } from './ui/Terms';
 
 installLux();
 initAch();
@@ -67,6 +68,8 @@ function App() {
       {r.name === 'rules' && <ManualModal onClose={closeRules} />}
       <Settings />
       <AchPopup />
+      {/* 术语悬停解释的浮层；点术语时没有打开着的手册 / 对局接手，就在这里摊开手册 */}
+      <TermHost />
       {toastMsg.value && <div class="toast">{toastMsg.value}</div>}
     </>
   );

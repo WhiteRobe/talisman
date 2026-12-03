@@ -86,6 +86,37 @@ export interface Option {
   rate?: number;
   /** 战斗前选项要用到的东西：对手禁止使用时（布卡 / 克雷尔 / 波尔杜 / 龙亡灵）引擎把这个选项去掉 */
   uses?: 'object' | 'weapon' | 'follower' | 'spell';
+  /** 选了这一项之后的战斗胜率（开打、攻击某角色、重掷……）：只给界面看，引擎和 AI 不读它 */
+  odds?: OddsBrief;
+}
+
+/** 胜 / 平 / 负的概率 */
+export interface Dist3 {
+  win: number;
+  tie: number;
+  lose: number;
+}
+
+/** 挂在选项上的简要胜率（界面角标用） */
+export interface OddsBrief extends Dist3 {
+  /** 有算不准的因素：界面显示“约” */
+  approx?: boolean;
+}
+
+/** 询问上挂的胜率（Decision.odds，见 engine/odds.ts）：战斗前是这场战斗的胜率，重掷询问是“重掷后”的胜率 */
+export interface OddsInfo extends OddsBrief {
+  kind: 'fight' | 'reroll';
+  vs: string;
+  psychic: boolean;
+  /** 被当场杀死的概率（已算在 lose 里） */
+  death?: number;
+  /** 没算进去、可能改变结果的东西 */
+  notes?: string[];
+  /** 双方不含攻击骰的攻击点数 */
+  mine?: number;
+  theirs?: number;
+  /** 重掷询问：不重掷时的结果分布 */
+  now?: Dist3;
 }
 
 export type DecisionTag =
@@ -141,6 +172,8 @@ export interface Decision {
   spaces?: string[];
   /** 响应类询问（可不发动）：见 Respond。主决策没有这个字段 */
   resp?: Respond;
+  /** 战斗胜率（战斗前、重掷攻击骰时）：只给界面看，引擎和 AI 不读它，决策序列不受影响 */
+  odds?: OddsInfo;
 }
 
 export interface CardInst {

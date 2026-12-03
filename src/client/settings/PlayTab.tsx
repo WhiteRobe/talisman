@@ -1,8 +1,9 @@
-// 设置 → 游戏性：倍速、询问档位与按来源设置、AI 演示、新手引导、唯一选项自动确认、悔棋确认
+// 设置 → 游戏性：倍速、询问档位与按来源设置、AI 演示、新手引导、唯一选项自动确认、悔棋确认、推荐选项、落点风险预览
 import { prefs, setPrefs, toast } from '../store';
 import { AskSettings } from '../game/respond';
 import { Row, Sec, Seg, Toggle } from './controls';
 import { SPEEDS, resetTips, setSpeed, speedHint, speedIdx } from './state';
+import { recommendOn } from '../game/recommend';
 
 export function PlayTab() {
   const p = prefs.value;
@@ -28,6 +29,14 @@ export function PlayTab() {
           <button type="button" class="st-btn" title="已经看过、点过“知道了”的提示会重新出现" onClick={() => { resetTips(); toast('已重置：看过的提示会重新出现'); }}>重置已看过的提示</button>
         </Row>
       </Sec>
+      <Sec title="帮助理解局面">
+        <Row label="推荐选项" hint="托盘上给 AI 估值明显最高的选项挂一个“推荐”角标，悬停或长按看理由（只在本地算，在线对局也能用）。没设置过时，没走完教学关第一章默认开">
+          <Toggle label="推荐选项" on={recommendOn()} set={(v) => setPrefs({ recommend: v })} />
+        </Row>
+        <Row label="落点风险预览" hint="移动选目的地时，格子信息卡里多一节“如果停在这里”：敌人和胜率、格子效果、可以拿的东西，用绿 / 黄 / 红标出风险。只用公开信息，不透露牌堆">
+          <Toggle label="落点风险预览" on={p.landing !== false} set={(v) => setPrefs({ landing: v })} />
+        </Row>
+      </Sec>
       <Sec title="询问">
         <div class="st-ask"><AskSettings /></div>
       </Sec>
@@ -36,5 +45,5 @@ export function PlayTab() {
 }
 
 export function resetPlay() {
-  setPrefs({ speed: 1, turbo: false, aiDemo: undefined, autoSingle: undefined, undoConfirm: undefined, tutorial: undefined, ask: undefined });
+  setPrefs({ speed: 1, turbo: false, aiDemo: undefined, autoSingle: undefined, undoConfirm: undefined, tutorial: undefined, ask: undefined, recommend: undefined, landing: undefined });
 }

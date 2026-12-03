@@ -188,7 +188,7 @@ export function boardGeometry(board: BoardId, rot: number, packs: string[] = [],
 export const panoOf = (b: BoardId | null, packs: string[]): BoardId | null =>
   (b && (((CORNERS as string[]).includes(b) && packs.includes(b)) || (b === 'deep' && packs.includes('dungeon') && packs.includes('city'))) ? 'main' : b);
 
-export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam, inset = 0 }: {
+export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam, inset = 0 }: {
   view: GameView;
   /** 镜头（版图坐标的视口）；不给就看整张 */
   cam?: Cam;
@@ -203,6 +203,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   setHover: (id: string | null) => void;
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
+  /** 玩家自己在托盘上悬停的目的地（移动时也弹出那一格的信息卡） */
+  tipMark?: string | null;
   /** 版图旋转（顺时针 90° 的次数） */
   rot?: number;
   /** 视口底部被行动托盘挡住的比例（和镜头的计算一致） */
@@ -594,7 +596,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
       <LuxBoard view={view} rects={RECTS} cam={cam} board={board} />
-      <SpaceTipHost id={hover && RECTS[hover] ? hover : null} view={view} rects={RECTS} pctX={pctX} pctY={pctY} />
+      {/* 悬停托盘上的目的地选项时，也弹出那一格的信息卡（含落点风险预览） */}
+      <SpaceTipHost id={hover && RECTS[hover] ? hover : tipMark && RECTS[tipMark] && targets.has(tipMark) && d?.tag === 'move' ? tipMark : null} view={view} rects={RECTS} pctX={pctX} pctY={pctY} />
     </div>
   );
 }

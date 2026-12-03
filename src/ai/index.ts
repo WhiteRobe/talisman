@@ -46,6 +46,26 @@ export function aiChoose(g: Game, d: Decision, level: AiLevel = 'adventurer'): C
   return pickBest(d.options, (o) => (o.rate ?? 0) + noise());
 }
 
+/**
+ * 推荐选项用：AI 对当前询问每个选项的评分（和 aiChoose 同一套估值，但不带随机扰动、不记任何东西）。
+ * 选角色这类不按估值挑的询问返回 null。g 可以是只读外壳（视图上算），只用到 g.s / g.p / g.others / g.living
+ */
+export function aiScores(g: Game, d: Decision): number[] | null {
+  const p = g.p(d.seat);
+  if (!p || d.tag === 'pickChar') return null;
+  if (d.tag === 'move') return d.options.map((o) => moveValue(g, p, o));
+  if (d.tag === 'encounter') return d.options.map((o) => encounterValue(g, p, o));
+  if (d.tag === 'pvp') return d.options.map((o) => pvpValue(g, p, o));
+  if (d.tag === 'reroll' && d.options.every((o) => o.rate === undefined || o.v === 'keep')) return d.options.map((o) => (o.v === 'keep' ? 1 : 0));
+  if (d.tag === 'drop') {
+    const all = [...p.objects, ...p.followers, ...p.spells];
+    if (d.options.every((o) => all.some((c) => String(c.uid) === o.v))) return d.options.map((o) => -itemValue(g, p, all.find((x) => String(x.uid) === o.v)!));
+  }
+  if (d.tag === 'turnMenu' && p.lives <= 2 && d.options.some((o) => o.label.includes('治疗'))) return d.options.map((o) => (o.label.includes('治疗') ? 1 : 0));
+  if (d.tag === 'target' && d.spaces?.length && d.options.every((o) => SPACE[o.v])) return d.options.map((o) => spaceValue(g, p, o.v));
+  return d.options.map((o) => o.rate ?? 0);
+}
+
 function pickBest(options: Option[], score: (o: Option) => number): Choice {
   let best = options[0];
   let bestScore = -Infinity;

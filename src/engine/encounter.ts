@@ -6,6 +6,7 @@ import {
 } from './stats';
 import type { CardInst, Option, Player, Quest } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
+import { brief, fightOddsIn } from './odds';
 import { druidShift, encountered, hermitVisit, pileMarks, resolveEvent, resolvePlace, resolveStranger, relocate } from './effects';
 import { REG, type EnemyRule } from './registry';
 import { pickSpace, sellObjects } from './turn';
@@ -68,7 +69,11 @@ function* encounterAt(g: Game, p: Player): Gen {
     return;
   }
   if (others.length && charsAllowed) {
-    const opts: Option[] = others.map((q) => ({ v: 'c' + q.seat, label: `遭遇 ${q.name}`, rate: 0 }));
+    // 和他战斗的胜率（只给界面看）
+    const opts: Option[] = others.map((q) => {
+      const o = fightOddsIn(g, p.seat, q, false);
+      return { v: 'c' + q.seat, label: `遭遇 ${q.name}`, rate: 0, ...(o ? { odds: brief(o) } : {}) };
+    });
     if (sp.id !== 'crown') opts.unshift({ v: 'space', label: `遭遇${sp.name}`, rate: 0.3 });
     const v = opts.length === 1 ? opts[0].v : yield* g.ask(p.seat, 'encounter', '这一格还有其他角色：遭遇谁？', opts, { spaces: [p.space] });
     if (v !== 'space') {
@@ -433,9 +438,15 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   // 可选力量或技巧作战的敌人
   if (fighters.length === 1 && CARD[fighters[0].id].either && !force) {
     const d = CARD[fighters[0].id];
+    // 两种打法各自的胜率（只给界面看）
+    const od = (ps: boolean) => {
+      const c = fighters[0];
+      const o = fightOddsIn(g, p.seat, { name: d.name, value: ps ? d.craft! : d.str!, psychic: ps, cards: [c], dragon: d.sub === 'dragon', spirit: d.sub === 'spirit', rule: REG.enemy[c.id] }, ps, { ctx });
+      return o ? { odds: brief(o) } : {};
+    };
     psychic = (yield* g.ask(p.seat, 'choice', `${d.name}：用力量还是技巧和它打？`, [
-      { v: 'str', label: `力量（你 ${strength(g.s, p, { battle: true })} 对 ${d.str}）`, rate: (strength(g.s, p, { battle: true }) - d.str!) / 5 },
-      { v: 'craft', label: `技巧（你 ${craft(g.s, p, { psychic: true })} 对 ${d.craft}）`, rate: (craft(g.s, p, { psychic: true }) - d.craft!) / 5 },
+      { v: 'str', label: `力量（你 ${strength(g.s, p, { battle: true })} 对 ${d.str}）`, rate: (strength(g.s, p, { battle: true }) - d.str!) / 5, ...od(false) },
+      { v: 'craft', label: `技巧（你 ${craft(g.s, p, { psychic: true })} 对 ${d.craft}）`, rate: (craft(g.s, p, { psychic: true }) - d.craft!) / 5, ...od(true) },
     ], { card: d.id })) === 'craft';
   }
   const name = fighters.map((c) => cardName(c.id)).join(' + ');
