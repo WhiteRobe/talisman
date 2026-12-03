@@ -148,7 +148,9 @@ describe('woodland expansion', () => {
       const src = other.get(r.id.slice(0, -2))!;
       expect(src, r.id).toBeTruthy();
       expect(r.en).toBe(src.en);
-      expect(r.text).toBe(src.text);
+      // 黑独角兽林地版卡页写 “until defeated”（收割者版是 “until it is killed”）
+      if (r.id === 'black_unicorn_w') expect(r.text).toBe(src.text.replace('直到被杀死', '直到被击败'));
+      else expect(r.text).toBe(src.text);
     }
     expect(card('black_unicorn_w').sub).toBe('animal');
   });
