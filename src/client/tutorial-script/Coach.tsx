@@ -232,7 +232,7 @@ export function Coach({ session, chapter, onFinish, onRestart, onNext, onMenu }:
               </>
             ) : (
               <>
-                <button type="button" class="btn primary" onClick={() => go('/')}>开一局正式对局</button>
+                <button type="button" class="btn primary" onClick={() => go('/play')}>开一局正式对局</button>
                 <button type="button" class="btn" onClick={onMenu}>章节列表</button>
                 <button type="button" class="tt-skip" onClick={onRestart}>再玩一遍</button>
               </>

@@ -1,4 +1,4 @@
-// 吸底开始栏：左边一句话概括当前设置，右边醒目的开始按钮；表单再长，滚动时也一直贴在可视区底部（首页“开始冒险”、在线“创建房间”共用）
+// 吸底开始栏：左边一句话概括当前设置，右边醒目的开始按钮；表单再长，滚动时也一直贴在可视区底部（单机开局页“开始冒险”、在线“创建房间”共用）
 import type { ComponentChildren } from 'preact';
 
 export function StartBar({ summary, label, onStart, disabled, children }: {

@@ -118,7 +118,7 @@ const NARROW = '(max-width: 899px)';
 /**
  * 游戏手册：摊开的一本插画书，左页目录，右页正文，翻页有动画；窄屏单页，目录收进抽屉。
  * 对局中打开时传 packs：本局启用的扩展排在前面，其余收在“其他扩展”里；
- * 不传 packs（首页“规则说明”、#/rules）：基础规则加全部扩展，扩展归在“扩展规则”下，Esc 合上
+ * 不传 packs（首页“规则手册”、#/rules）：基础规则加全部扩展，扩展归在“扩展规则”下，Esc 合上
  */
 export function ManualModal({ packs, start, onClose }: { packs?: string[]; start?: string; onClose: () => void }) {
   const [cur, setCur] = useState(start ?? 'goal');

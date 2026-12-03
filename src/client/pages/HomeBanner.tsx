@@ -4,8 +4,8 @@ import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../art';
 
 const FEATURED = ['wizard', 'warrior', 'elf', 'troll', 'prophetess'];
 
-/** 首页横幅：一长条角色立绘缓慢平移，中间一张大立绘交叉淡入轮换 */
-export function HeroBanner({ children }: { children?: preact.ComponentChildren }) {
+/** 首页标题画面的背景：一长条角色立绘压暗后缓慢平移，右边一张大立绘交叉淡入轮换（左侧压暗，保证菜单文字看得清） */
+export function TitleBackdrop() {
   const all = useMemo(() => {
     const ids = Object.keys(CHARACTER).filter(hasCharArt);
     // 固定的几位放前面，其余打乱
@@ -15,27 +15,26 @@ export function HeroBanner({ children }: { children?: preact.ComponentChildren }
   const [k, setK] = useState(0);
   useEffect(() => {
     if (all.length < 2) return;
-    const t = setInterval(() => setK((x) => (x + 1) % all.length), 6000);
+    const t = setInterval(() => setK((x) => (x + 1) % all.length), 7000);
     return () => clearInterval(t);
   }, [all.length]);
   const strip = all.length ? [...all, ...all] : FEATURED;
   const hero = all[k];
   const prev = all[(k + all.length - 1) % Math.max(1, all.length)];
   return (
-    <section class="hero-banner hb2">
-      <div class="hb-strip" style={{ animationDuration: `${Math.max(60, all.length * 9)}s` }}>
+    <div class="tb" aria-hidden="true">
+      <div class="tb-strip" style={{ animationDuration: `${Math.max(80, all.length * 12)}s` }}>
         {strip.map((id) => <img src={charArt(id, true)} alt="" loading="lazy" onError={hideOnError} />)}
       </div>
-      <div class="hb-shade" />
       {hero && (
-        <div class="hb-feature">
+        <div class="tb-feature">
           {prev && prev !== hero && <img key={'p' + prev} class="hb-out" src={charArt(prev)} alt="" onError={hideOnError} />}
           <img key={hero} class="hb-in" src={charArt(hero)} alt="" onError={hideOnError} />
-          <span key={'n' + hero} class="hb-name">{CHARACTER[hero]?.name}</span>
+          <span key={'n' + hero} class="tb-name">{CHARACTER[hero]?.name}</span>
         </div>
       )}
-      {children}
-    </section>
+      <div class="tb-shade" />
+    </div>
   );
 }
 
