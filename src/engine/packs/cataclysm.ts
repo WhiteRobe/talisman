@@ -8,13 +8,13 @@ import {
 } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
 import {
-  alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellImmune, spellLimit, strength, weaponBonus,
+  alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellImmune, spellLimit, strength, weaponBonus,
 } from '../stats';
 import type { CardInst, Option, Player, Respond } from '../types';
 import { REG, register } from '../registry';
 import { banned, characterBattle, enemyValue, fightCreature, type Foe } from '../combat';
 import { acceptQuest, drawCards, itemValue, resolveCards, shop } from '../encounter';
-import { resolveEvent } from '../effects';
+import { arrangeTop as arrangeDeckTop, resolveEvent } from '../effects';
 import { pickSpace, regionSpaces } from '../turn';
 import { shuffle } from '../rng';
 
@@ -170,8 +170,8 @@ function* denizenSpace(g: Game, p: Player, trait: DenizenTrait | null): Gen {
   const v = here.length === 1 ? String(here[0].uid) : yield* g.ask(p.seat, 'choice', '拜访哪一位居民？', here.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: DENIZEN_RATE[x.id] ?? 0 })), { spaces: [p.space] });
   yield* visitDenizen(g, p, here.find((x) => String(x.uid) === v)!, trait);
 }
-/** 拜访一名居民；之后按特质决定去留 */
-function* visitDenizen(g: Game, p: Player, c: CardInst, trait: DenizenTrait | null): Gen {
+/** 拜访一名居民；之后按特质决定去留（keep：卡牌另有安排，只有居民自己说“弃掉此牌”时才弃掉，比如不期而遇） */
+function* visitDenizen(g: Game, p: Player, c: CardInst, trait: DenizenTrait | null, keep = false): Gen {
   questToken(g, p, 'stranger_or_denizen');
   g.s.focus = c.id;
   g.log(`${p.name} 拜访【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
@@ -192,7 +192,7 @@ function* visitDenizen(g: Game, p: Player, c: CardInst, trait: DenizenTrait | nu
   const sp = Object.keys(g.s.spaces).find((x) => g.s.spaces[x].cards.includes(c));
   if (!sp) return;
   const traits = CATACLYSM_DENIZEN_TRAITS[c.id] ?? [];
-  if (r !== 'discard' && (traits.includes('any') || (trait && traits.includes(trait)))) return;
+  if (r !== 'discard' && (keep || traits.includes('any') || (trait && traits.includes(trait)))) return;
   removeAt(g, sp, c);
   const home = CATACLYSM_DENIZEN_HOME[c.id];
   if (home === 'deck') {
@@ -200,6 +200,11 @@ function* visitDenizen(g: Game, p: Player, c: CardInst, trait: DenizenTrait | nu
     d.splice(g.rand(d.length + 1), 0, c.id);
   } else if (home && g.s.spaces[home]) g.s.spaces[home].cards.push(c);
   else g.discard(c);
+}
+/** 某格作为居民格的特质（城市、酒馆……；定居点等没有对应特质的为 null） */
+function traitAt(g: Game, sp: string): DenizenTrait | null {
+  const k = spaceAt(g.s, sp).kind;
+  return (Object.keys(CATACLYSM_TRAIT_SPACE) as Exclude<DenizenTrait, 'any'>[]).find((t) => k === `cx_${t}`) ?? null;
 }
 /** 下一次移动改为直接去这些格子之一（船夫、镇长、老巫师） */
 const setNextMove = (g: Game, p: Player, to: string[], why: string, carry?: string) => {
@@ -466,7 +471,8 @@ const DENIZEN: Record<string, DFx> = {
       const r = yield* fightCreature(g, p, { name: '贴身卫兵', value: 5, psychic: false }, {});
       if (r === 'lose') throw new EndTurn('卫兵');
     } else if (d === 2) {
-      if (p.gold >= 1) g.loseGold(p, 1);
+      // 献礼：失去 1 金币或 1 回合（由自己选）
+      if (p.gold >= 1 && (yield* g.yesNo(p.seat, '王室女使要求献礼：失去 1 金币，还是失去 1 回合？', '1 金币', '1 回合', [-0.1, -0.5]))) g.loseGold(p, 1);
       else p.miss++;
     } else if (d === 4 || d === 5) {
       if (p.spells.length < spellLimit(g.s, p) && (yield* g.yesNo(p.seat, '获得 1 金币还是 1 个法术？', '法术', '金币', [0.5, 0.4]))) yield* g.gainSpell(p, 1);
@@ -482,7 +488,8 @@ const DENIZEN: Record<string, DFx> = {
       g.s.spaces[p.space].cards.push(r);
       g.s.ext[`emissary${p.seat}`] = true;
       try {
-        yield* visitDenizen(g, p, r, null);
+        // 拜访后照常按特质决定去留：特质与这一格相符就留下
+        yield* visitDenizen(g, p, r, traitAt(g, p.space));
       } finally {
         delete g.s.ext[`emissary${p.seat}`];
       }
@@ -695,10 +702,36 @@ const DENIZEN: Record<string, DFx> = {
   *dz_itinerant_priest(g, p) {
     if (p.align === 'good') g.heal(p, 1);
     else if (p.align === 'evil') g.replenishFate(p, 1);
+    else {
+      // 中立：可以变为善良或邪恶阵营
+      const v = yield* g.ask(p.seat, 'choice', '游方祭司：要不要改变阵营？', [
+        { v: 'no', label: '保持中立', rate: 0.1 },
+        { v: 'good', label: '变为善良', rate: 0 },
+        { v: 'evil', label: '变为邪恶', rate: 0 },
+      ], { resp: { def: 'no', src: 'dz_itinerant_priest' } });
+      if (v === 'good' || v === 'evil') g.setAlign(p, v);
+    }
   },
   *dz_corrupt_chaplain(g, p) {
     if (p.align === 'evil') return void g.heal(p, 1);
-    if (p.gold >= 1 && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '要不要付 1 金币，恢复 1 条生命？', '治疗', '不用', [0.4, 0]))) {
+    const hurt = p.lives < lifeValue(p);
+    if (p.align === 'good') {
+      // 善良：付 1 金币恢复 1 条生命，或掷 1 颗骰祈祷（1 变为邪恶；2–4 不予理睬；5–6 恢复 1 条生命）
+      const opts: Option[] = [{ v: 'no', label: '都不要', rate: 0 }];
+      if (p.gold >= 1 && hurt) opts.push({ v: 'pay', label: '付 1 金币，恢复 1 条生命', rate: 0.4 });
+      opts.push({ v: 'pray', label: '掷 1 颗骰祈祷', rate: hurt ? 0.05 : -0.2 });
+      const v = yield* g.ask(p.seat, 'choice', '堕落牧师：付 1 金币治疗，还是祈祷？', opts, { resp: { def: 'no', src: 'dz_corrupt_chaplain' } });
+      if (v === 'pay') {
+        g.loseGold(p, 1);
+        g.heal(p, 1);
+      } else if (v === 'pray') {
+        const d = yield* d6(g, p, '堕落牧师的祈祷', [0, -0.8, 0, 0, 0, 0.4, 0.4]);
+        if (d === 1) g.setAlign(p, 'evil');
+        else if (d >= 5) g.heal(p, 1);
+      }
+      return;
+    }
+    if (p.gold >= 1 && hurt && (yield* g.yesNo(p.seat, '要不要付 1 金币，恢复 1 条生命？', '治疗', '不用', [0.4, 0]))) {
       g.loseGold(p, 1);
       g.heal(p, 1);
     }
@@ -759,23 +792,9 @@ function* pickTrophy(g: Game, p: Player, why: string, optional = false): Gen<Car
   g.discard(t);
   return t;
 }
-/** 查看冒险牌堆顶 n 张，按任意顺序放回（算命师） */
+/** 查看冒险牌堆顶 n 张，按任意顺序放回（算命师）。排好之前牌留在牌堆里，不在询问期间悬空 */
 function* arrangeTop(g: Game, p: Player, n: number): Gen {
-  const top = g.s.adventure.splice(Math.max(0, g.s.adventure.length - n), n);
-  if (!top.length) return;
-  g.log(`你看到冒险牌堆顶：${[...top].reverse().map(cardName).join('、')}`, { to: p.seat, seat: p.seat });
-  // 依次选最上面、第二张……（数组末尾是牌堆顶）
-  const order: string[] = [];
-  const left = [...top];
-  while (left.length > 1) {
-    const ids = [...new Set(left)];
-    const v = yield* g.ask(p.seat, 'choice', `算命师：第 ${order.length + 1} 张（从牌堆顶数）放哪张？`, ids.map((id) => ({ v: id, label: cardName(id), rate: topRate(g, p, id) })));
-    order.push(v);
-    left.splice(left.indexOf(v), 1);
-  }
-  order.push(...left);
-  g.s.adventure.push(...order.reverse());
-  g.log(`${p.name} 重新排好了冒险牌堆顶的 ${top.length} 张牌`, { seat: p.seat });
+  yield* arrangeDeckTop(g, p, g.s.adventure, n, '算命师', (id) => topRate(g, p, id));
 }
 /** AI：这张牌放在自己马上要抽的位置有多好 */
 function topRate(g: Game, p: Player, id: string): number {
@@ -786,13 +805,8 @@ function topRate(g: Game, p: Player, id: string): number {
   if (d.type === 'enemy') return (strength(g.s, p, { battle: true }) - enemyValue({ uid: 0, id })) / 10;
   return d.type === 'stranger' ? 0.1 : 0;
 }
-/** 变异者：要变成蟾蜍时可以改为失去 1 条生命 */
+/** 变成蟾蜍 3 回合（变异者可以改为失去 1 条生命：对所有变蟾蜍的效果都生效，统一在 g.toadify 里处理） */
 function toadOrLife(g: Game, p: Player) {
-  if (isChar(p, 'mutant') && p.lives > 1) {
-    p.lives--;
-    g.log(`${p.name} 用变异抵挡了变形，失去 1 条生命`, { kind: 'loss', seat: p.seat });
-    return;
-  }
   g.toadify(p);
 }
 /** 角色的起始格（换算到大灾变版图） */
@@ -839,7 +853,28 @@ function* placeOnDraw(g: Game, p: Player, c: CardInst, what: 'object' | 'followe
   g.s.spaces[to].cards.push(c);
   const st = g.s.spaces[to];
   const who = what.startsWith('all') ? g.living() : [p];
-  for (const q of who) {
+  // 荒木林奴隶贩子：把你的 1 名随从，或任意区域中 1 张正面朝上的陌生人，放到森林（由你选）
+  if (what === 'any_follower') {
+    const strangers: { sp: string; c: CardInst }[] = [];
+    for (const [sp, x] of Object.entries(g.s.spaces)) if (sp !== to) for (const y of x.cards) if (!y.jailed && CARD[y.id]?.type === 'stranger') strangers.push({ sp, c: y });
+    const opts: Option[] = [
+      ...p.followers.map((f) => ({ v: 'f' + f.uid, label: `你的随从【${cardName(f.id)}】`, rate: -0.2 - itemValue(g, p, f) })),
+      ...strangers.map((x) => ({ v: 's' + x.c.uid, label: `${spaceName(x.sp)}的陌生人【${cardName(x.c.id)}】`, rate: 0 })),
+    ];
+    if (opts.length) {
+      const v = opts.length === 1 ? opts[0].v : yield* g.ask(p.seat, 'drop', `荒木林奴隶贩子：把什么送到${spaceName(to)}？`, opts);
+      const f = p.followers.find((x) => 'f' + x.uid === v);
+      const sx = strangers.find((x) => 's' + x.c.uid === v);
+      if (f) {
+        p.followers = p.followers.filter((y) => y !== f);
+        st.cards.push(f);
+        yield* g.fixObjects(p);
+      } else if (sx) {
+        removeAt(g, sx.sp, sx.c);
+        st.cards.push(sx.c);
+      }
+    }
+  } else for (const q of who) {
     const list = what.includes('object') ? q.objects : q.followers;
     if (!list.length) continue;
     const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(q.seat, 'drop', `把 1 ${what.includes('object') ? '件物品' : '名随从'}送到${spaceName(to)}`, list.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: -itemValue(g, q, x) })));
@@ -1278,7 +1313,16 @@ register({
       const others = g.others(p).filter((q) => q.space === p.space);
       if (!others.length || p.seat !== g.s.active) return;
       const q = others.length === 1 ? others[0] : g.p(Number(yield* g.ask(p.seat, 'target', '危难平原：你必须攻击一名角色，选谁？', others.map((x) => ({ v: String(x.seat), label: x.name, rate: (strength(g.s, p) - strength(g.s, x)) / 5 })))));
-      yield* characterBattle(g, p, q, false);
+      // 胜者必须夺走对方 1 条生命作为奖励（不能改拿金币或物品，见 beforeReward）
+      const howl = !!g.s.ext.wendigo;
+      g.s.ext.cxPeril = true;
+      try {
+        yield* characterBattle(g, p, q, false);
+      } finally {
+        delete g.s.ext.cxPeril;
+        // 没走到领奖（平手、回避、金像代替奖励……）时收回借用的开关
+        if (!howl) delete g.s.ext.wendigo;
+      }
     },
     *cx_frozen_spire(g, p) {
       const st = p.inner ?? (p.inner = { done: false });
@@ -1337,10 +1381,14 @@ register({
       const c = drawDenizen(g);
       if (!c) return;
       g.s.spaces[p.space].cards.push(c);
-      yield* visitDenizen(g, p, c, 'any');
+      // 拜访后按卡面把这名居民移到某个居民格（不按特质弃掉）；居民自己说“弃掉此牌”的照常弃掉
+      yield* visitDenizen(g, p, c, null, true);
       if (!g.s.spaces[p.space].cards.includes(c)) return;
-      removeAt(g, p.space, c);
+      // 先选去处再挪牌：询问期间牌留在原格，不悬空
+      const from = p.space;
       const to = yield* pickSpace(g, p, ['o18', 'o0', 'o2', 'o6', 'o12', 'm1'].filter((x) => g.s.spaces[x]), `把【${cardName(c.id)}】送到哪里？`);
+      if (!g.s.spaces[from].cards.includes(c)) return;
+      removeAt(g, from, c);
       g.s.spaces[to].cards.push(c);
     },
     *dead_magic(g) {
@@ -1425,7 +1473,7 @@ register({
     *ashfield_looters(g, p, c) { return yield* placeOnDraw(g, p, c, 'object'); },
     *queen_of_ashes(g, p, c) { return yield* placeOnDraw(g, p, c, 'all_objects'); },
     *blightwood_rabble(g, p, c) { return yield* placeOnDraw(g, p, c, 'all_followers'); },
-    *blightwood_slaver(g, p, c) { return yield* placeOnDraw(g, p, c, 'follower'); },
+    *blightwood_slaver(g, p, c) { return yield* placeOnDraw(g, p, c, 'any_follower'); },
     *rusthill_marauders(g, p, c) {
       g.s.spaces[p.space].cards.push(c);
       const list: { sp: string; c: CardInst }[] = [];
@@ -1552,6 +1600,13 @@ register({
         }
       },
     },
+    // 食腐兽群（遗物重印）：击败后必须弃掉你的 1 张战利品（卡面是“你的 1 张战利品”，可以是它自己）
+    scavenging_beasts_k: {
+      *onKill(g, p, c) {
+        p.trophies.push(c);
+        yield* pickTrophy(g, p, '食腐兽群：弃掉你的 1 张战利品');
+      },
+    },
     demon_of_decay: { *before(g, p) { yield* dropOne(g, p, ['object'], '腐朽恶魔：弃掉 1 件物品'); } },
     ravenous_wraith: { *before(g, p) { yield* dropOne(g, p, ['follower'], '饕餮怨灵：弃掉 1 名随从'); } },
   },
@@ -1628,6 +1683,11 @@ register({
       g.s.advDiscard.splice(g.s.advDiscard.lastIndexOf(v), 1);
       g.s.spaces[p.space].cards.push(g.inst(v));
       discardHere(g, p, c);
+    },
+    // 符文门（遗物重印）：下一回合可以不正常移动，改为传送到另一张正面朝上的符文门或任意符文格；用过一次就弃掉
+    *rune_gate_k(g, p, c) {
+      g.s.ext[`cxRune${p.seat}`] = { turn: g.s.turn, uid: c.uid };
+      g.log(`${p.name} 下回合可以传送到另一扇符文门或任意符文格`, { seat: p.seat });
     },
     *havenville(g, p, c) { yield* takeFromCard(g, p, c, '天佑镇：带走 1 名随从'); },
     *trashtown(g, p, c) { yield* takeFromCard(g, p, c, '垃圾镇：拿走 1 件物品'); },
@@ -1750,7 +1810,8 @@ register({
       when: ['start', 'battle'],
       rate: -0.2,
       *cast(g, p) {
-        if (strength(g.s, p) >= craft(g.s, p)) p.potion += 5;
+        // 力量还是技巧 +5（由自己选）
+        if (yield* g.yesNo(p.seat, '变异术：本回合力量 +5，还是技巧 +5？', '力量 +5', '技巧 +5', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) p.potion += 5;
         else p.boostCraft = (p.boostCraft ?? 0) + 5;
       },
       *battle() {
@@ -1862,8 +1923,12 @@ register({
       *spaceVisit(g, p, kind) {
         if (!on(g)) return;
         if (kind === 'cx_desert') {
-          const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || hasFol(p, 'deadlands_survivor') || hasObj(p, 'magic_tankard');
-          if (!safe) yield* g.loseLife(p, 1, '沙漠');
+          // 与基础版沙漠相同的免伤物品（魔法物品要能用）、死地幸存者，以及扩展的 desertSafe（圣水）
+          const magic = magicUsable(g.s);
+          const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || hasFol(p, 'deadlands_survivor')
+            || (magic && (hasObj(p, 'magic_tankard') || hasObj(p, 'holy_grail') || hasObj(p, 'brew_stein'))) || REG.hooks.some((h) => h.desertSafe?.(g, p));
+          if (safe) g.log(`${p.name} 带着水，沙漠伤不到他`, { seat: p.seat });
+          else yield* g.loseLife(p, 1, '沙漠');
         }
         if (kind === 'cx_oasis') g.heal(p, 1);
         // 破损武器 / 盔甲：在城市、村庄、城堡付 1 金币换新的
@@ -1874,15 +1939,12 @@ register({
           g.discard(o);
           yield* takePurchase(g, p, '挑一件', o.id === 'broken_weapon' ? isWeapon : isArmour);
         }
-        questToken(g, p, '');
       },
       *afterDraw(g, p, drawn) {
         if (!on(g)) return;
+        // 发掘宝藏：每抽到 1 件物品放 1 个标记（遭遇事件、拜访陌生人 / 地点见 afterEncounter / visitCard）
         for (const c of drawn) {
           const t = CARD[c.id]?.type;
-          if (t === 'event') questToken(g, p, 'event');
-          if (t === 'stranger') questToken(g, p, 'stranger_or_denizen');
-          if (t === 'place') questToken(g, p, 'place');
           if (t === 'object' || t === 'magic') questToken(g, p, 'draw_object');
         }
         const st0 = g.s.spaces[p.space];
@@ -1932,13 +1994,29 @@ register({
         if (g.s.ending === 'end_one_talisman' && c.id === g.s.ext.oneTalisman) g.s.ext.oneHolder = p.seat;
       },
       *afterEncounter(g, p, cards, marks) {
+        // 见识奇观：每当你遭遇事件（抽到的、翻开的遗物、永劫恶魔唤回的……）
+        if (on(g)) for (const c of cards) if (CARD[c.id]?.type === 'event') questToken(g, p, 'event');
         if (g.s.ending === 'end_lands_of_wonder') yield* wonderTake(g, p, cards, marks);
+      },
+      // 人民的捍卫者 / 周游世界：每当你拜访陌生人 / 地点（不论牌是刚抽到的还是早就在格上的）
+      *visitCard(g, p, c, kind) {
+        if (on(g)) questToken(g, p, kind === 'stranger' ? 'stranger_or_denizen' : 'place');
+      },
+      // 危难平原：胜者必须夺走对方 1 条生命（借用“必须夺命”的通用开关，领奖时立刻用掉）
+      *beforeReward(g) {
+        if (g.s.ext.cxPeril) g.s.ext.wendigo = true;
+        return false;
+      },
+      // 野蛮人：在灵能战斗中落败、刚要失去 1 条生命时，可以掷 1 颗骰，4–6 魔法抗性保护了他，不失去这条生命（仍然输掉这场灵能战斗）
+      *saveLife(g, p, why, opts) {
+        if (!isChar(p, 'barbarian') || !opts?.fight || !opts.psychic) return false;
+        const [d] = yield* g.roll(p, 1, '魔法抗性', { rate: (x) => (x[0] >= 4 ? 1 : -1) });
+        if (d < 4) return false;
+        g.log(`${p.name} 的魔法抗性保护了他，没有失去生命`, { seat: p.seat });
+        return true;
       },
       extraDraw(g) {
         return g.s.ending === 'end_lands_of_wonder' ? 1 : 0;
-      },
-      *afterPvp(g, a) {
-        if (on(g)) questToken(g, a, 'attack_character');
       },
       *beforeFight(g, p) {
         if (on(g)) questToken(g, p, 'attack_enemy');
@@ -1951,15 +2029,11 @@ register({
         // 克雷尔：不能用任何物品（护符和磨刀石的加成也不算）
         if (vs && !('seat' in vs) && vs.rule?.noObjects) return 0;
         let n = 0;
-        const r = regionOf(p.space);
-        const midIn = r === 'middle' || r === 'inner' || r === 'crown';
         // 磨刀石：用武器战斗时 +1（启用林地时由林地包结算，避免重复）
         if (!psychic && !g.s.options.packs.includes('woodland') && hasObj(p, 'whetstone') && weaponBonus(g.s, p, { battle: true, noWeapons: !!(vs && !('seat' in vs) && vs.rule?.noWeapons) }) > 0) n += 1;
-        if (!psychic && midIn && hasObj(p, 'talisman_of_power')) n += 2;
-        if (psychic && midIn && hasObj(p, 'talisman_of_wisdom')) n += 2;
-        if (hasObj(p, 'ageless_talisman') && g.living().some((q) => q.space === 'crown')) n += 5;
-        if (g.s.ext.oneTalisman && hasObj(p, g.s.ext.oneTalisman as string)) n += ONE_TALISMAN_BONUS;
-        void vs;
+        // 前哨站（地形）：在这里与生物战斗时，你的攻击骰 +2（不是生物 +2）
+        if (vs && !('seat' in vs) && spaceAt(g.s, p.space).kind === 'terrain_outpost') n += 2;
+        // 力量 / 智慧 / 不朽 / 唯一护符的属性加成见 stats.ts 的 cxTalismanParts（卡面是属性 +N，不只是战斗加成）
         return n;
       },
       fightMenu(g, p, psychic, vs, tags) {
@@ -2037,6 +2111,8 @@ register({
           const region = regionOf(p.space);
           if (Object.entries(g.s.spaces).some(([sp, st]) => sp !== p.space && SPACE[sp].region === region && st.cards.some((c) => CARD[c.id]?.type === 'enemy'))) opts.push({ v: 'cx:hunt', label: '坟丘镇猎人：去本区域有敌人的格子', rate: 0 });
         }
+        const rune = g.s.ext[`cxRune${p.seat}`] as { turn: number } | undefined;
+        if (rune && rune.turn !== g.s.turn && runeTargets(g, p).length) opts.push({ v: 'cx:rune', label: '穿过符文门传送', hint: '到另一扇符文门或任意符文格', rate: 0.1 });
         if (hasObj(p, 'mysterious_elixir')) opts.push({ v: 'cx:elixir', label: '喝下神秘药剂', rate: p.lives <= 2 ? 0.2 : -0.3 });
         if (hasObj(p, 'p_scroll') && p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'cx:scroll', label: '弃掉卷轴，获得 1 个法术', rate: 0.2 });
         return opts;
@@ -2074,6 +2150,22 @@ register({
           const spots = Object.entries(g.s.spaces).filter(([sp, st]) => sp !== p.space && SPACE[sp].region === region && st.cards.some((c) => CARD[c.id]?.type === 'enemy')).map(([sp]) => sp);
           if (!spots.length) return true;
           g.moveTo(p, yield* pickSpace(g, p, spots, '去哪里狩猎？'), '追猎，来');
+          return 'land';
+        }
+        if (v === 'cx:rune') {
+          const rune = g.s.ext[`cxRune${p.seat}`] as { turn: number; uid: number };
+          delete g.s.ext[`cxRune${p.seat}`];
+          const spots = runeTargets(g, p);
+          if (!spots.length) return true;
+          // 用过的符文门消失，置入弃牌堆
+          for (const [sp, st] of Object.entries(g.s.spaces)) {
+            const gate = st.cards.find((x) => x.uid === rune.uid);
+            if (gate) {
+              removeAt(g, sp, gate);
+              g.discard(gate, p);
+            }
+          }
+          g.moveTo(p, yield* pickSpace(g, p, spots, '传送到哪一格？'), '穿过符文门，来');
           return 'land';
         }
         if (v === 'cx:elixir') {
@@ -2144,11 +2236,19 @@ register({
             yield* giveCard(g, q, f);
             yield* g.fixObjects(p);
           }
-        } else if (t === 'enemy' && hasFol(p, 'rotsnout_dog') && p.trophies.length && enemyValue({ uid: 0, id: top }) > Math.min(...p.trophies.map(enemyValue))
-          && (yield* g.yesNo(p.seat, `腐鼻犬：要不要把弃牌堆的【${cardName(top)}】叼来当战利品？`, '叼来', '不必', [0.4, 0], { resp: { src: 'rotsnout_dog' } }))) {
+        } else if (t === 'enemy' && hasFol(p, 'rotsnout_dog') && p.trophies.length
+          && (yield* g.yesNo(p.seat, `腐鼻犬：要不要把弃牌堆的【${cardName(top)}】叼来当战利品？（要弃掉你的 1 张战利品）`, '叼来', '不必', [enemyValue({ uid: 0, id: top }) > Math.min(...p.trophies.map(enemyValue)) ? 0.4 : -0.3, 0], { resp: { src: 'rotsnout_dog' } }))) {
+          // 先把叼来的敌人放进战利品（询问期间不让牌悬空），再从原有的战利品里弃掉 1 张
           g.s.advDiscard.pop();
-          yield* pickTrophy(g, p, '腐鼻犬：弃掉哪张战利品？');
-          p.trophies.push(g.inst(top));
+          const got = g.inst(top);
+          const old = [...p.trophies];
+          p.trophies.push(got);
+          const v = old.length === 1 ? String(old[0].uid) : yield* g.ask(p.seat, 'drop', '腐鼻犬：弃掉哪张战利品？', old.map((t) => ({ v: String(t.uid), label: `${cardName(t.id)}（${enemyValue(t)}）`, rate: -enemyValue(t) / 10 })));
+          const drop = old.find((t) => String(t.uid) === v);
+          if (drop) {
+            p.trophies = p.trophies.filter((t) => t !== drop);
+            g.discard(drop);
+          }
         } else if ((t === 'object' || t === 'magic') && hasFol(p, 'trashtown_thief') && p.objects.length && (yield* g.yesNo(p.seat, `垃圾镇窃贼：要不要拿走弃牌堆的【${cardName(top)}】？（要抛弃 1 件物品）`, '拿', '不必', [itemValue(g, p, { uid: 0, id: top }) - 0.3, 0], { resp: { src: 'trashtown_thief' } }))) {
           yield* dropOne(g, p, ['object'], '抛弃 1 件物品', true);
           if (g.s.advDiscard[g.s.advDiscard.length - 1] === top) {
@@ -2289,6 +2389,8 @@ register({
       },
       // 尖刺盾：另一名角色在战斗中攻击你时，他失去 1 条生命
       *beforeBattle(g, a, b, psychic) {
+        // 直面劲敌：每当你攻击另一名角色（战斗或灵能战斗；a 是发起攻击的一方）
+        if (on(g)) questToken(g, a, 'attack_character');
         if (!on(g) || psychic || !hasObj(b, 'spiked_shield')) return;
         g.log(`${a.name} 撞上了 ${b.name} 的尖刺盾`, { seat: a.seat });
         yield* g.loseLife(a, 1, '尖刺盾');
@@ -2320,6 +2422,9 @@ register({
         return false;
       },
       *turnEnd(g, p) {
+        // 符文门只管“下一回合”：那一回合结束还没用就作废
+        const rune = g.s.ext[`cxRune${p.seat}`] as { turn: number } | undefined;
+        if (rune && rune.turn !== g.s.turn && g.s.active === p.seat) delete g.s.ext[`cxRune${p.seat}`];
         // 拾荒者：回合结束时藏起 1 件物品
         if (on(g) && alive(p) && isChar(p, 'scavenger')) yield* scavengerHide(g, p);
       },
@@ -2448,6 +2553,12 @@ function* scavengerHide(g: Game, p: Player): Gen {
   g.log(`${p.name} 藏起了一件物品`, { seat: p.seat });
 }
 
+/** 符文门能传送到的格子：另一张正面朝上的符文门所在格，或任意符文格 */
+function runeTargets(g: Game, p: Player): string[] {
+  const own = (g.s.ext[`cxRune${p.seat}`] as { uid: number } | undefined)?.uid;
+  return Object.entries(g.s.spaces).filter(([sp, st]) => sp !== p.space
+    && (st.cards.some((c) => c.uid !== own && !c.jailed && kindOf(c.id) === 'rune_gate') || ['runes', 'cx_runes'].includes(spaceAt(g.s, sp).kind))).map(([sp]) => sp);
+}
 /** 陌生人顺时针移动 n 格（咸水镇商队、废品商人） */
 function moveCardClockwise(g: Game, from: string, c: CardInst, n: number) {
   const ring = regionSpaces(from);

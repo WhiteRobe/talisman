@@ -105,7 +105,7 @@ export function* encounterSpace(g: Game, p: Player): Gen {
   // 扩展：格子文字被替换（旧世界的碎片）、改按抽牌格遭遇（游牧民）
   for (const h of REG.hooks) if (h.spaceOverride && (yield* h.spaceOverride(g, p))) return;
   const sp = spaceAt(g.s, p.space);
-  const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' || sp.kind === 'terrain_outpost' };
+  const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' };
   if (ctx.glade) yield* g.fixSpells(p, true);
   if (sp.kind === 'woods' && isChar(p, 'druid') && p.spells.length < spellLimit(g.s, p)) {
     if (yield* g.yesNo(p.seat, '德鲁伊在树林里：要不要把法术补满？', '补满', '不用', [1, 0], { resp: { src: 'char:druid' } })) yield* g.fillSpells(p);
@@ -266,7 +266,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   for (const c of vis().filter((x) => type(x) === 'stranger' || type(x) === 'follower' || type(x) === 'denizen')) {
     const v = REG.hooks.reduce<number | null>((a, h) => a ?? h.asEnemy?.(g, c) ?? null, null);
     if (v === null || !st.cards.includes(c) || !alive(p)) continue;
-    const r = yield* fightCreature(g, p, { name: `${cardName(c.id)}（亡灵）`, value: v, psychic: false, cards: [c] }, ctx);
+    const r = yield* fightCreature(g, p, { name: `${cardName(c.id)}（${type(c) === 'denizen' ? '邪教徒' : '亡灵'}）`, value: v, psychic: false, cards: [c] }, ctx);
     if (r === 'evade') {
       ctx.blocked = true;
       continue;

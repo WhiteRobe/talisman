@@ -1020,6 +1020,11 @@ export class Game {
   /** 变成蟾蜍 3 回合：物品、随从、金币留在格上 */
   toadify(p: Player) {
     if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(this.s)) return void this.log(`【努阿达的项环】：${p.name} 不会变成蟾蜍`, { seat: p.seat });
+    // 变异者（大灾变角色）：要变成蟾蜍时可以改为失去 1 条生命（只剩 1 条时宁可变蟾蜍）
+    if (isChar(p, 'mutant') && p.lives > 1) {
+      p.lives--;
+      return void this.log(`${p.name} 用变异抵挡了变形，失去 1 条生命`, { kind: 'loss', seat: p.seat });
+    }
     const sp = this.s.spaces[p.space];
     for (const o of p.objects) sp.cards.push(o);
     for (const f of p.followers) {
