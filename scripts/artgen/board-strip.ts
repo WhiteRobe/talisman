@@ -1,32 +1,57 @@
-// 角落版图（L 形）的“展开条”：重力向外辐射——竖臂地面朝右、横带地面朝下、拐角沿内角点放射（同经典版图每格插画的朝向）。
-// 做法：把 L 形绕内角点 P 展开成一条长横条（u 沿路走向，v = 离内边的距离，地面在下 = 版图外缘），
-//   Codex 按“正常重力”画这条全景（地面在下、树冠在上），后处理再弯回 L 形：
-//   横带原样；竖臂转 90°（地面朝右）；拐角用超椭圆环（p 次范数）放射，近轴处贴合横带 / 竖臂、对角线方向斜向外。
-//   放射中心不在 P，而是往空洞里斜退 r0（C = P - (r0, r0)），内边在拐角处变成圆角：
-//   以 P 为中心时离 P 越近压得越扁（P 点压成一个点，妖精环缩成一团、沼泽栈道拧成漩涡），退开后最内圈也只压到一半左右。
-// 横条太长，按 16:9 分两段生成（第二段带第一段的重叠部分当参考续画），拼接时在重叠区中段渐变过渡。
+// 版图的“展开条”：重力向外辐射——每格插画的地面朝版图外缘（同经典版图每格插画的朝向）。
+// 做法：把版图绕一个内矩形（空洞）展开成一条长横条（u 沿路走向，v = 离内边的距离，地面在下 = 版图外缘），
+//   Codex 按“正常重力”画这条全景（地面在下、天在上），后处理再弯回原形。
+// 几何统一看成“绕空洞的矩形环”上的一串片段（piece），沿逆时针走：
+//   上边（向左走）→ 左上角 → 左边（向下走）→ 左下角 → 下边（向右走）→ 右下角 → 右边（向上走）→ 右上角 → 回到上边。
+//   边是直带，原样平移 / 旋转；拐角用超椭圆环（p 次范数）放射，近轴处贴合两边的直带、对角线方向斜向外。
+//   放射中心不在空洞的角上，而是往空洞里斜退 r0：内边在拐角处变成圆角，最内圈也只压到一半左右（以角点为中心时角点会压成一个点）。
+// 角落版图（L 形）是这个环的一段：
+//   林地 / 城市：空洞在左上 → 下边（横带，向右）→ 右下角 → 右边（竖臂，向上）；
+//   地下城 / 高地：空洞在右上 → 左边（竖臂，向下）→ 左下角 → 下边（横带，向右）。
+//   两种都是逆时针走，横条上的画面都是转正的（只旋转、不镜像）。
+// 主版图是整圈（闭合）：空洞 = 内域（内圈 + 王冠，单独画一张中心图），外圈 + 中圈展开成一条首尾相接的横条。
+// 横条太长，按 16:9 分段生成（后一段带前一段的末尾当参考续画；闭合时最后一段同时带第一段的开头），拼接时在重叠区中段渐变过渡。
 // 几何都在这里（纯函数，测试里也能用）；网格变形交给 Pillow 的 Image.MESH（不依赖 numpy）。
 export type Pt = [number, number];
+type Rect = [number, number, number, number];
 /** 网格变形的一格：输出矩形 → 输入四边形（西北、西南、东南、东北） */
 export type MeshCell = [[number, number, number, number], [number, number, number, number, number, number, number, number]];
+export type Side = 'top' | 'left' | 'bottom' | 'right';
+export type CornerAt = 'tl' | 'bl' | 'br' | 'tr';
+/** 横条上的一段：边（from = u0 处沿边方向的坐标：上 / 下边是 x，左 / 右边是 y）或拐角 */
+export interface Piece { kind: 'side' | 'corner'; at: Side | CornerAt; u0: number; len: number; from?: number }
 
 export interface StripSpec {
-  /** 横带左端 x0、竖臂顶端 y0、内角点 P(px, py)、带宽 t（版图像素）、放射中心从 P 往空洞里退的距离 r0 */
-  x0: number; y0: number; px: number; py: number; t: number; r0: number;
-  /** 拐角超椭圆的次数；拐角在横条上的长度 */
+  /** L：角落版图（横条两头敞开）；ring：主版图（闭合环） */
+  shape: 'L' | 'ring';
+  /** 空洞（内矩形）：L 形只用到内角那两条边 */
+  hole: Rect;
+  /** L 形的旧字段：横带远端 x0、竖臂远端 y0、内角点 P(px, py) */
+  x0?: number; y0?: number; px?: number; py?: number;
+  /** 带宽 t（版图像素）、放射中心往空洞里退的距离 r0 */
+  t: number; r0: number;
+  /** 拐角超椭圆的次数；每个拐角在横条上的长度 */
   p: number; lc: number;
   /** 横条在内边外 / 外缘外多画的宽度（裁掉；外缘那份给拐角外角用） */
   padTop: number; padBot: number;
-  /** 横条全长、每段宽、各段起点 u */
+  /** 横条全长（闭合时是一圈的长度）、每段宽、各段起点 u */
   len: number; segW: number; segs: number[];
-  /** 拼接渐变区（u 范围） */
-  fade: [number, number];
+  /** 第一个接缝的渐变区（旧字段）；fades：每个接缝的渐变区（第 k 段 → 第 k+1 段；闭合时最后一个是末段 → 首段，u 记在 len 之后） */
+  fade: [number, number]; fades: [number, number][];
+  closed: boolean;
+  pieces: Piece[];
   aspect: '16:9';
 }
 
-/** 单位超椭圆四分之一弧（按角度参数）的弧长 */
-function quarterArc(p: number): number {
-  let s = 0, prev: Pt = [0, 1];
+/** 角度 φ（0 = 指向 a，π/2 = 指向 b）上范数为 1 的点在 (a, b) 基下的分量 */
+function unitRing(p: number, th: number): Pt {
+  const s = Math.sin(th), c = Math.cos(th);
+  const k = (Math.abs(s) ** p + Math.abs(c) ** p) ** (1 / p);
+  return [c / k, s / k];
+}
+/** 单位超椭圆四分之一弧的弧长 */
+export function quarterArc(p: number): number {
+  let s = 0, prev: Pt = [1, 0];
   for (let i = 1; i <= 400; i++) {
     const q = unitRing(p, (i / 400) * (Math.PI / 2));
     s += Math.hypot(q[0] - prev[0], q[1] - prev[1]);
@@ -34,54 +59,151 @@ function quarterArc(p: number): number {
   }
   return s;
 }
-/** 角度 θ（0 = 朝下，π/2 = 朝右）方向上范数为 1 的点 (dx, dy) */
-function unitRing(p: number, th: number): Pt {
-  const s = Math.sin(th), c = Math.cos(th);
-  const k = (Math.abs(s) ** p + Math.abs(c) ** p) ** (1 / p);
-  return [s / k, c / k];
+
+/** 拐角前后两条边的朝外方向（a = 进入拐角前那条边，b = 离开后那条边） */
+const DIRS: Record<CornerAt, [Pt, Pt]> = { tl: [[0, -1], [-1, 0]], bl: [[-1, 0], [0, 1]], br: [[0, 1], [1, 0]], tr: [[1, 0], [0, -1]] };
+const centreOf = (s: StripSpec, at: CornerAt): Pt => {
+  const [hx0, hy0, hx1, hy1] = s.hole;
+  return [at === 'tl' || at === 'bl' ? hx0 + s.r0 : hx1 - s.r0, at === 'tl' || at === 'tr' ? hy0 + s.r0 : hy1 - s.r0];
+};
+
+/** 段宽：总高 × 16/9 */
+const segWidth = (h: number) => Math.round((h * 16) / 9);
+/** 接缝渐变区：重叠区中段，最多 ±110 */
+function fadeOf(a: number, b: number): [number, number] {
+  const mid = (a + b) / 2, half = Math.min(110, (b - a) / 2 - 20);
+  return [Math.round(mid - half), Math.round(mid + half)];
 }
 
-export function stripSpec(o: { x0: number; y0: number; px: number; py: number; t: number; r0?: number; p?: number; padTop?: number; padBot?: number }): StripSpec {
+/** L 形：corner = 内角所在的拐角（br：空洞在左上；bl：空洞在右上）；bandEnd = 横带远端 x，armEnd = 竖臂远端 y */
+export function lStrip(o: { corner: 'br' | 'bl'; hole: Rect; bandEnd: number; armEnd: number; t: number; r0?: number; p?: number; padTop?: number; padBot?: number; maxSegs?: number }): StripSpec {
   const p = o.p ?? 4, padTop = o.padTop ?? 60, r0 = o.r0 ?? Math.round(o.t / 2);
   // 拐角外角离 C 的范数是 (t + r0)·2^(1/p)，减去 r0 就是它的 v；外缘外至少要多画到这么深
   const padBot = o.padBot ?? Math.ceil((o.t + r0) * 2 ** (1 / p) - r0 - o.t) + 8;
   // 拐角长度取半带宽那一圈的弧长：那一圈不拉伸不压缩
   const lc = Math.round((r0 + o.t / 2) * quarterArc(p));
-  const len = (o.px - r0 - o.x0) + lc + (o.py - r0 - o.y0);
-  const segW = Math.round(((padTop + o.t + padBot) * 16) / 9);
-  if (segW * 2 < len) throw new Error(`横条太长（${len}），两段 16:9 盖不住`);
-  const s2 = len - segW, mid = (s2 + segW) / 2, half = Math.min(110, (segW - s2) / 2 - 20);
-  return { x0: o.x0, y0: o.y0, px: o.px, py: o.py, t: o.t, r0, p, lc, padTop, padBot, len, segW, segs: [0, s2], fade: [Math.round(mid - half), Math.round(mid + half)], aspect: '16:9' };
+  const [hx0, , hx1, hy1] = o.hole;
+  let pieces: Piece[];
+  if (o.corner === 'br') {
+    const cx = hx1 - r0, cy = hy1 - r0, band = cx - o.bandEnd;
+    pieces = [{ kind: 'side', at: 'bottom', u0: 0, len: band, from: o.bandEnd }, { kind: 'corner', at: 'br', u0: band, len: lc }, { kind: 'side', at: 'right', u0: band + lc, len: cy - o.armEnd, from: cy }];
+  } else {
+    const cx = hx0 + r0, cy = hy1 - r0, arm = cy - o.armEnd;
+    pieces = [{ kind: 'side', at: 'left', u0: 0, len: arm, from: o.armEnd }, { kind: 'corner', at: 'bl', u0: arm, len: lc }, { kind: 'side', at: 'bottom', u0: arm + lc, len: o.bandEnd - cx, from: cx }];
+  }
+  const len = pieces.reduce((a, x) => a + x.len, 0);
+  const segW = segWidth(padTop + o.t + padBot);
+  // 段数：两段盖得住就两段，否则加段，保证相邻段至少重叠 1/4
+  let n = 2;
+  while ((len - segW) / (n - 1) > segW * 0.75) n++;
+  if (o.maxSegs && n > o.maxSegs) throw new Error(`横条太长（${len}），${o.maxSegs} 段 16:9 盖不住`);
+  const segs = Array.from({ length: n }, (_, k) => Math.round((k * (len - segW)) / (n - 1)));
+  const fades = segs.slice(1).map((s, k) => fadeOf(s, segs[k] + segW));
+  const px = o.corner === 'br' ? hx1 : hx0, py = hy1;
+  return { shape: 'L', hole: o.hole, x0: o.bandEnd, y0: o.armEnd, px, py, t: o.t, r0, p, lc, padTop, padBot, len, segW, segs, fade: fades[0], fades, closed: false, pieces, aspect: '16:9' };
 }
 
-const bandLen = (s: StripSpec) => s.px - s.r0 - s.x0;
-/** 拐角的放射中心 C */
-const cx = (s: StripSpec) => s.px - s.r0, cy = (s: StripSpec) => s.py - s.r0;
+/** 林地的旧接口：空洞在左上，横带从 x0 起、竖臂到 y0，内角点 P(px, py) */
+export function stripSpec(o: { x0: number; y0: number; px: number; py: number; t: number; r0?: number; p?: number; padTop?: number; padBot?: number; hole?: Rect }): StripSpec {
+  return lStrip({ corner: 'br', hole: o.hole ?? [Math.min(0, o.x0), Math.min(0, o.y0), o.px, o.py], bandEnd: o.x0, armEnd: o.y0, t: o.t, r0: o.r0, p: o.p, padTop: o.padTop, padBot: o.padBot, maxSegs: 2 });
+}
 
-/** 版图坐标 → 横条坐标 (u, v)；左上空洞里的点返回 null */
-export function toStrip(s: StripSpec, x: number, y: number, region = regionOf(s, x, y)): Pt | null {
-  if (region === 'band') return [x - s.x0, y - s.py];
-  if (region === 'arm') return [bandLen(s) + s.lc + (cy(s) - y), x - s.px];
-  if (region === 'corner') {
-    const dx = Math.max(0, x - cx(s)), dy = Math.max(0, y - cy(s));
-    const n = (dx ** s.p + dy ** s.p) ** (1 / s.p);
-    const th = n ? Math.atan2(dx, dy) : 0;
-    return [bandLen(s) + (th / (Math.PI / 2)) * s.lc, n - s.r0];
+/**
+ * 闭合环（主版图）：hole = 内矩形（不展开，另画中心图）；content = 版图有画的范围（外缘外多画到能盖住四个外角）。
+ * minOverlap：相邻段至少重叠段宽的这么多（续画参考要有足够的已画部分）。
+ */
+export function ringStrip(o: { hole: Rect; content: Rect; t: number; r0?: number; p?: number; padTop?: number; minOverlap?: number }): StripSpec {
+  const p = o.p ?? 4, padTop = o.padTop ?? 40, r0 = o.r0 ?? Math.round(o.t / 2);
+  const [hx0, hy0, hx1, hy1] = o.hole;
+  if (2 * r0 > Math.min(hx1 - hx0, hy1 - hy0)) throw new Error('r0 超过空洞的一半');
+  const lc = Math.round((r0 + o.t / 2) * quarterArc(p));
+  const cx0 = hx0 + r0, cx1 = hx1 - r0, cy0 = hy0 + r0, cy1 = hy1 - r0;
+  const H = cx1 - cx0, V = cy1 - cy0;
+  const order: [Side, CornerAt, number, number][] = [['top', 'tl', H, cx1], ['left', 'bl', V, cy0], ['bottom', 'br', H, cx0], ['right', 'tr', V, cy1]];
+  const pieces: Piece[] = [];
+  let u = 0;
+  for (const [side, corner, l, from] of order) {
+    pieces.push({ kind: 'side', at: side, u0: u, len: l, from }); u += l;
+    pieces.push({ kind: 'corner', at: corner, u0: u, len: lc }); u += lc;
   }
-  return null;
+  const len = u;
+  const s0: StripSpec = { shape: 'ring', hole: o.hole, t: o.t, r0, p, lc, padTop, padBot: 0, len, segW: 0, segs: [], fade: [0, 0], fades: [], closed: true, pieces, aspect: '16:9' };
+  // 外缘外要多画到版图四个外角
+  const [ax0, ay0, ax1, ay1] = o.content;
+  const vmax = Math.max(...([[ax0, ay0], [ax1, ay0], [ax0, ay1], [ax1, ay1]] as Pt[]).map(([x, y]) => toStrip(s0, x, y)![1]));
+  const padBot = Math.ceil(vmax - o.t) + 8;
+  const segW = segWidth(padTop + o.t + padBot);
+  const minOv = (o.minOverlap ?? 0.28) * segW;
+  let n = 2;
+  while (len / n > segW - minOv) n++;
+  const segs = Array.from({ length: n }, (_, k) => Math.round((k * len) / n));
+  const fades = segs.map((s, k) => fadeOf(k + 1 < n ? segs[k + 1] : len, s + segW));
+  return { ...s0, padBot, segW, segs, fade: fades[0], fades };
+}
+
+const inHole = (s: StripSpec, x: number, y: number) => x >= s.hole[0] && x < s.hole[2] && y >= s.hole[1] && y < s.hole[3];
+
+/**
+ * 版图上一点属于横条的哪一段（pieces 的下标）；-1 = 空洞。
+ * 拐角管它放射中心朝外的那个象限，边管它朝外的那半边（相邻拐角已经先认领了）。
+ * L 形：落在空洞矩形里的都算空洞；闭合环：只有放射中心围成的小矩形里算空洞（空洞边上 v < 0 的一圈弯回时给中心图羽化用）。
+ */
+export function regionOf(s: StripSpec, x: number, y: number): number {
+  if (s.shape === 'L' && inHole(s, x, y)) return -1;
+  const ci = s.pieces.findIndex((pc) => {
+    if (pc.kind !== 'corner') return false;
+    const [cx, cy] = centreOf(s, pc.at as CornerAt);
+    const at = pc.at as CornerAt;
+    return (at === 'tl' || at === 'bl' ? x < cx : x >= cx) && (at === 'tl' || at === 'tr' ? y < cy : y >= cy);
+  });
+  if (ci >= 0) return ci;
+  const [hx0, hy0, hx1, hy1] = s.hole, r0 = s.r0;
+  return s.pieces.findIndex((pc) => pc.kind === 'side' && (pc.at === 'top' ? y < hy0 + r0 : pc.at === 'bottom' ? y >= hy1 - r0 : pc.at === 'left' ? x < hx0 + r0 : x >= hx1 - r0));
+}
+/** 横条上 u 处属于哪一段（敞开的两头往外延伸；闭合时取模） */
+export function stripRegion(s: StripSpec, u: number): number {
+  if (s.closed) u = ((u % s.len) + s.len) % s.len;
+  const i = s.pieces.findIndex((pc) => u < pc.u0 + pc.len);
+  return i < 0 ? s.pieces.length - 1 : i;
+}
+
+/** 版图坐标 → 横条坐标 (u, v)；空洞里的点返回 null。闭合时 u ∈ [0, len] */
+export function toStrip(s: StripSpec, x: number, y: number, region = regionOf(s, x, y)): Pt | null {
+  if (region < 0) return null;
+  const pc = s.pieces[region];
+  const [hx0, hy0, hx1, hy1] = s.hole;
+  if (pc.kind === 'side') {
+    const f = pc.from!;
+    if (pc.at === 'bottom') return [pc.u0 + (x - f), y - hy1];
+    if (pc.at === 'right') return [pc.u0 + (f - y), x - hx1];
+    if (pc.at === 'top') return [pc.u0 + (f - x), hy0 - y];
+    return [pc.u0 + (y - f), hx0 - x];
+  }
+  const [cx, cy] = centreOf(s, pc.at as CornerAt), [a, b] = DIRS[pc.at as CornerAt];
+  const dx = x - cx, dy = y - cy;
+  const al = Math.max(0, dx * a[0] + dy * a[1]), be = Math.max(0, dx * b[0] + dy * b[1]);
+  const n = (al ** s.p + be ** s.p) ** (1 / s.p);
+  const th = n ? Math.atan2(be, al) : 0;
+  return [pc.u0 + (th / (Math.PI / 2)) * pc.len, n - s.r0];
 }
 /** 横条坐标 → 版图坐标 */
 export function fromStrip(s: StripSpec, u: number, v: number, region = stripRegion(s, u)): Pt {
-  if (region === 'band') return [s.x0 + u, s.py + v];
-  if (region === 'arm') return [s.px + v, cy(s) - (u - bandLen(s) - s.lc)];
-  const [dx, dy] = unitRing(s.p, ((u - bandLen(s)) / s.lc) * (Math.PI / 2));
-  return [cx(s) + dx * (v + s.r0), cy(s) + dy * (v + s.r0)];
+  const pc = s.pieces[region];
+  if (s.closed && (u < pc.u0 - 1e-9 || u > pc.u0 + pc.len + 1e-9)) u = ((u % s.len) + s.len) % s.len;
+  const [hx0, hy0, hx1, hy1] = s.hole;
+  const d = u - pc.u0;
+  if (pc.kind === 'side') {
+    const f = pc.from!;
+    if (pc.at === 'bottom') return [f + d, hy1 + v];
+    if (pc.at === 'right') return [hx1 + v, f - d];
+    if (pc.at === 'top') return [f - d, hy0 - v];
+    return [hx0 - v, f + d];
+  }
+  const [cx, cy] = centreOf(s, pc.at as CornerAt), [a, b] = DIRS[pc.at as CornerAt];
+  const [ka, kb] = unitRing(s.p, (d / pc.len) * (Math.PI / 2));
+  const r = v + s.r0;
+  return [cx + (ka * a[0] + kb * b[0]) * r, cy + (ka * a[1] + kb * b[1]) * r];
 }
-export type Region = 'band' | 'corner' | 'arm' | 'hole';
-/** 空洞（x < px 且 y < py）优先；C 右下的象限是拐角；其余左边是横带、上边是竖臂 */
-export const regionOf = (s: StripSpec, x: number, y: number): Region =>
-  x < s.px && y < s.py ? 'hole' : x >= cx(s) && y >= cy(s) ? 'corner' : x < cx(s) ? 'band' : 'arm';
-export const stripRegion = (s: StripSpec, u: number): Region => (u < bandLen(s) ? 'band' : u < bandLen(s) + s.lc ? 'corner' : 'arm');
 
 /** 等距网格线，外加必须落在网格线上的分界 */
 function lines(from: number, to: number, step: number, cuts: number[]): number[] {
@@ -89,18 +211,33 @@ function lines(from: number, to: number, step: number, cuts: number[]): number[]
   for (let a = from; a < to; a += step) out.add(Math.round(a));
   return [...out].sort((a, b) => a - b);
 }
+/** 弯回时网格必须切开的位置：每个拐角的放射中心和它挨着的空洞两条边 */
+function bendCuts(s: StripSpec): [number[], number[]] {
+  const xs: number[] = [], ys: number[] = [];
+  for (const pc of s.pieces) {
+    if (pc.kind !== 'corner') continue;
+    const at = pc.at as CornerAt, [cx, cy] = centreOf(s, at);
+    xs.push(cx, at === 'tl' || at === 'bl' ? s.hole[0] : s.hole[2]);
+    ys.push(cy, at === 'tl' || at === 'tr' ? s.hole[1] : s.hole[3]);
+  }
+  return [xs, ys];
+}
 
 /**
- * 弯回 L 形的网格：输出是版图（w × h），输入是横条图（u 从 0、v 从 -padTop 起，即横条图像素 = (u, v + padTop)）。
- * 每格按中心判区域，四个角都用这一区的公式算，跨区不会裂缝。空洞里的格子不画（留底色）。
+ * 弯回原形的网格：输出是版图（w × h），输入是横条图（横条图像素 = (u, v + padTop)）。
+ * 每格按中心判区域，四个角都用这一区的公式算，跨区不会裂缝。
+ * 空洞里的格子不画（L 形留底色；闭合环只画到 v ≥ -padTop，再往里由中心图盖住）。
  */
 export function bendMesh(s: StripSpec, w: number, h: number, step = 6): MeshCell[] {
-  const xs = lines(0, w, step, [s.px, cx(s)]), ys = lines(0, h, step, [s.py, cy(s)]);
+  const [cx, cy] = bendCuts(s);
+  const xs = lines(0, w, step, cx), ys = lines(0, h, step, cy);
   const out: MeshCell[] = [];
   for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i + 1 < xs.length; i++) {
     const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1];
-    const region = regionOf(s, (x0 + x1) / 2, (y0 + y1) / 2);
-    if (region === 'hole') continue;
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    const region = regionOf(s, mx, my);
+    if (region < 0) continue;
+    if (s.closed && toStrip(s, mx, my, region)![1] < -s.padTop) continue;
     const q = ([x, y]: Pt) => { const [u, v] = toStrip(s, x, y, region)!; return [u, v + s.padTop]; };
     out.push([[x0, y0, x1, y1], [...q([x0, y0]), ...q([x0, y1]), ...q([x1, y1]), ...q([x1, y0])] as MeshCell[1]]);
   }
@@ -110,12 +247,15 @@ export function bendMesh(s: StripSpec, w: number, h: number, step = 6): MeshCell
 /** 展开的网格（做参考图用）：输出是第 k 段横条（segW × (padTop + t + padBot)），输入是版图坐标再平移 (ox, oy)（参考图画布上的位置） */
 export function unrollMesh(s: StripSpec, k: number, ox = 0, oy = 0, step = 6): MeshCell[] {
   const u0 = s.segs[k], hh = s.padTop + s.t + s.padBot;
-  const us = lines(0, s.segW, step, [bandLen(s) - u0, bandLen(s) + s.lc - u0]), vs = lines(0, hh, step, []);
+  const cuts = s.pieces.flatMap((pc) => [pc.u0 - u0, pc.u0 - u0 + s.len * (s.closed ? 1 : 0)]);
+  const us = lines(0, s.segW, step, cuts), vs = lines(0, hh, step, []);
   const out: MeshCell[] = [];
   for (let j = 0; j + 1 < vs.length; j++) for (let i = 0; i + 1 < us.length; i++) {
     const a = us[i], b = us[i + 1], c = vs[j], d = vs[j + 1];
-    const region = stripRegion(s, u0 + (a + b) / 2);
-    const q = (u: number, v: number) => { const [x, y] = fromStrip(s, u0 + u, v - s.padTop, region); return [x + ox, y + oy]; };
+    // 闭合环跨过一圈的终点时，这一格整体减去一圈
+    const wrap = s.closed && u0 + (a + b) / 2 >= s.len ? s.len : 0;
+    const region = stripRegion(s, u0 + (a + b) / 2 - wrap);
+    const q = (u: number, v: number) => { const [x, y] = fromStrip(s, u0 + u - wrap, v - s.padTop, region); return [x + ox, y + oy]; };
     out.push([[a, c, b, d], [...q(a, c), ...q(a, d), ...q(b, d), ...q(b, c)] as MeshCell[1]]);
   }
   return out;
@@ -125,8 +265,12 @@ export function unrollMesh(s: StripSpec, k: number, ox = 0, oy = 0, step = 6): M
 export function pctOnSeg(s: StripSpec, k: number, x: number, y: number): Pt | null {
   const uv = toStrip(s, x, y);
   if (!uv) return null;
-  const fx = (uv[0] - s.segs[k]) / s.segW, fy = (uv[1] + s.padTop) / (s.padTop + s.t + s.padBot);
-  return fx < 0.03 || fx > 0.97 ? null : [Math.round(fx * 100), Math.round(fy * 100)];
+  const fy = (uv[1] + s.padTop) / (s.padTop + s.t + s.padBot);
+  for (const u of s.closed ? [uv[0], uv[0] + s.len] : [uv[0]]) {
+    const fx = (u - s.segs[k]) / s.segW;
+    if (fx >= 0.03 && fx <= 0.97) return [Math.round(fx * 100), Math.round(fy * 100)];
+  }
+  return null;
 }
 
 /** 网格变形：python3 -I -c MESH_PY src dst outW outH mesh.json（网格外填底色） */
@@ -140,33 +284,67 @@ out = im.transform((W, H), Image.MESH, data, Image.BICUBIC, fillcolor=(14, 10, 7
 out.save(dst)
 `;
 
+/** 拼接 / 弯回的参数（STITCH_PY 读这个 JSON） */
+export interface StitchJob {
+  segs: string[]; starts: number[]; segW: number; segH: number; len: number; closed: boolean; fades: [number, number][];
+  W: number; H: number; mesh: string; dst: string; quality: number; strip?: string;
+  /** 中心图（主版图）：贴在 rect，羽化蒙版是 hole 外扩 / 内收 feather 的渐变 */
+  center?: { src: string; rect: Rect; hole: Rect; feather: number };
+}
 /**
- * 两段拼成横条再弯回 L 形：python3 -I -c STITCH_PY seg1 seg2 dst segW segH len start2 fadeA fadeB W H mesh.json quality [strip.png]
- * 两段都缩放到 segW × segH（横条单位 = 版图像素），第二段贴在 start2，重叠区 [fadeA, fadeB] 线性渐变。
+ * 各段拼成横条再弯回原形：python3 -I -c STITCH_PY job.json
+ * 每段缩放到 segW × segH（横条单位 = 版图像素），依次贴在各自起点，接缝 [fadeA, fadeB] 线性渐变（后一段盖前一段）。
+ * 闭合：末段伸出一圈终点的部分和首段开头在最后那个渐变区里过渡，结果同时写回 [0, ov] 和 [len, len + ov]（弯回时跨终点的格子取得到）。
+ * 有中心图就按羽化蒙版贴上去。
  */
 export const STITCH_PY = String.raw`
 import sys, json
-from PIL import Image
-a, b, dst = sys.argv[1:4]
-segW, segH, L, s2, fa, fb, W, H = map(int, sys.argv[4:12])
-mesh, q = json.load(open(sys.argv[12])), int(sys.argv[13])
-A = Image.open(a).convert('RGB').resize((segW, segH), Image.LANCZOS)
-B = Image.open(b).convert('RGB').resize((segW, segH), Image.LANCZOS)
-strip = Image.new('RGB', (L, segH))
-strip.paste(B, (s2, 0))
-m = Image.new('L', (segW, segH), 0)
-m.paste(Image.linear_gradient('L').rotate(90, expand=True).resize((fb - fa, segH)), (fa, 0))
-m.paste(255, (fb, 0, segW, segH))
-# m：0 = 用第一段，255 = 用第二段（第一段的坐标系）
-m = m.point(lambda v: 255 - v)
-strip.paste(A, (0, 0), m)
+from PIL import Image, ImageDraw, ImageFilter
+J = json.load(open(sys.argv[1]))
+segW, segH, L = J['segW'], J['segH'], J['len']
+segs = [Image.open(p).convert('RGB').resize((segW, segH), Image.LANCZOS) for p in J['segs']]
+starts, fades = J['starts'], J['fades']
+ext = L + segW if J['closed'] else L
+strip = Image.new('RGB', (ext, segH), (14, 10, 7))
+def ramp(a, b, w):
+    # 0 在 a 之前、a→b 线性升到 255、b 之后 255（坐标是这一段自己的）
+    m = Image.new('L', (w, segH), 0)
+    if b > a:
+        m.paste(Image.linear_gradient('L').rotate(90, expand=True).resize((b - a, segH)), (a, 0))
+    m.paste(255, (max(b, 0), 0, w, segH))
+    return m
+strip.paste(segs[0], (starts[0], 0))
+for k in range(1, len(segs)):
+    fa, fb = fades[k - 1]
+    strip.paste(segs[k], (starts[k], 0), ramp(fa - starts[k], fb - starts[k], segW))
+if J['closed']:
+    fa, fb = fades[-1]
+    ov = starts[-1] + segW - L
+    tail = strip.crop((L, 0, L + ov, segH))
+    head = segs[0].crop((0, 0, ov, segH))
+    mix = Image.composite(head, tail, ramp(fa - L, fb - L, ov))
+    strip.paste(mix, (0, 0)); strip.paste(mix, (L, 0))
+mesh = json.load(open(J['mesh']))
 data = [(tuple(bx), tuple(qd)) for bx, qd in mesh]
-out = strip.transform((W, H), Image.MESH, data, Image.BICUBIC, fillcolor=(14, 10, 7))
-out.save(dst, 'WEBP', quality=q, method=6) if dst.endswith('.webp') else out.save(dst)
-if len(sys.argv) > 14: strip.save(sys.argv[14])
+out = strip.transform((J['W'], J['H']), Image.MESH, data, Image.BICUBIC, fillcolor=(14, 10, 7))
+c = J.get('center')
+if c:
+    x0, y0, x1, y1 = c['rect']
+    im = Image.open(c['src']).convert('RGB').resize((x1 - x0, y1 - y0), Image.LANCZOS)
+    m = Image.new('L', im.size, 0)
+    h = c['hole']
+    ImageDraw.Draw(m).rectangle([h[0] - x0, h[1] - y0, h[2] - x0 - 1, h[3] - y0 - 1], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(c['feather'] / 2))
+    out.paste(im, (x0, y0), m)
+dst = J['dst']
+out.save(dst, 'WEBP', quality=J['quality'], method=6) if dst.endswith('.webp') else out.save(dst)
+if J.get('strip'): strip.crop((0, 0, L, segH)).save(J['strip'])
 `;
 
-/** 续画参考图：python3 -I -c CONT_PY seg1 dst segW segH overlap —— 第一段的末尾 overlap 宽贴在新画布最左边，其余留底色 */
+/**
+ * 续画参考图：python3 -I -c CONT_PY prev dst segW segH overlap [first overlapR]
+ * 前一段的末尾 overlap 宽贴在新画布最左边；闭合环的最后一段再把第一段的开头 overlapR 宽贴在最右边；其余留底色。
+ */
 export const CONT_PY = String.raw`
 import sys
 from PIL import Image
@@ -175,5 +353,9 @@ segW, segH, ov = map(int, sys.argv[3:6])
 A = Image.open(a).convert('RGB').resize((segW, segH), Image.LANCZOS)
 out = Image.new('RGB', (segW, segH), (14, 10, 7))
 out.paste(A.crop((segW - ov, 0, segW, segH)), (0, 0))
+if len(sys.argv) > 7:
+    F = Image.open(sys.argv[6]).convert('RGB').resize((segW, segH), Image.LANCZOS)
+    ovr = int(sys.argv[7])
+    out.paste(F.crop((0, 0, ovr, segH)), (segW - ovr, 0))
 out.save(dst)
 `;

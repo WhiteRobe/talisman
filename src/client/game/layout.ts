@@ -30,3 +30,11 @@ export function center(id: string): [number, number] {
   const r = RECTS[id];
   return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
 }
+
+/**
+ * 中圈四角的 L 形格伸出去、上面 RECTS 没框进去的那一小截（只给重绘版图画格线 / 示意图用，点击区不变）：
+ * 诅咒林地 m4 往下、术士洞穴 m8 往上、神庙 m12 往上、威能之门 m0 往下各伸出一条，补上和相邻格之间的空缝。
+ */
+export const MAIN_ART_EXTRA: Record<string, [number, number, number, number][]> = {
+  m0: [[305, 510, 515, 535]], m4: [[1980, 510, 2205, 538]], m8: [[1980, 1145, 2205, 1185]], m12: [[305, 1150, 515, 1185]],
+};

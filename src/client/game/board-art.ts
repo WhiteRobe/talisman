@@ -5,17 +5,25 @@
 // 风景用哪张：版图画风（成就奖励 board:mist|warm|autumn → scene-b|a|c，见 shared/rewards.ts 的 BOARD_SCENE；没解锁的退回晨雾 B）
 //   > SCENE_PICK 里给这块版图定下的 > DEFAULT_SCENE（B）> 第一张已画好的；
 //   开发模式下 prefs.boardPlaceholder：用经典底图当风景占位（SCENE_PLACEHOLDER），先看格线和名牌效果。
-// 回退：这块版图还没有重绘方案，或者一张风景都没有（也没开占位）→ 整块用经典底图（返回 null）；名牌底图没画 → SVG 羊皮纸。
+// 回退：这块版图还没有重绘方案，或者一张风景都没有（也没开占位）→ 整块用经典底图（返回 null）；名牌底图（所有版图共用一张）没画 → SVG 羊皮纸。
 import { ART_BOARD } from '../art-manifest';
 import { SPACE } from '../../data';
 import type { SpaceDef } from '../../data/types';
 import { WOODLAND_EXTRA, WOODLAND_RECTS } from './woodland-layout';
+import { CITY_EXTRA, CITY_RECTS } from './city-layout';
+import { DUNGEON_EXTRA, DUNGEON_RECTS } from './dungeon-layout';
+import { HIGHLAND_EXTRA, HIGHLAND_RECTS } from './highland-layout';
+import { MAIN_ART_EXTRA, RECTS as MAIN_RECTS } from './layout';
 
 type Rect = [number, number, number, number];
-/** 有重绘方案的版图（目前只有林地） */
-export type RedrawBoard = 'woodland';
+/** 有重绘方案的版图：四块角落版图 + 主版图（龙之塔、深渊国度没有扫描图，不在此列） */
+export type RedrawBoard = 'woodland' | 'city' | 'dungeon' | 'highland' | 'main';
 const LAYOUT: Record<RedrawBoard, { rects: Record<string, Rect>; extra: Record<string, Rect[]> }> = {
   woodland: { rects: WOODLAND_RECTS, extra: WOODLAND_EXTRA },
+  city: { rects: CITY_RECTS, extra: CITY_EXTRA },
+  dungeon: { rects: DUNGEON_RECTS, extra: DUNGEON_EXTRA },
+  highland: { rects: HIGHLAND_RECTS, extra: HIGHLAND_EXTRA },
+  main: { rects: MAIN_RECTS, extra: MAIN_ART_EXTRA },
 };
 export const REDRAW_BOARDS = Object.keys(LAYOUT) as RedrawBoard[];
 
@@ -59,6 +67,17 @@ const SUMMARY: Record<string, string> = {
   mystic_glen: '掷 2 骰 · 抽差值张',
   mabs_lair: '与玛布女王战斗',
   meeting_with_destiny: '结算路途天命',
+  // 城市
+  city_gate: '买卖通缉令', town_square: '移来 1 张牌', armoury: '买武器防具', stables: '买坐骑', magic_emporium: '买魔法物品',
+  rogues_guild: '拜访牧师或会长', wharf: '付 1 金 · 渡海', soothsayer: '付金币补命运', jail: '掷骰越狱', high_temple: '掷骰祈祷',
+  // 地下城
+  library: '掷骰翻开古籍', kitchen: '可掷骰吃东西', monster_pit: '掷骰定抽牌数',
+  // 高地
+  ruined_mine: '掷骰 · 矿井遭遇', glacier: '掷 2 骰 · 比力+技', lost_city: '掷 2 骰 · 寻宝',
+  // 主版图
+  village: '铁匠·治疗师·神秘人', city: '医生·炼金·女魔法师', desert: '失 1 命 · 抽 1 张', sentinel: '抽 1 张 · 守桥',
+  portal: '抽 1 张 · 通往内域', cursed_glade: '抽 1 张 · 禁用物品', runes: '抽 1 张 · 敌骰 +2', chasm: '掷骰 · 可能失命',
+  warlock: '掷骰接任务', mines: '掷 3 骰 · 传送', crypt: '掷 3 骰 · 传送', valley_of_fire: '持护符才能进入', crown: '施放谕令',
 };
 
 /** 名牌上的规则摘要：有手写的用手写的，抽牌格写“抽 N 张”，其余取规则第一句（最多 10 个字） */
@@ -73,6 +92,12 @@ const hasArt = (k: string) => ART_BOARD.has(k);
 
 /** 这块版图已经画好的风景候选 */
 export const sceneChoices = (board: string, has: (key: string) => boolean = hasArt): string[] => (LAYOUT[board as RedrawBoard] ? SCENE_IDS.filter((id) => has(`${board}/${id}`)) : []);
+
+/** 名牌底图：所有版图共用一张（清单里只在林地出一条 plate）；某块版图自己有 plate 就优先用自己的 */
+function plateOf(board: string, has: (key: string) => boolean): string | null {
+  const b = [board, ...REDRAW_BOARDS].find((x) => has(`${x}/plate`));
+  return b ? boardArtHref(b, 'plate') : null;
+}
 
 /** 某块版图的重绘方案；null = 整块用经典底图。pick = 版图画风对应的风景 id（或 SCENE_PLACEHOLDER） */
 export function redrawPlan(board: string, has: (key: string) => boolean = hasArt, pick?: string): RedrawPlan | null {
@@ -90,7 +115,7 @@ export function redrawPlan(board: string, has: (key: string) => boolean = hasArt
     board: board as RedrawBoard,
     scene: sceneId === SCENE_PLACEHOLDER ? null : boardArtHref(board, sceneId),
     sceneId,
-    plate: has(`${board}/plate`) ? boardArtHref(board, 'plate') : null,
+    plate: plateOf(board, has),
     cells,
   };
 }
