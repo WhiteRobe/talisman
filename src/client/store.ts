@@ -97,6 +97,12 @@ export interface Prefs {
   contrast?: boolean;
   /** 色弱友好：座位颜色换一组，阵营 / 力量 / 技巧 / 增减加形状提示 */
   cbSafe?: boolean;
+  /** 推荐选项（新手辅助）：缺省时没走完教学关第一章就开、走完就关（见 recommendOn） */
+  recommend?: boolean;
+  /** 落点风险预览：移动选目的地时，格子信息卡里的“如果停在这里”（缺省开） */
+  landing?: boolean;
+  /** 术语解释：卡牌、日志、托盘问句、格子信息卡、手册里的术语加下划线，悬停看解释（缺省开） */
+  terms?: boolean;
 }
 const PREF_KEY = 'tl.prefs.v1';
 function loadPrefs(): Prefs {

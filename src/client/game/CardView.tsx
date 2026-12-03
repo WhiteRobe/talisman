@@ -5,6 +5,7 @@ import { myCharArt } from '../cosmetics/store';
 import { AlignBadge, EffectLine } from './Glyphs';
 import { Icon, TYPE_ICON_NAME } from '../icons';
 import { isRare } from './lux/rare';
+import { termify } from '../ui/Terms';
 
 export const TYPE_ZH: Record<string, string> = {
   event: '事件', enemy: '敌人', stranger: '陌生人', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
@@ -23,6 +24,8 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
   const d = CARD[id];
   if (!d) return null;
   const stat = d.str !== undefined ? { k: '力量', v: d.str } : d.craft !== undefined ? { k: '技巧', v: d.craft } : null;
+  // 卡牌文字里的术语：整张牌只标第一次
+  const seen = new Set<string>();
   return (
     <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}${isRare(id) ? ' lux-rare' : ''}`} data-wm={TYPE_ICON[d.type] ?? '✦'}>
       <div class="card-head">
@@ -41,8 +44,8 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
       </div>
       {size !== 'sm' && (
         <ClampText fixed={fixed}>
-          {d.when && <p class="card-when">{d.when}</p>}
-          {d.text.split('\n').map((t, _i, all) => (all.length > 1 ? <EffectLine t={t} /> : <p>{t}</p>))}
+          {d.when && <p class="card-when">{termify(d.when, seen)}</p>}
+          {d.text.split('\n').map((t, _i, all) => (all.length > 1 ? <EffectLine t={t} seen={seen} /> : <p>{termify(t, seen)}</p>))}
           {extra && <p class="card-extra">{extra}</p>}
         </ClampText>
       )}

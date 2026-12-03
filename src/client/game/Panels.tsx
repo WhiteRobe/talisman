@@ -14,6 +14,10 @@ import { CardView } from './CardView';
 import { ALIGN_ICON, DieFace, Icon, TAG_ICON_NAME, optIconName } from '../icons';
 import { lookOf, myCharArt, seatCharArt } from '../cosmetics/store';
 import { FrameDeco, TitleTag } from '../cosmetics/ui';
+import type { OddsBrief, OddsInfo, Option } from '../../engine/types';
+import { termify } from '../ui/Terms';
+import { recommend, recommendOn } from './recommend';
+import { landingOn, landingPreview, oddsText, pct } from './landing';
 
 /** 只用视图数据估算力量 / 技巧（不含战斗时的武器加成） */
 function stats(p: PlayerView, view: GameView) {
@@ -305,6 +309,8 @@ function useEntities(players: PlayerView[]) {
 
 function richLog(t: string, ents: { map: Map<string, Ent>; re: RegExp }) {
   const out: preact.ComponentChildren[] = [];
+  // 实体（卡名、角色名、地名……）优先；实体之间的纯文字再标术语，整条日志里同一术语只标第一次
+  const seen = new Set<string>();
   let last = 0;
   for (const m of t.matchAll(ents.re)) {
     const w = m[0];
@@ -315,14 +321,14 @@ function richLog(t: string, ents: { map: Map<string, Ent>; re: RegExp }) {
       if (id) ent = { kind: 'card', id };
     } else ent = ents.map.get(w);
     if (!ent) continue;
-    if (i > last) out.push(t.slice(last, i));
+    if (i > last) out.push(termify(t.slice(last, i), seen));
     const hover = ent.kind === 'card' ? hoverCardProps(ent.id) : ent.kind === 'space' ? hoverSpaceProps(ent.id) : ent.kind === 'figure' ? hoverFigureProps(ent.id) : ent.id ? hoverCharProps(ent.id) : {};
     // 玩家名字：保留座位色，有名字颜色（成就奖励）时只加一道同色系的下划线和光晕
     const nc = ent.kind === 'player' && ent.seat !== undefined ? lookOf(ent.seat).name : undefined;
     out.push(<span class={`ent ent-${ent.kind}${nc ? ` nc-log nc-l-${nc}` : ''}`} style={ent.seat !== undefined ? { '--seat': SEAT_COLORS[ent.seat] } as Record<string, string> : undefined} {...hover}>{w}</span>);
     last = i + w.length;
   }
-  if (last < t.length) out.push(t.slice(last));
+  if (last < t.length) out.push(termify(t.slice(last), seen));
   return out;
 }
 
@@ -580,9 +586,11 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
   }
   const me = view.me !== null ? view.players[view.me] : null;
   const here = me && spaceAt(view as unknown as GameState, me.space);
+  const rec = recommendOn() ? recommend(view, d) : null;
   return (
     <div class="decision">
-      <div class="d-prompt">{d.prompt}</div>
+      <div class="d-prompt">{termify(d.prompt)}</div>
+      {d.odds && <OddsLine o={d.odds} />}
       {card && CARD[card] && <div class="d-card"><CardView id={card} size="md" /></div>}
       <div class="d-opts">
         {d.options.map((o, i) => {
@@ -595,8 +603,10 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
               onMouseLeave={() => onHoverOpt?.(null)}
               title={o.hint}
             >
-              <span>{i < 9 && <kbd>{i + 1}</kbd>}{o.label}</span>
+              <span>{i < 9 && <kbd>{i + 1}</kbd>}{o.label}{rec?.index === i && <i class="d-rec" title={rec.reason}>推荐</i>}</span>
               {o.hint && <small>{o.hint}</small>}
+              {optOdds(d, o) && <small class="d-odds">{oddsText(optOdds(d, o)!)}</small>}
+              {rec?.index === i && <small class="d-rec-why">💡 {rec.reason}</small>}
             </button>
           );
         })}
@@ -621,7 +631,7 @@ const optIcon = (label: string, v: string, tag: string) => optIconName(label, !!
 const TAG_ICON = TAG_ICON_NAME;
 
 /** 版图底边的行动托盘：左边提示牌，右边一排行动牌，鼠标在选项之间移动不会经过版图 */
-export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setOpen, onCard, peek, who, color, extra }: {
+export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setOpen, onCard, peek, who, color, extra, noRec }: {
   view: GameView;
   /** 演示 AI 的选择：只读，亮出它选的那一项 */
   peek?: AiPeek | null;
@@ -635,6 +645,8 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
   onCard: (id: string) => void;
   /** 托盘上方的附加说明条（响应类询问：谁的回合、发动效果、全部跳过……） */
   extra?: preact.ComponentChildren;
+  /** 不挂推荐角标（教学关有自己的引导，别和剧本打架） */
+  noRec?: boolean;
 }) {
   const d = peek ? { prompt: peek.prompt, options: peek.options, card: peek.card, tag: 'choice' as const } : view.decision!;
   const card = d.card ?? (peek ? undefined : view.focus);
@@ -642,6 +654,16 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
   const here = !peek && me && spaceAt(view as unknown as GameState, me.space);
   const pick = peek?.pick ?? null;
   const shown = open || !!peek;
+  // 只给自己面前的询问算：推荐角标、落点风险色点（AI 演示时不算）
+  const mine = !peek && view.decision ? view.decision : null;
+  const rec = mine && !noRec && recommendOn() ? recommend(view, mine) : null;
+  const dots = mine && mine.tag === 'move' && landingOn() ? moveRisks(view, mine) : null;
+  const press = useRef<{ t: ReturnType<typeof setTimeout>; fired: boolean } | null>(null);
+  // 推荐理由：悬停或长按时浮出一句（和卡牌悬停同一个浮层）
+  const whyKey = 'rec-why';
+  const showWhy = (e: { clientX: number; clientY: number }, label: string) => { if (rec) hoverCard.value = { id: whyKey, x: e.clientX, y: e.clientY - 60, tip: `💡 推荐「${label}」\n${rec.reason}` }; };
+  const hideWhy = () => { if (hoverCard.value?.id === whyKey) hoverCard.value = null; };
+  useEffect(() => () => { if (hoverCard.value?.id === whyKey) hoverCard.value = null; }, []);
   return (
     <div class={`tray ${shown ? 'open' : 'closed'} ${peek ? 'ai' : ''}`} style={color ? { '--who': color } as Record<string, string> : undefined}>
       <div class="tray-plaque" onClick={() => !peek && setOpen(!open)} title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起托盘，看清版图' : '展开选项'}>
@@ -649,7 +671,8 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
         <div class="tray-text">
           {who && <small class="tray-who">{who}{peek && <em class="tray-watch">正在选择 · 你只能看</em>}</small>}
           {/* 引擎的问句是对选择者说的（“你的回合”“你 6 对 10”）；看 AI 选择时把开头的“你”换成它的名字 */}
-          <b>{peek && who ? d.prompt.replace(/^你的回合/, `${who} 的回合`).replace(/^你(?=[ ：:，])/, who) : d.prompt}</b>
+          <b>{peek && who ? d.prompt.replace(/^你的回合/, `${who} 的回合`).replace(/^你(?=[ ：:，])/, who) : termify(d.prompt)}</b>
+          {mine?.odds && <OddsLine o={mine.odds} />}
           {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}><Icon name="location" /> {here.name}（悬停看规则）</small>}
         </div>
         {card && CARD[card] && <div class="tray-card" onClick={(e) => { e.stopPropagation(); onCard(card); }} {...hoverCardProps(card)}><CardView id={card} size="sm" /></div>}
@@ -660,14 +683,34 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
             const sp = optSpace(String(o.v));
             const hot = !!sp && sp === hoverSpace;
             return (
-              <button key={`${d.prompt}-${i}`} data-v={String(o.v)} class={`tile ${hot ? 'hot' : ''} ${pick === i ? 'picked' : pick !== null ? 'faded' : ''}`}
-                style={{ animationDelay: `${i * 60}ms` }} title={o.hint ? `${o.label}：${o.hint}` : o.label}
-                onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}
+              <button key={`${d.prompt}-${i}`} data-v={String(o.v)} class={`tile ${hot ? 'hot' : ''} ${pick === i ? 'picked' : pick !== null ? 'faded' : ''} ${rec?.index === i ? 'rec' : ''}`}
+                style={{ animationDelay: `${i * 60}ms` }} title={rec?.index === i ? `推荐：${rec.reason}` : o.hint ? `${o.label}：${o.hint}` : o.label}
+                onClick={() => {
+                  // 长按看了推荐理由：这一下不算选择
+                  if (press.current?.fired) { press.current = null; return; }
+                  if (!peek) choose(o.v);
+                }}
+                onMouseEnter={(e) => { onHoverOpt?.(sp); if (rec?.index === i) showWhy(e, o.label); }} onMouseLeave={() => { onHoverOpt?.(null); hideWhy(); }}
+                onPointerDown={(e) => {
+                  if (e.pointerType === 'mouse' || rec?.index !== i) return;
+                  const at = { clientX: e.clientX, clientY: e.clientY };
+                  const t = setTimeout(() => {
+                    if (press.current) press.current.fired = true;
+                    showWhy(at, o.label);
+                    setTimeout(hideWhy, 3500);
+                  }, 450);
+                  press.current = { t, fired: false };
+                }}
+                onPointerUp={() => { if (press.current && !press.current.fired) { clearTimeout(press.current.t); press.current = null; } }}
+                onPointerCancel={() => { if (press.current) clearTimeout(press.current.t); press.current = null; }}
                 disabled={!!peek} tabIndex={peek ? -1 : undefined}>
                 {i < 9 && !peek && <kbd>{i + 1}</kbd>}
                 <i class="tile-ic"><Icon name={optIcon(o.label, String(o.v), d.tag)} /></i>
                 <span class="tile-label">{o.label}</span>
                 {o.hint && <small class="tile-hint">{o.hint}</small>}
+                {mine && optOdds(mine, o) && <small class={`tile-odds ${oddsTone(optOdds(mine, o)!)}`}>{oddsShort(optOdds(mine, o)!)}</small>}
+                {dots?.[i] && <i class={`tile-risk risk-${dots[i]!.risk}`} title={dots[i]!.summary} />}
+                {rec?.index === i && <i class="tile-rec">推荐</i>}
               </button>
             );
           })}
@@ -677,4 +720,39 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
       {extra}
     </div>
   );
+}
+
+/** 选项上要显示的胜率：选项自带的（开打、攻击、可选的打法），或重掷询问的“重掷 / 接受”两项 */
+function optOdds(d: { odds?: OddsInfo; options: Option[] }, o: Option): OddsBrief | null {
+  if (o.odds) return o.odds;
+  if (d.odds?.kind === 'reroll' && o.v === 'yes') return d.odds;
+  if (d.odds?.kind === 'reroll' && o.v === 'no' && d.odds.now) return d.odds.now;
+  return null;
+}
+/** 角标上的短写：“胜 62%” */
+const oddsShort = (o: OddsBrief) => `${o.approx ? '约' : ''}胜 ${pct(o.win)}${o.tie >= 0.005 ? ` · 平 ${pct(o.tie)}` : ''}`;
+const oddsTone = (o: OddsBrief) => (o.win >= 0.65 ? 'good' : o.lose >= 0.5 ? 'bad' : 'mid');
+
+/** 托盘说明里的胜率：战斗前“胜 / 平 / 负”，重掷时“重掷后胜率约 X%” */
+export function OddsLine({ o }: { o: OddsInfo }) {
+  const notes = o.notes?.length ? o.notes.join('；') : '';
+  if (o.kind === 'reroll') {
+    const now = o.now ? (o.now.win >= 1 ? '现在：赢' : o.now.lose >= 1 ? '现在：输' : o.now.tie >= 1 ? '现在：平手' : `现在：胜 ${pct(o.now.win)}`) : '';
+    return <small class={`tray-odds ${oddsTone(o)}`} title={notes || undefined}>🎲 重掷后胜率{o.approx ? '约' : ''} {pct(o.win)}（平 {pct(o.tie)} · 负 {pct(o.lose)}）{now && <em>{now}</em>}</small>;
+  }
+  return (
+    <small class={`tray-odds ${oddsTone(o)}`} title={notes || undefined}>
+      {o.psychic ? '✦' : '⚔'} {o.mine !== undefined && <>你 {o.mine}+骰 对 {o.vs} {o.theirs}+骰：</>}{oddsText(o)}{o.death ? <em>（当场被杀死 {pct(o.death)}）</em> : null}
+      {notes && <i class="odds-note">ⓘ</i>}
+    </small>
+  );
+}
+
+/** 移动询问每个选项的落点风险（托盘上的色点） */
+function moveRisks(view: GameView, d: { seat: number; options: Option[] }) {
+  return d.options.map((o) => {
+    const sp = o.v === 'portal' ? 'm0' : SPACE[o.v] ? o.v : null;
+    if (!sp) return null;
+    return landingPreview(view, d.seat, sp, { bridge: !!o.hint?.includes('经哨兵桥过河'), portal: o.v === 'portal' });
+  });
 }

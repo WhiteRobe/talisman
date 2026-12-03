@@ -6,8 +6,10 @@ import { Icon } from '../icons';
 import { usePageTurn } from '../pageturn';
 import { TYPE_ZH } from './CardView';
 import '../book.css';
+import { termify, useManualHandler } from '../ui/Terms';
 
-const rich = (t: string) => t.split(/\*\*(.+?)\*\*/g).map((x, i) => (i % 2 ? <b>{x}</b> : x));
+/** 粗体 + 术语下划线（同一段里同一个术语只标第一次；指回本章 skip 的术语不标） */
+const rich = (t: string, skip?: string, seen = new Set<string>()) => t.split(/\*\*(.+?)\*\*/g).map((x, i) => (i % 2 ? <b>{termify(x, seen, skip)}</b> : termify(x, seen, skip)));
 
 /** 手册正文：每行一段，“- ”开头是列表项，**粗体**。bullet：书本里的版式，列表项前用这个图标 */
 export function ManualBody({ s, bullet }: { s: ManualSection; bullet?: string }) {
@@ -18,10 +20,10 @@ export function ManualBody({ s, bullet }: { s: ManualSection; bullet?: string })
     list = [];
   };
   for (const line of s.body) {
-    if (line.startsWith('- ')) list.push(<li>{bullet && <Icon name={bullet} class="li-ic" title="" />}{rich(line.slice(2))}</li>);
+    if (line.startsWith('- ')) list.push(<li>{bullet && <Icon name={bullet} class="li-ic" title="" />}{rich(line.slice(2), s.id)}</li>);
     else {
       flush();
-      out.push(<p>{rich(line)}</p>);
+      out.push(<p>{rich(line, s.id)}</p>);
     }
   }
   flush();
@@ -136,6 +138,12 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
     setCur(id);
     setDrawer(false);
   };
+  // 点正文（或别处）的术语：翻到对应章节；本局没开的扩展章节先把“其他扩展”展开
+  useManualHandler((id) => {
+    if (!MANUAL.some((m) => m.id === id)) return;
+    if (off.some((m) => m.id === id)) setAll(true);
+    go(id);
+  });
   // 翻页：一张书页以中缝为轴翻过去（pageturn.ts），窄屏时整页向左卷走
   const bookRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLElement>(null);
