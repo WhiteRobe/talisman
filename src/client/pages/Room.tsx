@@ -139,7 +139,12 @@ function RoomInner({ id }: { id: string }) {
         }} />
       </>
     );
-    return <Board session={s} extra={extra} top={<OnlineHud s={s} names={names} />} />;
+    // 离开：坐着的真人在对局中离开要确认（座位掉线 20 秒后由 AI 代打，回来自动交还）
+    const seated = s.you.value !== null && s.view.value?.phase !== 'over';
+    const leave = seated
+      ? { to: '/online', label: '回大厅', note: '离开后 AI 代打', hint: '回到大厅（对局继续，你的座位由 AI 代打，回到房间就能接着玩）', confirm: '离开这局？你的座位 20 秒后由 AI 代打，从大厅回到这个房间就能接着玩。' }
+      : { to: '/online', label: '回大厅', hint: '回到大厅' };
+    return <Board session={s} extra={extra} top={<OnlineHud s={s} names={names} />} leave={leave} />;
   }
 
   const link = `${invite.base}/#/room/${room.id}`;
@@ -165,7 +170,7 @@ function RoomInner({ id }: { id: string }) {
                 ) : <span class="muted">空</span>}
                 <span class="spacer" />
                 {(!st || (host && st.ai)) && s.you.value !== i && <button class="btn small" onClick={() => s.send({ type: 'sit', seat: i })}>坐这里</button>}
-                {host && st?.userId !== room.hostId && <button class="btn small ghost" onClick={() => s.send({ type: 'kick', seat: i })}>{!st ? '放 AI' : st.ai ? '清空' : '请离'}</button>}
+                {host && st?.userId !== room.hostId && <button class="btn small ghost" onClick={() => (!st || st.ai || confirm(`请 ${st.name} 离开座位？`)) && s.send({ type: 'kick', seat: i })}>{!st ? '放 AI' : st.ai ? '清空' : '请离'}</button>}
               </div>
             ))}
           </div>
@@ -185,7 +190,8 @@ function RoomInner({ id }: { id: string }) {
           </div>
         </section>
         <section class="panel">
-          <h2>设置</h2>
+          <h2>房间设置</h2>
+          {!host && <p class="note">只有房主能改，改动会实时同步过来。</p>}
           <div class="field">
             <label>座位数</label>
             <div class="seg">{[2, 3, 4, 5, 6].map((k) => <button type="button" disabled={!host} class={room.config.seats === k ? 'on' : ''} onClick={() => setConfig({ ...room.config, seats: k })}>{k}</button>)}</div>

@@ -89,8 +89,12 @@ function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
 /** 托盘还没出现过时预留的高度（一般的行动托盘差不多这么高） */
 const TRAY_GUESS = 100;
 
-/** extra：右栏顶部的附加内容；top：中间一栏顶部的状态条（在线对局的连接状态、倒计时） */
-export function Board({ session, extra, top }: { session: GameSession; extra?: preact.ComponentChildren; top?: preact.ComponentChildren }) {
+/** 离开对局：去哪；label / note 是快捷菜单里那一行的文字，hint 是左上角 ← 的悬停提示；confirm 给了就先问一句（在线对局离开后由 AI 代打） */
+export interface Leave { to: string; label: string; note?: string; hint: string; confirm?: string }
+const LEAVE_OFFLINE: Leave = { to: '/', label: '回首页', note: '单机会自动存档', hint: '回到首页（单机对局会自动存档）' };
+
+/** extra：右栏顶部的附加内容；top：中间一栏顶部的状态条（在线对局的连接状态、倒计时）；leave：左上角 ← 和快捷菜单“离开”的行为 */
+export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session: GameSession; extra?: preact.ComponentChildren; top?: preact.ComponentChildren; leave?: Leave }) {
   const view = session.view.value;
   const log = session.log.value;
   const [hover, setHover] = useState<string | null>(null);
@@ -293,6 +297,8 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+      // 焦点在按钮上时空格是“按下这个按钮”，不再当成“选第一个选项”（否则一下按了两样）
+      if (e.key === ' ' && tag === 'BUTTON') return;
       const k = keys.current;
       if (e.key === 'Escape') {
         if (k.peek || k.manual) {
@@ -336,7 +342,9 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   }, [session]);
 
   // 新手引导：当前这条；点掉后旧的那张留一会儿折起来（钩子要在提前返回之前调用）
-  const tip = view && prefs.value.tutorial !== false && view.phase !== 'over' ? nextTip(view, tipsSeen) : null;
+  // 选角色的翻牌界面铺满屏幕，会盖住引导卡：这时先不出引导（选角色的建议写在翻牌界面里）；
+  // 回放和观战（没有“我”）也不出，免得在看别人的局时把提示消耗掉
+  const tip = view && view.me !== null && prefs.value.tutorial !== false && view.phase !== 'over' && view.decision?.tag !== 'pickChar' ? nextTip(view, tipsSeen) : null;
   const tipOut = useLinger(tip, 380, (t) => t.id);
   if (!view) return <div class="hero"><div class="empty-hint">加载中……</div></div>;
   const names = view.players.map((p) => p.name);
@@ -382,11 +390,11 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     <div class={`game ${sideClosed ? 'side-closed' : ''} ${compact ? 'compact' : ''}`}>
       <aside class="g-left">
         <div class="g-left-head">
-          <button class="back-btn" title="回到首页（单机对局会自动存档）" onClick={() => go('/')}>←</button>
+          <button class="back-btn" title={leave.hint} aria-label="离开对局" onClick={() => exit(leave)}>←</button>
           <span class="g-round">第 <b>{view.round}</b> 轮</span>
           {view.crownReached && <span class="flag bad" title="有人登上了王冠：现在死了就直接出局">👑</span>}
-          <button class="pm-toggle" title="快捷键与日志说明（?）" onClick={() => setManual('keys')}>?</button>
-          <button class="pm-toggle" title={compact ? '展开成完整角色卡' : '收成紧凑角色条，给版图更多空间'} onClick={() => setPrefs({ compactPlayers: !compact })}>{compact ? '▦' : '▤'}</button>
+          <button class="pm-toggle" title="快捷键与日志说明（?）" aria-label="快捷键与日志说明" onClick={() => setManual('keys')}>?</button>
+          <button class="pm-toggle" title={compact ? '展开成完整角色卡' : '收成紧凑角色条，给版图更多空间'} aria-label={compact ? '展开角色卡' : '收起角色卡'} onClick={() => setPrefs({ compactPlayers: !compact })}>{compact ? '▦' : '▤'}</button>
         </div>
         <div class="g-players">
           {view.players.map((p) => compact
@@ -456,7 +464,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
               </div>
             </div>
           )}
-          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" onClick={() => setRot(rot + 1)}>⟳</button>}>
+          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" aria-label="旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>}>
             {(cam, setLock) => <>
               <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
             {fx && <FxLayer fx={fx} names={names} onClick={next} from={(() => {
@@ -488,12 +496,12 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
       </main>
       <aside class="g-right">
         {extra && <div class="g-extra">{extra}</div>}
-        {!docked && !auto && !picking && <DecisionPanel view={view} choose={pick} names={names} onHoverOpt={setMark} hoverSpace={hover} />}
+        {/* 不再在右栏顶上放“等待 某某”：版图上方的回合横幅已经写了是谁的回合，这一块时有时无还会让日志上下跳 */}
         <div class="side-tabs">
           <button class={sideTab === 'log' ? 'on' : ''} title="冒险日志" onClick={() => { setSideTab('log'); setPrefs({ logClosed: false }); }}>📜<span> 日志</span></button>
           <button class={sideTab === 'state' ? 'on' : ''} title="牌堆、昼夜、预兆、巨龙等全局状态" onClick={() => { setSideTab('state'); setPrefs({ logClosed: false }); }}>🧭<span> 局势</span></button>
           <button class={`mobile-only ${sideTab === 'players' ? 'on' : ''}`} onClick={() => setSideTab('players')}>👥<span> 角色</span></button>
-          <button class="side-fold" title={sideClosed ? '展开右栏' : '收起右栏，给版图更多空间'} onClick={() => setPrefs({ logClosed: !prefs.value.logClosed })}>{sideClosed ? '⟨' : '⟩'}</button>
+          <button class="side-fold" title={sideClosed ? '展开右栏' : '收起右栏，给版图更多空间'} aria-label={sideClosed ? '展开右栏' : '收起右栏'} onClick={() => setPrefs({ logClosed: !prefs.value.logClosed })}>{sideClosed ? '⟨' : '⟩'}</button>
         </div>
         {!sideClosed && sideTab === 'log' && <LogPanel log={log} players={view.players} me={view.me} onCard={(id) => setPeek({ card: id })} />}
         {!sideClosed && sideTab === 'state' && <StatePanel view={view} onCard={(id) => setPeek({ card: id })} />}
@@ -503,7 +511,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
       </aside>
       <TableFx session={session} view={view} />
       <LuxRoot session={session} view={view} fx={fx} />
-      <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} />
+      <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} leave={leave} />
       {/* 对局总结放在卡牌预览、手册、悬停卡片之前，让它们能叠在总结上面 */}
       {view.phase === 'over' && sumOpen && (
         <Summary view={view} log={log} onClose={() => setSumOpen(false)} onHome={() => go('/')}
@@ -521,7 +529,7 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
           </div>
         </div>
       )}
-      {picking && <CharPick key={`${d!.seat}:${d!.options.map((o) => o.v).join()}`} view={view} d={d!} choose={pick} />}
+      {picking && <CharPick key={`${d!.seat}:${d!.options.map((o) => o.v).join()}`} view={view} d={d!} choose={pick} top={top} />}
       <HoverCard view={view} />
       {manual && <ManualModal packs={view.options.packs} start={manual} onClose={() => setManual(null)} />}
     </div>
@@ -645,9 +653,9 @@ function CamView({ geo, focus, frame, aspect, inset, camKey, turn, extra, childr
           onClick={() => (camMode === 'follow' ? setLock(cur(), false) : setPrefs({ camMode: 'follow' }))}>
           {camMode === 'follow' ? '🎯 跟随' : '🔒 锁定'}
         </button>
-        <button title="放大（也可以用滚轮）" onClick={() => setLock({ ...cur(), z: cur().z * 1.3 }, false)}>＋</button>
-        <button title="缩小" onClick={() => setLock({ ...cur(), z: cur().z / 1.3 }, false)}>－</button>
-        <button title="看整张版图" onClick={() => setLock({ z: 1, cx: geo.w / 2, cy: geo.h / 2 }, false)}>⤢</button>
+        <button title="放大（也可以用滚轮）" aria-label="放大" onClick={() => setLock({ ...cur(), z: cur().z * 1.3 }, false)}>＋</button>
+        <button title="缩小" aria-label="缩小" onClick={() => setLock({ ...cur(), z: cur().z / 1.3 }, false)}>－</button>
+        <button title="看整张版图" aria-label="看整张版图" onClick={() => setLock({ z: 1, cx: geo.w / 2, cy: geo.h / 2 }, false)}>⤢</button>
         {extra}
       </div>
       {children(cam, setLock)}
@@ -720,6 +728,12 @@ if (typeof document !== 'undefined') {
     }
   }, true);
 }
+/** 离开对局：要确认的先问一句 */
+function exit(l: Leave) {
+  if (l.confirm && !confirm(l.confirm)) return;
+  go(l.to);
+}
+
 /** 设置面板里的一行：图标 + 名称，右边是分段选项或开关 */
 function SetRow({ icon, label, hint, children }: { icon: string; label: string; hint?: string; children: preact.ComponentChildren }) {
   return (
@@ -755,8 +769,19 @@ function useUndoConfirm(undo?: () => void): [armed: boolean, press: () => void] 
 
 /** 右下角：悔一步 + 倍速 + 齿轮。齿轮点开是向上展开的快捷面板（倍速、声音、悔棋、手册、回首页），
  *  完整设置在“⚙ 设置”里（分页的设置面板，settings/Settings.tsx） */
-function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
+function Hud({ undo, onManual, leave }: { undo?: () => void; onManual: () => void; leave: Leave }) {
   const [open, setOpen] = useState(false);
+  // 快捷菜单开着时 Esc 先合上它（不传给对局：否则会把底下的托盘收起来）
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [open]);
   const [armed, pressUndo] = useUndoConfirm(undo);
   const snd = audioPrefs.value.music || audioPrefs.value.sfx;
   const close = () => setOpen(false);
@@ -777,13 +802,13 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
           <div class="hs-sep" />
           {undo && <button class={`hs-link ${armed ? 'armed' : ''}`} onClick={() => { pressUndo(); if (armed || !prefs.value.undoConfirm) close(); }}><i class="hs-ic">↶</i><span>{armed ? '再点一次确认悔棋' : '悔一步'}</span><small>撤回你刚才的选择</small></button>}
           <button class="hs-link" onClick={() => { onManual(); close(); }}><i class="hs-ic">📖</i><span>手册</span></button>
-          <button class="hs-link" onClick={() => go('/')}><i class="hs-ic">←</i><span>回首页</span><small>单机会自动存档</small></button>
+          <button class="hs-link" onClick={() => { close(); exit(leave); }}><i class="hs-ic">←</i><span>{leave.label}</span>{leave.note && <small>{leave.note}</small>}</button>
           <button class="hs-main" onClick={() => { close(); openSettings(); }}>⚙ 设置<em>›</em></button>
         </div>
       )}
       {undo && <button class={`hud-undo ${armed ? 'armed' : ''}`} title={armed ? '再点一次确认悔棋' : '撤回你刚才的选择'} onClick={pressUndo}>↶<small>{armed ? '确认？' : '悔一步'}</small></button>}
-      <button class={`hud-speed ${undo ? '' : 'solo'} ${prefs.value.turbo && prefs.value.speed ? 'turbo' : ''}`} title="倍速：加快动画和 AI 的动作（点一下切换；♾️ 超级快进）" onClick={nextSpeed}>⏩<small>{speedLabel()}</small></button>
-      <button class="hud-gear" title="快捷与设置" onClick={() => setOpen(!open)}>⚙</button>
+      <button aria-label={`倍速 ${speedLabel()}`} class={`hud-speed ${undo ? '' : 'solo'} ${prefs.value.turbo && prefs.value.speed ? 'turbo' : ''}`} title="倍速：加快动画和 AI 的动作（点一下切换；♾️ 超级快进）" onClick={nextSpeed}>⏩<small>{speedLabel()}</small></button>
+      <button class="hud-gear" title="快捷菜单：倍速、声音、悔棋、手册、设置" aria-label="快捷菜单" aria-expanded={open} onClick={() => setOpen(!open)}>⚙</button>
     </div>
   );
 }

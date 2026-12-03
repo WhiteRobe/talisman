@@ -48,7 +48,8 @@ function CharFace({ id }: { id: string }) {
  * 开局选角的翻牌仪式：几张角色牌背面朝上发出来，依次翻开，点一张就选它。
  * “随机”规则（只有一个选项）直接翻开那一张，点它或按钮出发。阵亡后换新角色也用这个。
  */
-export function CharPick({ view, d, choose }: { view: GameView; d: Decision; choose: (v: string) => void }) {
+/** top：铺满屏幕时会盖住中间一栏顶上的状态条（在线对局的连接状态、倒计时），在这里再显示一份 */
+export function CharPick({ view, d, choose, top }: { view: GameView; d: Decision; choose: (v: string) => void; top?: preact.ComponentChildren }) {
   const ids = d.options.map((o) => String(o.v)).filter((v) => CHARACTER[v]);
   const k = prefs.value.speed ?? 1;
   const [flipped, setFlipped] = useState(k ? 0 : ids.length);
@@ -74,10 +75,13 @@ export function CharPick({ view, d, choose }: { view: GameView; d: Decision; cho
   const others = view.phase === 'setup' ? view.players.filter((q) => q.seat !== d.seat) : [];
   return (
     <div class={`cpk n${ids.length} ${chosen ? 'done' : ''}`} style={{ '--seat': SEAT_COLORS[d.seat] } as Record<string, string>}>
+      {top && <div class="cpk-top">{top}</div>}
       <div class="cpk-head">
         <small class="cpk-who"><i />{p?.name}{view.phase !== 'setup' ? ' · 换一个新角色继续冒险' : ''}</small>
         <h2>{single ? '命运为你选定了' : d.prompt}</h2>
         <p>{single ? '随机分配角色：翻开的就是你的角色' : '翻开的牌里挑一位：看力量、技巧、能力，还有他从哪里出发、属于哪个阵营'}</p>
+        {/* 新手引导开着、第一次选角色时多一句建议（引导卡会被这个界面盖住，所以写在这里） */}
+        {!single && view.phase === 'setup' && prefs.value.tutorial !== false && <p class="cpk-tip">💡 第一次玩，挑力量或技巧高一点、本领看得懂的就行</p>}
       </div>
       <div class="cpk-row">
         {ids.map((id, i) => (

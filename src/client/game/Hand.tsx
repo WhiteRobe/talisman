@@ -125,7 +125,7 @@ export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string)
   return (
     <div class={`hand ${min ? 'min' : ''} ${fan ? 'fan' : ''}`} onClick={() => setMenu(null)}>
       <button type="button" class={`hand-tab ${hotN ? 'has-hot' : ''} ${total ? '' : 'empty'}`} title={min ? '展开我的手牌' : '收起手牌，看清版图'} onClick={(e) => { e.stopPropagation(); toggle(); }}>
-        <span>🎒 手牌</span><b>{total || '空'}</b>{hotN > 0 && <i class="hand-hot-n" title="当前可以直接用的牌">{hotN}</i>}{total > 0 && <em>{min ? '▴' : '▾'}</em>}
+        <span>🎒 手牌</span><b>{total || '空'}</b>{hotN > 0 && <i class="hand-hot-n" title="当前可以直接用的牌">{hotN} 可用</i>}{total > 0 && <em>{min ? '▴' : '▾'}</em>}
       </button>
       {!min && total > 0 && (
         <div class="hand-row">
