@@ -5,13 +5,13 @@ import { prefs } from '../../store';
 import { fightTier, fxLevel, fxOn, type FightTier } from '../../fxlevel';
 
 /** 战斗动画的时间线（毫秒，×1 倍速）：入场 → 冲撞 → 掷骰 → 亮出点数 → 分出胜负 → 结束 */
-export const FIGHT_T = { clash: 450, dice: 700, total: 1650, result: 2000, end: 3200 };
+export const FIGHT_T = { clash: 450, dice: 700, total: 1650, result: 2000, end: 4400 };
 /** 命运重掷：原骰被拍回、再滚一次要多出来的时间 */
 export const REROLL_MS = 1000;
 /** 掷骰：抛出、落地弹跳、停稳、亮出说明 */
 export const DICE_MS = 1500;
 /** 抽牌 / 翻牌：从牌堆飞出、翻面、停一下给人看、落到目标格 */
-export const CARD_MS = 1800;
+export const CARD_MS = 2800;
 /** 属性 / 卡牌飞向左侧角色卡 */
 export const FLY_MS = 760;
 /** 同一批飞行物之间的间隔 */
@@ -21,7 +21,7 @@ export const MOVE_MS = 800;
 /** 战斗“标准”档：整条时间线按这个比例缩短（幅度也小一些，见 FightFx） */
 export const FIGHT_STD = 0.75;
 /** 战斗“简洁”档：只亮出两边的点数和胜负 */
-export const FIGHT_SIMPLE = { total: 120, result: 420, end: 1300 };
+export const FIGHT_SIMPLE = { total: 120, result: 420, end: 2000 };
 /** 阵亡：画面褪成黑白、心跳暗角（lux，cinematic） */
 export const DEATH_MS = 1100;
 /** 结局过场：压暗 → 王冠与胜者立绘浮现 → 金色粒子 → 过渡到对局总结（lux，cinematic）；倍速再快也至少按 ×2 播 */

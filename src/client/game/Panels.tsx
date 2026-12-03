@@ -636,8 +636,9 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
       <div class="tray-plaque" onClick={() => !peek && setOpen(!open)} title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起托盘，看清版图' : '展开选项'}>
         <i class="tray-tag"><Icon name={peek ? 'ai' : TAG_ICON[d.tag] ?? 'choice'} /></i>
         <div class="tray-text">
-          {who && <small class="tray-who">{who}</small>}
-          <b>{d.prompt}</b>
+          {who && <small class="tray-who">{who}{peek && <em class="tray-watch">正在选择 · 你只能看</em>}</small>}
+          {/* 引擎的问句是对选择者说的（“你的回合”“你 6 对 10”）；看 AI 选择时把开头的“你”换成它的名字 */}
+          <b>{peek && who ? d.prompt.replace(/^你的回合/, `${who} 的回合`).replace(/^你(?=[ ：:，])/, who) : d.prompt}</b>
           {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}><Icon name="location" /> {here.name}（悬停看规则）</small>}
         </div>
         {card && CARD[card] && <div class="tray-card" onClick={(e) => { e.stopPropagation(); onCard(card); }} {...hoverCardProps(card)}><CardView id={card} size="sm" /></div>}
@@ -650,8 +651,9 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
             return (
               <button key={`${d.prompt}-${i}`} data-v={String(o.v)} class={`tile ${hot ? 'hot' : ''} ${pick === i ? 'picked' : pick !== null ? 'faded' : ''}`}
                 style={{ animationDelay: `${i * 60}ms` }} title={o.hint ? `${o.label}：${o.hint}` : o.label}
-                onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
-                {i < 9 && <kbd>{i + 1}</kbd>}
+                onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}
+                disabled={!!peek} tabIndex={peek ? -1 : undefined}>
+                {i < 9 && !peek && <kbd>{i + 1}</kbd>}
                 <i class="tile-ic"><Icon name={optIcon(o.label, String(o.v), d.tag)} /></i>
                 <span class="tile-label">{o.label}</span>
                 {o.hint && <small class="tile-hint">{o.hint}</small>}

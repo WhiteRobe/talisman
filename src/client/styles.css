@@ -2569,3 +2569,12 @@ button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 
 .drawer-scrim { position: fixed; inset: 0; z-index: 43; background: #0009; opacity: 0; pointer-events: none; transition: opacity var(--drawer-ms, 280ms) ease; }
 .drawer-open .drawer-scrim { opacity: 1; pointer-events: auto; }
 html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { transition: none; }
+
+/* AI 正在选择时的托盘：只能看。整体压暗加斜纹蒙层，选项去掉高亮和按键编号，鼠标不变成可点 */
+.tray.ai { background-image: repeating-linear-gradient(135deg, #0000 0 10px, #0000001f 10px 20px); }
+.tray.ai .tray-plaque { cursor: default; filter: saturate(.75); }
+.tray.ai .tile { cursor: default; filter: saturate(.45) brightness(.78); background: linear-gradient(#d9ccae, #bfae88); border-style: dashed; box-shadow: 0 2px 0 #4a3418, 0 4px 8px #0006; }
+.tray.ai .tile:hover { transform: none; background: linear-gradient(#d9ccae, #bfae88); box-shadow: 0 2px 0 #4a3418, 0 4px 8px #0006; }
+.tray.ai .tile:disabled { opacity: 1; }
+.tray.ai .tile.picked { filter: none; border-style: solid; background: linear-gradient(#fffbe8, #ffe08a); box-shadow: 0 0 0 2px var(--who, #e8b830), 0 0 22px var(--who, #ffd84a), 0 10px 16px #0009; }
+.tray-watch { margin-left: 8px; padding: 0 8px; border-radius: 999px; font-style: normal; font-size: 11px; color: #f3e2b0; background: #1b130ccc; border: 1px solid var(--who, #8a6a3a); }
