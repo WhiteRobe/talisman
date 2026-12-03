@@ -22,7 +22,7 @@ import { luxTokenMove } from './lux/token';
 import { useLinger } from './lux/paper';
 import { unionPath } from './outline';
 import { BoardArt } from './BoardArt';
-import { redrawPlan } from './board-art';
+import { redrawPlan, type RedrawBoard } from './board-art';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
@@ -104,9 +104,11 @@ const placeTransform = (c: Place) => (c.flip
   ? `translate(${c.ox + c.iw * c.sc},${c.oy + c.ih * c.sc}) scale(${c.sc}) rotate(180)`
   : `translate(${c.ox},${c.oy}) scale(${c.sc})`);
 const mainHref = () => (small ? '/art/board/board-s.webp' : '/art/board/board.webp');
+/** 主版图扫描图在重绘模式下也换成 BoardArt：格子坐标就是 layout.ts 的图片坐标，风景按 MAIN_FRAME 裁切，全景里不缩放 */
+const MAIN_ART = { board: 'main' as const, up: 0, sc: 1, crop: MAIN_FRAME };
 
-/** 画布上要画的扫描图。board / up / sc：角落版图的扫描图（重绘模式下换成 BoardArt），up = 它在屏幕上整体转了多少度，sc = 它相对画布坐标的缩放 */
-type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect; board?: Corner; up?: number; sc?: number };
+/** 画布上要画的扫描图。board / up / sc：角落版图和主版图的扫描图（重绘模式下换成 BoardArt），up = 它在屏幕上整体转了多少度，sc = 它相对画布坐标的缩放 */
+type Img = { href: string; w: number; h: number; transform: string; clip?: 'frame' | 'hole'; dim?: Rect; crop?: Rect; board?: RedrawBoard; up?: number; sc?: number };
 /** 没有扫描图、需要自绘的格子（全景里的深渊国度卡） */
 type Tile = { id: string; rect: Rect; realm: 'wraith' | 'rat' };
 type Layout = { R: Record<string, Rect>; W: number; H: number; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: { rect: Rect; realm: 'wraith' | 'rat' }[]; X?: [string, Rect][] };
@@ -117,7 +119,7 @@ function baseLayout(board: BoardId, packs: string[], challenge = false): Layout 
   if (board === 'tower' && challenge) return { R: CHALLENGE_TOWER_RECTS, W: W0, H: H0, imgs: [] };
   if (board === 'main') {
     const on = CORNERS.filter((b) => packs.includes(b));
-    if (!on.length) return { R: R0, W: W0, H: H0, imgs: [{ href: mainHref(), w: W0, h: H0, transform: '', clip: 'frame' }] };
+    if (!on.length) return { R: R0, W: W0, H: H0, imgs: [{ href: mainHref(), w: W0, h: H0, transform: '', clip: 'frame', ...MAIN_ART }] };
     const places = on.map((b) => [b, cornerPlace(b)] as const);
     let minX = 0, minY = 0, maxX = W0, maxY = H0;
     for (const [b, c] of places) {
@@ -134,7 +136,7 @@ function baseLayout(board: BoardId, packs: string[], challenge = false): Layout 
       for (const [id, rs] of Object.entries(EXTRAS[b] ?? {})) for (const r of rs) X.push([id, sh(placeRect(c, r))]);
       imgs.push({ href: `/art/board/${b}.webp`, w: c.iw, h: c.ih, transform: `translate(${-minX},${-minY}) ${placeTransform(c)}`, crop: CONTENT[b], board: b, up: c.flip ? 180 : 0, sc: c.sc });
     }
-    imgs.push({ href: mainHref(), w: W0, h: H0, transform: `translate(${-minX},${-minY})`, clip: 'frame' });
+    imgs.push({ href: mainHref(), w: W0, h: H0, transform: `translate(${-minX},${-minY})`, clip: 'frame', ...MAIN_ART });
     // 深渊国度：两张国度卡按规则摆在地下城和城市之间（亡灵领主领域靠地下城、鼠后巢穴靠城市），
     // 上排桥格对着地下城的隧道 / 城市的北侧小巷，下排对着洞窟 / 盗贼巷
     let tiles: Tile[] | undefined, cards: Layout['cards'];
@@ -212,7 +214,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
 }) {
   const geo = boardGeometry(board, rot, view.options.packs, !!view.ext.dragonChallenge);
   const RECTS = geo.rects;
-  // 重绘版图：素材画齐了一部分的角落版图换成 BoardArt（没画的格子 / 版图自动退回经典扫描图）
+  // 重绘版图：画好风景的版图（角落版图和主版图）换成 BoardArt（没画好的版图自动退回经典扫描图）
   const redrawn = prefs.value.boardStyle === 'redrawn';
   const scenePick = prefs.value.boardScene;
   const BOARD_W = geo.w;
