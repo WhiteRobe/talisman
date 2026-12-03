@@ -517,6 +517,7 @@ export function centerPrompt(spec: BoardSpec, spaces: SpaceDef[], landmarks: Rec
   });
   return [
     'The heart of a fantasy board game realm: the Inner Region, painted as a nearly straight-down aerial view from high above (very little perspective, no horizon, no sky), so that it reads correctly from every side of the board.',
+    'The ground is one flat continuous landscape running right out to all four edges of the picture: no raised plateau, no cliff or step around the edge, no frame, border or vignette — it will be blended seamlessly into the surrounding board.',
     'A scorched orange-red wasteland of cracked earth, dust, dunes and rocky outcrops under a burning amber haze, ringed by a loop of dusty track that links its eight places, with the great tower of the Crown of Command lying across the middle.',
     `Landmarks, each painted at its place in the layout: ${marks.join('; ')}.`,
     'Around the very edges of the picture the wasteland gives way to the rockier, greener ground of the middle region; that border will be blended into the surrounding painting.',

@@ -333,8 +333,11 @@ if c:
     im = Image.open(c['src']).convert('RGB').resize((x1 - x0, y1 - y0), Image.LANCZOS)
     m = Image.new('L', im.size, 0)
     h = c['hole']
-    ImageDraw.Draw(m).rectangle([h[0] - x0, h[1] - y0, h[2] - x0 - 1, h[3] - y0 - 1], fill=255)
-    m = m.filter(ImageFilter.GaussianBlur(c['feather'] / 2))
+    # 羽化带放在内域边线外侧：外圈横条靠内边那一条按提示词画成了渐暗的远景（“顶边渐隐”），
+    # 中心图要盖过这条暗边，否则内域四周会露出一圈方框。中心图比内域四边各多出 ≥ 60 像素，羽化在这段里走完。
+    g = c['feather'] * 0.6
+    ImageDraw.Draw(m).rectangle([h[0] - x0 - g, h[1] - y0 - g, h[2] - x0 - 1 + g, h[3] - y0 - 1 + g], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(c['feather'] / 3))
     out.paste(im, (x0, y0), m)
 dst = J['dst']
 out.save(dst, 'WEBP', quality=J['quality'], method=6) if dst.endswith('.webp') else out.save(dst)
