@@ -5,7 +5,7 @@ import { blankTally } from '../src/engine/tally';
 import { ACH, ACHIEVEMENTS, progressUnlocks, sanitizeReport, type AchReport } from '../src/shared/achievements';
 import { blankTrack, detectSeat } from '../src/client/achievements/detect';
 import { achTracker } from '../src/client/achievements/tracker';
-import { blankLocal, displayTotals, markSent, mergeRemote, normalizeLocal, pendingBatch, recordLocal } from '../src/client/achievements/local';
+import { batchOf, blankQueue, enqueue, freshUnlocks, markSent } from '../src/client/achievements/queue';
 import { LocalDb } from '../src/local/store';
 import { handleApi, type Backend } from '../src/server/api';
 import { signSession } from '../src/server/auth';
@@ -97,6 +97,8 @@ describe('成就检测', () => {
     expect(r.progress).toContainEqual({ counter: 'games', event: 'o:x', amount: 1 });
     expect(r.progress).toContainEqual({ counter: 'wins', event: 'o:x', amount: 1 });
     expect(r.progress).toContainEqual({ counter: 'endings', event: 'end_dragon_king', amount: 1 });
+    // 按角色的胜场（角色替换立绘的解锁条件）
+    expect(r.progress).toContainEqual({ counter: 'charwin:warrior', event: 'o:x', amount: 1 });
     // 输家只记局数
     const lose = detectSeat(blankTrack(), v, 1, [], 'o:x');
     expect(lose.unlocks).toEqual([]);
@@ -114,38 +116,45 @@ describe('成就检测', () => {
     expect(got.length).toBe(2);
     expect(got[1]).toEqual({ unlocks: [], progress: [{ counter: 'kills', event: 'o:x:0', amount: 2 }] });
   });
+
+  it('没登录正式账号时不检测：一条都不交；登录后从头补这局的日志', () => {
+    const got: AchReport[] = [];
+    let on = false;
+    const tr = achTracker('o:x', (r) => got.push(r), () => on);
+    const hit: LogEntry = { t: '移动', kind: 'move', seat: 0, space: 'crown' };
+    tr.feed(view({ tally: [{ wins: 1 }] }), [hit], [0]);
+    tr.feed(view({ tally: [{ wins: 2 }] }), [hit], [0]);
+    expect(got).toEqual([]);
+    on = true;
+    tr.feed(view({ tally: [{ wins: 2 }] }), [hit], [0]);
+    expect(got.length).toBe(1);
+    expect(got[0].unlocks.map((u) => u.id).sort()).toEqual(['first_crown', 'first_fight']);
+  });
 });
 
-describe('本机记录与合并', () => {
-  it('幂等：重复记录不重复计，新解锁只报一次', () => {
-    const d = blankLocal();
-    const r: AchReport = { unlocks: [{ id: 'first_fight', at: 100 }], progress: [{ counter: 'kills', event: 'o:a:0', amount: 20 }, { counter: 'kills', event: 'o:b:0', amount: 5 }] };
-    expect(recordLocal(d, r).sort()).toEqual(['first_fight', 'kills_25']);
-    expect(recordLocal(d, r)).toEqual([]);
-    expect(displayTotals(d).kills).toBe(25);
-    // 同一局的计数变小不影响，变大只取最大
-    recordLocal(d, { unlocks: [], progress: [{ counter: 'kills', event: 'o:a:0', amount: 3 }] });
-    expect(displayTotals(d).kills).toBe(25);
-    expect(d.pending.progress.length).toBe(2);
-    expect(d.pending.unlocks.map((u) => u.id)).toEqual(['first_fight']);
+describe('待上报队列', () => {
+  it('合并：同一事件取较大值，一次性成就保留最早时间；账号上已解锁的不再排队', () => {
+    const q = blankQueue();
+    enqueue(q, { unlocks: [{ id: 'first_fight', at: 100 }, { id: 'kills_25', at: 1 }], progress: [{ counter: 'kills', event: 'o:a:0', amount: 20 }] });
+    enqueue(q, { unlocks: [{ id: 'first_fight', at: 50 }, { id: 'first_crown', at: 9 }], progress: [{ counter: 'kills', event: 'o:a:0', amount: 3 }, { counter: 'kills', event: 'o:b:0', amount: 5 }] }, { first_crown: 1 });
+    // 累计类成就不排队（服务端按进度算）；first_crown 账号上已经有了
+    expect(q.unlocks).toEqual([{ id: 'first_fight', at: 50 }]);
+    expect(q.progress).toEqual([{ counter: 'kills', event: 'o:a:0', amount: 20 }, { counter: 'kills', event: 'o:b:0', amount: 5 }]);
   });
 
-  it('补传：分批、传完出队，期间变大的留着；合并账号上的成就', () => {
-    const d = blankLocal();
-    recordLocal(d, { unlocks: [{ id: 'first_fight', at: 100 }], progress: [{ counter: 'kills', event: 'o:a:0', amount: 2 }] });
-    const batch = pendingBatch(d, 300)!;
-    recordLocal(d, { unlocks: [], progress: [{ counter: 'kills', event: 'o:a:0', amount: 4 }] });
-    markSent(d, batch);
-    expect(d.pending.unlocks).toEqual([]);
-    expect(d.pending.progress).toEqual([{ counter: 'kills', event: 'o:a:0', amount: 4 }]);
-    mergeRemote(d, 'u1', { unlocks: { first_crown: 50, first_fight: 90 }, totals: { kills: 30 } });
-    expect(d.unlocks.first_crown).toBe(50);
-    expect(d.unlocks.first_fight).toBe(90);
-    expect(displayTotals(d).kills).toBe(30);
-    // 读回来时不认识的东西丢掉
-    const back = normalizeLocal(JSON.parse(JSON.stringify({ ...d, unlocks: { ...d.unlocks, nope: 1 } })));
-    expect(back.unlocks.nope).toBeUndefined();
-    expect(back.unlocks.first_crown).toBe(50);
+  it('分批上报、传完出队，期间变大的留着；新解锁按服务端返回的差值算', () => {
+    const q = blankQueue();
+    enqueue(q, { unlocks: [{ id: 'first_fight', at: 100 }], progress: [{ counter: 'kills', event: 'o:a:0', amount: 2 }] });
+    const batch = batchOf(q, 300)!;
+    enqueue(q, { unlocks: [], progress: [{ counter: 'kills', event: 'o:a:0', amount: 4 }] });
+    markSent(q, batch);
+    expect(q.unlocks).toEqual([]);
+    expect(q.progress).toEqual([{ counter: 'kills', event: 'o:a:0', amount: 4 }]);
+    expect(batchOf(blankQueue(), 300)).toBeNull();
+    const prev = { unlocks: { first_crown: 1 }, totals: {} };
+    expect(freshUnlocks(prev, { unlocks: { first_crown: 1, first_fight: 2, nope: 3 }, totals: {} })).toEqual(['first_fight']);
+    // 还没拉到过账号上的成就：不算新解锁（免得把老成就再弹一遍）
+    expect(freshUnlocks(null, { unlocks: { first_crown: 1 }, totals: {} })).toEqual([]);
   });
 
   it('上报校验：不认识的、累计类解锁、越界计数都丢掉', () => {
@@ -155,6 +164,8 @@ describe('本机记录与合并', () => {
     }, 1000);
     expect(r).toEqual({ unlocks: [{ id: 'first_fight', at: 1000 }], progress: [{ counter: 'kills', event: 'o:a:0', amount: 500 }, { counter: 'chars', event: 'warrior', amount: 1 }] });
     expect(sanitizeReport(null)).toBe('上报格式不对');
+    // 按角色的胜场：认识的角色才收，每局最多 1
+    expect(sanitizeReport({ progress: [{ counter: 'charwin:warrior', event: 'o:a', amount: 3 }, { counter: 'charwin:nobody', event: 'o:a', amount: 1 }] }, 1)).toEqual({ unlocks: [], progress: [{ counter: 'charwin:warrior', event: 'o:a', amount: 1 }] });
   });
 });
 

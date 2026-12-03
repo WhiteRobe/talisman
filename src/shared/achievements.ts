@@ -32,6 +32,12 @@ export const COUNTERS = {
   endings: '赢过的结局',
 } as const;
 export type CounterKey = keyof typeof COUNTERS;
+/**
+ * 按角色的胜场：charwin:<角色 id>，事件 = 一局（每局最多 1）。不对应成就，只给角色替换立绘这类奖励算解锁（shared/rewards.ts）。
+ */
+export type CharWinKey = `charwin:${string}`;
+export type ProgressKey = CounterKey | CharWinKey;
+export const charWinKey = (char: string): CharWinKey => `charwin:${char}`;
 
 export interface AchievementDef {
   id: string;
@@ -46,6 +52,8 @@ export interface AchievementDef {
   /** 累计类：计数器和目标 */
   counter?: CounterKey;
   goal?: number;
+  /** 解锁后送的外观奖励（奖励 id，定义见 shared/rewards.ts） */
+  reward?: string[];
 }
 
 /** 扩展结局成就：扩展包 → 它的结局 id（dragon_overlay 是龙扩展完整覆盖板的“击败龙王”） */
@@ -76,7 +84,45 @@ const once = (cat: AchCategory, id: string, name: string, desc: string, icon: st
 const count = (cat: AchCategory, id: string, name: string, desc: string, icon: string, rarity: Rarity, counter: CounterKey, goal: number): AchievementDef =>
   ({ id, name, desc, icon, rarity, cat, counter, goal });
 
-export const ACHIEVEMENTS: AchievementDef[] = [
+/**
+ * 成就直接送的外观奖励（只改外观，不影响规则）。挑和成就意思对得上的：屠龙王送龙鳞骰子和“屠龙者”，变蟾蜍还赢了送“蟾蜍之王”……
+ * 累计成就点数到一定档位另有奖励，见 shared/rewards.ts 的 POINT_TIERS。
+ */
+const ACH_REWARDS: Record<string, string[]> = {
+  first_game: ['title:adventurer'],
+  first_crown: ['back:royal'],
+  first_win: ['back:gilded'],
+  dragon_king: ['dice:dragon', 'title:dragonslayer'],
+  upset_5: ['title:giant_slayer'],
+  streak_5: ['hit:gold'],
+  streak_10: ['title:unstoppable'],
+  clutch: ['avframe:flame'],
+  pvp_win: ['hit:blood'],
+  win_good: ['kill:soul'],
+  win_neutral: ['name:frost'],
+  win_evil: ['back:bloodmoon'],
+  chars_10: ['back:celestial'],
+  chars_all: ['title:thousand_faces'],
+  end_blood_moon: ['dice:bloodmoon'],
+  end_frostmarch: ['dice:frost', 'kill:ice'],
+  end_firelands: ['finale:fire'],
+  end_dragon: ['base:dragon', 'back:dragon'],
+  end_nether_realm: ['base:nether', 'back:nether'],
+  endings_5: ['title:chronicler'],
+  talisman_3: ['title:collector'],
+  craft_12: ['frame:runic'],
+  toad_win: ['title:toad_king'],
+  reaper_3: ['title:undying'],
+  die_3: ['dice:bone', 'name:blood'],
+  regions_5: ['title:wanderer'],
+  games_10: ['avframe:laurel'],
+  games_50: ['avframe:celestial'],
+  wins_10: ['frame:crown'],
+  kills_25: ['kill:ash'],
+  kills_100: ['title:veteran'],
+};
+
+const ACH_LIST: AchievementDef[] = [
   // ---------- 入门 ----------
   count('intro', 'first_game', '踏上旅途', '打完 1 局', '🥾', 'bronze', 'games', 1),
   once('intro', 'first_fight', '初试锋芒', '第一次赢下战斗', '🗡️', 'bronze'),
@@ -126,6 +172,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   count('long', 'kills_100', '百战之魂', '累计击败 100 个敌人', '🛡️', 'gold', 'kills', 100),
 ];
 
+export const ACHIEVEMENTS: AchievementDef[] = ACH_LIST.map((a) => (ACH_REWARDS[a.id]?.length ? { ...a, reward: ACH_REWARDS[a.id] } : a));
+
 export const ACH: Record<string, AchievementDef> = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 
 /** 全部点数 */
@@ -144,25 +192,26 @@ export const pointsOf = (ids: Iterable<string>) => [...ids].reduce((s, id) => s 
 // ---------------------------------------------------------------------------
 
 export interface AchUnlock { id: string; at: number }
-export interface AchProgress { counter: CounterKey; event: string; amount: number }
+export interface AchProgress { counter: ProgressKey; event: string; amount: number }
 export interface AchReport { unlocks: AchUnlock[]; progress: AchProgress[] }
 
 /** GET /api/achievements 的返回 */
 export interface AchMine {
   unlocks: Record<string, number>;
-  totals: Partial<Record<CounterKey, number>>;
+  /** 计数器总数（含 charwin:<角色>） */
+  totals: Partial<Record<string, number>>;
 }
 
 /** 一次最多上报多少条 */
 export const REPORT_MAX = 300;
 
 /** 单个事件的数值上限：一局击败的敌人再多也到不了这么多；集合类的每个事件只能是 1 */
-function maxAmount(c: CounterKey): number {
+function maxAmount(c: ProgressKey): number {
   return c === 'kills' ? 500 : 1;
 }
 
 /** 这个事件对这个计数器是否有效 */
-function eventOk(c: CounterKey, ev: string): boolean {
+function eventOk(c: ProgressKey, ev: string): boolean {
   if (c === 'chars') return ALL_CHAR_IDS.has(ev);
   if (c === 'chars_base') return BASE_CHAR_IDS.has(ev);
   if (c === 'endings') return ALL_ENDINGS.has(ev);
@@ -190,8 +239,10 @@ export function sanitizeReport(raw: unknown, now = Date.now()): AchReport | stri
   const progress: AchProgress[] = [];
   for (const x of pg) {
     const { counter, event, amount } = (x ?? {}) as { counter?: unknown; event?: unknown; amount?: unknown };
-    if (typeof counter !== 'string' || !(counter in COUNTERS)) continue;
-    const c = counter as CounterKey;
+    if (typeof counter !== 'string') continue;
+    const cw = /^charwin:([a-z0-9_]+)$/.exec(counter);
+    if (!(counter in COUNTERS) && !(cw && ALL_CHAR_IDS.has(cw[1]))) continue;
+    const c = counter as ProgressKey;
     if (typeof event !== 'string' || !eventOk(c, event)) continue;
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) continue;
     progress.push({ counter: c, event, amount: Math.min(Math.floor(amount), maxAmount(c)) });

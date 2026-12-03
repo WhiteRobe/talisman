@@ -2,6 +2,7 @@ import type { GameSetup } from '../engine/types';
 import type { HistoryEntry } from '../engine/game';
 import type { Me, RoomConfig } from '../shared/protocol';
 import type { AchMine, AchReport } from '../shared/achievements';
+import type { CosmeticsMine, Equip } from '../shared/rewards';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -55,5 +56,7 @@ export const api = {
   achievements: () => call<AchMine>('GET', '/api/achievements'),
   reportAchievements: (r: AchReport) => call<AchMine>('POST', '/api/achievements', r),
   achievementRates: () => call<{ players: number; counts: Record<string, number> }>('GET', '/api/achievements/rates'),
+  cosmetics: () => call<CosmeticsMine>('GET', '/api/cosmetics'),
+  saveCosmetics: (e: Partial<Equip>) => call<CosmeticsMine>('PUT', '/api/cosmetics', e),
   replay: (roomId: string) => call<{ setup: GameSetup; history: HistoryEntry[] }>('GET', `/api/replay/${roomId}`),
 };

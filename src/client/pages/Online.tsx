@@ -7,6 +7,9 @@ import { Conn } from '../net';
 import { go, me, toast } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
 import { Stepper, Toggle } from '../ui/controls';
+import { myEquip } from '../cosmetics/store';
+import { AccAvatar, NameText, TitleTag } from '../cosmetics/ui';
+import { cleanLook, publicLook } from '../../shared/rewards';
 import { StartBar } from '../ui/StartBar';
 
 export function Online() {
@@ -20,8 +23,10 @@ export function Online() {
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
         <h1>在线大厅</h1>
         {u && (
-          <div class="who">
-            {u.name}{u.guest && '（游客）'}
+          <div class="who acc-chip">
+            {!u.guest && <AccAvatar look={publicLook(myEquip.value)} name={u.name} size={32} />}
+            <NameText look={u.guest ? undefined : publicLook(myEquip.value)} name={u.name} />{u.guest && '（游客）'}
+            {!u.guest && <TitleTag k={myEquip.value.title} />}
             <button type="button" class="btn small" onClick={() => api.logout().then(() => (me.value = null))}>退出登录</button>
           </div>
         )}
@@ -55,7 +60,7 @@ export function Login() {
         <button type="button" class="btn" disabled={busy} onClick={() => run(() => api.register(name, pw))}>注册</button>
         <button type="button" class="btn" disabled={busy} onClick={() => run(() => api.guest())}>游客进入</button>
       </div>
-      <p class="note">游客也能建房和加入，但不记录战绩。</p>
+      <p class="note">游客也能建房和加入，但不记录战绩和成就。</p>
     </div>
   );
 }
@@ -135,7 +140,7 @@ function LobbyBody() {
           {rooms.map((r) => (
             <button type="button" key={r.id} class="save-main" onClick={() => go(`/room/${r.id}`)}>
               <span>{r.name}</span>
-              <small>{r.host} · {r.status === 'waiting' ? `等待中 ${r.humans}/${r.seats}` : '对局中（观战）'}</small>
+              <small><span class="room-host"><AccAvatar look={cleanLook(r.hostLook)} name={r.host} size={18} /><NameText look={cleanLook(r.hostLook)} name={r.host} /></span> · {r.status === 'waiting' ? `等待中 ${r.humans}/${r.seats}` : '对局中（观战）'}</small>
             </button>
           ))}
         </div>

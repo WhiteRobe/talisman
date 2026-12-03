@@ -10633,6 +10633,62 @@
       "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Resourceful scavenger in goggles and patchwork armour hauling an overloaded pack of salvaged gear through the ruins. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
       "w": 768,
       "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "warrior_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Warrior character: the same broad-shouldered warrior with a great sword, now battle-worn after a long campaign, fresh bandaged wounds and old scars across his face, dented and gouged steel breastplate with a torn red cloak, standing on a smoking battlefield at dusk among broken banners, grim determined expression. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "warrior_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Warrior character: the same broad-shouldered warrior with a great sword, clad in ornate gilded plate armour engraved with lions, the blade gleaming with golden light, standing in a sunlit marble throne hall with golden banners, triumphant heroic pose, warm gold highlights everywhere. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "wizard_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Wizard character: the same ancient white-bearded wizard in star-embroidered robes and pointed hat, standing on a castle battlement under a stormy full-moon night sky, calling down a blue-white lightning storm from his staff, deep blue and violet night palette lit by crackling magic. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "elf_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Elf character: the same graceful silver-haired elven archer, drawing a longbow with a softly glowing arrow in a moonlit forest at night, fireflies and pale blue moonlight through the branches, dark green and silver palette, poised and silent. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "troll_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Troll character: the same huge green-skinned troll with a massive stone club, now covered in battle scars and arrow wounds, one tusk broken off, crude chains and trophies of broken shields hanging from his belt, roaring on a rocky crag littered with shattered weapons. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "prophetess_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Prophetess character: the same serene dark-skinned prophetess, eyes closed in vision, now in flowing white and gold robes with a golden circlet, holding a crystal that blazes with golden prophetic light inside a radiant golden temple, rays of light and drifting golden motes. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "assassin_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Assassin character: the same lean hooded assassin in black leather with a curved dagger, crouching on a rain-soaked rooftop at midnight as lightning flashes behind him, the wet blade reflecting the lightning, cold blue and black palette with a hint of crimson. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
+    },
+    {
+      "kind": "characters",
+      "id": "thief_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Thief character: the same wiry grinning thief in a brown hood, sneaking out of a royal treasure vault with arms full of gold coins, jewels and a jewelled crown, coins spilling everywhere, warm torchlight glinting on piles of gold. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024
     }
   ]
 }

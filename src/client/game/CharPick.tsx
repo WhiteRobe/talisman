@@ -6,6 +6,7 @@ import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../art';
 import { prefs } from '../store';
 import { AlignBadge, EffectLine } from './Glyphs';
 import { hoverCard } from './Panels';
+import { myCharArt } from '../cosmetics/store';
 
 /** 角色牌的属性格 */
 function Stat({ ic, k, v, cls }: { ic: string; k: string; v: number | string; cls: string }) {
@@ -20,7 +21,7 @@ function CharFace({ id }: { id: string }) {
     <div class="cpk-face">
       <div class="cpk-art">
         <span class="cpk-art-ph">{c.name.slice(0, 1)}</span>
-        {hasCharArt(id) && <img src={charArt(id)} alt="" onError={hideOnError} />}
+        {hasCharArt(id) && <img src={myCharArt(id)} alt="" onError={hideOnError} />}
         <div class="cpk-title">
           <b>{c.name}</b>
           <small>{c.en}</small>

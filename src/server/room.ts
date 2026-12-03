@@ -6,6 +6,7 @@ import { viewFor } from '../engine/view';
 import { defaultResponse, isResponse } from '../shared/decision-kind';
 import type { ClientMsg, RoomConfig, RoomInfo, RoomSummary, Seat, ServerMsg, TurnWait } from '../shared/protocol';
 import { digestGame } from '../shared/stats';
+import type { SeatLook } from '../shared/rewards';
 import type { Identity, MatchRecord } from './types';
 
 /**
@@ -14,7 +15,8 @@ import type { Identity, MatchRecord } from './types';
  * Cloudflare 的 GameDO 和本地 Node 服务各自只写一层薄适配（存储、连接列表、定时唤醒）。
  */
 
-export type Occupant = { kind: 'human'; id: string; name: string; guest: boolean } | { kind: 'ai'; name: string };
+/** look：真人的外观（成就奖励，见 shared/rewards.ts 的 SeatLook），每次连上时刷新 */
+export type Occupant = { kind: 'human'; id: string; name: string; guest: boolean; look?: SeatLook } | { kind: 'ai'; name: string };
 
 export interface Meta {
   id: string;
@@ -56,6 +58,8 @@ export interface Attach {
   name: string;
   /** 已经发给这个连接的原始日志长度 */
   logSent: number;
+  /** 这个人装备的外观（连上时由平台层从账号读出来；游客没有） */
+  look?: SeatLook;
 }
 
 export interface RoomSock {
@@ -164,19 +168,32 @@ export class RoomCore {
     return { setup: this.setup(), history: this.game.history };
   }
 
-  /** 有人要连进来：返回挂在连接上的初始状态；房间不存在返回 null。等待中会自动坐到第一个空座位。 */
-  accept(user: Identity): Attach | null {
+  /**
+   * 有人要连进来：返回挂在连接上的初始状态；房间不存在返回 null。等待中会自动坐到第一个空座位。
+   * look：这个人装备的外观（平台层从账号读出来）。已经坐着的（重连、对局中回来）顺手刷新，房间里的人随座位信息一起收到。
+   */
+  accept(user: Identity, look?: SeatLook): Attach | null {
     const m = this.meta;
     if (!m) return null;
-    if (m.status === 'waiting' && this.seatOf(user.id) === null && !m.kicked?.includes(user.id)) {
+    const lk = user.guest ? undefined : look;
+    const cur = this.seatOf(user.id);
+    if (cur !== null) {
+      const o = m.seats[cur];
+      if (o?.kind === 'human' && JSON.stringify(o.look ?? null) !== JSON.stringify(lk ?? null)) {
+        const { look: _old, ...rest } = o;
+        m.seats[cur] = { ...rest, ...(lk ? { look: lk } : {}) };
+        this.saveMeta();
+        if (user.id === m.host.id) this.updateLobby();
+      }
+    } else if (m.status === 'waiting' && !m.kicked?.includes(user.id)) {
       const i = m.seats.findIndex((x) => x === null);
       if (i >= 0) {
-        m.seats[i] = { kind: 'human', id: user.id, name: user.name, guest: user.guest };
+        m.seats[i] = { kind: 'human', id: user.id, name: user.name, guest: user.guest, ...(lk ? { look: lk } : {}) };
         this.saveMeta();
         this.updateLobby();
       }
     }
-    return { userId: user.id, name: user.name, logSent: 0 };
+    return { userId: user.id, name: user.name, logSent: 0, ...(lk ? { look: lk } : {}) };
   }
 
   /** 连接已经登记到 sockets() 里 */
@@ -245,7 +262,7 @@ export class RoomCore {
         if (m.kicked?.includes(att.userId)) return this.send(ws, { type: 'error', msg: '房主请你观战' });
         const target = m.seats[msg.seat];
         if (target && !(target.kind === 'ai' && isHost)) return;
-        const occ: Occupant = seat !== null ? m.seats[seat]! : { kind: 'human', id: att.userId, name: att.name, guest: att.userId.startsWith('g_') };
+        const occ: Occupant = seat !== null ? m.seats[seat]! : { kind: 'human', id: att.userId, name: att.name, guest: att.userId.startsWith('g_'), ...(att.look ? { look: att.look } : {}) };
         if (seat !== null) m.seats[seat] = null;
         m.seats[msg.seat] = occ;
         this.saveMeta();
@@ -552,7 +569,7 @@ export class RoomCore {
     const seats: (Seat | null)[] = m.seats.map((o, i) => {
       if (!o) return null;
       if (o.kind === 'ai') return { name: o.name, ai: true };
-      return { userId: o.id, name: o.name, online: on.has(o.id), proxy: this.proxied.has(i) };
+      return { userId: o.id, name: o.name, online: on.has(o.id), proxy: this.proxied.has(i), ...(o.look ? { look: o.look } : {}) };
     });
     const seated = new Set(m.seats.map((o) => (o?.kind === 'human' ? o.id : '')));
     const spectators = [...new Map(socks.filter((a) => !seated.has(a.userId)).map((a) => [a.userId, a.name])).values()];
@@ -621,9 +638,12 @@ export class RoomCore {
 
   private updateLobby() {
     const m = this.meta!;
+    const ho = m.seats.find((x) => x?.kind === 'human' && x.id === m.host.id);
+    const hostLook = ho?.kind === 'human' ? ho.look : undefined;
     this.host.lobby({
       id: m.id, code: m.code, name: m.name, host: m.host.name, status: m.status,
       humans: m.seats.filter((x) => x?.kind === 'human').length, seats: m.seats.length, updatedAt: Date.now(),
+      ...(hostLook ? { hostLook } : {}),
     });
   }
 }

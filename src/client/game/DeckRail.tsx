@@ -3,6 +3,7 @@
 import type { GameView } from '../../engine/view';
 import { piles, type Pile } from './pieces';
 import { CardBack, backDef } from './CardBack';
+import { myEquip } from '../cosmetics/store';
 
 export { PILE_KEYS, pileOf, deckAnchor } from './pieces';
 
@@ -16,7 +17,7 @@ export function PileView({ p, onClick }: { p: Pile; onClick?: () => void }) {
       title={`${p.name}牌堆：还剩 ${p.count} 张${lines ? `（${lines}）` : ''}`} onClick={onClick}>
       <div class="pile-stack">
         {Array.from({ length: Math.max(0, layers - 1) }, (_, i) => <i class="pile-layer" style={{ '--i': layers - 1 - i } as Record<string, number>} />)}
-        {p.count > 0 ? <CardBack deck={p.key} class="pile-top" /> : <i class="pile-slot" />}
+        {p.count > 0 ? <CardBack deck={p.key} class="pile-top" theme={myEquip.value.back} /> : <i class="pile-slot" />}
         <b class="pile-n">{p.count}</b>
       </div>
       <small>{p.name}</small>

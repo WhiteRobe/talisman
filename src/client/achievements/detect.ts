@@ -3,7 +3,7 @@
 import { CHARACTER } from '../../data';
 import type { LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
-import { PACK_ENDINGS, isBaseChar, type AchProgress, type AchReport } from '../../shared/achievements';
+import { PACK_ENDINGS, charWinKey, isBaseChar, type AchProgress, type AchReport } from '../../shared/achievements';
 
 /** 一个座位在这一局里的检测状态（只靠局面算不出来的部分） */
 export interface SeatTrack {
@@ -82,6 +82,8 @@ export function detectSeat(t: SeatTrack, view: GameView, seat: number, entries: 
       if (ending && ending !== 'hidden') progress.push({ counter: 'endings', event: ending, amount: 1 });
       const def = p.char ? CHARACTER[p.char] : undefined;
       if (def) unlocks.add(`win_${def.align}`);
+      // 按角色的胜场（角色替换立绘的解锁条件）
+      if (def) progress.push({ counter: charWinKey(def.id), event: gameKey, amount: 1 });
       if ((tl?.deaths ?? 0) >= 1) unlocks.add('comeback');
       if (t.toaded) unlocks.add('toad_win');
       if (ending === 'end_dragon_king' || ending === 'dragon_overlay' || (view.winReason ?? '').includes('击败了龙王')) unlocks.add('dragon_king');

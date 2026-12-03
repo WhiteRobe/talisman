@@ -3,6 +3,8 @@ import { prefs, setPrefs, toast } from '../store';
 import { Row, Sec, Seg, Slider } from './controls';
 import { HOVER_ZOOM } from './apply';
 import { SCENE_PLACEHOLDER, sceneChoices } from '../game/board-art';
+import { go } from '../store';
+import { closeSettings } from './state';
 
 export function ViewTab() {
   const p = prefs.value;
@@ -29,6 +31,11 @@ export function ViewTab() {
         </Row>
         <Row label="版图旋转" hint={rotated ? `有 ${rotated} 块版图转过方向（对局里点版图右上角的 ⟳ 旋转）` : '各块版图都是默认方向（对局里点版图右上角的 ⟳ 旋转）'}>
           <button type="button" class="st-btn" disabled={!rotated} onClick={() => { setPrefs({ rot: {} }); toast('版图已转回默认方向'); }}>重置旋转</button>
+        </Row>
+      </Sec>
+      <Sec title="外观（成就奖励）">
+        <Row label="外观" hint="骰子、卡背、底座、边框、称号、立绘、特效、头像和名字颜色：在战绩页的“💎 宝库”里装备。登录正式账号后解锁，没登录时全是默认外观">
+          <button type="button" class="st-btn" onClick={() => { closeSettings(); go('/vault'); }}>💎 打开宝库</button>
         </Row>
       </Sec>
       <Sec title="界面元素">

@@ -6,6 +6,8 @@ import { Conn, type ConnStatus } from '../net';
 import { toast } from '../store';
 import type { GameSession } from './session';
 import { sessionTracker } from '../achievements/store';
+import { seatLooks } from '../cosmetics/store';
+import { cleanLook } from '../../shared/rewards';
 
 export interface OnlineRoom extends GameSession {
   room: ReturnType<typeof signal<RoomInfo | null>>;
@@ -46,6 +48,8 @@ export function onlineSession(roomId: string): OnlineRoom {
       room.value = m.room;
       you.value = m.you;
       host.value = m.host;
+      // 各座位的外观（成就奖励）：服务端在入座 / 连上时从各自账号读出来，随座位信息发给所有人；自己的座位用本机最新的装备
+      seatLooks.value = { mine: m.you !== null ? [m.you] : [], looks: m.room.seats.map((x) => cleanLook(x?.look)) };
     } else if (m.type === 'view') {
       const next = m.logReset ? m.view.log : [...log.value, ...m.view.log];
       // 首次进入 / 重连补发的日志：只补齐，不播动画
@@ -91,6 +95,9 @@ export function onlineSession(roomId: string): OnlineRoom {
     },
     send: (m) => conn.send(m),
     choose: (v: Choice) => conn.send({ type: 'choose', seq: view.value?.seq ?? 0, v }),
-    close: () => conn.close(),
+    close: () => {
+      conn.close();
+      seatLooks.value = { mine: [], looks: [] };
+    },
   };
 }

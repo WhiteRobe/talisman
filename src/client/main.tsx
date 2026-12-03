@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import './styles.css';
+import './cosmetics/cosmetics.css';
 import { route, toastMsg, go } from './store';
 import { Home } from './pages/Home';
 import { Board } from './game/Board';
@@ -14,6 +15,7 @@ import { Replay } from './pages/Replay';
 import { Stats } from './pages/Stats';
 import { AchPopup } from './achievements/AchPopup';
 import { initAch } from './achievements/store';
+import { initCosmetics } from './cosmetics/store';
 import { Settings } from './settings/Settings';
 import './settings/apply';
 import { installLux } from './game/lux/global';
@@ -21,6 +23,7 @@ import { TutorialGame } from './tutorial-script/TutorialGame';
 
 installLux();
 initAch();
+initCosmetics();
 
 function OfflineGame({ id }: { id: string }) {
   const [session, setSession] = useState<GameSession | null>(null);
@@ -49,7 +52,9 @@ function App() {
   else if (r.name === 'cards') page = <Cards />;
   else if (r.name === 'stats') page = <Stats />;
   // 成就并进了战绩页：#/achievements 打开战绩页的“成就”页签
-  else if (r.name === 'achievements') page = <Stats ach />;
+  else if (r.name === 'achievements') page = <Stats tab="ach" />;
+  // 宝库（成就奖励的外观）：战绩页里和成就并列的页签
+  else if (r.name === 'vault') page = <Stats tab="vault" />;
   else if (r.name === 'tutorial') page = <TutorialGame />;
   else if (r.name === 'replay') page = <Replay id={r.id} key={r.id} />;
   else page = <Home />;

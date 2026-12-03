@@ -43,7 +43,40 @@ export const backDef = (deck: string): BackDef => {
 /** 位图用哪一张：主要卡背有自己的位图，借用的牌堆用被借的那张 */
 const bitmapId = (deck: string) => (BACKS[deck] ? deck : ALIAS[deck]?.[0] ?? 'adventure');
 
+/**
+ * 卡背主题（成就奖励）：换底色、暗纹、边框颜色，再加一层主题装饰；各牌堆的徽记和名字保留，牌堆照样认得出。
+ * 主题纹理位图（textures/back_<主题>）画好后垫在底下，SVG 只画徽记、边框和名签。
+ */
+type Deco = 'foil' | 'moon' | 'frost' | 'glow' | 'orbit' | 'crown' | null;
+export const BACK_THEMES: Record<string, { c1: string; c2: string; frame: string; pattern: Pattern; deco: Deco }> = {
+  gilded: { c1: '#6a1a14', c2: '#2a0806', frame: '#ffd860', pattern: 'diamond', deco: 'foil' },
+  bloodmoon: { c1: '#5a0a14', c2: '#120206', frame: '#ffa898', pattern: 'stars', deco: 'moon' },
+  frost: { c1: '#3a7aa8', c2: '#0a2238', frame: '#eaf8ff', pattern: 'diamond', deco: 'frost' },
+  dragon: { c1: '#1e5a34', c2: '#06200f', frame: '#f0c040', pattern: 'scales', deco: null },
+  nether: { c1: '#0e2a20', c2: '#020806', frame: '#80f0b0', pattern: 'waves', deco: 'glow' },
+  celestial: { c1: '#1a2a6a', c2: '#04081e', frame: '#ffe8a0', pattern: 'stars', deco: 'orbit' },
+  royal: { c1: '#5a1a4a', c2: '#1a0614', frame: '#ffd860', pattern: 'dots', deco: 'crown' },
+};
+
 const W = 120, H = 168;
+
+/** 主题装饰：画在底纹之上、徽记之下 */
+function decoSvg(deco: Deco, c: string): string {
+  switch (deco) {
+    case 'foil': return `<path d="M14 40 Q14 14 40 14 M106 40 Q106 14 80 14 M14 128 Q14 154 40 154 M106 128 Q106 154 80 154" fill="none" stroke="${c}" stroke-width="1.6" stroke-opacity=".8"/>
+<path d="M20 36 Q22 22 36 20 M100 36 Q98 22 84 20 M20 132 Q22 146 36 148 M100 132 Q98 146 84 148" fill="none" stroke="${c}" stroke-width=".8" stroke-opacity=".6"/>
+<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#th-sheen)"/>`;
+    case 'moon': return `<circle cx="60" cy="76" r="50" fill="url(#th-moon)"/><circle cx="60" cy="76" r="44" fill="none" stroke="#ff7a6a" stroke-opacity=".35" stroke-width="1"/>`;
+    case 'frost': return `${[[18, 18], [102, 18], [18, 150], [102, 150]].map(([x, y]) => `<g transform="translate(${x} ${y})" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.1">${[0, 60, 120].map((a) => `<path d="M0 -9 V9 M-3 -6 L0 -3 L3 -6 M-3 6 L0 3 L3 6" transform="rotate(${a})"/>`).join('')}</g>`).join('')}
+<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#th-frost)"/>`;
+    case 'glow': return `<circle cx="60" cy="76" r="40" fill="none" stroke="${c}" stroke-width="6" stroke-opacity=".25"/><circle cx="60" cy="76" r="46" fill="none" stroke="${c}" stroke-width="2" stroke-opacity=".35" stroke-dasharray="4 6"/>
+<rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="7" fill="none" stroke="${c}" stroke-width="5" stroke-opacity=".18"/>`;
+    case 'orbit': return `<ellipse cx="60" cy="76" rx="52" ry="18" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1" transform="rotate(-24 60 76)"/><ellipse cx="60" cy="76" rx="50" ry="14" fill="none" stroke="${c}" stroke-opacity=".4" stroke-width=".8" transform="rotate(30 60 76)"/>
+<circle cx="18" cy="62" r="2.4" fill="${c}"/><circle cx="104" cy="96" r="1.8" fill="${c}"/><circle cx="96" cy="40" r="1.4" fill="#fff"/>`;
+    case 'crown': return [[22, 24], [98, 24], [22, 146], [98, 146]].map(([x, y]) => `<path transform="translate(${x - 8} ${y - 6})" d="M1 11 L2 3 L5.5 7 L8 1 L10.5 7 L14 3 L15 11 Z" fill="${c}" stroke="#1a0e04" stroke-width=".8"/>`).join('');
+    default: return '';
+  }
+}
 function pattern(p: Pattern, c: string): string {
   const s = `stroke="${c}" stroke-opacity=".22" fill="none"`;
   switch (p) {
@@ -59,12 +92,14 @@ function pattern(p: Pattern, c: string): string {
   }
 }
 
-/** 卡背 SVG 文本（120×168） */
-export function backSvg(deck: string): string {
-  const d = backDef(deck);
+/** 卡背 SVG 文本（120×168）。theme：卡背主题；overlay：只画徽记、边框、名签（垫在主题纹理位图上面用） */
+export function backSvg(deck: string, theme?: string, overlay = false): string {
+  const th = theme ? BACK_THEMES[theme] : undefined;
+  const d = th ? { ...backDef(deck), c1: th.c1, c2: th.c2, frame: th.frame, pattern: th.pattern } : backDef(deck);
   const corner = (x: number, y: number) => `<path d="M${x} ${y - 5}l5 5-5 5-5-5z" fill="${d.frame}" stroke="#1a0e04" stroke-width="1"/>`;
-  const body = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#bk)" stroke="#120a04" stroke-width="2"/>
-<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#pt)"/><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#vg)"/>
+  const ground = overlay ? `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="none" stroke="#120a04" stroke-width="2"/>` : `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#bk)" stroke="#120a04" stroke-width="2"/>
+<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#pt)"/><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#vg)"/>${th ? decoSvg(th.deco, d.frame) : ''}`;
+  const body = `${ground}
 <rect x="7" y="7" width="${W - 14}" height="${H - 14}" rx="6" fill="none" stroke="#120a04" stroke-width="4.5"/><rect x="7" y="7" width="${W - 14}" height="${H - 14}" rx="6" fill="none" stroke="${d.frame}" stroke-width="2.2"/>
 <rect x="12" y="12" width="${W - 24}" height="${H - 24}" rx="4" fill="none" stroke="${d.frame}" stroke-opacity=".55" stroke-width=".9"/>
 ${corner(12, 12)}${corner(W - 12, 12)}${corner(12, H - 12)}${corner(W - 12, H - 12)}
@@ -75,12 +110,28 @@ ${corner(12, 12)}${corner(W - 12, 12)}${corner(12, H - 12)}${corner(W - 12, H - 
 <text x="60" y="135.5" text-anchor="middle" font-family="Songti SC, STSong, Noto Serif SC, serif" font-weight="700" font-size="${d.name.length > 4 ? 10 : 12.5}" fill="${d.frame}" letter-spacing="1">${d.name}</text>`;
   const defs = `<linearGradient id="bk" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${d.c1}"/><stop offset="1" stop-color="${d.c2}"/></linearGradient>
 <radialGradient id="vg" cx=".5" cy=".45" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
-<radialGradient id="md" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="${d.c1}"/><stop offset="1" stop-color="#0a0604"/></radialGradient>${pattern(d.pattern, d.frame)}`;
+<radialGradient id="md" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="${d.c1}"/><stop offset="1" stop-color="#0a0604"/></radialGradient>${pattern(d.pattern, d.frame)}${th ? THEME_DEFS : ''}`;
   return composeSvg(body, W, H, defs);
 }
 
+const THEME_DEFS = `<linearGradient id="th-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff6c0" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="th-moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff5a4a" stop-opacity=".9"/><stop offset=".7" stop-color="#a0101a" stop-opacity=".7"/><stop offset="1" stop-color="#a0101a" stop-opacity="0"/></radialGradient>
+<radialGradient id="th-frost" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity=".55"/></radialGradient>`;
+
 const cache = new Map<string, string>();
-/** 卡背图片地址：有 Codex 位图用位图，否则用手绘 SVG */
+/** 卡背的 CSS background-image（可能是两层）：theme 是卡背主题（经典 = 不换）；主题纹理位图画好后垫在 SVG 底下 */
+export function backImage(deck: string, thumb = false, theme?: string): string {
+  if (theme && BACK_THEMES[theme]) {
+    const tex = hasUi('textures', `back_${theme}`);
+    const key = `${deck}|${theme}|${tex ? 1 : 0}`;
+    let u = cache.get(key);
+    if (!u) cache.set(key, (u = svgUri(backSvg(deck, theme, tex))));
+    return tex ? `url("${u}"), url("${uiArt('textures', `back_${theme}`)}")` : `url("${u}")`;
+  }
+  return `url("${backUrl(deck, thumb)}")`;
+}
+
+/** 经典卡背的图片地址：有 Codex 位图用位图，否则用手绘 SVG */
 export function backUrl(deck: string, thumb = false): string {
   const id = bitmapId(deck);
   if (hasUi('backs', id)) return uiArt('backs', id, thumb);
@@ -89,8 +140,8 @@ export function backUrl(deck: string, thumb = false): string {
   return u;
 }
 
-/** 一张卡背（宽度由外层或 width 决定，高宽比 7:5） */
-export function CardBack({ deck, width, class: cls }: { deck: string; width?: number | string; class?: string }) {
+/** 一张卡背（宽度由外层或 width 决定，高宽比 7:5）。theme：卡背主题（成就奖励，调用方传自己装备的；只影响自己看到的画面） */
+export function CardBack({ deck, width, class: cls, theme: th }: { deck: string; width?: number | string; class?: string; theme?: string }) {
   return <i class={`card-back${cls ? ' ' + cls : ''}`} data-back={deck} title={`${backDef(deck).name}牌堆`}
-    style={{ backgroundImage: `url("${backUrl(deck, typeof width === 'number' && width <= 60)}")`, ...(width !== undefined ? { width: typeof width === 'number' ? `${width}px` : width } : {}) }} />;
+    style={{ backgroundImage: backImage(deck, typeof width === 'number' && width <= 60, th), ...(width !== undefined ? { width: typeof width === 'number' ? `${width}px` : width } : {}) }} />;
 }

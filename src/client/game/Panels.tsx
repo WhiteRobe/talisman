@@ -12,6 +12,8 @@ import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError, hasCharArt } fr
 import { questText } from '../../engine/encounter';
 import { CardView } from './CardView';
 import { ALIGN_ICON, DieFace, Icon, TAG_ICON_NAME, optIconName } from '../icons';
+import { lookOf, myCharArt, seatCharArt } from '../cosmetics/store';
+import { FrameDeco, TitleTag } from '../cosmetics/ui';
 
 /** 只用视图数据估算力量 / 技巧（不含战斗时的武器加成） */
 function stats(p: PlayerView, view: GameView) {
@@ -113,12 +115,15 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
   const active = view.active === p.seat;
   const trophyStr = p.trophies.reduce((a, t) => a + (CARD[t.id]?.str ?? 0), 0);
   const trophyCraft = p.trophies.reduce((a, t) => a + (CARD[t.id]?.craft ?? 0), 0);
+  // 外观（成就奖励）：边框、称号、替换立绘
+  const look = lookOf(p.seat);
   return (
-    <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+    <div class={`pcard ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''} ${look.frame ? `pf-${look.frame}` : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+      <FrameDeco frame={look.frame} />
       <div class="pc-top">
-        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}</div>
+        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}</div>
         <div class="pc-name">
-          <b>{p.name}{view.me === p.seat && <span class="you">（你）</span>}</b>
+          <b>{p.name}<TitleTag k={look.title} />{view.me === p.seat && <span class="you">（你）</span>}</b>
           <span class="muted">{p.out ? '已出局' : c ? <>{c.name} <AlignBadge a={p.align} small /></> : view.phase === 'setup' ? '正在选角色' : '阵亡，等待新角色'}</span>
           {c && <span class="muted pc-where"><Icon name="location" />{spaceAt(view as unknown as GameState, p.space)?.name}</span>}
         </div>
@@ -218,15 +223,19 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
   const lim = limits(p, view);
   const woods = view.options.packs.includes('woodland');
   const dark = woods ? Math.min(p.dark ?? 0, p.fate) : 0;
+  // 外观（成就奖励）：边框、称号、替换立绘
+  const look = lookOf(p.seat);
   return (
-    <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+    <div class={`pmini ${active ? 'pc-active' : ''} ${p.out ? 'pc-out' : ''} ${look.frame ? `pf-${look.frame}` : ''}`} data-seat={p.seat} data-fx-seat={p.seat} style={{ '--seat': SEAT_COLORS[p.seat] } as never}>
+      <FrameDeco frame={look.frame} />
       <div class="pm-ava" data-anchor="avatar" data-seat={p.seat} {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>
-        {c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
+        {c && hasCharArt(c.id) ? <img src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
         {p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}
       </div>
       <div class="pm-body">
         <div class="pm-name">
           <b>{p.name}</b>
+          <TitleTag k={look.title} />
           {c && <i class={`pm-al al-${p.align}`} title={{ good: '善良', neutral: '中立', evil: '邪恶' }[p.align as string]}><Icon name={ALIGN_ICON[p.align as string] ?? 'neutral'} /></i>}
         </div>
         {c ? (
@@ -308,7 +317,9 @@ function richLog(t: string, ents: { map: Map<string, Ent>; re: RegExp }) {
     if (!ent) continue;
     if (i > last) out.push(t.slice(last, i));
     const hover = ent.kind === 'card' ? hoverCardProps(ent.id) : ent.kind === 'space' ? hoverSpaceProps(ent.id) : ent.kind === 'figure' ? hoverFigureProps(ent.id) : ent.id ? hoverCharProps(ent.id) : {};
-    out.push(<span class={`ent ent-${ent.kind}`} style={ent.seat !== undefined ? { '--seat': SEAT_COLORS[ent.seat] } as Record<string, string> : undefined} {...hover}>{w}</span>);
+    // 玩家名字：保留座位色，有名字颜色（成就奖励）时只加一道同色系的下划线和光晕
+    const nc = ent.kind === 'player' && ent.seat !== undefined ? lookOf(ent.seat).name : undefined;
+    out.push(<span class={`ent ent-${ent.kind}${nc ? ` nc-log nc-l-${nc}` : ''}`} style={ent.seat !== undefined ? { '--seat': SEAT_COLORS[ent.seat] } as Record<string, string> : undefined} {...hover}>{w}</span>);
     last = i + w.length;
   }
   if (last < t.length) out.push(t.slice(last));
@@ -554,7 +565,7 @@ export function DecisionPanel({ view, choose, names, onHoverOpt, hoverSpace }: {
             const c = CHARACTER[o.v];
             return (
               <button class="pick-char" onClick={() => choose(o.v)}>
-                <img src={charArt(o.v)} alt="" onError={hideOnError} />
+                <img src={myCharArt(o.v)} alt="" onError={hideOnError} />
                 <div class="pc-info">
                   <b>{c.name}</b>
                   <small>{o.hint}</small>
