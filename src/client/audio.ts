@@ -398,6 +398,23 @@ export function sfx(name: Sfx) {
   }
 }
 
+/** 翻书页的沙沙声：掀起时纸边的一声轻擦，翻过去时一阵气流，落下时轻轻一拍。dur：这一页翻多久（毫秒），受音效开关控制 */
+let lastPage = -1;
+export function pageTurnSound(dur: number) {
+  if (!audioPrefs.value.sfx) return;
+  const c = ac();
+  if (!c || !noiseBuf) return;
+  const now = c.currentTime;
+  if (lastPage > now - 0.06) return;
+  lastPage = now;
+  const d = Math.max(0.18, Math.min(1.2, dur / 1000));
+  noise(0.05, { freq: 5200, q: 1.4, vol: 0.05, attack: 0.006 });
+  noise(0.035, { freq: 3400, q: 2.5, vol: 0.035, at: now + 0.03 });
+  noise(d * 0.55, { freq: 2200, q: 0.55, vol: 0.06, attack: d * 0.25, at: now + d * 0.12 });
+  noise(d * 0.3, { freq: 6500, q: 0.9, vol: 0.025, attack: d * 0.12, at: now + d * 0.2 });
+  noise(0.07, { freq: 900, q: 0.9, vol: 0.05, type: 'lowpass', at: now + d * 0.82 });
+}
+
 // ---------------------------------------------------------------------------
 // 背景音乐：lookahead 调度，按八分音符步进
 // ---------------------------------------------------------------------------

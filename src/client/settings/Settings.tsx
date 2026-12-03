@@ -1,8 +1,10 @@
 // 完整设置面板：居中的一本书，左侧竖排书签式分页，右侧是这一页的设置项。
 // 顶部三个一键预设（性能 / 标准 / 华丽），每页底部“恢复默认”。改动即时生效；Esc 关闭；开合有翻页过渡。
 import { useEffect, useRef, useState } from 'preact/hooks';
+import '../book.css';
 import { applyFxPreset, fxLevel, fxPresetOf, type FxPreset } from '../fxlevel';
 import { audioPrefs, setAudioPrefs } from '../audio';
+import { usePageTurn } from '../pageturn';
 import { prefs } from '../store';
 import { AnimTab, resetAnim } from './AnimTab';
 import { PlayTab, resetPlay } from './PlayTab';
@@ -22,6 +24,8 @@ const PAGES: Record<SettingsTab, { body: () => preact.JSX.Element; reset: () => 
   ui: { body: UiTab, reset: resetUi, brief: '文字、缩放、配色与快捷键' },
 };
 
+const ORDER = TABS.map((t) => t[0]);
+
 const PRESETS: [FxPreset, string, string][] = [
   ['perf', '性能', '特效降到三成、战斗动画简洁、不震屏：老电脑也流畅'],
   ['standard', '标准', '默认的动画与特效'],
@@ -35,14 +39,11 @@ const CLOSE_SLACK = 50;
 export function Settings() {
   const tab = settingsTab.value;
   const [closing, setClosing] = useState(false);
-  const [dir, setDir] = useState<1 | -1>(1);
-  const order = TABS.map((t) => t[0]);
-  const prev = useRef<SettingsTab | null>(null);
-  if (tab && prev.current && prev.current !== tab) {
-    const d = order.indexOf(tab) >= order.indexOf(prev.current) ? 1 : -1;
-    if (d !== dir) setDir(d);
-  }
-  prev.current = tab;
+  // 切换分页：和游戏手册同一套翻页（pageturn.ts），书页从中缝翻过去
+  const bookRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
+  usePageTurn(tab ?? '', ORDER, () => ({ host: bookRef.current, page: pageRef.current, opposite: tabsRef.current }));
 
   // 正在合上：用 ref 判断（连按 Esc 时第二次按键可能早于重绘，闭包里的 closing 还是旧值）
   const shutting = useRef(false);
@@ -85,8 +86,8 @@ export function Settings() {
   const snd = audioPrefs.value.music || audioPrefs.value.sfx;
   return (
     <div class={`set-modal ${closing ? 'closing' : ''}`} onClick={close}>
-      <div class="set-book" role="dialog" aria-modal="true" aria-label="设置" onClick={(e) => e.stopPropagation()}>
-        <nav class="set-tabs" role="tablist" aria-label="设置分页">
+      <div ref={bookRef} class="set-book" role="dialog" aria-modal="true" aria-label="设置" onClick={(e) => e.stopPropagation()}>
+        <nav ref={tabsRef} class="set-tabs" role="tablist" aria-label="设置分页">
           <div class="set-tabs-h">设 置</div>
           {TABS.map(([id, label, icon]) => (
             <button type="button" role="tab" aria-selected={id === tab} class={`set-tab ${id === tab ? 'on' : ''}`} onClick={() => openSettings(id)}>
@@ -95,7 +96,7 @@ export function Settings() {
           ))}
         </nav>
         <div class="set-spine" />
-        <div class={`set-page flip-${dir}`} key={tab} role="tabpanel">
+        <div ref={pageRef} class="set-page" key={tab} role="tabpanel">
           <header class="set-head">
             <div class="set-title">
               <h2>{name}</h2>

@@ -2,7 +2,7 @@
    书本样式：游戏手册（game/Manual.tsx，.book.tome）——一本精美的奇幻插画书；
    设置面板（.set-book）共用封皮、护角和书脊。
    纹理、护角、花框都是内联 SVG（皮革 / 纸纹用 feTurbulence 噪声），不额外请求图片。
-   翻页动画受 fxlevel 的 paper 控制：根元素 --lux-paper（0–1），强度 0 时带 .lux-paper-off。
+   翻页（pageturn.ts）受 fxlevel 的 paper 控制（强度 0 或“无动画”直接换页）；其余纸张动画看根元素 --lux-paper（0–1），强度 0 时带 .lux-paper-off。
    ========================================================================== */
 .tome {
   --ink: #3a2410; --ink2: #6a4a28; --ink3: #8a6a44; --vermilion: #a3271a; --gold: #c9962e; --gold-hi: #f0cf6a; --gold-ink: #a87a30;
@@ -133,12 +133,19 @@
 .tome .chap-no .tl-ic { width: 16px; height: 16px; vertical-align: 0; }
 .tome .chap-title { margin: 6px 0 0; font: 700 34px/1.2 var(--kai); letter-spacing: 6px; color: #4a1406; text-shadow: 0 1px 0 #fffbe8, 0 0 18px #f0cf6a66; }
 .tome .chap-orn { display: block; width: 240px; max-width: 70%; height: 22px; margin: 6px auto 4px; color: var(--gold-ink); letter-spacing: 0; }
-.tome .chap-brief { position: relative; margin: 10px 0 14px; padding: 12px 18px 12px 14px; border: 0; text-align: justify;
-  font: 16.5px/1.85 var(--kai); font-style: normal; color: #4a2a10;
+/* 章节引言：金框徽记（本章图标）+ 整句引言，正体衬线、金色引号；不拆字 */
+.tome .chap-brief { position: relative; display: flex; align-items: center; gap: 16px; margin: 10px 0 14px; padding: 12px 18px 12px 12px;
   background: linear-gradient(90deg, #e8d29a66, #e8d29a33 70%, transparent);
   border-top: 1px solid transparent; border-bottom: 1px solid transparent;
   border-image: linear-gradient(90deg, #b0853a, #b0853a66 70%, transparent) 1; }
-.tome .chap-brief::after { content: ''; display: block; clear: both; }
+.tome .chap-seal { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border: 1.5px solid #9a6a1c; border-radius: 3px;
+  background: radial-gradient(circle at 50% 38%, #fff8de, #f2dca0 66%, #ddb96c);
+  box-shadow: inset 0 0 0 2px #fbf1d6, inset 0 0 0 3px #c9962e99, inset 0 0 14px #c9962e55, 0 0 0 1px #f5e6be, 0 0 0 2.5px #b0853a66, 2px 3px 0 #5a3a1022; }
+.tome .chap-seal .tl-ic { width: 30px; height: 30px; vertical-align: 0; filter: drop-shadow(0 1px 0 #fff8) sepia(0.12); }
+.tome .chap-quote { flex: 1; min-width: 0; margin: 0; text-align: justify; font: 16.5px/1.8 var(--serif); font-style: normal; letter-spacing: 0.5px; color: #4a2a10; }
+.tome .chap-quote::before, .tome .chap-quote::after { font: 700 1.5em/0 Georgia, 'Times New Roman', var(--serif); color: var(--gold); text-shadow: 0 1px 0 #fff8, 0 0 6px #f0cf6a88; }
+.tome .chap-quote::before { content: '\201C'; margin-right: 3px; vertical-align: -0.32em; }
+.tome .chap-quote::after { content: '\201D'; margin-left: 3px; vertical-align: -0.32em; }
 .tome .chap-main { display: flow-root; }
 .tome .chap-body { font-size: 15.5px; line-height: 1.95; color: var(--ink); }
 .tome .chap-body p { margin: 0.45em 0; text-align: justify; }
@@ -147,13 +154,7 @@
 .tome .chap-body li { position: relative; margin: 5px 0; padding-left: 26px; text-align: justify; }
 .tome .chap-body li::before { content: none; }
 .tome .chap-body .li-ic { position: absolute; left: 0; top: 0.42em; width: 17px; height: 17px; filter: drop-shadow(0 1px 0 #fff8) sepia(0.15); }
-/* 首字下沉：引言第一个字，带金框的彩饰大字 */
 .tome .chap-body > p:first-child::first-letter { float: none; font: inherit; color: inherit; margin: 0; text-shadow: none; }
-.tome .dropcap { float: left; margin: 3px 12px 0 0; padding: 5px 8px 3px; font: 700 44px/1 var(--kai); color: #9a1c10;
-  background: radial-gradient(circle at 50% 40%, #fff6d8, #f2dca0 70%, #e2c27a);
-  border: 1.5px solid #9a6a1c; border-radius: 2px;
-  box-shadow: inset 0 0 0 2px #fbf1d6, inset 0 0 0 3px #c9962e99, inset 0 0 14px #c9962e55, 2px 3px 0 #5a3a1022;
-  text-shadow: 1px 1px 0 #f0cf6a, 2px 2px 0 #5a1a0833; }
 /* 插图：金边插图框 + 图注 */
 .tome .plate { float: right; margin: 6px 0 12px 22px; padding: 0; }
 .tome .plate-card { width: min(46%, 300px); }
@@ -199,26 +200,50 @@
   background: linear-gradient(#b0853a, #b0853a) center / 100% 1px no-repeat, radial-gradient(circle, #b0853a 2px, transparent 2.5px) center / 7px 7px no-repeat; }
 .tome .toc-toggle, .tome .toc-scrim { display: none; }
 
-/* ---------------- 翻页：页面从中缝翻过来，一道阴影扫过纸面 ---------------- */
-.tome .page-r.flip-1, .tome .page-r.flip--1 { animation: none; }
-html:not(.lux-paper-off) .tome .page-r.flip-1 { animation: tome-turn 0.56s cubic-bezier(.22,.8,.3,1) both; }
-html:not(.lux-paper-off) .tome .page-r.flip--1 { animation: tome-back 0.5s cubic-bezier(.22,.8,.3,1) both; }
-html:not(.lux-paper-off) .tome .page-r.flip-1::after, html:not(.lux-paper-off) .tome .page-r.flip--1::after {
-  content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; opacity: var(--lux-paper, 1);
-  background: linear-gradient(90deg, transparent 0 35%, #3a1a0633 45%, #fff6dc66 52%, transparent 62% 100%) 0 0 / 300% 100% no-repeat;
-  animation: tome-sweep 0.56s ease-out both; }
-html:not(.lux-paper-off) .tome .page-r.flip--1::after { animation-direction: reverse; }
-@keyframes tome-turn {
-  0% { opacity: 0.25; transform: perspective(1800px) rotateY(calc(var(--lux-paper, 1) * -32deg)); filter: brightness(0.82); }
-  55% { opacity: 1; }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-@keyframes tome-back {
-  0% { opacity: 0.25; transform: perspective(1800px) translateX(calc(var(--lux-paper, 1) * -28px)) rotateY(calc(var(--lux-paper, 1) * 16deg)); filter: brightness(0.86); }
-  60% { opacity: 1; }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-@keyframes tome-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* ---------------- 翻页（pageturn.ts）：一张书页以中缝为轴 3D 翻过去 ----------------
+   舞台叠在书上，不拦点击；书页切成竖条一条套一条地铰接（preserve-3d），正反两面各自 backface-visibility: hidden。
+   光影和投影的浓淡、位置都由 JS 用同一条时间线的关键帧驱动，这里只给渐变的形状。 */
+.turn-stage { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: visible; }
+.turn-stage, .turn-stage * { pointer-events: none !important; }
+.turn-leaf, .turn-strip { position: absolute; transform-style: preserve-3d; }
+/* 叠放：垫底的旧页 < 投影 < 书页（克隆的页自带 z-index，这里都显式给出） */
+.turn-under { z-index: 1; }
+.turn-cast { z-index: 2; }
+.turn-leaf { z-index: 3; }
+.turn-strip { top: 0; transform-origin: 0 50%; }
+.turn-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.turn-back { transform: rotateY(180deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .04' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4  0 0 0 0 .26  0 0 0 0 .1  0 0 0 .16 -.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'  stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .08  0 0 0 .22 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), radial-gradient(ellipse at 50% 0%, #f8eccb 0%, #efdcae 55%, #e0c58c 100%);
+  background-size: 160px 160px, 200px 200px, 100% 100%; background-color: #efdcae; }
+/* 最外侧那条：页角圆角 */
+.turn-front.turn-edge { border-radius: 0 9px 9px 0; }
+.turn-back.turn-edge { border-radius: 9px 0 0 9px; }
+.turn-inner { position: absolute; top: 0; bottom: 0; }
+/* 克隆的旧页 / 新页：铺满这一面，不带自己的动画和外侧叠页阴影 */
+.turn-stage .turn-clone { position: absolute; inset: 0; width: auto; height: auto; margin: 0; transform: none; animation: none !important; transition: none !important; }
+.tome .turn-stage .page-r.turn-clone { box-shadow: inset 0 0 0 1px #fff8e055, inset 0 0 50px #9a6a2a55, inset 10px 0 18px -10px #2a1406aa; }
+/* 背面的透印：只留墨色，淡淡地反着透过来 */
+.turn-stage .turn-clone.turn-ghost { background: none !important; box-shadow: none !important; opacity: 0.075; filter: grayscale(0.4) blur(0.5px); }
+.turn-ghost .pg-frame { display: none; }
+.turn-shade { position: absolute; inset: 0; z-index: 5; opacity: 0; will-change: opacity; }
+/* 正面：靠中缝一侧暗、中段透、远端一道高光、最边缘略暗（纸边翘起的厚度） */
+.turn-shade-f { background: linear-gradient(90deg, #1e0e04e0 0%, #2a140698 10%, #2a140658 28%, #2a140630 46%, #2a140614 62%, #fff6dc50 79%, #fffbe880 88%, #2a140638 97%, #2a140666 100%); }
+/* 背面：刚翻过来时整面偏暗，中缝一侧最暗，远端略亮 */
+.turn-shade-b { background: linear-gradient(90deg, #2a140690 0%, #2a140655 18%, #2a140630 50%, #2a14061c 78%, #fff6dc30 92%, #2a140622 100%); }
+.turn-under { position: absolute; overflow: hidden; }
+.turn-under > .turn-clone { position: absolute; inset: 0; }
+.turn-cast { position: absolute; overflow: hidden; border-radius: 3px 9px 9px 3px; }
+.turn-cast-l { border-radius: 9px 3px 3px 9px; }
+.turn-band { position: absolute; top: 0; bottom: 0; left: 0; opacity: 0; will-change: transform, opacity; }
+.turn-band-r { transform-origin: 0 50%; background: linear-gradient(90deg, #1e0e04b0 0%, #1e0e0470 18%, #1e0e0430 50%, transparent 100%); }
+.turn-band-l { transform-origin: 100% 50%; background: linear-gradient(270deg, #1e0e04b0 0%, #1e0e0470 18%, #1e0e0430 50%, transparent 100%); }
+/* 设置面板：关闭书签留在书页上面 */
+.set-book .set-ribbon { z-index: 7; }
+.set-book .turn-cast { border-radius: 2px 8px 8px 2px; }
+.set-book .turn-cast-l { border-radius: 8px 2px 2px 8px; }
+.set-book .turn-front.turn-edge { border-radius: 0 8px 8px 0; }
+.set-book .turn-back.turn-edge { border-radius: 8px 0 0 8px; }
 
 /* 大屏（如 1920×1080）：书再大一号 */
 @media (min-width: 1600px) and (min-height: 960px) {
@@ -238,8 +263,10 @@ html:not(.lux-paper-off) .tome .page-r.flip--1::after { animation-direction: rev
   .tome .pg-scroll { padding-top: 26px; }
   .tome .chap-title { font-size: 29px; }
   .tome .chap-orn { margin: 2px auto; }
-  .tome .chap-brief { margin: 6px 0 10px; padding: 8px 16px 8px 12px; font-size: 15.5px; line-height: 1.75; }
-  .tome .dropcap { font-size: 38px; padding: 4px 7px 2px; }
+  .tome .chap-brief { margin: 6px 0 10px; padding: 8px 16px 8px 10px; gap: 14px; }
+  .tome .chap-quote { font-size: 15.5px; line-height: 1.7; }
+  .tome .chap-seal { width: 44px; height: 44px; }
+  .tome .chap-seal .tl-ic { width: 26px; height: 26px; }
   .tome .chap-body { font-size: 15px; line-height: 1.85; }
   .tome .chap-minis { padding-top: 10px; }
   .tome .mini { width: 100px; }
@@ -274,3 +301,4 @@ html:not(.lux-paper-off) .tome .page-r.flip--1::after { animation-direction: rev
   .tome .pg-scroll { padding: 28px 22px 6px; }
 }
 html.lux-paper-off .tome .page-l { transition: none; }
+@media (max-width: 560px) { .tome .chap-seal { width: 42px; height: 42px; } .tome .chap-brief { gap: 12px; } }
