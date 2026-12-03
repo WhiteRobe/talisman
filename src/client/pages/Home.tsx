@@ -11,6 +11,8 @@ import { OptionsForm, optionsSummary } from './Options';
 import { audioPrefs, setAudioPrefs, setMusicTrack } from '../audio';
 import { openSettings, resetTips } from '../settings/state';
 import { HeroBanner, SaveAvatars } from './HomeBanner';
+import { Chip, Stepper } from '../ui/controls';
+import { StartBar } from '../ui/StartBar';
 
 const AI_NAMES = ['阿尔德', '贝琳', '卡斯帕', '黛芙妮', '埃德蒙', '菲奥娜'];
 
@@ -137,11 +139,7 @@ export function Home() {
           <div class="opt-sec">
             <div class="opt-head">
               <h3>玩家 <span class="muted">{n} 人</span></h3>
-              <div class="stepper">
-                <button type="button" class="btn small" disabled={n <= 2} onClick={() => setN(n - 1)}>－</button>
-                <span>{n}</span>
-                <button type="button" class="btn small" disabled={n >= 6} onClick={() => setN(n + 1)}>＋</button>
-              </div>
+              <Stepper label="玩家人数" value={n} min={2} max={6} set={setN} />
             </div>
             <div class="seat-grid">
               {Array.from({ length: n }, (_, i) => (
@@ -158,19 +156,17 @@ export function Home() {
 
           <OptionsForm o={opts} set={setOpts} />
 
-          <div class="start-bar">
-            <div class="start-sum">
-              <b>{n} 人</b>（{humans.slice(0, n).filter(Boolean).length || 1} 名真人）
-              <span class="muted"> · {optionsSummary(opts)}</span>
-            </div>
-            <button type="button" class={`chip tut-chip ${prefs.value.tutorial !== false ? 'on' : ''}`} title="对局中按局面弹出提示，也会介绍已开启扩展的新机制。也可以在 ⚙ 设置 → 游戏性 里开关" onClick={() => {
+          <StartBar label="开始冒险" onStart={start} summary={<>
+            <b>{n} 人</b>（{humans.slice(0, n).filter(Boolean).length || 1} 名真人）
+            <span class="muted"> · {optionsSummary(opts)}</span>
+          </>}>
+            <Chip class="tut-chip" on={prefs.value.tutorial !== false} title="对局中按局面弹出提示，也会介绍已开启扩展的新机制。也可以在 ⚙ 设置 → 游戏性 里开关" onClick={() => {
               const on = prefs.value.tutorial === false;
               // 重新打开引导时，之前看过的提示也重新出现（和设置 → 游戏性里的开关一样）
               if (on) resetTips();
               setPrefs({ tutorial: on });
-            }}>💡 新手引导{prefs.value.tutorial !== false ? '：开' : '：关'}</button>
-            <button type="button" class="btn primary start-btn" onClick={start}>开始冒险</button>
-          </div>
+            }}>💡 新手引导{prefs.value.tutorial !== false ? '：开' : '：关'}</Chip>
+          </StartBar>
         </section>
 
         <aside class="home-side">

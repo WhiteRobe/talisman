@@ -9,6 +9,7 @@ import { qrMatrix, qrSvgPath } from '../qr';
 import { go, me, toast } from '../store';
 import { Login } from './Online';
 import { OptionsForm } from './Options';
+import { Seg, Stepper, Toggle } from '../ui/controls';
 
 const DEFAULT_TURN = 90;
 const DEFAULT_REACT = 20;
@@ -99,11 +100,11 @@ function TimeoutFields({ config, disabled, set }: { config: RoomConfig; disabled
     <>
       <div class="field">
         <label>主决策限时</label>
-        <div class="seg">{[0, 60, 90, 180].map((k) => <button type="button" disabled={disabled} class={turn === k ? 'on' : ''} onClick={() => set({ ...config, turnTimeout: k })}>{k ? `${k} 秒` : '不限'}</button>)}</div>
+        <Seg label="主决策限时" value={turn} disabled={disabled} list={[0, 60, 90, 180].map((k) => [k, k ? `${k} 秒` : '不限'])} set={(k) => set({ ...config, turnTimeout: k })} />
       </div>
       <div class="field">
         <label>响应限时</label>
-        <div class="seg">{[0, 10, 20, 30].map((k) => <button type="button" disabled={disabled} class={react === k ? 'on' : ''} onClick={() => set({ ...config, reactTimeout: k })}>{k ? `${k} 秒` : '不限'}</button>)}</div>
+        <Seg label="响应限时" value={react} disabled={disabled} list={[0, 10, 20, 30].map((k) => [k, k ? `${k} 秒` : '不限'])} set={(k) => set({ ...config, reactTimeout: k })} />
       </div>
       <p class="note">主决策（移动、战斗、拿取……）超时由 AI 代选；“是否发动 / 重掷 / 施放”这类可选响应超时按不发动处理。房间里只有一位真人时不计时。掉线 20 秒后由 AI 代打，重连后自动交还。</p>
     </>
@@ -194,9 +195,9 @@ function RoomInner({ id }: { id: string }) {
           {!host && <p class="note">只有房主能改，改动会实时同步过来。</p>}
           <div class="field">
             <label>座位数</label>
-            <div class="seg">{[2, 3, 4, 5, 6].map((k) => <button type="button" disabled={!host} class={room.config.seats === k ? 'on' : ''} onClick={() => setConfig({ ...room.config, seats: k })}>{k}</button>)}</div>
+            <Stepper label="座位数" value={room.config.seats} min={2} max={6} disabled={!host} set={(k) => setConfig({ ...room.config, seats: k })} />
           </div>
-          <label class="check"><input type="checkbox" disabled={!host} checked={room.config.fillAi} onChange={(e) => setConfig({ ...room.config, fillAi: (e.target as HTMLInputElement).checked })} />开局时空位由 AI 补上</label>
+          <Toggle on={room.config.fillAi} disabled={!host} set={(v) => setConfig({ ...room.config, fillAi: v })}>开局时空位由 AI 补上</Toggle>
           <TimeoutFields config={room.config} disabled={!host} set={setConfig} />
           <OptionsForm o={room.config.options} disabled={!host} set={(o) => setConfig({ ...room.config, options: o })} />
         </section>

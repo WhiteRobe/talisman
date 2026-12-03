@@ -3,6 +3,7 @@ import { CARDS, CHARACTERS, PACKS } from '../../data';
 import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
 import { PACK_ORDER } from './Options';
+import { Seg } from '../ui/controls';
 
 const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'follower', 'place', 'spell'] as const;
 /** 图鉴里不单独列出的牌堆（购买牌、护符、任务、结局、阵营标记） */
@@ -34,12 +35,8 @@ export function Cards() {
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
         <h1>卡牌图鉴</h1>
       </header>
-      <div class="seg wrap">
-        {packs.map((p) => <button type="button" class={pack === p.id ? 'on' : ''} onClick={() => setPack(p.id)}>{p.name}</button>)}
-      </div>
-      <div class="seg wrap">
-        {TABS.map((t) => <button type="button" class={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'character' ? '角色' : TYPE_ZH[t]}</button>)}
-      </div>
+      <Seg wrap label="扩展" value={pack} list={packs.map((p) => [p.id, p.name])} set={setPack} />
+      <Seg wrap label="种类" value={tab} list={TABS.map((t) => [t, t === 'character' ? '角色' : TYPE_ZH[t]])} set={setTab} />
       <div class="gallery">
         {tab === 'character'
           ? CHARACTERS.filter((c) => c.pack === pack).map((c) => <div key={c.id} class="g-item" onClick={() => setOpenChar(c.id)}><CharacterCard id={c.id} fixed /></div>)

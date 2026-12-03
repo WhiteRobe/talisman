@@ -9,7 +9,7 @@ export function PlayTab() {
   return (
     <>
       <Sec title="节奏">
-        <Row label="倍速" hint="动画和 AI 的节奏。♾️ 超级快进：AI 一路快进到需要你决定为止，你自己的动画按 ×3 播放；“关”不播任何动画">
+        <Row label="倍速" hint="动画和 AI 的节奏。♾️ 超级快进：AI 一路快进到需要你决定为止，你自己的动画按 ×3 播放；“无动画”不播放任何动画">
           <Seg label="倍速" value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, speedHint(i)])} set={setSpeed} />
         </Row>
         <Row label="AI 演示它的选择" hint="AI 行动前在托盘上摆出它面前的选项，再亮出它选了哪个。关掉后 AI 仍会等动画放完再走，只是不展示选项">

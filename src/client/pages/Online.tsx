@@ -5,7 +5,9 @@ import type { LobbyMsg, RoomSummary } from '../../shared/protocol';
 import { api, type MatchRow } from '../api';
 import { Conn } from '../net';
 import { go, me, toast } from '../store';
-import { OptionsForm } from './Options';
+import { OptionsForm, optionsSummary } from './Options';
+import { Stepper, Toggle } from '../ui/controls';
+import { StartBar } from '../ui/StartBar';
 
 export function Online() {
   useEffect(() => {
@@ -97,17 +99,28 @@ function LobbyBody() {
 
   return (
     <div class="home-grid">
-      <section class="panel">
-        <h2>建房</h2>
-        <input class="input full" placeholder="房间名（可选）" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-        <div class="field">
-          <label>座位数</label>
-          <div class="seg">{[2, 3, 4, 5, 6].map((k) => <button type="button" class={seats === k ? 'on' : ''} onClick={() => setSeats(k)}>{k}</button>)}</div>
+      {/* 建房表单和首页“新的冒险”同一套版式：分节 + 吸底开始栏 */}
+      <section class="panel newgame">
+        <div class="ng-head">
+          <h2>建房</h2>
+          <span class="muted">开好房间后把邀请链接发给朋友</span>
         </div>
-        <label class="check"><input type="checkbox" checked={fillAi} onChange={(e) => setFillAi((e.target as HTMLInputElement).checked)} />开局时空位由 AI 补上</label>
-        <label class="check"><input type="checkbox" checked={priv} onChange={(e) => setPriv((e.target as HTMLInputElement).checked)} />私密房间（不在大厅显示，凭房间码加入）</label>
+        <div class="opt-sec">
+          <div class="opt-head">
+            <h3>房间 <span class="muted">{seats} 个座位</span></h3>
+            <Stepper label="座位数" value={seats} min={2} max={6} set={setSeats} />
+          </div>
+          <input class="input full" placeholder="房间名（可选）" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+          <div class="toggles">
+            <Toggle on={fillAi} set={setFillAi}>开局时空位由 AI 补上</Toggle>
+            <Toggle on={priv} set={setPriv}>私密房间（不在大厅显示，凭房间码加入）</Toggle>
+          </div>
+        </div>
         <OptionsForm o={opts} set={setOpts} />
-        <button type="button" class="btn primary big" onClick={create}>创建房间</button>
+        <StartBar label="创建房间" onStart={create} summary={<>
+          <b>{seats} 个座位</b>（{fillAi ? '空位 AI 补上' : '空位不补 AI'}{priv ? '，私密' : ''}）
+          <span class="muted"> · {optionsSummary(opts)}</span>
+        </>} />
       </section>
 
       <section class="panel">

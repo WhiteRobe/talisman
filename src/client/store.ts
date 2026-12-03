@@ -46,7 +46,7 @@ export function toast(msg: string) {
 
 /** 界面设置（本地保存） */
 export interface Prefs {
-  /** 动画速度：1 正常，0.5 快，0 关闭 */
+  /** 动画速度：1 正常，0.5 快，0 无动画 */
   speed: number;
   /** 超级快进（♾️）：开着时 speed 固定为 0.33（×3，真人自己的动画按它播），AI 行动一路快进、不播动画 */
   turbo?: boolean;

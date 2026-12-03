@@ -5,6 +5,7 @@ import { achData, achSync, syncAch } from '../achievements/store';
 import { displayTotals } from '../achievements/local';
 import { go, me } from '../store';
 import { Login } from './Online';
+import { Seg } from '../ui/controls';
 import '../achievements/achievements.css';
 
 const CATS = Object.keys(CATEGORY_ZH) as AchCategory[];
@@ -66,11 +67,10 @@ export function Achievements() {
       {!account && showLogin && <div class="ach-login"><Login /></div>}
 
       <div class="ach-tabs">
-        <button type="button" class={`chip ${cat === 'all' ? 'on' : ''}`} onClick={() => setCat('all')}>全部</button>
-        {CATS.map((c) => {
+        <Seg label="成就分类" value={cat} set={setCat} list={[['all', '全部'], ...CATS.map((c): [typeof cat, string] => {
           const list = ACHIEVEMENTS.filter((a) => a.cat === c);
-          return <button type="button" class={`chip ${cat === c ? 'on' : ''}`} onClick={() => setCat(c)}>{CATEGORY_ZH[c]} {list.filter((a) => d.unlocks[a.id] !== undefined).length}/{list.length}</button>;
-        })}
+          return [c, `${CATEGORY_ZH[c]} ${list.filter((a) => d.unlocks[a.id] !== undefined).length}/${list.length}`];
+        })]} />
       </div>
 
       {shown.map((c) => {

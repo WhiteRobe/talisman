@@ -33,6 +33,7 @@ import { SpaceInfo } from './SpacePeek';
 import { CharPick } from './CharPick';
 import { LuxRoot, afterFinale } from './lux/LuxRoot';
 import { useLinger } from './lux/paper';
+import { Seg } from '../ui/controls';
 
 /** 背景音乐跟着镜头：正在行动的角色在哪个区域就放哪首（他阵亡时跟着你）；血月的夜里外域换成夜曲 */
 function trackFor(v: GameView): Track {
@@ -86,6 +87,23 @@ function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
   return [...out].slice(0, 3);
 }
 
+/** 右栏改成抽屉的宽度范围：约 1100 宽以下（760 以下是手机竖排布局，右栏排在版图下面，不用抽屉） */
+const DRAWER_MQ = '(max-width: 1100px) and (min-width: 761px)';
+
+/** 媒体查询当前是否命中，窗口尺寸变化时跟着更新 */
+function useMedia(q: string): boolean {
+  const [hit, setHit] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const mq = matchMedia(q);
+    const f = () => setHit(mq.matches);
+    f();
+    mq.addEventListener?.('change', f);
+    return () => mq.removeEventListener?.('change', f);
+  }, [q]);
+  return hit;
+}
+
 /** 托盘还没出现过时预留的高度（一般的行动托盘差不多这么高） */
 const TRAY_GUESS = 100;
 
@@ -113,6 +131,18 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
   const seen = useRef(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [sideTab, setSideTab] = useState<'log' | 'state' | 'players'>('log');
+  // 窄屏：右栏改成从右边滑出的抽屉，平时只在右边缘留一个把手（显示新日志数）；抽屉盖在版图上，不改变版图尺寸，镜头不受影响
+  const narrow = useMedia(DRAWER_MQ);
+  const [drawer, setDrawer] = useState(false);
+  // 抽屉合着时没看过的日志从哪一条开始（抽屉开着、宽屏时一直跟到最新）
+  const [logMark, setLogMark] = useState(-1);
+  useEffect(() => {
+    if (drawer || !narrow || logMark < 0) setLogMark(log.length);
+  }, [drawer, narrow, log.length]);
+  // 切回宽屏时合上抽屉，免得下次变窄时自己弹出来
+  useEffect(() => {
+    if (!narrow) setDrawer(false);
+  }, [narrow]);
   // 关键事件的醒目提示（获得护符、阵亡、变蟾蜍、登上王冠、结局揭晓）：排队一条条亮出
   const [herald, setHerald] = useState<(Herald & { id: number }) | null>(null);
   const heralds = useRef<(Herald & { id: number })[]>([]);
@@ -291,8 +321,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
 
   // 快捷键：1–9 选择选项，空格选第一个，Esc 关闭弹窗 / 收起总结 / 收起托盘，L 开关日志，? 打开快捷键说明。
   // 监听只装一次，状态从 keys 里读：连按时下一次按键可能早于重绘（闭包里还是旧状态），所以处理完立刻把改动写回 keys
-  const keys = useRef<{ peek: typeof peek; manual: string | null; sumOpen: boolean; sideTab: typeof sideTab; picked: GameView | null }>({ peek, manual, sumOpen, sideTab, picked: null });
-  Object.assign(keys.current, { peek, manual, sumOpen, sideTab });
+  const keys = useRef<{ peek: typeof peek; manual: string | null; sumOpen: boolean; sideTab: typeof sideTab; picked: GameView | null; narrow: boolean; drawer: boolean }>({ peek, manual, sumOpen, sideTab, picked: null, narrow, drawer });
+  Object.assign(keys.current, { peek, manual, sumOpen, sideTab, narrow, drawer });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -305,6 +335,9 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
           k.peek = k.manual = null;
           setPeek(null);
           setManual(null);
+        } else if (k.drawer) {
+          k.drawer = false;
+          setDrawer(false);
         } else if (k.sumOpen) {
           k.sumOpen = false;
           setSumOpen(false);
@@ -312,6 +345,19 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
         return;
       }
       if (e.key === 'l' || e.key === 'L') {
+        // 窄屏：开 / 合抽屉（开着但在看局势时切回日志）
+        if (k.narrow) {
+          if (!k.drawer || k.sideTab !== 'log') {
+            k.drawer = true;
+            k.sideTab = 'log';
+            setDrawer(true);
+            setSideTab('log');
+          } else {
+            k.drawer = false;
+            setDrawer(false);
+          }
+          return;
+        }
         const closed = !!prefs.value.logClosed;
         if (closed || k.sideTab !== 'log') {
           k.sideTab = 'log';
@@ -355,7 +401,11 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
   // 选角色：铺满屏幕的翻牌仪式（CharPick），不占右栏
   const picking = !!d && d.tag === 'pickChar' && !auto;
   // 右栏收起时只留一条竖边；要在右栏做选择时强制展开
-  const sideClosed = !!prefs.value.logClosed && !(d && !docked && !picking);
+  // 窄屏的抽屉里总是完整显示（开合由抽屉自己管）
+  const sideClosed = !narrow && !!prefs.value.logClosed && !(d && !docked && !picking);
+  const unread = narrow && !drawer && logMark >= 0 ? Math.max(0, log.length - logMark) : 0;
+  // 抽屉滑入滑出的时长：受“纸张展开”控制，强度 0 或无动画时直接出现 / 消失，倍速下跟着缩短
+  const drawerMs = fxLevel('paper') > 0 ? Math.round(280 * (prefs.value.speed || 1)) : 0;
   const compact = prefs.value.compactPlayers !== false;
   const active = view.players[view.active];
   const tab: BoardId = anyBoard ? boardTab : 'main';
@@ -387,7 +437,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
     setTipsSeen(n);
   };
   return (
-    <div class={`game ${sideClosed ? 'side-closed' : ''} ${compact ? 'compact' : ''}`}>
+    <div class={`game ${sideClosed ? 'side-closed' : ''} ${compact ? 'compact' : ''} ${narrow ? 'side-drawer' : ''} ${narrow && drawer ? 'drawer-open' : ''}`}>
       <aside class="g-left">
         <div class="g-left-head">
           <button class="back-btn" title={leave.hint} aria-label="离开对局" onClick={() => exit(leave)}>←</button>
@@ -494,14 +544,24 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE }: { session:
             </div>)}
         </div>
       </main>
-      <aside class="g-right">
+      {narrow && (
+        <button type="button" class="drawer-handle" title="打开冒险日志 / 局势（L）" aria-label={unread ? `打开日志，${unread} 条新日志` : '打开日志'} aria-expanded={drawer} onClick={() => setDrawer(true)}>
+          <span class="dh-grip" aria-hidden="true">⟨</span>
+          <span class="dh-txt">日志</span>
+          {unread > 0 && <i class="dh-n">{unread > 99 ? '99+' : unread}</i>}
+        </button>
+      )}
+      {narrow && <div class="drawer-scrim" style={{ '--drawer-ms': `${drawerMs}ms` } as Record<string, string>} onClick={() => setDrawer(false)} />}
+      <aside class="g-right" style={narrow ? { '--drawer-ms': `${drawerMs}ms` } as Record<string, string> : undefined} aria-hidden={narrow && !drawer ? 'true' : undefined}>
         {extra && <div class="g-extra">{extra}</div>}
         {/* 不再在右栏顶上放“等待 某某”：版图上方的回合横幅已经写了是谁的回合，这一块时有时无还会让日志上下跳 */}
         <div class="side-tabs">
-          <button class={sideTab === 'log' ? 'on' : ''} title="冒险日志" onClick={() => { setSideTab('log'); setPrefs({ logClosed: false }); }}>📜<span> 日志</span></button>
-          <button class={sideTab === 'state' ? 'on' : ''} title="牌堆、昼夜、预兆、巨龙等全局状态" onClick={() => { setSideTab('state'); setPrefs({ logClosed: false }); }}>🧭<span> 局势</span></button>
+          <button class={sideTab === 'log' ? 'on' : ''} title="冒险日志" onClick={() => { setSideTab('log'); if (!narrow) setPrefs({ logClosed: false }); }}>📜<span> 日志</span></button>
+          <button class={sideTab === 'state' ? 'on' : ''} title="牌堆、昼夜、预兆、巨龙等全局状态" onClick={() => { setSideTab('state'); if (!narrow) setPrefs({ logClosed: false }); }}>🧭<span> 局势</span></button>
           <button class={`mobile-only ${sideTab === 'players' ? 'on' : ''}`} onClick={() => setSideTab('players')}>👥<span> 角色</span></button>
-          <button class="side-fold" title={sideClosed ? '展开右栏' : '收起右栏，给版图更多空间'} aria-label={sideClosed ? '展开右栏' : '收起右栏'} onClick={() => setPrefs({ logClosed: !prefs.value.logClosed })}>{sideClosed ? '⟨' : '⟩'}</button>
+          {narrow
+            ? <button class="side-fold" title="合上（Esc）" aria-label="合上抽屉" onClick={() => setDrawer(false)}>⟩</button>
+            : <button class="side-fold" title={sideClosed ? '展开右栏' : '收起右栏，给版图更多空间'} aria-label={sideClosed ? '展开右栏' : '收起右栏'} onClick={() => setPrefs({ logClosed: !prefs.value.logClosed })}>{sideClosed ? '⟨' : '⟩'}</button>}
         </div>
         {!sideClosed && sideTab === 'log' && <LogPanel log={log} players={view.players} me={view.me} onCard={(id) => setPeek({ card: id })} />}
         {!sideClosed && sideTab === 'state' && <StatePanel view={view} onCard={(id) => setPeek({ card: id })} />}
@@ -744,9 +804,6 @@ function SetRow({ icon, label, hint, children }: { icon: string; label: string; 
     </div>
   );
 }
-function Seg<T extends string | number>({ value, list, set }: { value: T; list: [T, string, string?][]; set: (v: T) => void }) {
-  return <span class="hs-seg">{list.map(([v, l, t]) => <button class={v === value ? 'on' : ''} title={t} onClick={() => set(v)}>{l}</button>)}</span>;
-}
 
 /** 悔一步：设置里开了“悔棋前二次确认”时，第一次点只是亮出“再点确认”，3 秒内再点一次才撤回 */
 function useUndoConfirm(undo?: () => void): [armed: boolean, press: () => void] {
@@ -794,10 +851,10 @@ function Hud({ undo, onManual, leave }: { undo?: () => void; onManual: () => voi
         <div class={`hud-panel ${open ? '' : 'lux-out'}`} role="menu" aria-hidden={open ? undefined : 'true'}>
           <h4 class="hs-title">快捷</h4>
           <SetRow icon="⏩" label="倍速" hint="动画和 AI 的节奏。♾️ 超级快进：AI 一路快进到需要你决定为止，你自己的动画按 ×3 播放">
-            <Seg value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, speedHint(i)])} set={setSpeed} />
+            <Seg label="倍速" value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, speedHint(i)])} set={setSpeed} />
           </SetRow>
           <SetRow icon={snd ? '🔊' : '🔇'} label="声音" hint="背景音乐和音效（音量在“⚙ 设置 → 声音”里调）">
-            <Seg value={snd ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setAudioPrefs({ music: !!v, sfx: !!v, ambient: !!v })} />
+            <Seg label="声音" value={snd ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setAudioPrefs({ music: !!v, sfx: !!v, ambient: !!v })} />
           </SetRow>
           <div class="hs-sep" />
           {undo && <button class={`hs-link ${armed ? 'armed' : ''}`} onClick={() => { pressUndo(); if (armed || !prefs.value.undoConfirm) close(); }}><i class="hs-ic">↶</i><span>{armed ? '再点一次确认悔棋' : '悔一步'}</span><small>撤回你刚才的选择</small></button>}

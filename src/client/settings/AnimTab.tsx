@@ -19,7 +19,7 @@ export function AnimTab() {
   return (
     <>
       {off && (
-        <div class="st-note">倍速为“关”：现在所有动画都不播放。<button type="button" class="st-btn" onClick={() => setSpeed(0)}>恢复 ×1</button></div>
+        <div class="st-note">倍速为“无动画”：现在所有动画都不播放。<button type="button" class="st-btn" onClick={() => setSpeed(0)}>恢复 ×1</button></div>
       )}
       <Sec title="总强度">
         <Row label="动画总强度" hint="乘在下面每一项上。倍速管快慢，这里管有没有、多夸张">

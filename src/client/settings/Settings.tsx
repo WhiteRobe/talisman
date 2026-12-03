@@ -47,7 +47,7 @@ export function Settings() {
   const shutting = useRef(false);
   const close = () => {
     if (shutting.current) return;
-    // 设置 → 动画 → 纸张展开为 0（或关掉动画）时直接消失；倍速下 CSS 过渡也按倍速缩短
+    // 设置 → 动画 → 纸张展开为 0（或倍速为“无动画”）时直接消失；倍速下 CSS 过渡也按倍速缩短
     if (!fxLevel('paper')) return closeSettings();
     shutting.current = true;
     setClosing(true);

@@ -9,7 +9,7 @@ import type { GameSession } from './game/session';
 import { Online } from './pages/Online';
 import { Room } from './pages/Room';
 import { Cards } from './pages/Cards';
-import { Rules } from './pages/Rules';
+import { ManualModal } from './game/Manual';
 import { Replay } from './pages/Replay';
 import { Stats } from './pages/Stats';
 import { Achievements } from './pages/Achievements';
@@ -38,13 +38,14 @@ function OfflineGame({ id }: { id: string }) {
   return <Board session={session} />;
 }
 
+const closeRules = () => go('/');
+
 function App() {
   const r = route.value;
   let page;
   if (r.name === 'offline') page = <OfflineGame id={r.id} key={r.id} />;
   else if (r.name === 'online') page = <Online />;
   else if (r.name === 'room') page = <Room id={r.id} key={r.id} />;
-  else if (r.name === 'rules') page = <Rules />;
   else if (r.name === 'cards') page = <Cards />;
   else if (r.name === 'stats') page = <Stats />;
   else if (r.name === 'achievements') page = <Achievements />;
@@ -53,6 +54,8 @@ function App() {
   return (
     <>
       {page}
+      {/* 规则说明（#/rules）：首页上摊开同一本游戏手册，合上回到首页（首页留在底下，填了一半的开局设置不丢） */}
+      {r.name === 'rules' && <ManualModal onClose={closeRules} />}
       <Settings />
       <AchPopup />
       {toastMsg.value && <div class="toast">{toastMsg.value}</div>}

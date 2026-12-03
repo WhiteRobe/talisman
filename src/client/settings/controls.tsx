@@ -1,5 +1,6 @@
-// 设置面板的基础控件：一行设置、分段选择、开关、滑条、动画 / 特效分项（开关 + 强度滑条）
+// 设置面板的基础控件：一行设置、分段选择、开关（共用控件）、滑条、动画 / 特效分项（开关 + 强度滑条）
 import type { ComponentChildren } from 'preact';
+import { Seg, Toggle } from '../ui/controls';
 import { ANIM_KEYS, fxItem, fxLevel, fxPrefs, setFx, type FxKey, FX_DEFAULT } from '../fxlevel';
 
 /** 一行：左边名称和说明，右边控件 */
@@ -25,26 +26,8 @@ export function Sec({ title, children }: { title: string; children?: ComponentCh
   );
 }
 
-/** 分段选择；list 的第三项是悬停说明，第四项为 true 时禁用 */
-export function Seg<T extends string | number>({ value, list, set, label }: { value: T; list: [T, ComponentChildren, string?, boolean?][]; set: (v: T) => void; label?: string }) {
-  return (
-    <span class="st-seg" role="radiogroup" aria-label={label}>
-      {list.map(([v, l, t, off]) => (
-        <button type="button" role="radio" aria-checked={v === value} class={v === value ? 'on' : ''} title={t} disabled={off} onClick={() => set(v)}>{l}</button>
-      ))}
-    </span>
-  );
-}
-
-/** 开关 */
-export function Toggle({ on, set, label }: { on: boolean; set: (v: boolean) => void; label?: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} class={`st-toggle ${on ? 'on' : ''}`} onClick={() => set(!on)}>
-      <i />
-      <span>{on ? '开' : '关'}</span>
-    </button>
-  );
-}
+// 分段选择和开关是全站共用的控件（ui/controls.tsx），这里转出去，设置各页照旧从这里引用
+export { Seg, Toggle };
 
 /** 滑条（拖动时即时生效）；fmt 是右边显示的数值 */
 export function Slider({ value, min = 0, max = 1, step = 0.05, set, fmt, disabled, label }: {

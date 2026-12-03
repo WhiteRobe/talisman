@@ -2,6 +2,7 @@ import type { GameOptions } from '../../engine/types';
 import { PACKS } from '../../data';
 import { REG } from '../../engine/registry';
 import { RichSelect } from '../RichSelect';
+import { Chip, Seg } from '../ui/controls';
 import '../../engine/packs';
 
 /** 扩展分组与一句话简介（完整说明放在悬停提示里） */
@@ -87,9 +88,9 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
         <div class="opt-head">
           <h3>扩展 <span class="muted">已选 {n} / {all.length}</span></h3>
           <div class="chips">
-            <button type="button" class={`chip ${n === 0 ? 'on' : ''}`} onClick={() => setPacks([])}>只玩基础版</button>
-            <button type="button" class={`chip ${n === RECOMMENDED.length && RECOMMENDED.every(has) ? 'on' : ''}`} title={`${RECOMMENDED.map((x) => NAME[x]).join('、')}`} onClick={() => setPacks(RECOMMENDED)}>推荐组合</button>
-            <button type="button" class={`chip ${n === all.length ? 'on' : ''}`} onClick={() => setPacks(all)}>全部扩展</button>
+            <Chip on={n === 0} onClick={() => setPacks([])}>只玩基础版</Chip>
+            <Chip on={n === RECOMMENDED.length && RECOMMENDED.every(has)} title={RECOMMENDED.map((x) => NAME[x]).join('、')} onClick={() => setPacks(RECOMMENDED)}>推荐组合</Chip>
+            <Chip on={n === all.length} onClick={() => setPacks(all)}>全部扩展</Chip>
           </div>
         </div>
         {GROUPS.map((gr) => (
@@ -113,7 +114,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
                     {on && vars.length > 0 && (
                       <div class="pack-vars">
                         {vars.map((v) => (
-                          <button type="button" class={`chip small ${o.variants.includes(v.id) ? 'on' : ''}`} title={v.desc} onClick={() => toggleVariant(v.id)}>{v.name}</button>
+                          <Chip small on={o.variants.includes(v.id)} title={v.desc} onClick={() => toggleVariant(v.id)}>{v.name}</Chip>
                         ))}
                       </div>
                     )}
@@ -129,16 +130,9 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
         <div class="opt-head"><h3>规则</h3></div>
         <div class="rule-grid">
           <label>选角色</label>
-          <div class="seg">
-            <button type="button" class={o.charPick === 'choose3' ? 'on' : ''} onClick={() => set({ ...o, charPick: 'choose3' })}>三选一</button>
-            <button type="button" class={o.charPick === 'random' ? 'on' : ''} onClick={() => set({ ...o, charPick: 'random' })}>随机</button>
-          </div>
+          <Seg label="选角色" value={o.charPick} list={[['choose3', '三选一'], ['random', '随机']]} set={(v) => set({ ...o, charPick: v })} />
           <label title="杀敌攒的战利品，几点换 1 点力量或技巧">战利品换属性</label>
-          <div class="seg">
-            {([7, 6, 5, 3] as const).map((k) => (
-              <button type="button" class={o.trophy === k ? 'on' : ''} onClick={() => set({ ...o, trophy: k })}>{k} 点{k === 7 ? '（标准）' : ''}</button>
-            ))}
-          </div>
+          <Seg label="战利品换属性" value={o.trophy} list={([7, 6, 5, 3] as const).map((k) => [k, `${k} 点${k === 7 ? '（标准）' : ''}`])} set={(v) => set({ ...o, trophy: v })} />
           <label>结局</label>
           <RichSelect value={endingValue} onChange={(x) => set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' })} options={[
             { value: 'command', group: '标准', label: '谕令术：站上王冠，把其他人耗死', icon: '👑',
@@ -153,15 +147,15 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
           ]} />
           <label>加速</label>
           <div class="chips">
-            <button type="button" class={`chip ${o.bonusStat ? 'on' : ''}`} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</button>
-            <button type="button" class={`chip ${o.raceToCrown ? 'on' : ''}`} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>快速局：谁先到王冠谁赢</button>
+            <Chip on={o.bonusStat} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</Chip>
+            <Chip on={o.raceToCrown} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>快速局：谁先到王冠谁赢</Chip>
           </div>
           {challengeOn && (
             <>
               <label />
               <div class="opt-note">
                 🐉 王冠挑战要多爬一座龙之塔，对局会明显变长。规则书建议同时用“开局送 1 点力量或技巧”和“战利品 5 点换属性”{o.bonusStat && o.trophy <= 5 ? '，已经替你打开了' : ''}。
-                {!(o.bonusStat && o.trophy <= 5) && <button type="button" class="chip small" onClick={() => set({ ...o, ...CHALLENGE_SPEEDUP(o) })}>按建议打开</button>}
+                {!(o.bonusStat && o.trophy <= 5) && <Chip small onClick={() => set({ ...o, ...CHALLENGE_SPEEDUP(o) })}>按建议打开</Chip>}
               </div>
             </>
           )}

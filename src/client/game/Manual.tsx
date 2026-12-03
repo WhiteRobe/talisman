@@ -53,6 +53,7 @@ const CHAP: Record<string, ChapArt> = {
   combat: { icon: 'fight', plate: 'c:dragon', minis: ['ogre', 'ghost', 'sword', 'armour'] },
   stats: { icon: 'str', plate: 'h:dwarf', minis: ['potion_of_strength', 'mule', 'armour'] },
   spaces: { icon: 'place', plate: 'c:market', minis: ['healer', 'water_bottle', 'sorcerer'] },
+  rulings: { icon: 'choice', plate: 'h:monk', minis: ['psionic_blast', 'counterspell', 'immobility', 'raft'] },
   keys: { icon: 'book', plate: 'c:orb_of_knowledge' },
   reaper: { icon: 'reaper', plate: 'h:knight', minis: ['the_boatman', 'cerberus', 'chimera'] },
   dungeon: { icon: 'key', plate: 'h:gladiator', minis: ['bronze_dragon', 'goblin_king', 'magic_mirror'] },
@@ -107,15 +108,20 @@ const Flourish = () => (
 
 const NARROW = '(max-width: 899px)';
 
-/** 对局中随时可查的手册：摊开的一本插画书，左页目录（本局启用的扩展排在前面），右页正文，翻页有动画；窄屏单页，目录收进抽屉 */
-export function ManualModal({ packs, start, onClose }: { packs: string[]; start?: string; onClose: () => void }) {
+/**
+ * 游戏手册：摊开的一本插画书，左页目录，右页正文，翻页有动画；窄屏单页，目录收进抽屉。
+ * 对局中打开时传 packs：本局启用的扩展排在前面，其余收在“其他扩展”里；
+ * 不传 packs（首页“规则说明”、#/rules）：基础规则加全部扩展，扩展归在“扩展规则”下，Esc 合上
+ */
+export function ManualModal({ packs, start, onClose }: { packs?: string[]; start?: string; onClose: () => void }) {
   const [cur, setCur] = useState(start ?? 'goal');
   const [dir, setDir] = useState<0 | 1 | -1>(0);
   const [all, setAll] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const base = MANUAL.filter((m) => m.pack === 'base');
-  const on = MANUAL.filter((m) => m.pack !== 'base' && packs.includes(m.pack));
-  const off = MANUAL.filter((m) => m.pack !== 'base' && !packs.includes(m.pack));
+  const standalone = !packs;
+  const on = MANUAL.filter((m) => m.pack !== 'base' && (!packs || packs.includes(m.pack)));
+  const off = MANUAL.filter((m) => m.pack !== 'base' && !!packs && !packs.includes(m.pack));
   const order = [...base, ...on, ...(all ? off : [])];
   const sec = MANUAL.find((m) => m.id === cur) ?? base[0];
   const idx = order.findIndex((m) => m.id === sec.id);
@@ -142,6 +148,19 @@ export function ManualModal({ packs, start, onClose }: { packs: string[]; start?
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  // 不在对局里（对局有自己的 Esc 处理）：Esc 合上手册
+  useEffect(() => {
+    if (!standalone) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [standalone, onClose]);
 
   // 目录跟着翻页滚到当前章节
   useEffect(() => {
@@ -193,7 +212,7 @@ export function ManualModal({ packs, start, onClose }: { packs: string[]; start?
           <div class="toc">
             {group('基础规则')}
             {base.map(item)}
-            {on.length > 0 && group('本局的扩展')}
+            {on.length > 0 && group(standalone ? '扩展规则' : '本局的扩展')}
             {on.map(item)}
             {off.length > 0 && (
               <button type="button" class="toc-more" onClick={() => setAll(!all)}>{all ? '▾ 收起其他扩展' : `▸ 其他扩展（${off.length}）`}</button>

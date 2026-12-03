@@ -34,10 +34,10 @@ export function resetTips() {
   tipsEpoch.value++;
 }
 
-/** 倍速：prefs.speed 是动画 / AI 等待时间的倍数，越小越快，0 = 关闭动画；
+/** 倍速：prefs.speed 是动画 / AI 等待时间的倍数，越小越快，0 = 无动画（不播放任何动画）；
  *  超级快进 ♾️ 用单独的 prefs.turbo 表示（speed 固定为 ×3 的 0.33，真人自己的动画按它播，AI 行动一路快进） */
 export const SPEEDS: { sp: number; turbo?: boolean; label: string }[] = [
-  { sp: 1, label: '×1' }, { sp: 0.67, label: '×1.5' }, { sp: 0.5, label: '×2' }, { sp: 0.33, label: '×3' }, { sp: 0.33, turbo: true, label: '♾️' }, { sp: 0, label: '关' },
+  { sp: 1, label: '×1' }, { sp: 0.67, label: '×1.5' }, { sp: 0.5, label: '×2' }, { sp: 0.33, label: '×3' }, { sp: 0.33, turbo: true, label: '♾️' }, { sp: 0, label: '无动画' },
 ];
 export const speedIdx = () => {
   const { speed, turbo } = prefs.value;
@@ -47,4 +47,4 @@ export const speedIdx = () => {
 export const setSpeed = (i: number) => setPrefs({ speed: SPEEDS[i].sp, turbo: !!SPEEDS[i].turbo });
 export const nextSpeed = () => setSpeed((speedIdx() + 1) % SPEEDS.length);
 export const speedLabel = () => SPEEDS[speedIdx()].label;
-export const speedHint = (i: number) => (SPEEDS[i].turbo ? '超级快进：跳过 AI 的动画，直到需要你决定' : SPEEDS[i].sp ? `动画 ${SPEEDS[i].label}` : '关闭全部动画');
+export const speedHint = (i: number) => (SPEEDS[i].turbo ? '超级快进：跳过 AI 的动画，直到需要你决定' : SPEEDS[i].sp ? `动画 ${SPEEDS[i].label}` : '无动画：不播放任何动画');
