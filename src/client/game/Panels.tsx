@@ -669,7 +669,7 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
       <div class="tray-plaque" onClick={() => !peek && setOpen(!open)} title={peek ? `${who ?? 'AI'} 正在选择` : open ? '收起托盘，看清版图' : '展开选项'}>
         <i class="tray-tag"><Icon name={peek ? 'ai' : TAG_ICON[d.tag] ?? 'choice'} /></i>
         <div class="tray-text">
-          {who && <small class="tray-who">{who}{peek && <em class="tray-watch">正在选择 · 你只能看</em>}</small>}
+          {who && <small class="tray-who">{who}{peek && <em class="tray-think" title={`${who} 正在选择`} aria-label={`${who} 正在选择`}><i /><i /><i /></em>}</small>}
           {/* 引擎的问句是对选择者说的（“你的回合”“你 6 对 10”）；看 AI 选择时把开头的“你”换成它的名字 */}
           <b>{peek && who ? d.prompt.replace(/^你的回合/, `${who} 的回合`).replace(/^你(?=[ ：:，])/, who) : termify(d.prompt)}</b>
           {mine?.odds && <OddsLine o={mine.odds} />}

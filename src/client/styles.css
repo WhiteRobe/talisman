@@ -2726,3 +2726,10 @@ html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { tra
   background: #1b130cf4; border: 1px solid var(--gold2, #c9962e); color: var(--parch, #f3e2b0); font-size: 12.5px; line-height: 1.55; box-shadow: 0 8px 24px #000c; }
 .term-tip b { color: var(--gold, #e8c870); font: 700 13.5px var(--serif); }
 .term-tip small { color: #c9a878; font-size: 10.5px; }
+/* AI 正在选择：名字旁一个“思考中”的三点气泡（只看画面就懂，不铺文字） */
+.tray-think { display: inline-flex; gap: 3px; align-items: center; margin-left: 7px; padding: 3px 7px; border-radius: 999px 999px 999px 3px; vertical-align: 1px;
+  background: #1b130ccc; border: 1px solid var(--who, #8a6a3a); font-style: normal; }
+.tray-think i { width: 4px; height: 4px; border-radius: 50%; background: var(--who, #e8b830); animation: think-dot 1.2s ease-in-out infinite; }
+.tray-think i:nth-child(2) { animation-delay: .2s; }
+.tray-think i:nth-child(3) { animation-delay: .4s; }
+@keyframes think-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
