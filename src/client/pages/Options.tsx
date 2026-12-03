@@ -1,6 +1,7 @@
 import type { GameOptions } from '../../engine/types';
 import { PACKS } from '../../data';
 import { REG } from '../../engine/registry';
+import { RichSelect } from '../RichSelect';
 import '../../engine/packs';
 
 /** 扩展分组与一句话简介（完整说明放在悬停提示里） */
@@ -137,15 +138,17 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
             ))}
           </div>
           <label>结局</label>
-          <select class="input" value={endingValue} onChange={(e) => {
-            const x = (e.target as HTMLSelectElement).value;
-            set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' });
-          }}>
-            <option value="command">标准：站上王冠，把其他人耗死</option>
-            {ends.length > 0 && <option value="random">随机一个新结局（开局就告诉你）</option>}
-            {ends.length > 0 && <option value="random-hidden">随机一个新结局（到王冠才揭晓）</option>}
-            {ends.map((e) => <option value={e.id} title={e.text}>{NAME[e.pack] ?? ''}：{e.name}</option>)}
-          </select>
+          <RichSelect value={endingValue} onChange={(x) => set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' })} options={[
+            { value: 'command', group: '标准', label: '谕令术：站上王冠，把其他人耗死', icon: '👑',
+              desc: '基础规则的结局。走到谕令王冠后，每回合可以掷骰施放谕令术，让其他角色失去生命。有人登上王冠之后，阵亡的角色直接出局；最后留下来的人获胜。' },
+            ...(ends.length ? [
+              { value: 'random', group: '随机', label: '随机一个新结局（开局就告诉你）', icon: '🎲',
+                desc: `从已开启扩展的 ${ends.length} 个结局里随机抽一个，开局就翻开给所有人看，大家可以提前按它规划路线。` },
+              { value: 'random-hidden', group: '随机', label: '随机一个新结局（到王冠才揭晓）', icon: '❔',
+                desc: `从已开启扩展的 ${ends.length} 个结局里随机抽一个，面朝下放着，第一个登上谕令王冠的角色才把它翻开。更刺激，但没法提前准备。` },
+            ] : []),
+            ...ends.map((e) => ({ value: e.id, group: NAME[e.pack] ?? '扩展', label: e.name, sub: `${NAME[e.pack] ?? ''}扩展的结局`, desc: e.text })),
+          ]} />
           <label>加速</label>
           <div class="chips">
             <button type="button" class={`chip ${o.bonusStat ? 'on' : ''}`} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</button>

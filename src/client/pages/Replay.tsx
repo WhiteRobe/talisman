@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { RichSelect } from '../RichSelect';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Game, type HistoryEntry } from '../../engine/game';
 import type { GameSetup, LogEntry } from '../../engine/types';
@@ -115,10 +116,10 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
     <div class="replay-box">
       <div class="replay-now">
         {cur ? <><i style={{ background: SEAT_COLORS[cur.seat] }} />第 <b>{cur.round}</b> 轮 · <b style={{ color: SEAT_COLORS[cur.seat] }}>{curName}</b>{cur.char ? `（${CHARACTER[cur.char]?.name}）` : ''} 的回合</> : '开局：选择角色'}
-        <select class="replay-jump" value={curStart} title="跳到某个回合" onChange={(e) => { const i = Number((e.target as HTMLSelectElement).value); if (starts[i]) jump(starts[i].step); }}>
-          {curStart < 0 && <option value={-1}>开局</option>}
-          {starts.map((s0, i) => <option value={i}>第 {s0.round} 轮 · {setup.seats[s0.seat]?.name}{s0.char ? `（${CHARACTER[s0.char]?.name}）` : ''}</option>)}
-        </select>
+        <span class="replay-jump"><RichSelect value={String(curStart)} onChange={(v) => { const i = Number(v); if (starts[i]) jump(starts[i].step); }} options={[
+          ...(curStart < 0 ? [{ value: '-1', label: '开局' }] : []),
+          ...starts.map((s0, i) => ({ value: String(i), group: `第 ${s0.round} 轮`, label: `${setup.seats[s0.seat]?.name ?? ''}${s0.char ? `（${CHARACTER[s0.char]?.name}）` : ''}` })),
+        ]} /></span>
       </div>
     <span class="replay-ctl">
       <button class="btn small" onClick={() => jump(0)} title="开头">⏮</button>
@@ -130,9 +131,7 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
       <button class="btn small" onClick={() => jump(total)} title="结尾">⏭</button>
       <input type="range" min="0" max={total} value={k} onInput={(e) => jump(Number((e.target as HTMLInputElement).value))} />
       <span class="muted">{k}/{total} 步</span>
-      <select class="replay-rate" value={rate} title="播放速度" onChange={(e) => setRate(Number((e.target as HTMLSelectElement).value))}>
-        {RATES.map(([ms, label]) => <option value={ms}>{label}</option>)}
-      </select>
+      <span class="replay-rate"><RichSelect value={String(rate)} onChange={(v) => setRate(Number(v))} options={RATES.map(([ms, label]) => ({ value: String(ms), label }))} /></span>
     </span>
     </div>
   );
