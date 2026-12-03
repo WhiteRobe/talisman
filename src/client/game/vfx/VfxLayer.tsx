@@ -3,7 +3,7 @@
 // 性能：一张画布、最多 30 帧、预渲染光点贴图、粒子数有上限；没有东西要动时循环自己停下。
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { GameView } from '../../../engine/view';
-import { alive } from '../../../engine/stats';
+import { spaceOccupants, tokenSlot } from '../pieces';
 import { prefs } from '../../store';
 import type { Cam } from '../camera';
 import { Ambient, sprite, type Rect } from './Ambient';
@@ -11,31 +11,24 @@ import { live, onVfx, vfxKeyOf } from './bus';
 import { drawVfx, setFxStrength, type FxCtx } from './SpellFx';
 import { fxLevel } from '../../fxlevel';
 import { shakeBoard } from '../fx/core';
+import { luxPar, onPar, svgBox } from '../lux/core';
 
 type Pt = [number, number];
 
 /** 环境氛围的强度 0–1（设置 → 特效 → 环境氛围；兼容旧的 ambient 开 / 简 / 关） */
 export const ambientLevel = () => fxLevel('ambient');
 
-/** 棋子在格子里的实际位置（和 BoardMap 里棋子的排布一致：1 个居中、2 个并排、3–6 个两行） */
+/** 棋子在格子里的实际位置（和 BoardMap 的排位一致：同格的人偶也占位置，立牌 / 圆形按设置） */
 function tokenSpots(view: GameView, rects: Record<string, Rect>): Map<number, Pt> {
-  const by = new Map<string, number[]>();
-  for (const p of view.players) if (alive(p) && rects[p.space]) {
-    const l = by.get(p.space) ?? [];
-    l.push(p.seat);
-    by.set(p.space, l);
-  }
+  const standee = prefs.value.tokenStyle !== 'disc';
   const out = new Map<number, Pt>();
-  for (const [id, seats] of by) {
+  for (const [id, list] of spaceOccupants(view, rects)) {
     const r = rects[id];
     const cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
-    const n = seats.length;
-    const sc = n <= 2 ? 1.15 : 0.85;
-    const cols = n <= 2 ? n : Math.ceil(n / 2);
-    seats.forEach((seat, k) => {
-      const row = n <= 2 ? 0 : Math.floor(k / cols);
-      const col = n <= 2 ? k : k % cols;
-      out.set(seat, [cx + (col - (cols - 1) / 2) * 150 * sc, cy + (n <= 2 ? 0 : (row - 0.5) * 150 * sc) - 6]);
+    list.forEach((o, k) => {
+      if (o.seat === undefined) return;
+      const { ox, oy } = tokenSlot(list.length, k, standee);
+      out.set(o.seat, [cx + ox, cy + oy - 6]);
     });
   }
   return out;
@@ -105,22 +98,26 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
   useEffect(() => {
     const cv = ref.current;
     const map = cv?.parentElement;
-    const svg = map?.querySelector(':scope > svg');
+    const svg = map?.querySelector<SVGSVGElement>(':scope > svg');
     if (!cv || !map || !svg) return;
     const fit = () => {
-      const a = map.getBoundingClientRect(), b = svg.getBoundingClientRect();
+      const b = svgBox(map, svg);
       const dpr = Math.min(window.devicePixelRatio || 1, ambientLevel() < 0.5 ? 1 : 1.5);
-      Object.assign(cv.style, { left: `${b.left - a.left}px`, top: `${b.top - a.top}px`, width: `${b.width}px`, height: `${b.height}px` });
-      cv.width = Math.max(1, Math.round(b.width * dpr));
-      cv.height = Math.max(1, Math.round(b.height * dpr));
-      S.size = { w: b.width, h: b.height, dpr };
+      Object.assign(cv.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+      cv.width = Math.max(1, Math.round(b.w * dpr));
+      cv.height = Math.max(1, Math.round(b.h * dpr));
+      S.size = { w: b.w, h: b.h, dpr };
       kick();
     };
+    // SVG 和外框都要盯：外框内边距变了（SVG 尺寸不变、位置变了）也要重新贴
     const ro = new ResizeObserver(fit);
     ro.observe(svg);
+    ro.observe(map);
     fit();
     const off = onVfx(kick);
-    return () => { ro.disconnect(); off(); cancelAnimationFrame(S.raf); S.raf = 0; };
+    // 视差：画布本身不动，按偏移重画
+    const offP = onPar(kick);
+    return () => { ro.disconnect(); off(); offP(); cancelAnimationFrame(S.raf); S.raf = 0; };
   }, []);
 
   function kick() {
@@ -145,7 +142,11 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
     const cam = S.cam;
     S.drawnCam = cam;
     const s = Math.min(cw / cam.w, ch / cam.h);
-    const ox = (cw - cam.w * s) / 2 - cam.x * s, oy = (ch - cam.h * s) / 2 - cam.y * s;
+    const ox0 = (cw - cam.w * s) / 2 - cam.x * s, oy0 = (ch - cam.h * s) / 2 - cam.y * s;
+    // 视差：夜色里的光圈、暖光贴着版图（跟版图内容挪），环境粒子和法术光效在前景（反向挪）；
+    // 压暗的那层底色总是铺满整张画布，不跟着挪
+    const ox = ox0 + luxPar.bx, oy = oy0 + luxPar.by;
+    const fx = ox0 + luxPar.fx, fy = oy0 + luxPar.fy;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, cv.width, cv.height);
     g.globalCompositeOperation = 'source-over';
@@ -189,6 +190,7 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
       }
       g.globalAlpha = 1;
     }
+    g.setTransform(s * dpr, 0, 0, s * dpr, fx * dpr, fy * dpr);
     const vis: [number, number, number, number] = [cam.x - 100, cam.y - 100, cam.x + cam.w + 100, cam.y + cam.h + 100];
     if (lvl > 0) {
       if (moving) S.amb.step(dt, lvl, vis);

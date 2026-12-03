@@ -2312,7 +2312,8 @@ html:not(.lux-token-off) .board-wrap:has(> .sky.night) .std-cast { transform: sc
 .lux-board { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 9px; overflow: hidden; }
 .lux-board > * { position: absolute; inset: 0; pointer-events: none; }
 .lux-canvas { z-index: 4; width: 100%; height: 100%; }
-.map > svg { transform-origin: 50% 50%; }
+/* 版图视差：SVG 本身不动（不压外框、不和特效画布错开），只把里面的内容挪一点（--map-par，版图坐标，LuxBoard 设置） */
+.map > svg > * { translate: var(--map-par, none); }
 
 /* 昼夜色温（night）：白天暖金、夜里冷蓝，切换时整张版图慢慢过渡；黄昏 / 黎明时扫过一层霞光 */
 .lux-temp { z-index: 4; mix-blend-mode: soft-light; }

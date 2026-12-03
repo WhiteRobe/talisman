@@ -982,6 +982,21 @@
    "kind": "textures",
    "id": "back_royal",
    "prompt": "rich purple-crimson heraldic velvet with a repeating small gold fleur-de-lis and crown pattern, for the back of a playing card."
+  },
+  {
+   "kind": "standees",
+   "id": "fig_reaper",
+   "prompt": "The Grim Reaper: a tall gaunt skeleton in a tattered hooded robe of black and ash grey, grinning skull face in the shadow of the hood, bony hands gripping a huge rusted scythe raised over one shoulder, wisps of grave mist curling around the ragged hem, cold pale highlights and a faint sickly green glow in the eye sockets."
+  },
+  {
+   "kind": "standees",
+   "id": "fig_werewolf",
+   "prompt": "A hulking werewolf standing upright on its hind legs, shaggy dark grey and rust-brown fur, snarling wolf head with bared fangs and slavering jaws, long clawed arms spread wide, hunched muscular shoulders, torn remnants of peasant clothing around its waist, lit by blood-red moonlight."
+  },
+  {
+   "kind": "standees",
+   "id": "fig_harbinger",
+   "prompt": "The Harbinger: a gaunt prophet of doom with a long white beard, in a ragged hooded grey cloak streaked with deep violet and crimson, pointing ahead with one bony finger, the other hand on a gnarled staff hung with a skull and a bell, a black raven perched on his shoulder, faint purple eldritch light around his hand."
   }
  ]
 }

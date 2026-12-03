@@ -26,7 +26,8 @@ import { redrawPlan } from './board-art';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
-import { Standee, tokenSlot, useStandee } from './Standee';
+import { FigureDefs, FigureDisc, FigureStandee, Standee, tokenSlot, useStandee } from './Standee';
+import { spaceOccupants } from './pieces';
 import { CosDefs, DiscRim } from '../cosmetics/svg';
 import { lookOf } from '../cosmetics/store';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
@@ -290,22 +291,21 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
   // 移动路线预览：从做决定的角色指向鼠标停着的目标格
   const mover = d ? view.players[d.seat] : null;
   const aim = hover && targets.has(hover) ? hover : mark && targets.has(mark) ? mark : null;
-  // 棋子走过的格子：记下每个角色上一次所在的格子，换格子时按路线一格一格走过去
-  const lastSpace = useRef(new Map<number, string>());
-  const pathFor = (seat: number, to: string): [number, number][] => {
-    const from = lastSpace.current.get(seat);
-    lastSpace.current.set(seat, to);
+  // 棋子走过的格子：记下每个角色（座位号）/ 人偶（死神、狼人、先驱者）上一次所在的格子，换格子时按路线一格一格走过去
+  const lastSpace = useRef(new Map<number | string, string>());
+  const pathFor = (who: number | string, to: string): [number, number][] => {
+    const from = lastSpace.current.get(who);
+    lastSpace.current.set(who, to);
     if (!from || from === to) return [];
     return walkPath(from, to).filter((id) => RECTS[id]).map((id) => center(id));
   };
-  // 同一格的棋子错开
-  const bySpace = new Map<string, number[]>();
+  // 同一格的棋子错开：角色和人偶一起排位（人偶排在最后，站在角色旁边 / 前排，互不遮挡）
+  const bySpace = spaceOccupants(view, RECTS);
   const standee = useStandee();
-  for (const p of view.players) if (alive(p) && RECTS[p.space]) {
-    const list = bySpace.get(p.space) ?? [];
-    list.push(p.seat);
-    bySpace.set(p.space, list);
-  }
+  const pieces = [...bySpace.entries()].flatMap(([id, list]) => list.map((o, k) => ({ id, n: list.length, o, k })));
+  // 先画角色（按座位号）再画人偶：人偶在两排时站前排，后画才不会被挡
+  const seatsOf = pieces.flatMap((x) => (x.o.seat !== undefined ? [{ ...x, seat: x.o.seat }] : [])).sort((a, b) => a.seat - b.seat);
+  const figsOf = pieces.flatMap((x) => (x.o.fig ? [{ ...x, fig: x.o.fig }] : []));
   return (
     <div class={`map ${camIn ? 'fill' : ''} ${drag.current?.moved ? 'dragging' : ''}`} ref={mapRef} style={camIn ? undefined : { aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
@@ -316,6 +316,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           <CosDefs />
           {SEAT_COLORS.map((c, i) => <radialGradient id={`tokbg${i}`} cx="40%" cy="30%" r="80%"><stop offset="0" stop-color={c} /><stop offset="1" stop-color="#1b130c" /></radialGradient>)}
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
+          <FigureDefs />
           <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#ffd84a" stroke="#1b130c" stroke-width="1" /></marker>
           <clipPath id="frame"><rect x={MAIN_FRAME[0]} y={MAIN_FRAME[1]} width={MAIN_FRAME[2] - MAIN_FRAME[0]} height={MAIN_FRAME[3] - MAIN_FRAME[1]} rx="18" /></clipPath>
           {geo.hole && <clipPath id="hole"><rect x={geo.hole[0]} y={geo.hole[1]} width={geo.hole[2] - geo.hole[0]} height={geo.hole[3] - geo.hole[1]} /></clipPath>}
@@ -547,11 +548,11 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             </g>
           );
         })()}
-        {[...bySpace.entries()].flatMap(([id, seats]) => seats.map((seat, k) => ({ id, seats, seat, k }))).sort((a, b) => a.seat - b.seat).map(({ id, seats, seat, k }) => {
+        {seatsOf.map(({ id, n, seat, k }) => {
           const p = view.players[seat];
           const [cx, cy] = center(id);
           // 同格错开：圆形 1 个居中、2 个并排、3–6 个两行；立牌 3 个以内一排、再多前后两排
-          const { sc, ox, oy } = tokenSlot(seats.length, k, standee);
+          const { sc, ox, oy } = tokenSlot(n, k, standee);
           const name = CHARACTER[p.char!]?.name ?? '';
           const color = SEAT_COLORS[seat];
           // 底座外观（成就奖励）：自己的按自己的装备，在线时别人的按服务端发来的
@@ -579,45 +580,17 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
             </Token>
           );
         })}
-        {/* 死神 / 狼人 / 先驱者的人偶画在角色棋子之后，立牌不会把它们挡住 */}
-        {view.reaper && RECTS[view.reaper] && (() => {
-          const cy = center(view.reaper)[1];
-          const r = RECTS[view.reaper];
+        {/* 死神 / 狼人 / 先驱者的人偶：和角色一样的立牌（圆形模式下是圆形头像），参与同格排位、换格时逐格走过去。
+            画在角色棋子之后；不接收鼠标，悬停时落到下面的格子上，格子说明里会列出它的规则 */}
+        {figsOf.map(({ id, n, fig, k }) => {
+          const [cx, cy] = center(id);
+          const { sc, ox, oy } = tokenSlot(n, k, standee);
           return (
-            <g class="token reaper-tok" style={{ transform: `translate(${r[0] + 70}px, ${cy + 40}px)` }}>
-              <circle r="52" fill="#120a0a" stroke="#9a2a2a" stroke-width="8" />
-              <SvgIcon name="reaper" y={-4} size={74} />
-              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#9a2a2a" />
-              <text y="62" class="tok-name">死神</text>
-            </g>
+            <Token key={'f' + fig} path={pathFor(fig, id)} cls={`token tok-p tok-fig fig-tok-${fig}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
+              {standee ? <FigureStandee id={fig} /> : <FigureDisc id={fig} />}
+            </Token>
           );
-        })()}
-        {typeof view.ext.werewolf === 'string' && RECTS[view.ext.werewolf as string] && (() => {
-          const ww = view.ext.werewolf as string;
-          const r = RECTS[ww];
-          const cy = center(ww)[1];
-          return (
-            <g class="token reaper-tok" style={{ transform: `translate(${r[2] - 70}px, ${cy + 40}px)` }}>
-              <circle r="52" fill="#1a1208" stroke="#b5651d" stroke-width="8" />
-              <SvgIcon name="werewolf" y={-4} size={74} />
-              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#b5651d" />
-              <text y="62" class="tok-name">狼人</text>
-            </g>
-          );
-        })()}
-        {typeof view.ext.harbinger === 'string' && RECTS[view.ext.harbinger as string] && (() => {
-          const hb = view.ext.harbinger as string;
-          const r = RECTS[hb];
-          const cy = center(hb)[1];
-          return (
-            <g class="token reaper-tok" style={{ transform: `translate(${r[0] + 70}px, ${cy + 40}px)` }}>
-              <circle r="52" fill="#120a1a" stroke="#8a4ad0" stroke-width="8" />
-              <SvgIcon name="harbinger" y={-4} size={74} />
-              <rect x="-46" y="38" width="92" height="32" rx="8" fill="#6a2aa0" />
-              <text y="62" class="tok-name">先驱者</text>
-            </g>
-          );
-        })()}
+        })}
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
       <LuxBoard view={view} rects={RECTS} cam={cam} board={board} />

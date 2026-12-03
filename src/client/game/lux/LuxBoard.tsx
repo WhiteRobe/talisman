@@ -3,14 +3,15 @@
 //   画布叠在整张 SVG 上，拖尾和扬尘先画、再按棋子轮廓擦掉（cutTokens），看起来落在棋子后面；天气和光晕之后再画，仍在棋子前面；
 // · 昼夜色温（night）：血月昼夜切换时整张版图的色温渐变；
 // · 战斗焦点（focus）：战斗动画期间版图其余部分轻微虚化、加暗角，交战格留在焦点里（只在战斗期间挂上 backdrop-filter）；
-// · 版图视差（parallax）：鼠标移动时底图和前景（特效画布）反向轻移几像素。
+// · 版图视差（parallax）：鼠标移动时底图和前景（特效画布里的粒子）反向轻移几像素。
+//   只挪 SVG 里的内容和画布里画的东西，SVG、画布本身不动：外框和夜色永远贴着视口，边上不会漏出没压暗的版图。
 // 性能：一张画布、最多 30 帧、预渲染光点贴图、粒子数有上限；没有东西要动或页面在后台时循环停下。
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { GameView } from '../../../engine/view';
 import { prefs } from '../../store';
 import type { Cam } from '../camera';
 import { sprite } from '../vfx/Ambient';
-import { luxFight, lv, onLux, onVisible, type LuxEvent } from './core';
+import { luxFight, luxPar, lv, onLux, onPar, onVisible, setPar, svgBox, type LuxEvent } from './core';
 
 type Rect = [number, number, number, number];
 type Pt = [number, number];
@@ -139,11 +140,14 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
   S.cam = cam;
   const camMoved = () => { const d = S.drawnCam, c = S.cam; return !d || d.x !== c.x || d.y !== c.y || d.w !== c.w || d.h !== c.h; };
   // 镜头一变就在同一帧重画（不等 30 帧的节流，也不等空闲的循环醒来），否则缩放 / 平移时画布上的东西落后版图一两帧，看着像抖
+  // 视差偏移按版图坐标存在 SVG 上，缩放变了要按新的比例重算
+  const reparallax = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     if (!camMoved()) return;
     cancelAnimationFrame(S.raf);
     S.raf = 0;
     frame(performance.now());
+    reparallax.current?.();
   }, [cam.x, cam.y, cam.w, cam.h]);
   S.view = view;
   S.snow = w.snow;
@@ -167,51 +171,59 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
   useEffect(() => {
     const el = wrap.current;
     const map = el?.parentElement;
-    const svg = map?.querySelector(':scope > svg');
+    const svg = map?.querySelector<SVGSVGElement>(':scope > svg');
     if (!el || !map || !svg) return;
     const fit = () => {
-      const a = map.getBoundingClientRect(), b = svg.getBoundingClientRect();
-      Object.assign(el.style, { left: `${b.left - a.left}px`, top: `${b.top - a.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+      const b = svgBox(map, svg);
+      Object.assign(el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
       const c = cv.current;
       if (c) {
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        c.width = Math.max(1, Math.round(b.width * dpr));
-        c.height = Math.max(1, Math.round(b.height * dpr));
-        S.size = { w: b.width, h: b.height, dpr };
+        c.width = Math.max(1, Math.round(b.w * dpr));
+        c.height = Math.max(1, Math.round(b.h * dpr));
+        S.size = { w: b.w, h: b.h, dpr };
       }
       kick();
     };
+    // SVG 和外框都要盯：外框内边距变了（SVG 尺寸不变、位置变了）也要重新贴
     const ro = new ResizeObserver(fit);
     ro.observe(svg);
+    ro.observe(map);
     fit();
     const off = onLux(onEvent);
     const offV = onVisible(kick);
-    return () => { ro.disconnect(); off(); offV(); cancelAnimationFrame(S.raf); S.raf = 0; };
+    const offP = onPar(kick);
+    return () => { ro.disconnect(); off(); offV(); offP(); cancelAnimationFrame(S.raf); S.raf = 0; };
   }, []);
 
   // ---- 视差 ----
+  // SVG 元素和两张画布本身都不动（挪 SVG 会压到金色外框上，挪画布边上会空出一条，夜里就是视口边上一条没压暗的亮边）：
+  // SVG 里的内容用 CSS translate 挪（--map-par，版图坐标），画布按 luxPar 把内容画偏
   useEffect(() => {
     const map = wrap.current?.parentElement;
     const svg = map?.querySelector<SVGSVGElement>(':scope > svg');
     if (!map || !svg) return;
     let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
-    const fg = () => [map.querySelector<HTMLElement>(':scope > .vfx-canvas'), cv.current];
+    const reset = () => {
+      x = y = 0;
+      svg.style.removeProperty('--map-par');
+      if (luxPar.bx || luxPar.by || luxPar.fx || luxPar.fy) setPar(0, 0, 0, 0);
+    };
     const apply = () => {
       raf = 0;
       const k = lv('parallax');
-      if (!k || document.hidden) {
-        x = y = 0;
-        svg.style.transform = '';
-        for (const c of fg()) if (c) c.style.transform = '';
-        return;
-      }
+      if (!k || document.hidden) return reset();
       x += (tx - x) * 0.18;
       y += (ty - y) * 0.18;
       const B = 6 * k, F = 4 * k;
-      svg.style.transform = `translate3d(${(-x * B).toFixed(2)}px, ${(-y * B).toFixed(2)}px, 0) scale(${(1 + 0.012 * k).toFixed(4)})`;
-      for (const c of fg()) if (c) c.style.transform = `translate3d(${(x * F).toFixed(2)}px, ${(y * F).toFixed(2)}px, 0)`;
+      // 屏幕像素 → 版图坐标（SVG 里 CSS 的 px 就是 viewBox 的单位）
+      const cam = S.cam, sz = S.size;
+      const s = sz.w && cam.w ? Math.min(sz.w / cam.w, sz.h / cam.h) : 1;
+      svg.style.setProperty('--map-par', `${((-x * B) / s).toFixed(2)}px ${((-y * B) / s).toFixed(2)}px`);
+      setPar(-x * B, -y * B, x * F, y * F);
       if (Math.abs(tx - x) + Math.abs(ty - y) > 0.004) raf = requestAnimationFrame(apply);
     };
+    reparallax.current = () => { if (!raf && (x || y)) raf = requestAnimationFrame(apply); };
     const move = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || map.classList.contains('dragging') || !lv('parallax')) return;
       const r = map.getBoundingClientRect();
@@ -229,8 +241,8 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
       cancelAnimationFrame(raf);
       map.removeEventListener('pointermove', move);
       map.removeEventListener('pointerleave', leave);
-      svg.style.transform = '';
-      for (const c of fg()) if (c) c.style.transform = '';
+      reparallax.current = null;
+      reset();
     };
   }, []);
 
@@ -267,7 +279,8 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
     const cam = S.cam;
     S.drawnCam = cam;
     const s = Math.min(cw / cam.w, ch / cam.h);
-    const ox = (cw - cam.w * s) / 2 - cam.x * s, oy = (ch - cam.h * s) / 2 - cam.y * s;
+    // 拖尾、扬尘贴着版图，跟着版图内容的视差偏移
+    const ox = (cw - cam.w * s) / 2 - cam.x * s + luxPar.bx, oy = (ch - cam.h * s) / 2 - cam.y * s + luxPar.by;
     const now = performance.now();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, c.width, c.height);
@@ -343,8 +356,8 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
     const mapEl = wrap.current?.parentElement;
     if ((S.motes.length || S.rings.length) && mapEl) cutTokens(g, mapEl, c.getBoundingClientRect(), dpr);
 
-    // ---------- 天气（屏幕坐标） ----------
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // ---------- 天气（屏幕坐标，跟着前景的视差偏移） ----------
+    g.setTransform(dpr, 0, 0, dpr, luxPar.fx * dpr, luxPar.fy * dpr);
     // 薄雾：贴着版图下半部分慢慢飘
     const nPuff = wActive && S.mist ? Math.round(CAP.mist * weather) : 0;
     while (S.puffs.length < nPuff) S.puffs.push({ x: Math.random() * cw, y: ch * (0.3 + Math.random() * 0.75), r: cw * (0.12 + Math.random() * 0.14), vx: (6 + Math.random() * 14) * (Math.random() < 0.5 ? -1 : 1), a: 0, ph: Math.random() * 6 });
@@ -379,7 +392,8 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
         g.drawImage(img, f.x - f.r * 2, f.y - f.r * 2, f.r * 4, f.r * 4);
       }
       if (heavy) {
-        // 暴风雪：四周泛白
+        // 暴风雪：四周泛白（铺满整张画布，不跟视差挪，免得边上空出一条）
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
         const grd = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
         grd.addColorStop(0, 'rgba(230,240,255,0)');
         grd.addColorStop(1, `rgba(230,240,255,${(0.22 * weather).toFixed(3)})`);
@@ -393,7 +407,8 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
     const host = wrap.current;
     const glowK = lv('glow');
     if (S.glows.length && host) {
-      // 按画布自己的位置换算（视差时画布和 SVG 反向错开几像素）
+      // 按画布自己的位置换算（量的是棋子在屏幕上的实际位置，已经含视差偏移）
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const hb = c.getBoundingClientRect();
       g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < S.glows.length; i++) {

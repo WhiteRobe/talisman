@@ -171,7 +171,8 @@ export function bump(el: Element | null, good: boolean, color?: string) {
 export function shakeBoard(strength = 1, level = fxLevel('shake'), fallback?: Element | null) {
   const a = 9 * level * strength;
   if (a < 0.5) return;
-  const el = document.querySelector('.board-wrap .map > svg') ?? fallback;
+  // 整块版图（连外框、特效画布一起）抖：只抖 SVG 的话它会和夜色画布错开，边上漏出一条没压暗的版图
+  const el = document.querySelector('.board-wrap .map') ?? fallback;
   if (!el) return;
   const frames = [0, 1, 2, 3, 4, 5, 6].map((i) => ({ transform: i === 6 ? 'none' : `translate(${(i % 2 ? -1 : 1) * a * (1 - i / 6)}px, ${(i % 3 - 1) * a * 0.6 * (1 - i / 6)}px)` }));
   (el as HTMLElement).animate(frames, { duration: 480 * (fxK() || 1), composite: 'add' });

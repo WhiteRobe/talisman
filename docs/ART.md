@@ -15,14 +15,14 @@
 
 ## 界面素材（图标、标记物、卡背、立牌）
 
-清单：`scripts/artgen/ui-assets.json`，共 164 项：
+清单：`scripts/artgen/ui-assets.json`，共 167 项：
 
 | 类别 | 数量 | 画幅 → 输出 | 透明底 | 代码里的兜底 SVG |
 |---|---|---|---|---|
 | `icons` | 63 | 1:1 → 128px | 是 | `src/client/icons.tsx` 的 `ICON_DEFS`（`<Icon name>`、`<SvgIcon>`、CSS `var(--tli-<name>)`） |
 | `tokens` | 14 | 1:1 → 160px | 是 | 同上的 `TOKEN_DEFS`：骰子面 `die1`–`die6`、命运标记、三色龙鳞、火焰、蛛网 |
 | `backs` | 18 | 3:4 → 裁成 5:7，360px + 120px 缩略图 | 否 | `src/client/game/CardBack.tsx` 的 `BACKS`（少见牌堆借用相近卡背） |
-| `standees` | 69 | 3:4 → 320px，底边对齐 | 是 | `src/client/game/Standee.tsx`：没有全身立牌图时用角色插画做竖牌 |
+| `standees` | 72 | 3:4 → 320px，底边对齐 | 是 | `src/client/game/Standee.tsx`：没有全身立牌图时用角色插画做竖牌；`fig_reaper` / `fig_werewolf` / `fig_harbinger` 是版图上的人偶（死神、狼人、先驱者），没图时用卡牌插画裁成拱顶竖牌（`FigureStandee`） |
 
 输出到 `public/art/ui/<类别>/<id>.webp`。各类别的画风、画幅、宽度、是否抠底写在清单的 `kinds` 里，条目 id 和代码里的名字一一对应（`test/ui-assets.test.ts` 会检查）。
 
