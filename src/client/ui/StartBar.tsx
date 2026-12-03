@@ -8,7 +8,7 @@ export function StartBar({ summary, label, onStart, disabled, children }: {
   label: string;
   onStart: () => void;
   disabled?: boolean;
-  /** 按钮左边的附加控件（比如首页的新手引导开关） */
+  /** 按钮左边的附加控件（可选；首页和建房现在都只留概括和开始按钮） */
   children?: ComponentChildren;
 }) {
   return (

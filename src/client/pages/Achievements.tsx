@@ -3,15 +3,15 @@ import { ACHIEVEMENTS, CATEGORY_ZH, COUNTERS, RARITY, TOTAL_POINTS, pointsOf, ty
 import { api } from '../api';
 import { achData, achSync, syncAch } from '../achievements/store';
 import { displayTotals } from '../achievements/local';
-import { go, me } from '../store';
+import { me } from '../store';
 import { Login } from './Online';
 import { Seg } from '../ui/controls';
 import '../achievements/achievements.css';
 
 const CATS = Object.keys(CATEGORY_ZH) as AchCategory[];
 
-/** 成就页：总进度和点数、按分类的网格；没登录时提示登录后同步 */
-export function Achievements() {
+/** 成就：总进度和点数、按分类的网格；没登录时提示登录后同步。放在“战绩与成就”页的“成就”页签里（#/achievements 直接打开这一页签） */
+export function AchievementsView() {
   const d = achData.value;
   const totals = displayTotals(d);
   const got = ACHIEVEMENTS.filter((a) => d.unlocks[a.id] !== undefined);
@@ -32,13 +32,7 @@ export function Achievements() {
   const shown = cat === 'all' ? CATS : [cat];
 
   return (
-    <div class="page">
-      <header class="page-top">
-        <button type="button" class="btn ghost" onClick={() => history.length > 1 ? history.back() : go('/')}>← 返回</button>
-        <h1>成就</h1>
-        <button type="button" class="btn small" onClick={() => go('/stats')}>战绩与复盘</button>
-      </header>
-
+    <>
       <section class="panel ach-top">
         <div class="ach-ring" style={{ '--p': pct } as Record<string, number>}><span><b>{pct}%</b><small>完成度</small></span></div>
         <div class="ach-sum">
@@ -84,7 +78,7 @@ export function Achievements() {
           </section>
         );
       })}
-    </div>
+    </>
   );
 }
 

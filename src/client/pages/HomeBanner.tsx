@@ -39,7 +39,7 @@ export function HeroBanner({ children }: { children?: preact.ComponentChildren }
   );
 }
 
-/** 存档里参与角色的小头像；胜者戴王冠 */
+/** 存档里参与角色的小头像；胜者戴王冠。还没选角色的座位显示座位颜色的“？”（和对局左栏一样） */
 export function SaveAvatars({ chars, names, winner }: { chars: (string | null)[]; names: string[]; winner?: string | null }) {
   return (
     <span class="sv-avas">
@@ -47,8 +47,8 @@ export function SaveAvatars({ chars, names, winner }: { chars: (string | null)[]
         const c = chars[i] ? CHARACTER[chars[i]!] : null;
         const win = !!winner && winner === n;
         return (
-          <span class={`sv-ava ${win ? 'win' : ''}`} style={{ '--seat': SEAT_COLORS[i] } as Record<string, string>} title={`${n}${c ? '：' + c.name : ''}${win ? '（胜者）' : ''}`}>
-            {c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <i>{c ? c.name.slice(0, 1) : n.slice(0, 1)}</i>}
+          <span class={`sv-ava ${win ? 'win' : ''}${c ? '' : ' none'}`} style={{ '--seat': SEAT_COLORS[i] } as Record<string, string>} title={`${n}${c ? '：' + c.name : '：还没选角色'}${win ? '（胜者）' : ''}`}>
+            {c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <i>{c ? c.name.slice(0, 1) : '？'}</i>}
             {win && <b class="sv-crown">♛</b>}
           </span>
         );

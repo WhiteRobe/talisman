@@ -2,6 +2,7 @@
 // 顶部三个一键预设（性能 / 标准 / 华丽），每页底部“恢复默认”。改动即时生效；Esc 关闭；开合有翻页过渡。
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { applyFxPreset, fxLevel, fxPresetOf, type FxPreset } from '../fxlevel';
+import { audioPrefs, setAudioPrefs } from '../audio';
 import { prefs } from '../store';
 import { AnimTab, resetAnim } from './AnimTab';
 import { PlayTab, resetPlay } from './PlayTab';
@@ -81,6 +82,7 @@ export function Settings() {
   const Body = page.body;
   const cur = fxPresetOf();
   const name = TABS.find((t) => t[0] === tab)![1];
+  const snd = audioPrefs.value.music || audioPrefs.value.sfx;
   return (
     <div class={`set-modal ${closing ? 'closing' : ''}`} onClick={close}>
       <div class="set-book" role="dialog" aria-modal="true" aria-label="设置" onClick={(e) => e.stopPropagation()}>
@@ -110,6 +112,8 @@ export function Settings() {
           <div class="set-body"><Body /></div>
           <footer class="set-foot">
             <button type="button" class="st-btn" onClick={() => confirm(`把“${name}”这一页的设置都恢复成默认？`) && page.reset()}>↺ 恢复本页默认</button>
+            {/* 一键静音：每一页都能点（原来首页右上角的 🔊 挪到这里）；音量细调在“声音”页 */}
+            <button type="button" class="st-btn" aria-pressed={!snd} title={snd ? '关掉音乐、音效和环境音（音量在“声音”页调）' : '打开音乐、音效和环境音'} onClick={() => setAudioPrefs({ music: !snd, sfx: !snd, ambient: !snd })}>{snd ? '🔇 全部静音' : '🔊 打开声音'}</button>
             <span>改动即时生效 · Esc 关闭</span>
           </footer>
         </div>

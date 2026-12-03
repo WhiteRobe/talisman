@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { GameOptions } from '../../engine/types';
 import { PACKS } from '../../data';
 import { REG } from '../../engine/registry';
@@ -57,8 +58,26 @@ const NAME = Object.fromEntries(PACKS.map((p) => [p.id, p.name]));
 /** 规则书建议王冠挑战配合的两条加速规则：起始奖励（开局 +1 力量或技巧）、力量与技巧（战利品 5 点换 1 点；已经更快就不动） */
 const CHALLENGE_SPEEDUP = (o: GameOptions): Pick<GameOptions, 'bonusStat' | 'trophy'> => ({ bonusStat: true, trophy: o.trophy > 5 ? 5 : o.trophy });
 
-/** 开局选项（单机和建房共用） */
+type Preset = 'base' | 'rec' | 'all' | 'custom';
+
+/** 结局下拉的显示值：随机结局分明置 / 暗置两种 */
+const endingValueOf = (o: GameOptions) => (o.ending === 'random' ? (o.endingHidden ? 'random-hidden' : 'random') : o.ending);
+const endingName = (o: GameOptions) => (o.ending === 'command' ? '谕令术' : o.ending === 'random' ? (o.endingHidden ? '随机暗置结局' : '随机结局') : REG.ending[o.ending]?.name ?? o.ending);
+
+/** “更多规则”折叠时标题旁的一句话 */
+function rulesBrief(o: GameOptions): string {
+  const speed = [o.bonusStat && '开局送属性', o.raceToCrown && '快速局'].filter(Boolean).join('、');
+  return `选角色${o.charPick === 'random' ? '随机' : '三选一'} · 战利品 ${o.trophy} 点换属性 · 结局：${endingName(o)} · ${speed || '不加速'}`;
+}
+
+/** 开局选项（单机和建房共用）。
+ *  默认只露出扩展的预设；选“自定义”或点“调整扩展”才展开扩展胶囊、可选规则；选角色、战利品、结局、加速收在“更多规则”里。
+ *  disabled（房间里不是房主）：只能看不能改，展开 / 收起照样能点 */
 export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: GameOptions) => void; disabled?: boolean }) {
+  const [packsOpen, setPacksOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  // 鼠标移到 / 键盘聚焦到哪个扩展：即时显示它的说明浮层（不用等悬停）；right = 贴右边展开，免得出界
+  const [hot, setHot] = useState<{ id: string; right: boolean } | null>(null);
   const has = (id: string) => o.packs.includes(id);
   const setPacks = (packs: string[]) => {
     // 依赖没满足的扩展自动关掉，对应的可选规则也一起关掉
@@ -72,102 +91,157 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
   const toggleVariant = (v: string) => {
     const on = o.variants.includes(v);
     const variants = on ? o.variants.filter((x) => x !== v) : [...o.variants.filter((x) => !(EXCLUSIVE[v] ?? []).includes(x)), v];
-    // 王冠挑战会让对局明显变长：按规则书建议顺手打开“起始奖励”“力量与技巧”两条加速规则（下方可以再改回去）
+    // 王冠挑战会让对局明显变长：按规则书建议顺手打开“起始奖励”“力量与技巧”两条加速规则（更多规则里可以再改回去）
     if (v === 'dragonChallenge' && !on) set({ ...o, variants, ...CHALLENGE_SPEEDUP(o) });
     else set({ ...o, variants });
   };
   const challengeOn = has('dragon') && o.variants.includes('dragonChallenge');
   const all = PACKS.filter((p) => p.id !== 'base').map((p) => p.id);
-  const n = o.packs.filter((p) => p !== 'base').length;
+  const on = PACK_ORDER.filter((p) => p !== 'base' && has(p));
+  const n = on.length;
+  // 展开着扩展胶囊就算“自定义”；选了某个预设就收起来
+  const preset: Preset = packsOpen ? 'custom' : n === 0 ? 'base' : n === RECOMMENDED.length && RECOMMENDED.every(has) ? 'rec' : n === all.length ? 'all' : 'custom';
+  const pickPreset = (p: Preset) => {
+    setPacksOpen(p === 'custom');
+    if (p !== 'custom') setPacks(p === 'base' ? [] : p === 'rec' ? RECOMMENDED : all);
+  };
   const ends = Object.values(REG.ending).filter((e) => has(e.pack) && (e.requires ?? []).every((x) => has(x)));
-  const endingValue = o.ending === 'random' ? (o.endingHidden ? 'random-hidden' : 'random') : o.ending;
+  const varsOn = VARIANTS.filter((v) => o.variants.includes(v.id) && has(VARIANT_PACK[v.id]));
+  const varPacks = on.filter((id) => VARIANTS.some((v) => VARIANT_PACK[v.id] === id));
+  const enter = (id: string) => (e: Event) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setHot({ id, right: r.left + 300 > innerWidth - 12 });
+  };
+  const leave = () => setHot(null);
 
   return (
-    <fieldset class="opts2" disabled={disabled}>
+    <div class="opts2">
       <div class="opt-sec">
         <div class="opt-head">
           <h3>扩展 <span class="muted">已选 {n} / {all.length}</span></h3>
-          <div class="chips">
-            <Chip on={n === 0} onClick={() => setPacks([])}>只玩基础版</Chip>
-            <Chip on={n === RECOMMENDED.length && RECOMMENDED.every(has)} title={RECOMMENDED.map((x) => NAME[x]).join('、')} onClick={() => setPacks(RECOMMENDED)}>推荐组合</Chip>
-            <Chip on={n === all.length} onClick={() => setPacks(all)}>全部扩展</Chip>
-          </div>
+          <Seg label="扩展预设" value={preset} disabled={disabled} set={pickPreset} list={[
+            ['base', '只玩基础版', '只用基础游戏的牌和版图'],
+            ['rec', '推荐组合', RECOMMENDED.map((x) => NAME[x]).join('、')],
+            ['all', '全部', `全部 ${all.length} 个扩展`],
+            ['custom', '自定义', '自己挑要开哪些扩展'],
+          ]} />
         </div>
-        {GROUPS.map((gr) => (
-          <div class="pack-group">
-            <div class="pack-group-title">{gr.title}<span class="muted"> · {gr.hint}</span></div>
-            <div class="pack-grid">
-              {gr.ids.map((id) => {
-                const p = PACKS.find((x) => x.id === id);
-                if (!p) return null;
-                const on = has(id);
-                const vars = VARIANTS.filter((v) => VARIANT_PACK[v.id] === id);
-                const needs = NEEDS[id];
-                return (
-                  <div class={`pack-tile ${on ? 'on' : ''}`} title={p.desc}>
-                    <button type="button" class="pack-main" onClick={() => toggle(id)} aria-pressed={on}>
-                      <span class="pack-tick">{on ? '✓' : ''}</span>
-                      <span class="pack-name">{p.name}</span>
-                      <span class="pack-short">{SHORT[id] ?? p.desc}</span>
-                      {needs && <span class="pack-need">需要{needs.map((x) => NAME[x]).join('、')}</span>}
-                    </button>
-                    {on && vars.length > 0 && (
-                      <div class="pack-vars">
-                        {vars.map((v) => (
-                          <Chip small on={o.variants.includes(v.id)} title={v.desc} onClick={() => toggleVariant(v.id)}>{v.name}</Chip>
-                        ))}
-                      </div>
-                    )}
+        <div class="pack-sum">
+          <span class="pack-sum-text">
+            {n ? <>已开：{on.map((x) => NAME[x]).join('、')}</> : '只用基础游戏的牌和版图'}
+            {varsOn.length > 0 && <span class="muted"> · 可选规则：{varsOn.map((v) => v.name).join('、')}</span>}
+          </span>
+          <button type="button" class="link-btn" aria-expanded={packsOpen} onClick={() => setPacksOpen(!packsOpen)}>{packsOpen ? '收起 ▴' : disabled ? '查看扩展 ▾' : '调整扩展 ▾'}</button>
+        </div>
+
+        {packsOpen && (
+          <fieldset class="opt-fs pack-panel" disabled={disabled}>
+            <div class="pack-cols">
+              {GROUPS.map((gr) => (
+                <div class="pack-group">
+                  <div class="pack-group-title">{gr.title}<span class="muted"> · {gr.hint}</span></div>
+                  <div class="pack-pills">
+                    {gr.ids.map((id) => {
+                      const p = PACKS.find((x) => x.id === id);
+                      if (!p) return null;
+                      const sel = has(id);
+                      const needs = NEEDS[id];
+                      const vars = VARIANTS.filter((v) => VARIANT_PACK[v.id] === id);
+                      return (
+                        <span class="pp-wrap" onPointerEnter={enter(id)} onPointerLeave={leave}>
+                          <button type="button" class={`pack-pill${sel ? ' on' : ''}`} aria-pressed={sel} aria-describedby={hot?.id === id ? `pp-${id}` : undefined}
+                            onClick={() => toggle(id)} onFocus={enter(id)} onBlur={leave}>
+                            <i class="pp-tick" aria-hidden="true">{sel ? '✓' : ''}</i>
+                            {p.name}
+                            {needs && <small class="pp-need">需{needs.map((x) => NAME[x]).join('、')}</small>}
+                          </button>
+                          {hot?.id === id && (
+                            <span class={`pp-pop${hot.right ? ' right' : ''}`} id={`pp-${id}`} role="tooltip">
+                              <b>{p.name}</b>
+                              <span class="pp-short">{SHORT[id] ?? p.desc}</span>
+                              <span class="pp-desc">{p.desc}</span>
+                              {needs && <span class="pp-warn">要先开：{needs.map((x) => NAME[x]).join('、')}（勾选时会一起打开）</span>}
+                              {vars.length > 0 && <span class="pp-vars">可选规则：{vars.map((v) => v.name).join('、')}（开启后在下方选）</span>}
+                              <span class="pp-hint">{sel ? '点击关掉' : '点击开启'}</span>
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
-          </div>
-        ))}
+            <div class="pack-vars2">
+              <div class="pack-group-title">可选规则</div>
+              {!varPacks.length && <p class="muted">开启收割者、圣池或龙之后，这里可以选它们的可选规则。</p>}
+              {varPacks.map((id) => (
+                <div class="pv-row">
+                  <span class="pv-name">{NAME[id]}</span>
+                  <div class="chips">
+                    {VARIANTS.filter((v) => VARIANT_PACK[v.id] === id).map((v) => (
+                      <Chip small on={o.variants.includes(v.id)} title={v.desc} onClick={() => toggleVariant(v.id)}>{v.name}</Chip>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              {challengeOn && (
+                <div class="opt-note">
+                  🐉 王冠挑战要多爬一座龙之塔，对局会明显变长。规则书建议同时用“开局送 1 点力量或技巧”和“战利品 5 点换属性”{o.bonusStat && o.trophy <= 5 ? '，已经替你打开了（在“更多规则”里可以改）' : ''}。
+                  {!(o.bonusStat && o.trophy <= 5) && <Chip small onClick={() => set({ ...o, ...CHALLENGE_SPEEDUP(o) })}>按建议打开</Chip>}
+                </div>
+              )}
+            </div>
+          </fieldset>
+        )}
       </div>
 
       <div class="opt-sec">
-        <div class="opt-head"><h3>规则</h3></div>
-        <div class="rule-grid">
-          <label>选角色</label>
-          <Seg label="选角色" value={o.charPick} list={[['choose3', '三选一'], ['random', '随机']]} set={(v) => set({ ...o, charPick: v })} />
-          <label title="杀敌攒的战利品，几点换 1 点力量或技巧">战利品换属性</label>
-          <Seg label="战利品换属性" value={o.trophy} list={([7, 6, 5, 3] as const).map((k) => [k, `${k} 点${k === 7 ? '（标准）' : ''}`])} set={(v) => set({ ...o, trophy: v })} />
-          <label>结局</label>
-          <RichSelect value={endingValue} onChange={(x) => set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' })} options={[
-            { value: 'command', group: '标准', label: '谕令术：站上王冠，把其他人耗死', icon: '👑',
-              desc: '基础规则的结局。走到谕令王冠后，每回合可以掷骰施放谕令术，让其他角色失去生命。有人登上王冠之后，阵亡的角色直接出局；最后留下来的人获胜。' },
-            ...(ends.length ? [
-              { value: 'random', group: '随机', label: '随机一个新结局（开局就告诉你）', icon: '🎲',
-                desc: `从已开启扩展的 ${ends.length} 个结局里随机抽一个，开局就翻开给所有人看，大家可以提前按它规划路线。` },
-              { value: 'random-hidden', group: '随机', label: '随机一个新结局（到王冠才揭晓）', icon: '❔',
-                desc: `从已开启扩展的 ${ends.length} 个结局里随机抽一个，面朝下放着，第一个登上谕令王冠的角色才把它翻开。更刺激，但没法提前准备。` },
-            ] : []),
-            ...ends.map((e) => ({ value: e.id, group: NAME[e.pack] ?? '扩展', label: e.name, sub: `${NAME[e.pack] ?? ''}扩展的结局`, desc: e.text })),
-          ]} />
-          <label>加速</label>
-          <div class="chips">
-            <Chip on={o.bonusStat} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</Chip>
-            <Chip on={o.raceToCrown} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>快速局：谁先到王冠谁赢</Chip>
-          </div>
-          {challengeOn && (
-            <>
-              <label />
-              <div class="opt-note">
-                🐉 王冠挑战要多爬一座龙之塔，对局会明显变长。规则书建议同时用“开局送 1 点力量或技巧”和“战利品 5 点换属性”{o.bonusStat && o.trophy <= 5 ? '，已经替你打开了' : ''}。
-                {!(o.bonusStat && o.trophy <= 5) && <Chip small onClick={() => set({ ...o, ...CHALLENGE_SPEEDUP(o) })}>按建议打开</Chip>}
-              </div>
-            </>
-          )}
-        </div>
+        <button type="button" class="disclose" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)}>
+          <h3>更多规则</h3>
+          {!rulesOpen && <span class="muted">{rulesBrief(o)}</span>}
+          <i class="disclose-caret" aria-hidden="true">{rulesOpen ? '收起 ▴' : '展开 ▾'}</i>
+        </button>
+        {rulesOpen && (
+          <fieldset class="opt-fs rule-grid" disabled={disabled}>
+            <label>选角色</label>
+            <Seg label="选角色" value={o.charPick} list={[['choose3', '三选一'], ['random', '随机']]} set={(v) => set({ ...o, charPick: v })} />
+            <label title="杀敌攒的战利品，几点换 1 点力量或技巧">战利品换属性</label>
+            <Seg label="战利品换属性" value={o.trophy} list={([7, 6, 5, 3] as const).map((k) => [k, `${k} 点${k === 7 ? '（标准）' : ''}`])} set={(v) => set({ ...o, trophy: v })} />
+            <label>结局</label>
+            <RichSelect value={endingValueOf(o)} disabled={disabled} onChange={(x) => set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' })} options={[
+              { value: 'command', group: '标准', label: '谕令术：站上王冠，把其他人耗死', icon: '👑',
+                desc: '基础规则的结局。走到谕令王冠后，每回合可以掷骰施放谕令术，让其他角色失去生命。有人登上王冠之后，阵亡的角色直接出局；最后留下来的人获胜。' },
+              ...(ends.length ? [
+                { value: 'random', group: '随机', label: '随机一个新结局（开局就告诉你）', icon: '🎲',
+                  desc: `从已开启扩展的 ${ends.length} 个结局里随机抽一个，开局就翻开给所有人看，大家可以提前按它规划路线。` },
+                { value: 'random-hidden', group: '随机', label: '随机一个新结局（到王冠才揭晓）', icon: '❔',
+                  desc: `从已开启扩展的 ${ends.length} 个结局里随机抽一个，面朝下放着，第一个登上谕令王冠的角色才把它翻开。更刺激，但没法提前准备。` },
+              ] : []),
+              ...ends.map((e) => ({ value: e.id, group: NAME[e.pack] ?? '扩展', label: e.name, sub: `${NAME[e.pack] ?? ''}扩展的结局`, desc: e.text })),
+            ]} />
+            <label>加速</label>
+            <div class="chips">
+              <Chip on={o.bonusStat} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</Chip>
+              <Chip on={o.raceToCrown} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>快速局：谁先到王冠谁赢</Chip>
+            </div>
+          </fieldset>
+        )}
       </div>
-    </fieldset>
+    </div>
   );
 }
 
-/** 选项的一句话概括（开始按钮旁边显示） */
+/** 选项的一句话概括（开始按钮旁边显示）：扩展、结局，以及和标准规则不一样的设置 */
 export function optionsSummary(o: GameOptions): string {
   const packs = o.packs.filter((p) => p !== 'base');
-  const end = o.ending === 'command' ? '谕令术' : o.ending === 'random' ? (o.endingHidden ? '随机暗置结局' : '随机结局') : REG.ending[o.ending]?.name ?? o.ending;
-  return `${packs.length ? `${packs.length} 个扩展` : '基础版'} · 结局：${end}`;
+  const vars = o.variants.filter((v) => !VARIANT_PACK[v] || packs.includes(VARIANT_PACK[v]));
+  const extra = [
+    vars.length && `${vars.length} 条可选规则`,
+    o.charPick === 'random' && '随机角色',
+    o.trophy !== 7 && `战利品 ${o.trophy} 点换属性`,
+    o.bonusStat && '开局送属性',
+    o.raceToCrown && '快速局',
+  ].filter(Boolean);
+  return `${packs.length ? `${packs.length} 个扩展` : '基础版'} · 结局：${endingName(o)}${extra.length ? ` · ${extra.join(' · ')}` : ''}`;
 }
