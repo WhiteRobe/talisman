@@ -1097,6 +1097,8 @@ export class Game {
     if (s.ending !== 'command') this.log(s.endingRevealed ? `本局结局：【${REG.ending[s.ending].name}】` : '本局结局先盖着，等有人登上谕令王冠时揭晓', { kind: 'warn' });
     for (const h of REG.hooks) if (h.setup) yield* h.setup(this);
     yield* this.pickCharacters();
+    // 教学剧本：开局状态覆盖
+    if (this.setup.script?.start) this.applyStart(this.setup.script.start);
     // 冰霜之地：任务卡改为抽牌堆顶，先洗匀
     if (s.options.packs.includes('frostmarch')) shuffle(s, s.quests);
     const end = REG.ending[s.ending];
@@ -1199,6 +1201,38 @@ export class Game {
       if (it) yield* this.give(p, it);
     }
     for (const h of REG.hooks) if (h.charStart) yield* h.charStart(this, p);
+  }
+
+  /** 教学剧本：把各座位改成剧本写好的开局状态（不消耗随机数） */
+  private applyStart(list: NonNullable<NonNullable<GameSetup['script']>['start']>) {
+    const s = this.s;
+    const fromAdventure = (id: string): CardInst => {
+      const i = s.adventure.lastIndexOf(id);
+      if (i >= 0) s.adventure.splice(i, 1);
+      return this.inst(id);
+    };
+    list.forEach((st, seat) => {
+      const p = s.players[seat];
+      const c = p && charDef(p);
+      if (!st || !c) return;
+      if (st.space) {
+        p.space = st.space;
+        p.inner = SPACE[st.space]?.region === 'inner' ? { done: true } : null;
+        noteRegion(s, p, p.space);
+      }
+      if (st.str !== undefined) p.str = st.str - c.str;
+      if (st.craft !== undefined) p.craft = st.craft - c.craft;
+      if (st.lives !== undefined) p.lives = st.lives;
+      if (st.fate !== undefined) p.fate = st.fate;
+      if (st.gold !== undefined) p.gold = st.gold;
+      if (st.align) p.align = st.align;
+      for (const id of st.objects ?? []) p.objects.push(id.startsWith('p_') ? this.takePurchase(id) ?? this.inst(id) : fromAdventure(id));
+      for (let k = 0; k < (st.talismans ?? 0); k++) {
+        const t = this.takeTalisman(p);
+        if (t) p.objects.push(t);
+      }
+      for (const id of st.trophies ?? []) p.trophies.push(fromAdventure(id));
+    });
   }
 
   /** 阵亡后换新角色：从未用过的角色里抽 */

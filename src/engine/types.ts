@@ -52,6 +52,27 @@ export interface GameScript {
   idle?: number[];
   /** 里程碑：某座位走完第 turns 个自己的回合后对局结束，算他获胜 */
   end?: { seat: number; turns: number; reason: string };
+  /** 开局状态覆盖（按座位号，空位或不写的字段保持角色默认）：章节教学直接从成长后的局面开始。不消耗随机数 */
+  start?: (ScriptStart | null | undefined)[];
+}
+
+/** 剧本开局：角色登场后直接改成这个样子 */
+export interface ScriptStart {
+  /** 起始格子；落在内域时视为已经站稳（下回合可以继续走） */
+  space?: string;
+  /** 力量 / 技巧：不含物品加成的总值（角色卡底值 + 力量 / 技巧标记） */
+  str?: number;
+  craft?: number;
+  lives?: number;
+  fate?: number;
+  gold?: number;
+  align?: Alignment;
+  /** 物品：购买牌 id（p_ 开头）从购买牌堆拿，其余从冒险牌堆里挪出来（没有就补一张） */
+  objects?: string[];
+  /** 护符张数：从护符牌堆拿 */
+  talismans?: number;
+  /** 战利品：同样从冒险牌堆里挪出来 */
+  trophies?: string[];
 }
 
 export type Choice = string;
