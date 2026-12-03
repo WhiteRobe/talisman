@@ -23,7 +23,7 @@ export function dungeonStep(space: string, n: number): string {
 function* lordOfDarkness(g: Game, p: Player): Gen {
   const st = strength(g.s, p, { battle: true });
   const cr = craft(g.s, p, { psychic: true });
-  const psychic = (yield* g.ask(p.seat, 'choice', '宝藏室：与黑暗领主战斗（力量 12、技巧 12）', [
+  const psychic = (yield* g.ask(p.seat, 'choice', '宝藏室：和黑暗领主战斗（力量 12、技巧 12）', [
     { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 12) / 6 },
     { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 12) / 6 },
   ])) === 'craft';
@@ -38,7 +38,7 @@ function* lordOfDarkness(g: Game, p: Player): Gen {
     g.s.ext.lordSlain ??= p.seat;
     if (g.s.ending === 'winner_takes_all') throw new GameOver(p.seat, '第一个击败黑暗领主');
     if (g.s.treasures.length) {
-      const id = yield* g.ask(p.seat, 'take', '选择一件宝藏', g.s.treasures.map((t) => ({ v: t, label: cardName(t), hint: CARD[t].text.slice(0, 40), rate: t === 'talisman_t' ? 0.9 : 0.5 })));
+      const id = yield* g.ask(p.seat, 'take', '挑 1 件宝藏', g.s.treasures.map((t) => ({ v: t, label: cardName(t), hint: CARD[t].text.slice(0, 40), rate: t === 'talisman_t' ? 0.9 : 0.5 })));
       g.s.treasures = g.s.treasures.filter((t) => t !== id);
       yield* g.give(p, g.inst(id));
     } else g.log('宝藏已经被拿光了');
@@ -72,15 +72,15 @@ register({
   space: {
     *library(g, p) {
       const [d] = yield* g.roll(p, 1, '翻开古籍', { rate: (x) => [0, 0, 0, 0.8, 0.8, 0.6, 0.6][x[0]] });
-      if (d <= 2) g.log('读得津津有味');
+      if (d <= 2) g.log(`${p.name} 读得津津有味，没有别的收获`);
       else if (d <= 4) {
-        g.log(`${p.name} 发现了密道，立即再进行一个回合`, { kind: 'warn', seat: p.seat });
+        g.log(`${p.name} 发现了密道，马上再来一个回合`, { kind: 'warn', seat: p.seat });
         g.s.extraTurns++;
         throw new EndTurn('密道');
       } else yield* g.gainSpell(p, 1);
     },
     *guard_room(g, p) {
-      if (p.gold >= 2 && (yield* g.yesNo(p.seat, '守卫室：付 2 金币贿赂守卫，否则与力量 5 的守卫战斗', '付 2 金币', '战斗', [strength(g.s, p, { battle: true }) >= 7 ? -0.2 : 0.3, 0]))) {
+      if (p.gold >= 2 && (yield* g.yesNo(p.seat, '守卫室：要不要付 2 金币贿赂守卫？不付就要和守卫（力量 5）战斗', '付 2 金币', '开打', [strength(g.s, p, { battle: true }) >= 7 ? -0.2 : 0.3, 0]))) {
         g.loseGold(p, 2);
         return;
       }
@@ -93,7 +93,7 @@ register({
       const mine = p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist');
       let left: CardInst | null = null;
       if (mine.length) {
-        const v = mine.length === 1 ? String(mine[0].uid) : yield* g.ask(p.seat, 'drop', '牢房：留下一名随从', mine.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: 0 })));
+        const v = mine.length === 1 ? String(mine[0].uid) : yield* g.ask(p.seat, 'drop', '牢房：留下哪名随从？', mine.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: 0 })));
         left = mine.find((f) => String(f.uid) === v)!;
         p.followers = p.followers.filter((f) => f !== left);
         // 后来才成为随从的敌人（复活、魅惑、黑独角兽……）不能关进牢房，直接弃掉
@@ -102,15 +102,15 @@ register({
           left.jailed = true;
           st.cards.push(left);
         }
-        g.log(`${p.name} 把${cardName(left.id)}留在了牢房`, { seat: p.seat });
+        g.log(`${p.name} 把【${cardName(left.id)}】留在了牢房`, { seat: p.seat });
         yield* g.fixObjects(p);
         yield* g.fixSpells(p);
       }
       const jailed = st.cards.filter((c) => c.jailed && c !== left);
       if (jailed.length) {
-        const v = yield* g.ask(p.seat, 'take', '牢房里还关着随从，可以带走一名', [
+        const v = yield* g.ask(p.seat, 'take', '牢房里还关着随从，要不要带走 1 名？', [
           { v: 'none', label: '不带', rate: 0 },
-          ...jailed.map((c) => ({ v: String(c.uid), label: `带走${cardName(c.id)}`, rate: 0.5 })),
+          ...jailed.map((c) => ({ v: String(c.uid), label: `带走【${cardName(c.id)}】`, rate: 0.5 })),
         ]);
         const c = jailed.find((x) => String(x.uid) === v);
         if (c) {
@@ -121,10 +121,10 @@ register({
       }
     },
     *kitchen(g, p) {
-      if (!(yield* g.yesNo(p.seat, '厨房：要掷骰吃点东西吗？', '吃', '不吃', [p.lives < lifeValue(p) ? 0.3 : -0.2, 0]))) return;
+      if (!(yield* g.yesNo(p.seat, '厨房：要不要掷骰吃点东西？', '吃', '不吃', [p.lives < lifeValue(p) ? 0.3 : -0.2, 0]))) return;
       const [d] = yield* g.roll(p, 1, '厨房', { rate: (x) => [0, -1, 0, 0, 0.5, 0.5, 0.8][x[0]] });
       if (d === 1) yield* g.loseLife(p, 1, '中毒');
-      else if (d <= 3) g.log('真香！');
+      else if (d <= 3) g.log(`${p.name} 吃了一顿，没什么效果`);
       else g.heal(p, d === 6 ? 2 : 1);
     },
     *torture_chamber(g, p) {
@@ -132,14 +132,14 @@ register({
       if (p.gold >= 1) opts.push({ v: 'gold', label: '付 1 金币', rate: 0.2 });
       opts.push({ v: 'str', label: '失去 1 点力量', rate: p.str ? -0.4 : 0.1 });
       opts.push({ v: 'craft', label: '失去 1 点技巧', rate: p.craft ? -0.4 : 0.1 });
-      const v = yield* g.ask(p.seat, 'choice', '刑讯室：付钱，或失去 1 点力量或技巧', opts);
+      const v = yield* g.ask(p.seat, 'choice', '刑讯室：付 1 金币，或失去 1 点力量或技巧', opts);
       if (v === 'gold') g.loseGold(p, 1);
       else if (v === 'str') g.loseStr(p, 1);
       else yield* g.loseCraft(p, 1);
     },
     *hall_of_darkness(g, p) {
       p.next = 'darkness';
-      g.log('黑暗吞没了你：下回合只能在黑暗中摸索前进', { seat: p.seat });
+      g.log(`黑暗吞没了 ${p.name}：下回合只能在黑暗中摸索前进`, { seat: p.seat });
     },
     *monster_pit(g, p) {
       const [d] = yield* g.roll(p, 1, '怪物坑', { rate: (x) => (4 - x[0]) / 4 });
@@ -155,12 +155,12 @@ register({
       } else {
         let pick = near[0];
         if (near.length > 1) {
-          const v = yield* g.ask(p.seat, 'target', '召唤哪个敌人？', near.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的${cardName(x.c.id)}` })));
+          const v = yield* g.ask(p.seat, 'target', '召唤哪个敌人？', near.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的【${cardName(x.c.id)}】` })));
           pick = near.find((x) => String(x.c.uid) === v)!;
         }
         g.s.spaces[pick.space].cards = g.s.spaces[pick.space].cards.filter((x) => x !== pick.c);
         g.s.spaces[p.space].cards.push(pick.c);
-        g.log(`${cardName(pick.c.id)}被召唤到了这里`, { kind: 'warn', card: pick.c.id });
+        g.log(`【${cardName(pick.c.id)}】被召唤到了这里`, { kind: 'warn', card: pick.c.id });
       }
       yield* resolveCards(g, p, { blocked: false });
     },
@@ -212,7 +212,7 @@ function* loseRandomFollower(g: Game, p: Player, why: string): Gen {
     return;
   }
   const f = p.followers[g.rand(p.followers.length)];
-  g.log(`你失去了${cardName(f.id)}（${why}）`, { kind: 'loss', seat: p.seat });
+  g.log(`${p.name} 失去了【${cardName(f.id)}】（${why}）`, { kind: 'loss', seat: p.seat });
   yield* g.loseFollower(p, f, why);
   yield* g.fixObjects(p);
   yield* g.fixSpells(p);
@@ -227,7 +227,7 @@ function* dungeonMove(g: Game, p: Player, n: number, how: string): Gen {
 function* freePurchase(g: Game, p: Player, ids: string[], who: string): Gen {
   const avail = ids.filter((id) => g.s.purchase[id] > 0);
   if (!avail.length) return;
-  const v = yield* g.ask(p.seat, 'buy', `${who}：免费挑一件`, avail.map((id) => ({ v: id, label: cardName(id), rate: 0.5 })));
+  const v = yield* g.ask(p.seat, 'buy', `${who}：免费挑 1 件`, avail.map((id) => ({ v: id, label: cardName(id), rate: 0.5 })));
   const c = g.takePurchase(v);
   if (c) yield* g.give(p, c);
 }
@@ -269,7 +269,7 @@ function syncRings(g: Game, p: Player) {
   for (const r of p.objects.filter((o) => o.id === 'spell_ring' && o.held?.length && !p.spells.some((x) => x.ring === o.uid))) {
     p.objects = p.objects.filter((o) => o !== r);
     g.discard(r);
-    g.log('法术指环里的法术没有了，指环随之消失', { seat: p.seat });
+    g.log('法术指环里的法术用完了，指环也消失了', { seat: p.seat });
   }
 }
 /** 下一回合可以代替移动的一次性机会（地牢之门、哥布林掘洞者）：只到下一回合为止 */
@@ -320,15 +320,15 @@ register({
       if (d === 1) {
         const r = yield* fightCreature(g, p, { name: '独行矮人', value: 4, psychic: false }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
-      } else if (d === 2) yield* dungeonMove(g, p, -2, '后退 2 格到');
+      } else if (d === 2) yield* dungeonMove(g, p, -2, '后退 2 格，来');
       else if (d === 3) g.loseGold(p, 1);
       else if (d === 4) g.gainGold(p, 1);
-      else if (d === 5) yield* dungeonMove(g, p, 2, '前进 2 格到');
+      else if (d === 5) yield* dungeonMove(g, p, 2, '前进 2 格，来');
       else {
         // 事件牌已经弃掉，从弃牌堆收回当随从
         g.s.dungeonDiscard.splice(g.s.dungeonDiscard.lastIndexOf(c.id), 1);
         p.followers.push(c);
-        g.log('独行矮人加入了你（在宝藏室结果 +2）', { seat: p.seat });
+        g.log(`独行矮人成了 ${p.name} 的随从（在宝藏室掷骰 +2）`, { seat: p.seat });
       }
     },
     *magic_mirror(g, p) {
@@ -347,7 +347,7 @@ register({
     },
     *dark_denizens(g, p) {
       g.s.ext.denizens = { seat: p.seat, left: 3 };
-      g.log('两轮之内，抽冒险牌都改抽地下城牌', { kind: 'warn' });
+      g.log('接下来两轮，抽冒险牌都改抽地下城牌', { kind: 'warn' });
     },
   },
   stranger: {
@@ -370,14 +370,14 @@ register({
           f.jailed = true;
           st.cards.push(f);
         }
-        g.log(`地牢看守扣下了${cardName(f.id)}`, { seat: p.seat });
+        g.log(`地牢看守扣下了 ${p.name} 的【${cardName(f.id)}】`, { seat: p.seat });
       }
       yield* g.fixObjects(p);
       yield* g.fixSpells(p);
       for (;;) {
         const caught = st.cards.filter((x) => x.jailed);
         if (!caught.length || p.gold < 1) break;
-        const v = yield* g.ask(p.seat, 'buy', '地牢看守：每名随从 1 金币赎回', [{ v: 'done', label: '不赎了', rate: 0 }, ...caught.map((f) => ({ v: String(f.uid), label: `赎回${cardName(f.id)}`, rate: 0.4 }))]);
+        const v = yield* g.ask(p.seat, 'buy', '地牢看守：每名随从花 1 金币赎回，赎哪个？', [{ v: 'done', label: '不赎了', rate: 0 }, ...caught.map((f) => ({ v: String(f.uid), label: `赎回【${cardName(f.id)}】`, rate: 0.4 }))]);
         if (v === 'done') break;
         const f = caught.find((x) => String(x.uid) === v)!;
         p.gold--;
@@ -400,41 +400,41 @@ register({
   },
   place: {
     *passageway(g, p) {
-      if (!(yield* g.yesNo(p.seat, '通道：要穿过去吗？（掷骰决定出口）', '穿过', '不穿', [0.1, 0]))) return;
+      if (!(yield* g.yesNo(p.seat, '通道：要不要穿过去？（掷骰决定出口）', '穿过', '不穿', [0.1, 0]))) return;
       const [d] = yield* g.roll(p, 1, '通道', {});
       let to = ['', '', 'o8', 'o22', 'o20', 'm15', 'm8'][d];
       if (d === 1) {
         const tunnels = DUNGEON.filter((x, i) => [2, 7, 11, 14, 19, 24].includes(i));
         to = yield* g.ask(p.seat, 'target', '出现在哪条隧道？', tunnels.map((x) => ({ v: x, label: `${spaceName(x)}（第 ${DUNGEON.indexOf(x) + 1} 格）` })), { spaces: tunnels });
       }
-      g.moveTo(p, to, '穿过通道到');
+      g.moveTo(p, to, '穿过通道，来');
       throw new Moved(true);
     },
     *secret_passage(g, p) {
-      if (!(yield* g.yesNo(p.seat, '密道：要穿过去吗？（掷骰决定出口）', '穿过', '不穿', [0.2, 0]))) return;
+      if (!(yield* g.yesNo(p.seat, '密道：要不要穿过去？（掷骰决定出口）', '穿过', '不穿', [0.2, 0]))) return;
       const [d] = yield* g.roll(p, 1, '密道', {});
       const to = ['', 'd1', 'd7', 'd4', 'd11', 'd17', 'd29'][d];
-      g.moveTo(p, to, '穿过密道到');
+      g.moveTo(p, to, '穿过密道，来');
       throw new Moved(true);
     },
     *rune_gate(g, p) {
       g.s.ext[`runegate${p.seat}`] = true;
-      g.log('下回合可以传送到另一扇符文门或任意符文格', { seat: p.seat });
+      g.log(`${p.name} 下回合可以传送到另一扇符文门或任意符文格`, { seat: p.seat });
     },
     *rune_gate_d(g, p) {
       g.s.ext[`runegate${p.seat}`] = true;
-      g.log('下回合可以传送到另一扇符文门或任意符文格', { seat: p.seat });
+      g.log(`${p.name} 下回合可以传送到另一扇符文门或任意符文格`, { seat: p.seat });
     },
     *dungeon_door(g, p) {
       g.s.ext[`door${p.seat}`] = true;
-      g.log('下回合可以改为走到地牢入口', { seat: p.seat });
+      g.log(`${p.name} 下回合可以改为走到地牢入口`, { seat: p.seat });
     },
     *snake_pit(g, p) {
       const st = strength(g.s, p);
       const [d] = yield* g.roll(p, 1, '蛇坑', { rate: (x) => (x[0] <= st ? 1 : -1) });
       if (d > st) {
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist');
-        if (fol.length && (yield* g.yesNo(p.seat, '掉进蛇坑：失去一名随从，还是 1 条生命？', '失去随从', '失去生命', [p.lives <= 2 ? 0.8 : 0, 0.1]))) {
+        if (fol.length && (yield* g.yesNo(p.seat, '掉进蛇坑：失去 1 名随从，还是 1 条生命？', '失去随从', '失去生命', [p.lives <= 2 ? 0.8 : 0, 0.1]))) {
           const v = fol.length === 1 ? String(fol[0].uid) : yield* g.ask(p.seat, 'drop', '失去哪名随从？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
           yield* g.loseFollower(p, fol.find((x) => String(x.uid) === v)!, '蛇坑');
           yield* g.fixObjects(p);
@@ -444,7 +444,7 @@ register({
     *tinker_forge(g, p) {
       g.gainGold(p, 3);
       if (craft(g.s, p) < 5) {
-        g.log('技巧不足 5，要在熔炉边耽误一回合', { seat: p.seat });
+        g.log(`${p.name} 技巧不到 5，要在熔炉边耽误一回合`, { seat: p.seat });
         p.miss++;
       }
     },
@@ -453,7 +453,7 @@ register({
     *blight_haunt(g, p, c) {
       const d = g.d6();
       const to = [p.space, p.space, spaceOfKind(g, 'ruins'), spaceOfKind(g, 'dungeon_entrance'), spaceOfKind(g, 'cell'), spaceOfKind(g, 'monster_pit'), spaceOfKind(g, 'cursed_glade')][d] ?? p.space;
-      g.log(`疫病怨灵（掷骰 ${d}）出现在${spaceName(to)}`, { kind: 'roll', dice: [d], card: c.id });
+      g.log(`疫病怨灵（掷出 ${d}）出现在${spaceName(to)}`, { kind: 'roll', dice: [d], card: c.id });
       if (to === p.space) return false;
       g.s.spaces[to].cards.push(c);
       return true;
@@ -461,7 +461,7 @@ register({
   },
   onGain: {
     *miner(g, p, c) {
-      if (p.gold >= 1 && (yield* g.yesNo(p.seat, '付给矿工 1 金币，让他替你多背 4 件物品？', '付 1 金币', '不付', [0.4, 0]))) {
+      if (p.gold >= 1 && (yield* g.yesNo(p.seat, '要不要付给矿工 1 金币，让他替你多背 4 件物品？', '付 1 金币', '不付', [0.4, 0]))) {
         p.gold--;
         return;
       }
@@ -483,7 +483,7 @@ register({
     battle_hulk: {
       *before(g, p) {
         const st = strength(g.s, p, { battle: true });
-        if (yield* g.yesNo(p.seat, '战争巨像（力量 10）：要回避它吗？', '回避', '战斗', [st < 9 ? 0.8 : 0, st >= 9 ? 0.3 : 0])) {
+        if (yield* g.yesNo(p.seat, '战争巨像（力量 10）：要不要回避它？', '回避', '战斗', [st < 9 ? 0.8 : 0, st >= 9 ? 0.3 : 0])) {
           g.log(`${p.name} 回避了战争巨像`, { seat: p.seat });
           return 'skip';
         }
@@ -509,7 +509,7 @@ register({
         yield* keepTrophy(g, p, c, false);
         g.s.ext[`tunnel${p.seat}`] = true;
         delete g.s.ext[`tunnel${p.seat}Turn`];
-        g.log('下回合可以改为移到地下城中的任意一个隧道格', { seat: p.seat });
+        g.log(`${p.name} 下回合可以改为移到地下城的任意一个隧道格`, { seat: p.seat });
       },
     },
     soulbinder: { noFate: true },
@@ -538,12 +538,12 @@ register({
     },
     goblin_ambusher: {
       *onDefeat(g, p) {
-        g.moveTo(p, 'd1', '掉进陷坑，落到');
+        g.moveTo(p, 'd1', '掉进陷坑，落');
       },
     },
     burrow_worm: {
       *onDefeat(g, p) {
-        g.moveTo(p, 'd1', '掉进虫洞，落到');
+        g.moveTo(p, 'd1', '掉进虫洞，落');
       },
     },
     goblin_king: { value: (g) => 5 + enemiesOnBoard(g, (id) => isGoblin(id) && id !== 'goblin_king') },
@@ -551,7 +551,7 @@ register({
       *before(g, p) {
         const [d] = yield* g.roll(p, 1, '躲避狙击', { rate: (x) => (x[0] <= craft(g.s, p) ? 1 : -1) });
         g.s.ext.sniped = d > craft(g.s, p);
-        if (g.s.ext.sniped) g.log('你被狙击手压制，不能掷攻击骰', { seat: p.seat });
+        if (g.s.ext.sniped) g.log(`${p.name} 被狙击手压制，不能掷攻击骰`, { seat: p.seat });
       },
       noRollIf: (g) => {
         const v = !!g.s.ext.sniped;
@@ -612,7 +612,7 @@ register({
       *onDefeat(g, p, c) {
         removeAt(g, p.space, c);
         p.followers.push(c);
-        g.log('复仇之魂缠上了你', { kind: 'warn', seat: p.seat });
+        g.log(`复仇之魂缠上了 ${p.name}`, { kind: 'warn', seat: p.seat });
       },
     },
     tomb_warden: {
@@ -645,7 +645,7 @@ register({
         const to = stepAround(p.space, d);
         p.objects = p.objects.filter((x) => x !== o);
         g.s.spaces[to].cards.push(o);
-        g.log(`捣蛋小鬼把你的【${cardName(o.id)}】传送到了${spaceName(to)}（掷骰 ${d}）`, { kind: 'loss', seat: p.seat, dice: [d] });
+        g.log(`捣蛋小鬼把 ${p.name} 的【${cardName(o.id)}】传送到了${spaceName(to)}（掷出 ${d}）`, { kind: 'loss', seat: p.seat, dice: [d] });
         syncRings(g, p);
         yield* g.fixSpells(p);
       },
@@ -655,7 +655,7 @@ register({
         yield* keepTrophy(g, p, c, true);
         const kinds = ['oasis', 'temple', 'village', 'warlock', 'city', 'ruins'];
         const dests = kinds.map((k) => Object.keys(g.s.spaces).find((id) => /^[om]\d/.test(id) && SPACE[id]?.kind === k)).filter((x): x is string => !!x);
-        const v = yield* g.ask(p.seat, 'target', '杀死了守门者：要立即移到哪里？', [
+        const v = yield* g.ask(p.seat, 'target', '杀死了守门者：要不要马上移到别处？', [
           { v: 'stay', label: '留在原地', rate: 0.1 },
           ...dests.map((x) => ({ v: x, label: spaceName(x), rate: SPACE[x].kind === 'temple' ? 0.2 : 0 })),
         ], { spaces: dests });
@@ -669,7 +669,7 @@ register({
   spell: {
     spell_craft: { when: ['start'], rate: 0.6, *cast(g, p) { yield* g.gainCraft(p, 1); } },
     spell_strength: { when: ['start'], rate: 0.6, *cast(g, p) { g.gainStr(p, 1); } },
-    temporal_vortex: { when: ['start'], rate: 0.3, *cast(g, p) { g.s.extraTurns += 1; g.log(`${p.name} 将连续进行两个回合`, { kind: 'warn', seat: p.seat }); } },
+    temporal_vortex: { when: ['start'], rate: 0.3, *cast(g, p) { g.s.extraTurns += 1; g.log(`${p.name} 将连着行动两个回合`, { kind: 'warn', seat: p.seat }); } },
     magic_shell: { when: ['start'], rate: -0.5, *cast(g, p) { p.shell = true; g.log(`${p.name} 被魔法护壳包裹`, { seat: p.seat }); } },
     magic_portal_spell: {
       when: ['start'],
@@ -677,8 +677,8 @@ register({
       *cast(g, p) {
         const [d] = yield* g.roll(p, 1, '魔法传送门', {});
         const to = ['', 'o8', 'o0', 'o12', 'm15', 'm12', 'm8'][d];
-        if (yield* g.yesNo(p.seat, `传送门通往${spaceName(to)}，要过去吗（代替本回合的移动）？`, '过去', '不去', [0.2, 0])) {
-          g.moveTo(p, to, '穿过传送门到');
+        if (yield* g.yesNo(p.seat, `传送门通往${spaceName(to)}，要不要过去？（代替本回合的移动）`, '过去', '不去', [0.2, 0])) {
+          g.moveTo(p, to, '穿过传送门，来');
           return 'land';
         }
       },
@@ -693,7 +693,7 @@ register({
         for (const c of [...g.s.spaces[v].cards]) if (CARD[c.id]?.sub === 'animal' || CARD[c.id]?.sub === 'monster') {
           removeAt(g, v, c);
           g.discard(c);
-          g.log(`风暴卷走了${cardName(c.id)}`);
+          g.log(`风暴卷走了【${cardName(c.id)}】`);
         }
       },
     },
@@ -718,29 +718,29 @@ register({
         if (!first) return steps;
         // 灌铅骰：直接选点数
         const wd = p.objects.find((o) => o.id === 'weighted_dice');
-        if (wd && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}：用灌铅骰改成想要的点数？`, '用灌铅骰', '不用', [-0.1, 0], { resp: { src: 'weighted_dice', stakes: 'blind' } }))) {
+        if (wd && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}。要不要用灌铅骰改成想要的点数？`, '用灌铅骰', '不用', [-0.1, 0], { resp: { src: 'weighted_dice', stakes: 'blind' } }))) {
           p.objects = p.objects.filter((o) => o !== wd);
           g.discard(wd);
-          steps = Number(yield* g.ask(p.seat, 'choice', '选择移动点数', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d) }))));
+          steps = Number(yield* g.ask(p.seat, 'choice', '走几格？', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d) }))));
         }
         // 亚马逊：掷两颗选一颗；火把在地牢里同理
         if (isChar2(p, 'amazon') || (inDungeon(p.space) && p.objects.some((o) => o.id === 'torch'))) {
           const d2 = g.d6();
-          g.log(`再掷一颗：${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
-          if (d2 !== steps) steps = Number(yield* g.ask(p.seat, 'choice', '选一个点数移动', [{ v: String(steps), label: `${steps} 格` }, { v: String(d2), label: `${d2} 格` }]));
+          g.log(`再掷 1 颗：${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
+          if (d2 !== steps) steps = Number(yield* g.ask(p.seat, 'choice', '用哪个点数移动？', [{ v: String(steps), label: `${steps} 格` }, { v: String(d2), label: `${d2} 格` }]));
         }
         // 迅捷护符
-        if (steps === 1 && p.objects.some((o) => o.id === 'amulet_of_speed') && (yield* g.yesNo(p.seat, '迅捷护符：掷出 1，要重掷吗？', '重掷', '不用', [0.5, 0], { resp: { src: 'amulet_of_speed' } }))) {
+        if (steps === 1 && p.objects.some((o) => o.id === 'amulet_of_speed') && (yield* g.yesNo(p.seat, '迅捷护符：掷出了 1，要不要重掷？', '重掷', '不用', [0.5, 0], { resp: { src: 'amulet_of_speed' } }))) {
           steps = g.d6();
           g.log(`迅捷护符：重掷 ${steps}`, { kind: 'roll', dice: [steps], seat: p.seat });
         }
         const amu = p.objects.find((o) => o.id === 'amulet_of_speed');
-        if (steps === 6 && amu && (yield* g.yesNo(p.seat, '迅捷护符：掷出 6，弃掉护符传送到本区域任意一格？', '传送', '照常移动', [0, 0.1], { resp: { src: 'amulet_of_speed', stakes: 'blind' } }))) {
+        if (steps === 6 && amu && (yield* g.yesNo(p.seat, '迅捷护符：掷出了 6，要不要弃掉护符，传送到本区域任意一格？', '传送', '照常移动', [0, 0.1], { resp: { src: 'amulet_of_speed', stakes: 'blind' } }))) {
           p.objects = p.objects.filter((o) => o !== amu);
           g.discard(amu);
           const ring = p.space.startsWith('d') ? DUNGEON : p.space.startsWith('o') ? OUTER_R : MIDDLE_R;
-          const v = yield* g.ask(p.seat, 'target', '传送到', ring.filter((x) => x !== p.space).map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
-          g.moveTo(p, v, '传送到');
+          const v = yield* g.ask(p.seat, 'target', '传送到哪一格？', ring.filter((x) => x !== p.space).map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
+          g.moveTo(p, v, '传送');
           return 'land';
         }
         return steps;
@@ -752,13 +752,13 @@ register({
         if (g.s.ext[`tunnel${p.seat}`]) opts.push({ v: 'dg:tunnel', label: '走哥布林的地道，移到任意一个隧道格', rate: 0 });
         const magic = magicUsable(g.s);
         for (const o of p.objects) {
-          if (o.id === 'chest') opts.push({ v: 'dg:use:' + o.uid, label: '打开箱子', hint: `掷骰不高于技巧 ${craft(g.s, p)} 得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
-          if (o.id === 'blood_stone' && magic && p.lives >= 2 && g.s.ext[`bstone${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '血石：失去 1 条生命，掷骰看看会发生什么', rate: -0.3 });
+          if (o.id === 'chest') opts.push({ v: 'dg:use:' + o.uid, label: '打开箱子', hint: `掷骰不超过技巧 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
+          if (o.id === 'blood_stone' && magic && p.lives >= 2 && g.s.ext[`bstone${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用血石：失去 1 条生命，掷骰看结果', rate: -0.3 });
           if (kindOf2(o.id) === 'elixir_of_rage' || kindOf2(o.id) === 'elixir_of_wrath') opts.push({ v: 'dg:use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: -0.3 });
-          if (o.id === 'cloak_of_feathers') opts.push({ v: 'dg:use:' + o.uid, label: '弃掉羽衣传送到本区域任意一格', rate: -0.3 });
-          if (o.id === 'book_of_diablerie' && magic && p.followers.length && p.spells.length < spellLimitOf(g, p) && g.s.ext[`diab${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '魔道之书：弃 1 名随从换 1 个法术', rate: -0.2 });
-          if (o.id === 'totem_staff' && p.trophies.length && p.lives < lifeValue(p) && g.s.ext[`totem${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '图腾杖：弃 1 张战利品治疗 2 条生命', rate: 0.3 });
-          if (o.id === 'gold_seeker' && p.space === 'o20') opts.push({ v: 'dg:use:' + o.uid, label: '在废墟弃掉寻金器换 3 金币', rate: 0.2 });
+          if (o.id === 'cloak_of_feathers') opts.push({ v: 'dg:use:' + o.uid, label: '弃掉【羽衣】，传送到本区域任意一格', rate: -0.3 });
+          if (o.id === 'book_of_diablerie' && magic && p.followers.length && p.spells.length < spellLimitOf(g, p) && g.s.ext[`diab${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用魔道之书：弃掉 1 名随从，换 1 个法术', rate: -0.2 });
+          if (o.id === 'totem_staff' && p.trophies.length && p.lives < lifeValue(p) && g.s.ext[`totem${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用图腾杖：弃掉 1 张战利品，治疗 2 条生命', rate: 0.3 });
+          if (o.id === 'gold_seeker' && p.space === 'o20') opts.push({ v: 'dg:use:' + o.uid, label: '弃掉【寻金器】，换 3 金币', rate: 0.2 });
         }
         return opts;
       },
@@ -766,7 +766,7 @@ register({
         if (!v.startsWith('dg:')) return false;
         if (v === 'dg:door') {
           delete g.s.ext[`door${p.seat}`];
-          g.moveTo(p, 'd1', '穿过地牢之门到');
+          g.moveTo(p, 'd1', '穿过地牢之门，来');
           return 'land';
         }
         if (v === 'dg:tunnel') {
@@ -774,15 +774,15 @@ register({
           const tunnels = Object.keys(g.s.spaces).filter((id) => SPACE_KIND(id) === 'tunnel' && id !== p.space);
           if (!tunnels.length) return true;
           const to = yield* g.ask(p.seat, 'target', '移到哪个隧道格？', tunnels.map((x) => ({ v: x, label: spaceName(x) })), { spaces: tunnels });
-          g.moveTo(p, to, '钻进地道，来到');
+          g.moveTo(p, to, '钻进地道，来');
           return 'land';
         }
         if (v === 'dg:rune') {
           delete g.s.ext[`runegate${p.seat}`];
           const targets = Object.entries(g.s.spaces).filter(([id, st]) => id !== p.space && (st.cards.some((c) => kindOf2(c.id) === 'rune_gate') || SPACE_KIND(id) === 'runes')).map(([id]) => id);
           if (!targets.length) return true;
-          const to = yield* g.ask(p.seat, 'target', '传送到', targets.map((x) => ({ v: x, label: spaceName(x) })), { spaces: targets });
-          g.moveTo(p, to, '穿过符文门到');
+          const to = yield* g.ask(p.seat, 'target', '传送到哪一格？', targets.map((x) => ({ v: x, label: spaceName(x) })), { spaces: targets });
+          g.moveTo(p, to, '穿过符文门，来');
           return 'land';
         }
         const uid = v.slice(7);
@@ -816,17 +816,17 @@ register({
           if (d <= 2) yield* g.loseLife(p, 1, '药剂有毒');
           else if (kindOf2(o.id) === 'elixir_of_rage') {
             p.potion += 3;
-            g.log('本回合力量 +3', { seat: p.seat });
+            g.log(`${p.name} 本回合力量 +3`, { seat: p.seat });
           } else {
             p.boostCraft = (p.boostCraft ?? 0) + 3;
-            g.log('本回合技巧 +3', { seat: p.seat });
+            g.log(`${p.name} 本回合技巧 +3`, { seat: p.seat });
           }
         } else if (o.id === 'cloak_of_feathers') {
           const ring = p.space.startsWith('d') ? DUNGEON : p.space.startsWith('o') ? OUTER_R : p.space.startsWith('m') ? MIDDLE_R : [];
           if (!ring.length) return true;
           drop();
-          const to = yield* g.ask(p.seat, 'target', '传送到', ring.filter((x) => x !== p.space).map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
-          g.moveTo(p, to, '乘羽衣飞到');
+          const to = yield* g.ask(p.seat, 'target', '传送到哪一格？', ring.filter((x) => x !== p.space).map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
+          g.moveTo(p, to, '乘羽衣飞');
           return 'land';
         } else if (o.id === 'book_of_diablerie') {
           g.s.ext[`diab${p.seat}`] = g.s.turn;
@@ -879,8 +879,8 @@ register({
 function* trapDoor(g: Game, p: Player): Gen {
   const doors = Object.entries(g.s.spaces).filter(([, st]) => st.cards.some((c) => c.id === 'dungeon_door')).map(([id]) => id);
   const opts = ['d1', ...doors.filter((x) => x !== p.space)];
-  const to = opts.length === 1 ? 'd1' : yield* g.ask(p.seat, 'target', '活板门：落到哪里？', opts.map((x) => ({ v: x, label: spaceName(x) })), { spaces: opts });
-  g.moveTo(p, to, '掉进活板门，落到');
+  const to = opts.length === 1 ? 'd1' : yield* g.ask(p.seat, 'target', '活板门：落到哪一格？', opts.map((x) => ({ v: x, label: spaceName(x) })), { spaces: opts });
+  g.moveTo(p, to, '掉进活板门，落');
   throw new Moved(true);
 }
 
