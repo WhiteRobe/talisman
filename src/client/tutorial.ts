@@ -27,15 +27,20 @@ const brief = (id: string) => MANUAL.find((m) => m.id === id)?.brief ?? '';
 
 export const TIPS: Tip[] = [
   // ---------- 基础 ----------
-  { id: 'pick', pack: 'base', title: '选一个角色', manual: 'stats', when: (v) => tag(v) === 'pickChar',
-    text: '每个角色的力量、技巧、生命、命运和特殊本领都不一样。第一次玩，挑力量或技巧高一点、本领看得懂的就行。牌上还写着他从哪儿出发、是善良中立还是邪恶。' },
+  // 选角色时铺满屏幕的翻牌界面会盖住引导卡，所以选角色的提示直接写在翻牌界面的副标题里（CharPick）
   { id: 'welcome', pack: 'base', title: '欢迎来到圣符国度', manual: 'goal', when: (v) => !!me(v)?.char,
-    text: brief('goal') + ' 每个人的状态显示在版图旁边，右边是发生过的事，要你做选择时，选项会出现在版图下方。规则忘了就点顶栏的“📖 手册”。' },
+    text: brief('goal') + ' 每个人的状态显示在版图旁边，右边是发生过的事，要你做选择时，选项会出现在版图下方。规则忘了就点右下角 ⚙ 里的“📖 手册”。' },
+  // ---------- 扩展：开局介绍（启用就提示一次；紧跟在欢迎之后，趁还没开打先看完，免得 AI 行动时挡住版图） ----------
+  { id: 'intro_packs', pack: 'base', title: '这一局加了这些扩展', manual: 'goal',
+    when: (v) => !!me(v)?.char && v.options.packs.some((p) => p !== 'base'),
+    text: '下面是每个扩展的一句话介绍。真碰上它们的新玩法时，我还会再提醒你；想细看就点“📖 详细”。',
+    list: (v) => MANUAL.filter((m) => m.pack !== 'base' && v.options.packs.includes(m.pack)).map((m) => ({ title: m.title, text: m.brief })) },
+  // ---------- 基础：回合里碰到的各种情况 ----------
   { id: 'turn', pack: 'base', title: '轮到你了', manual: 'turn', when: (v) => tag(v) === 'turnMenu',
     text: '一般直接点“掷骰移动”。如果你有能在回合开始用的法术或物品，也会出现在这里。' },
   { id: 'move', pack: 'base', title: '选个地方停下', manual: 'turn', when: (v) => tag(v) === 'move',
     text: '发光的格子都能去，直接点它就行。鼠标放在格子上，能看到格子上写了什么、放着哪些牌。' },
-  { id: 'fight', pack: 'base', title: '要打架了', manual: 'combat', when: (v) => tag(v) === 'fight' || /战斗|对决/.test(v.decision?.prompt ?? ''),
+  { id: 'fight', pack: 'base', title: '要开打了', manual: 'combat', when: (v) => tag(v) === 'fight' || /战斗|对决/.test(v.decision?.prompt ?? ''),
     text: brief('combat') + ' 输了失去 1 条生命，平手不失去生命，但输了或平手这回合都会直接结束。觉得打不过，看看有没有“回避”的选项。' },
   { id: 'reroll', pack: 'base', title: '不满意可以重掷', manual: 'combat', when: (v) => tag(v) === 'reroll' || hasOpt(v, /重掷/),
     text: '花 1 点命运，就能把自己的骰子重掷一次。命运不多，留到关键时刻再用。' },
@@ -52,17 +57,11 @@ export const TIPS: Tip[] = [
   { id: 'crown', pack: 'base', title: '有人登上了王冠！', manual: 'goal', when: (v) => v.crownReached,
     text: '从现在开始，死了就直接出局。王冠上的人每回合都能让大家失去生命，拖得越久越吃亏，赶紧去王冠找他算账。' },
 
-  // ---------- 扩展：开局介绍（启用就提示一次） ----------
-  { id: 'intro_packs', pack: 'base', title: '这一局加了这些扩展', manual: 'goal',
-    when: (v) => !!me(v)?.char && v.options.packs.some((p) => p !== 'base'),
-    text: '下面是每个扩展的一句话介绍。真碰上它们的新玩法时，我还会再提醒你；想细看就点“📖 手册”。',
-    list: (v) => MANUAL.filter((m) => m.pack !== 'base' && v.options.packs.includes(m.pack)).map((m) => ({ title: m.title, text: m.brief })) },
-
   // ---------- 扩展：遇到机制时再详细说 ----------
   { id: 'fate_split', pack: 'woodland', title: '光明命运和黑暗命运', manual: 'woodland', when: (v) => /黑暗命运/.test(v.decision?.prompt ?? ''),
     text: '这个扩展里命运分成 ☀ 光明和 ☾ 黑暗两种，哪种多你就偏向哪边。有些效果只能花其中一种，所以分配时想想你打算怎么玩。' },
   { id: 'dungeon_in', pack: 'dungeon', title: '你进了地下城', manual: 'dungeon', when: (v) => myRegion(v) === 'dungeon',
-    text: '这里只有一条路，每走一格抽一张地下城牌，越往里越危险。最里面的宝藏室有地下城领主。想看外面，点版图上方的“主版图”。' },
+    text: '这里只有一条路，每走一格抽一张地下城牌，越往里越危险。最里面的宝藏室有地下城领主。想看外面，点版图左边的书签“全景”或“主版图”。' },
   { id: 'city_in', pack: 'city', title: '你进了城市', manual: 'city', when: (v) => myRegion(v) === 'city',
     text: '街道只能顺着箭头走，路边的商店可以进去挑着买。打败通缉犯能领赏金，小心别把自己弄进监狱。' },
   { id: 'highland_in', pack: 'highland', title: '你上了高地', manual: 'highland', when: (v) => myRegion(v) === 'highland',
@@ -80,7 +79,7 @@ export const TIPS: Tip[] = [
   { id: 'harbinger_fig', pack: 'harbinger', title: '先驱者来了', manual: 'harbinger', when: (v) => typeof v.ext.harbinger === 'string',
     text: '👁 和先驱者在同一区域时，你抽的牌会换成更凶的先驱者牌；停在他那一格还要掷骰查表。离他远点。' },
   { id: 'omen', pack: 'harbinger', title: '预兆少了一张', manual: 'harbinger', when: (v) => ((v.ext.omenDiscard as string[] | undefined) ?? []).length > 0,
-    text: '顶栏的预兆数就是末日倒计时，弃光了所有人一起输。最上面那张预兆一直生效，点它能看效果。' },
+    text: '右栏“🧭 局势”里的预兆数就是末日倒计时，弃光了所有人一起输。最上面那张预兆一直生效，点它能看效果。' },
   { id: 'dragon_scale', pack: 'dragon', title: '版图上有龙鳞了', manual: 'dragon', when: (v) => Object.keys((v.ext.dscales as Record<string, string> | undefined) ?? {}).length > 0,
     text: '菱形标记就是龙鳞。停在那里可以去碰它，会抽到一张那条龙的牌（龙王的龙鳞必须碰）。打死牌上的敌人，龙鳞就归你。' },
   { id: 'cx_denizen', pack: 'cataclysm', title: '居民格', manual: 'cataclysm', when: (v) => /拜访哪一位居民|来了一位/.test(v.decision?.prompt ?? ''),
