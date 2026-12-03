@@ -100,6 +100,17 @@ function* lowestRollers(g: Game, p: Player, why: string): Gen<Player[]> {
   return rolls.filter((r) => r[1] === min).map((r) => r[0]);
 }
 
+/** 掷骰最低者事件：由抽到事件的角色选其中一名点数最低的角色，把地形牌放到他所在的格子（AI 尽量不放在自己脚下） */
+function* lowestSpace(g: Game, p: Player, low: Player[], terrain: string): Gen<string> {
+  const spots = [...new Set(low.map((q) => q.space))];
+  const ok = spots.filter((x) => terrainOk(g, x));
+  const list = ok.length ? ok : spots;
+  if (list.length === 1) return list[0];
+  return yield* g.ask(p.seat, 'target', `把地形牌【${cardName(terrain)}】放到哪名点数最低的角色所在的格子？`, list.map((x) => ({
+    v: x, label: `${spaceName(x)}（${low.filter((q) => q.space === x).map((q) => q.name).join('、')}）`, rate: x === p.space ? -0.3 : 0,
+  })), { spaces: list });
+}
+
 // ---------- 地形牌 ----------
 
 const terrainOk = (g: Game, sp: string) => !!g.s.spaces[sp] && outerOrMiddle(sp);
@@ -159,6 +170,15 @@ function advDecks(g: Game): { id: AdvDeck; name: string; list: string[] }[] {
   const out: { id: AdvDeck; name: string; list: string[] }[] = [{ id: 'adventure', name: '冒险牌堆', list: s.adventure }];
   if (s.options.packs.includes('dungeon')) out.push({ id: 'dungeon', name: '地下城牌堆', list: s.dungeonDeck });
   for (const [k, name] of [['city', '城市牌堆'], ['highland', '高地牌堆'], ['woodland', '林地牌堆']] as const) if (s.options.packs.includes(k)) out.push({ id: k, name, list: (s.decks[k] ??= []) });
+  return out;
+}
+/** 冒险类牌堆和先驱者牌堆的弃牌堆（洞开的坟墓） */
+function advDiscards(g: Game): { key: string; name: string; list: string[] }[] {
+  const s = g.s;
+  const out = [{ key: 'adventure', name: '冒险弃牌堆', list: s.advDiscard }];
+  if (s.options.packs.includes('dungeon')) out.push({ key: 'dungeon', name: '地下城弃牌堆', list: s.dungeonDiscard });
+  if (s.options.packs.includes('city')) out.push({ key: 'city', name: '城市弃牌堆', list: s.cityDiscard });
+  for (const [k, name] of [['highland', '高地弃牌堆'], ['woodland', '林地弃牌堆'], ['harbinger', '先驱者弃牌堆']] as const) if (s.decks[`${k}_discard`]) out.push({ key: k, name, list: s.decks[`${k}_discard`] });
   return out;
 }
 function takeHarbingerTop(g: Game): string | null {
@@ -223,14 +243,20 @@ function* omenArrive(g: Game, id: string): Gen {
         for (const x of top) g.discard(g.inst(x));
       }
       g.log('每个冒险牌堆顶的 10 张牌被弃掉了', { kind: 'warn' });
+      // “任意弃牌堆”：冒险类牌堆和先驱者牌堆的弃牌堆
       for (const q of fromSeat(g, first).filter((x) => !ignoresOmens(x))) {
-        const pile = g.s.advDiscard;
-        const ids = [...new Set(pile.filter((x) => ['object', 'magic', 'follower'].includes(CARD[x]?.type)))];
-        if (!ids.length) break;
-        const v = yield* g.ask(q.seat, 'take', '洞开的坟墓：从弃牌堆拿走 1 件物品或 1 名随从', [{ v: 'none', label: '不拿', rate: 0 }, ...ids.map((x) => ({ v: x, label: cardName(x), rate: itemValue(g, q, { uid: 0, id: x }) }))], { resp: { def: 'none', src: 'omen_open_graves' } });
+        const piles = advDiscards(g);
+        const opts: Option[] = [];
+        for (const d of piles) for (const x of new Set(d.list.filter((y) => ['object', 'magic', 'follower'].includes(CARD[y]?.type)))) {
+          opts.push({ v: `${d.key}|${x}`, label: piles.length > 1 ? `${cardName(x)}（${d.name}）` : cardName(x), rate: itemValue(g, q, { uid: 0, id: x }) });
+        }
+        if (!opts.length) break;
+        const v = yield* g.ask(q.seat, 'take', '洞开的坟墓：从弃牌堆拿走 1 件物品或 1 名随从', [{ v: 'none', label: '不拿', rate: 0 }, ...opts], { resp: { def: 'none', src: 'omen_open_graves' } });
         if (v === 'none') continue;
-        pile.splice(pile.lastIndexOf(v), 1);
-        const c = g.inst(v);
+        const [key, id] = v.split('|');
+        const pile = piles.find((d) => d.key === key)!.list;
+        pile.splice(pile.lastIndexOf(id), 1);
+        const c = g.inst(id);
         g.s.spaces[q.space].cards.push(c);
         removeAt(g, q.space, c);
         yield* g.give(q, c);
@@ -482,8 +508,18 @@ register({
       g.log(`先驱者牌堆顶：${top.map(cardName).join('、')}`, { to: p.seat });
       const ds = advDecks(g);
       const v = ds.length === 1 ? ds[0].id : yield* g.ask(p.seat, 'choice', '启示：把它们放到哪个冒险牌堆顶？', ds.map((d) => ({ v: d.id, label: d.name, rate: d.id === g.deckFor(p) ? -0.2 : 0 })));
+      // “以任意顺序”：逐张决定从上往下的顺序（AI 把对自己有利的放上面）；定好之前牌留在先驱者牌堆里
+      const left = [...top];
+      const order: string[] = [];
+      while (new Set(left).size > 1) {
+        const ids = [...new Set(left)];
+        const x = yield* g.ask(p.seat, 'choice', `启示：从上往下第 ${order.length + 1} 张放哪一张？`, ids.map((id) => ({ v: id, label: cardName(id), rate: cardAppeal(id) })));
+        order.push(left.splice(left.indexOf(x), 1)[0]);
+      }
+      order.push(...left);
       deck.splice(deck.length - top.length, top.length);
-      ds.find((d) => d.id === v)!.list.push(...top.reverse());
+      ds.find((d) => d.id === v)!.list.push(...order.reverse());
+      g.log(`${p.name} 把 ${top.length} 张先驱者牌放到了${ds.find((d) => d.id === v)!.name}顶`, { seat: p.seat });
     },
     *gates_of_hell(g, p) {
       yield* drawHarbingerTo(g, p, 3, true);
@@ -529,30 +565,30 @@ register({
       yield* discardOmen(g, '第七征兆');
     },
     *rain_of_toads(g, p) {
-      const low = yield* lowestRollers(g, p, '蛙雨');
+      const low = yield* lowestRollers(g, p, '蟾蜍雨');
       for (const q of low) g.toadify(q);
-      placeTerrain(g, low[0].space, HARBINGER_EVENT_TERRAIN.rain_of_toads);
+      placeTerrain(g, yield* lowestSpace(g, p, low, HARBINGER_EVENT_TERRAIN.rain_of_toads), HARBINGER_EVENT_TERRAIN.rain_of_toads);
     },
     *plague_of_locusts(g, p) {
       const low = yield* lowestRollers(g, p, '蝗灾');
       for (const q of low) yield* discardObject(g, q, '蝗灾', false, true);
-      placeTerrain(g, low[0].space, HARBINGER_EVENT_TERRAIN.plague_of_locusts);
+      placeTerrain(g, yield* lowestSpace(g, p, low, HARBINGER_EVENT_TERRAIN.plague_of_locusts), HARBINGER_EVENT_TERRAIN.plague_of_locusts);
     },
     *falling_stars(g, p) {
       const low = yield* lowestRollers(g, p, '星落');
-      placeTerrain(g, low[0].space, HARBINGER_EVENT_TERRAIN.falling_stars);
+      placeTerrain(g, yield* lowestSpace(g, p, low, HARBINGER_EVENT_TERRAIN.falling_stars), HARBINGER_EVENT_TERRAIN.falling_stars);
       for (const q of low) yield* g.loseLife(q, 1, '星落');
     },
     *rising_waters(g, p, _c, rest) {
       const low = yield* lowestRollers(g, p, '洪水滔天');
-      placeTerrain(g, low[0].space, HARBINGER_EVENT_TERRAIN.rising_waters);
+      placeTerrain(g, yield* lowestSpace(g, p, low, HARBINGER_EVENT_TERRAIN.rising_waters), HARBINGER_EVENT_TERRAIN.rising_waters);
       for (const q of low.filter((x) => x !== p)) yield* missTurn(g, q, rest);
       if (low.includes(p)) yield* missTurn(g, p, rest);
     },
     *hell_on_earth(g, p) {
       const low = yield* lowestRollers(g, p, '人间地狱');
       for (const q of low) g.setAlign(q, 'evil');
-      placeTerrain(g, low[0].space, HARBINGER_EVENT_TERRAIN.hell_on_earth);
+      placeTerrain(g, yield* lowestSpace(g, p, low, HARBINGER_EVENT_TERRAIN.hell_on_earth), HARBINGER_EVENT_TERRAIN.hell_on_earth);
     },
     *rise_of_the_dead(g, p) {
       placeTerrain(g, RISE_OF_THE_DEAD_SPACE, HARBINGER_EVENT_TERRAIN.rise_of_the_dead);
@@ -712,17 +748,21 @@ register({
       discardHere(g, p, c);
       yield* discardOmen(g, '十字路口恶魔');
       let moved = false;
+      // “从以下愿望中实现两个”：两个愿望不能相同
+      const used = new Set<string>();
       for (let i = 0; i < 2; i++) {
-        const opts: Option[] = [
+        const all: Option[] = [
           { v: 'str', label: '获得 1 点力量', rate: 0.7 },
           { v: 'craft', label: '获得 1 点技巧', rate: 0.65 },
           { v: 'life', label: '获得 1 条生命', rate: p.lives <= 2 ? 0.8 : 0.5 },
           { v: 'fate', label: '获得 1 点命运', rate: 0.3 },
           { v: 'gold', label: '获得 1 金币', rate: 0.3 },
         ];
-        if (p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'spell', label: '获得 1 个法术', rate: 0.5 });
-        if (!moved && regionSpaces(p.space).length) opts.push({ v: 'tp', label: '传送到本区域另一格', rate: 0 });
+        if (p.spells.length < spellLimit(g.s, p)) all.push({ v: 'spell', label: '获得 1 个法术', rate: 0.5 });
+        if (regionSpaces(p.space).length) all.push({ v: 'tp', label: '传送到本区域另一格', rate: 0 });
+        const opts = all.filter((o) => !used.has(o.v));
         const v = yield* g.ask(p.seat, 'choice', `十字路口恶魔：第 ${i + 1} 个愿望`, opts);
+        used.add(v);
         if (v === 'str') g.gainStr(p, 1);
         else if (v === 'craft') yield* g.gainCraft(p, 1);
         else if (v === 'life') g.gainLife(p, 1);
@@ -779,11 +819,12 @@ register({
     },
     *altar_of_greed(g, p, c) {
       if (p.lives <= 1) return;
-      const q = yield* pickOther(g, p, '贪婪祭坛：从谁那里拿？', (x) => x.gold > 0 || x.objects.some((o) => !isCursed(o.id)), (x) => x.gold / 5 + x.objects.length / 5);
+      const q = yield* pickOther(g, p, '贪婪祭坛：从谁那里拿？', (x) => x.gold > 0 || x.objects.length > 0, (x) => x.gold / 5 + x.objects.length / 5);
       if (!q || !(yield* g.yesNo(p.seat, `贪婪祭坛：要不要失去 1 条生命，拿走 ${q.name} 的 1 件物品或全部金币？（会弃掉最上面那张预兆）`, '献祭', '算了', [omens(g).length > 4 ? 0.1 : -0.6, 0]))) return;
       yield* g.loseLife(p, 1, '贪婪祭坛');
       if (!alive(p)) return;
-      const list = q.objects.filter((o) => !isCursed(o.id));
+      // 受诅咒的物品照样可以被拿走（K4）
+      const list = [...q.objects];
       const opts = [...(q.gold > 0 ? [{ v: 'gold', label: `全部 ${q.gold} 金币`, rate: q.gold / 5 }] : []), ...list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: itemValue(g, p, o) }))];
       // 献祭的连锁效果（冥府之钥等）可能让对方已经阵亡、东西掉在了地上：献祭照样完成，只是拿不到东西
       const v = opts.length ? yield* g.ask(p.seat, 'take', '拿走什么？', opts) : null;
@@ -799,11 +840,12 @@ register({
     },
     *altar_of_desire(g, p, c) {
       if (p.lives <= 1) return;
-      const q = yield* pickOther(g, p, '欲望祭坛：从谁那里夺走随从？', (x) => x.followers.some((f) => !isCursed(f.id) && f.id !== 'cursed_by_a_hag'), (x) => x.followers.length / 3);
+      const q = yield* pickOther(g, p, '欲望祭坛：从谁那里夺走随从？', (x) => x.followers.some((f) => f.id !== 'cursed_by_a_hag'), (x) => x.followers.length / 3);
       if (!q || !(yield* g.yesNo(p.seat, `欲望祭坛：要不要失去 1 条生命，夺走 ${q.name} 的 1 名随从？（会弃掉最上面那张预兆）`, '献祭', '算了', [omens(g).length > 4 ? 0.1 : -0.6, 0]))) return;
       yield* g.loseLife(p, 1, '欲望祭坛');
       if (!alive(p)) return;
-      const list = q.followers.filter((f) => !isCursed(f.id) && f.id !== 'cursed_by_a_hag');
+      // 受诅咒的随从照样可以被夺走（K4）；老妖婆不会跟别人走
+      const list = q.followers.filter((f) => f.id !== 'cursed_by_a_hag');
       // 献祭的连锁效果（冥府之钥等）可能让对方已经阵亡、随从散落：献祭照样完成，只是夺不到随从
       if (!list.length) g.log(`${q.name} 身边已经没有可夺的随从了`, { seat: p.seat });
       else {
@@ -897,7 +939,8 @@ register({
 
   spell: {
     augury: {
-      when: ['start'],
+      // “在你的回合中随时”：回合开始或移动之后（遭遇之前）
+      when: ['start', 'afterMove'],
       rate: -0.3,
       *cast(g, p) {
         // “任意一个牌堆”：冒险类牌堆、先驱者牌堆、法术牌堆，以及龙牌堆（启用龙扩展时）
@@ -925,11 +968,12 @@ register({
     sacred_offering: {
       when: ['start'],
       rate: 0,
-      usable: (g, p) => (p.objects.some((o) => CARD[o.id]?.type === 'magic' && !isCursed(o.id)) || p.followers.some((f) => !isCursed(f.id))) && (p.lives < lifeValue(p) - 1 || p.fate < fateValue(p) - 1),
+      usable: (g, p) => offerings(p).length > 0 && (p.lives < lifeValue(p) - 1 || p.fate < fateValue(p) - 1),
       *cast(g, p) {
-        const list = [...p.objects.filter((o) => CARD[o.id]?.type === 'magic' && !isCursed(o.id)), ...p.followers.filter((f) => !isCursed(f.id))];
+        // 受诅咒的魔法物品 / 随从同样可以弃掉（K4），借机甩掉它们
+        const list = offerings(p);
         if (!list.length) return;
-        const v = yield* g.ask(p.seat, 'drop', '神圣献祭：献出哪一件？', list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, p, o) })));
+        const v = yield* g.ask(p.seat, 'drop', '神圣献祭：献出哪一件？', list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, p, o) + (isCursed(o.id) ? 0.5 : 0) })));
         yield* g.discardOwn(p, list.find((x) => String(x.uid) === v)!, '神圣献祭');
         if (yield* g.yesNo(p.seat, '神圣献祭：恢复全部生命还是全部命运？', '生命', '命运', [(lifeValue(p) - p.lives) / 4, (fateValue(p) - p.fate) / 5])) g.heal(p);
         else g.replenishFate(p);
@@ -1001,7 +1045,16 @@ register({
           g.log(`死者复起：${p.name} 从弃牌堆多抽到【${cardName(id)}】`, { kind: 'card', seat: p.seat, card: id, space: p.space });
         }
         const ev = drawn.some((c) => CARD[c.id]?.type === 'event' && CARD[c.id]?.enc === 1);
-        if (!ev || ['inner', 'crown'].includes(regionOf(p.space))) return;
+        if (!ev) return;
+        // 黑色星盘：自己回合中第一次抽到事件，在先驱者表上掷骰（-1）；不限区域
+        const astro = hasObj(p, 'black_astrolabe') && p.seat === g.s.active && g.s.ext[`astrolabe${p.seat}`] !== g.s.turn;
+        if (['inner', 'crown'].includes(regionOf(p.space))) {
+          if (astro) {
+            g.s.ext[`astrolabe${p.seat}`] = g.s.turn;
+            yield* harbingerChart(g, p, 1);
+          }
+          return;
+        }
         // 抽到事件：先驱者来到这名角色所在的格子（古历：可以改放到任意一处有角色的格子）
         let to = p.space;
         if (hasObj(p, 'ancient_calendar')) {
@@ -1010,7 +1063,7 @@ register({
         }
         moveHarbinger(g, to);
         // 黑色星盘：自己回合中第一次抽到事件，在先驱者表上掷骰（-1）
-        if (hasObj(p, 'black_astrolabe') && p.seat === g.s.active && g.s.ext[`astrolabe${p.seat}`] !== g.s.turn) {
+        if (astro) {
           g.s.ext[`astrolabe${p.seat}`] = g.s.turn;
           yield* harbingerChart(g, p, 1);
         }
@@ -1119,7 +1172,8 @@ register({
         const om = omenOf(g, p);
         let n = 0;
         for (const c of foe.cards) {
-          const ud = isUndeadOrSpirit(c.id);
+          // 蔓延的死亡：陌生人和随从视为“敌人－亡灵”
+          const ud = isUndeadOrSpirit(c.id) || (om === 'omen_spreading_death' && ['stranger', 'follower', 'denizen'].includes(CARD[c.id]?.type));
           if (om === 'omen_undead_hordes') n -= 2;
           else if (ud && ['omen_restless_dead', 'omen_burial_mounds', 'omen_open_graves', 'omen_spiteful_ghosts', 'omen_the_dead_rise'].includes(om ?? '')) n -= 1;
           else if (ud && om === 'omen_spreading_death') n -= 2;
@@ -1150,7 +1204,8 @@ register({
           }
           g.s.adventure.splice(g.s.adventure.length - top.length, top.length);
           if (pick) top.splice(top.indexOf(pick), 1);
-          g.s.advDiscard.push(...top);
+          // 冒险牌堆里可能混着先驱者牌（先驱者表 3、启示），各回各的弃牌堆
+          for (const id of top) g.discard(g.inst(id), p);
           if (pick) {
             const c = g.inst(pick);
             g.s.spaces[p.space].cards.push(c);
@@ -1169,9 +1224,9 @@ register({
         // 怨毒的鬼魂：击败的灵体和亡灵必须弃掉
         return on(g) && omenOf(g, p) === 'omen_spiteful_ghosts' && isUndeadOrSpirit(c.id);
       },
-      *afterVictory(g, p, loser) {
-        // 附身者：击败敌人可以恢复 1 条生命
-        if (loser === null && isChar(p, 'possessed')) g.heal(p, 1);
+      *afterVictory(g, p, loser, foe) {
+        // 附身者：在战斗中（不是灵能战斗）击败敌人，可以恢复 1 条生命
+        if (loser === null && isChar(p, 'possessed') && !foe?.psychic) g.heal(p, 1);
       },
       *beforeReward(g, win, lose) {
         if (!on(g)) return false;
@@ -1246,6 +1301,21 @@ register({
           delete g.s.ext.hadesBusy;
         }
         void n;
+      },
+      *afterCast(g, p) {
+        // 神赐在其他效果中不算法术：施放神赐不触发预兆
+        if (!on(g) || !alive(p) || g.s.ext.giftCasting === p.seat) return;
+        const om = omenOf(g, p);
+        // 奥术反噬：施放法术后失去 1 条生命或 1 点命运
+        if (om === 'omen_arcane_feedback') {
+          const fate = p.fate > 0 && (yield* g.yesNo(p.seat, '奥术反噬：失去 1 点命运还是 1 条生命？', '失去命运', '失去生命', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'omen_arcane_feedback', stakes: lifeStakes(p) } }));
+          if (fate) {
+            p.fate--;
+            g.log(`${p.name} 失去 1 点命运（奥术反噬）`, { kind: 'loss', seat: p.seat });
+          } else yield* g.loseLife(p, 1, '奥术反噬');
+        }
+        // 力量满溢：施放法术后立即获得 1 个法术（技巧允许时）
+        if (om === 'omen_power_overwhelming' && alive(p) && p.spells.length < spellLimit(g.s, p)) yield* g.gainSpell(p, 1);
       },
       *prayRoll(g, p, sum) {
         let s = sum;
@@ -1337,7 +1407,13 @@ register({
           // 神赐不算法术：临时放进法术里施放，不占本回合的施法次数
           p.spells.push(c);
           p.castMax++;
-          const r = yield* castFromMenu(g, p, uid, 'start');
+          g.s.ext.giftCasting = p.seat;
+          let r: 'land' | 'end' | void;
+          try {
+            r = yield* castFromMenu(g, p, uid, 'start');
+          } finally {
+            delete g.s.ext.giftCasting;
+          }
           p.castMax--;
           if (p.spells.includes(c)) {
             p.spells = p.spells.filter((x) => x !== c);
@@ -1354,6 +1430,9 @@ register({
 });
 
 // ---------- 法术的辅助 ----------
+
+/** 神圣献祭可以弃掉的：魔法物品或随从（老妖婆、骚灵甩不掉） */
+const offerings = (p: Player) => [...p.objects.filter((o) => CARD[o.id]?.type === 'magic'), ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist')];
 
 /** 地貌转移可以选的格子：目标所在区域里、有地形牌或冒险类牌的其他格 */
 function shiftSources(g: Game, t: Player): string[] {

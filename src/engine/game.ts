@@ -1333,8 +1333,9 @@ export function* counterWindow(g: Game, caster: Player, what: string, target?: P
     return false;
   }
   if (c.id === 'dispellation') {
-    const mo = caster.objects.filter((o) => CARD[o.id]?.type === 'magic' && !isCursed(o.id));
-    const v = mo.length ? yield* g.ask(caster.seat, 'drop', `【驱散术】要抵消你的【${what}】：要不要弃掉 1 件魔法物品保住它？`, [{ v: 'no', label: '不弃', rate: 0 }, ...mo.map((o) => ({ v: String(o.uid), label: `弃掉【${cardName(o.id)}】`, rate: what === '谕令术' ? 1 : -0.4 }))], { resp: { def: 'no', src: 'dispellation' } }) : 'no';
+    // 受诅咒的魔法物品同样可以弃掉（先驱者 K4）；AI 乐于借机甩掉它
+    const mo = caster.objects.filter((o) => CARD[o.id]?.type === 'magic');
+    const v = mo.length ? yield* g.ask(caster.seat, 'drop', `【驱散术】要抵消你的【${what}】：要不要弃掉 1 件魔法物品保住它？`, [{ v: 'no', label: '不弃', rate: 0 }, ...mo.map((o) => ({ v: String(o.uid), label: `弃掉【${cardName(o.id)}】`, rate: what === '谕令术' ? 1 : isCursed(o.id) ? 0.3 : -0.4 }))], { resp: { def: 'no', src: 'dispellation' } }) : 'no';
     const o = mo.find((x) => String(x.uid) === v);
     if (o) {
       caster.objects = caster.objects.filter((x) => x !== o);
