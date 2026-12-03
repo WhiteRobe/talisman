@@ -6,8 +6,8 @@ import { SPACE } from '../../data';
 import type { GameSession } from '../game/session';
 import { whenIdle } from '../game/fx/core';
 import { go } from '../store';
-import { markTutorialDone } from './progress';
-import { STEPS, settle, type Spot } from './script';
+import { markChapterDone } from './progress';
+import { settle, type Chapter, type Spot } from './script';
 
 /** 高亮框（视口坐标）；act：这一步要点的东西 */
 interface Box { x: number; y: number; w: number; h: number; label?: string; at?: Spot['at']; act?: boolean }
@@ -28,11 +28,17 @@ function firstVisible(sel: string): Element | null {
 
 const overlap = (a: Box, b: Box) => a.x < b.x + b.w + PAD && b.x - PAD < a.x + a.w && a.y < b.y + b.h + PAD && b.y - PAD < a.y + a.h;
 
-export function Coach({ session, onFinish, onRestart }: { session: GameSession; onFinish: () => void; onRestart: () => void }) {
+/**
+ * chapter：这一章的剧本；onNext：去下一章（最后一章没有）；onMenu：回章节页
+ */
+export function Coach({ session, chapter, onFinish, onRestart, onNext, onMenu }: {
+  session: GameSession; chapter: Chapter; onFinish: () => void; onRestart: () => void; onNext?: () => void; onMenu: () => void;
+}) {
+  const STEPS = chapter.steps;
   const view = session.view.value;
   const [idx, setIdx] = useState(0);
   // 局面推进了就翻到下一步；等掷骰、战斗这些动画放完再翻，免得结果还没演出来就先剧透了
-  const target = view ? settle(idx, view) : idx;
+  const target = view ? settle(idx, view, STEPS) : idx;
   const pending = target !== idx;
   useEffect(() => {
     if (!pending) return;
@@ -40,7 +46,7 @@ export function Coach({ session, onFinish, onRestart }: { session: GameSession; 
     const t = setTimeout(() => {
       cancel = whenIdle(() => setIdx((cur) => {
         const v = session.view.peek();
-        return v ? settle(cur, v) : cur;
+        return v ? settle(cur, v, STEPS) : cur;
       }));
     }, 150);
     return () => {
@@ -67,12 +73,30 @@ export function Coach({ session, onFinish, onRestart }: { session: GameSession; 
     let lastWrap = '';
     const tick = () => {
       const { spots: sp, wantSels: ws } = latest.current;
+      // 托盘选项多了会横向滚动：要点的那一张滚进可见范围
+      for (const sel of ws) {
+        const el = firstVisible(sel);
+        const box = el?.closest('.tray-opts');
+        if (!el || !box) continue;
+        const r = el.getBoundingClientRect(), c = box.getBoundingClientRect();
+        if (r.right > c.right) box.scrollLeft += r.right - c.right + 4;
+        else if (r.left < c.left) box.scrollLeft -= c.left - r.left + 4;
+      }
       const out: Box[] = [];
       for (const s of sp) {
         const el = firstVisible(s.sel);
         if (!el) continue;
-        const r = el.getBoundingClientRect();
-        out.push({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), label: s.label, at: s.at, act: s.act });
+        let { left, top, right, bottom } = el.getBoundingClientRect();
+        // 滚出托盘可见范围、移出版图视野的部分不框（镜头拉近时版图上的格子可能在框外）
+        const clip = el.closest('.tray-opts, .board-wrap')?.getBoundingClientRect();
+        if (clip) {
+          left = Math.max(left, clip.left);
+          right = Math.min(right, clip.right);
+          top = Math.max(top, clip.top);
+          bottom = Math.min(bottom, clip.bottom);
+          if (right - left < 8 || bottom - top < 8) continue;
+        }
+        out.push({ x: Math.round(left), y: Math.round(top), w: Math.round(right - left), h: Math.round(bottom - top), label: s.label, at: s.at, act: s.act });
       }
       const ok = new Set<Element>();
       for (const sel of ws) for (const el of document.querySelectorAll(sel)) ok.add(el);
@@ -139,11 +163,11 @@ export function Coach({ session, onFinish, onRestart }: { session: GameSession; 
   // 走到最后一步：记下完成
   useEffect(() => {
     if (!step.last) return;
-    markTutorialDone();
+    markChapterDone(chapter.id);
     onFinish();
   }, [step.last]);
 
-  // 引导卡的位置：先试版图左上、右上，再试版图下半，躲开要点的小框；第一步和最后一步放在正中
+  // 引导卡的位置：先试版图左上、右上，再试版图下半，躲开要点的小框；开场白和最后一步放在正中
   const cardRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 360, h: 200 });
   useLayoutEffect(() => {
@@ -157,7 +181,7 @@ export function Coach({ session, onFinish, onRestart }: { session: GameSession; 
   const area = (b: Box) => (b.w * b.h) / (vw * vh);
   const avoid = boxes.filter((b) => area(b) < BIG);
   const f = wrap ?? { x: 0, y: 0, w: vw, h: vh };
-  const center = !!step.last || step.id === 'ui';
+  const center = !!step.last || !!step.center;
   const cands: Box[] = center
     ? [{ x: f.x + (f.w - size.w) / 2, y: f.y + Math.max(16, (f.h - size.h) / 2 - 40), w: size.w, h: size.h }]
     : [
@@ -195,19 +219,28 @@ export function Coach({ session, onFinish, onRestart }: { session: GameSession; 
       <div ref={cardRef} key={step.id} class={`tt-card ${step.last ? 'tt-final' : ''} ${pending ? 'tt-pending' : ''}`} data-tt-step={step.id} role="dialog" aria-live="polite"
         style={{ left: `${Math.max(8, Math.min(pos.x, vw - size.w - 8))}px`, top: `${Math.max(8, Math.min(pos.y, vh - size.h - 8))}px` }}>
         {step.last && <div class="tt-burst" aria-hidden="true">{Array.from({ length: 14 }, (_, k) => <i style={{ '--k': k } as Record<string, number>} />)}</div>}
-        <div class="tt-head"><span>📜 教学关</span><small>{i + 1} / {n}</small></div>
+        <div class="tt-head"><span>📜 {chapter.no} · {chapter.title}</span><small>{i + 1} / {n}</small></div>
         <h3>{step.title}</h3>
         <p>{text}</p>
         <div class="tt-btns">
           {step.last ? (
-            <>
-              <button type="button" class="btn primary" onClick={() => go('/')}>开一局正式对局</button>
-              <button type="button" class="btn" onClick={onRestart}>再玩一遍</button>
-            </>
+            onNext ? (
+              <>
+                <button type="button" class="btn primary" onClick={onNext}>下一章</button>
+                <button type="button" class="btn" onClick={() => go('/')}>回首页</button>
+                <button type="button" class="tt-skip" onClick={onMenu}>章节列表</button>
+              </>
+            ) : (
+              <>
+                <button type="button" class="btn primary" onClick={() => go('/')}>开一局正式对局</button>
+                <button type="button" class="btn" onClick={onMenu}>章节列表</button>
+                <button type="button" class="tt-skip" onClick={onRestart}>再玩一遍</button>
+              </>
+            )
           ) : step.want ? (
             <span class={`tt-wait ${nudging ? 'nudge' : ''}`}>👉 点亮起来的地方</span>
           ) : (
-            <button type="button" class={`btn primary ${nudging ? 'tt-shake' : ''}`} disabled={pending} onClick={() => setIdx(settle(i + 1, view))}>下一步</button>
+            <button type="button" class={`btn primary ${nudging ? 'tt-shake' : ''}`} disabled={pending} onClick={() => setIdx(settle(i + 1, view, STEPS))}>下一步</button>
           )}
           {!step.last && <button type="button" class="tt-skip" title="随时可以从首页重新开始" onClick={skip}>跳过教学</button>}
         </div>
