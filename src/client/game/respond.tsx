@@ -70,9 +70,10 @@ export function pendingAuto(view: GameView | null): AutoPick | null {
  * 自动应答：每个 seq 只提交一次。玩家自己在托盘上做出选择时调用 answered()，
  * 用来延续或结束“全部跳过”的计划
  */
-export function useAutoResponder(session: GameSession, view: GameView | null) {
+export function useAutoResponder(session: GameSession, view: GameView | null, off = false) {
   const done = useRef('');
-  const auto = pendingAuto(view);
+  // off：教学关每一步都要玩家亲手点，不自动应答
+  const auto = off ? null : pendingAuto(view);
   useEffect(() => {
     if (!view || !auto) return;
     const d = view.decision!;

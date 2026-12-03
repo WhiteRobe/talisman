@@ -18,6 +18,7 @@ import { initAch } from './achievements/store';
 import { Settings } from './settings/Settings';
 import './settings/apply';
 import { installLux } from './game/lux/global';
+import { TutorialGame } from './tutorial-script/TutorialGame';
 
 installLux();
 initAch();
@@ -49,6 +50,7 @@ function App() {
   else if (r.name === 'cards') page = <Cards />;
   else if (r.name === 'stats') page = <Stats />;
   else if (r.name === 'achievements') page = <Achievements />;
+  else if (r.name === 'tutorial') page = <TutorialGame />;
   else if (r.name === 'replay') page = <Replay id={r.id} key={r.id} />;
   else page = <Home />;
   return (

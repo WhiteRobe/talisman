@@ -61,7 +61,7 @@ export function newSave(seats: { name: string; ai: boolean }[], options: GameOpt
 export { fxTime };
 
 export function offlineSession(save: OfflineSave): GameSession {
-  const setup = { seed: save.seed, options: save.options, seats: save.seats, v: save.v ?? 1 };
+  const setup = { seed: save.seed, options: save.options, seats: save.seats, v: save.v ?? 1, ...(save.script ? { script: save.script } : {}) };
   let g: Game;
   try {
     // 旧版本引擎的存档：回放到对不上的那一步为止，从那里接着玩
@@ -84,8 +84,8 @@ export function offlineSession(save: OfflineSave): GameSession {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
   let lastLog = g.s.log.length;
-  // 成就：替这台设备上的真人座位检测（导入的存档不算，免得把别人的进度记到自己头上）
-  const ach = save.imported ? null : sessionTracker(`o:${save.id}`);
+  // 成就：替这台设备上的真人座位检测（导入的存档、教学关不算，免得把别人的进度记到自己头上）
+  const ach = save.imported || save.tutorial ? null : sessionTracker(`o:${save.id}`);
   // 游玩时长：每次发布局面累计距上次的时间，挂机的空档最多算 2 分钟；打完以后不再累计
   let playMs = save.summary.playMs ?? 0;
   let tick = Date.now();
@@ -106,7 +106,8 @@ export function offlineSession(save: OfflineSave): GameSession {
     log.value = v.log;
     ach?.feed(v, v.log, humans);
     const s = g.s;
-    putSave({
+    // 教学关不写存档（也就不进“继续冒险”和战绩）
+    if (!save.tutorial) putSave({
       ...save,
       history: g.history,
       auto: [...autoSteps],
@@ -277,7 +278,8 @@ export function offlineSession(save: OfflineSave): GameSession {
       publish();
       step();
     },
-    undo: () => {
+    // 教学关不能悔棋：引导只往前走
+    undo: save.tutorial ? undefined : () => {
       // 退回到最近一次真人亲手做的选择之前（自动应答的步一并退回）
       const h = g.history;
       let i = h.length - 1;
@@ -291,8 +293,8 @@ export function offlineSession(save: OfflineSave): GameSession {
       publish();
       step();
     },
-    replay: () => go(`/replay/local:${save.id}`),
-    rematch: () => go(`/offline/${newSave(save.seats, save.options).id}`),
+    replay: save.tutorial ? undefined : () => go(`/replay/local:${save.id}`),
+    rematch: save.tutorial ? undefined : () => go(`/offline/${newSave(save.seats, save.options).id}`),
     close: () => {
       closed = true;
       stop();

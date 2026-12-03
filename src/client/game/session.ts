@@ -1,5 +1,5 @@
 import type { Signal } from '@preact/signals';
-import type { Choice, GameOptions, LogEntry } from '../../engine/types';
+import type { Choice, GameOptions, GameScript, LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 
 /** 对局会话：离线（本地引擎 + AI）或在线（WebSocket 连 GameDO） */
@@ -45,6 +45,10 @@ export interface OfflineSave {
   updatedAt: number;
   /** 从文件导入的存档：导入时间（这种存档不计成就） */
   imported?: number;
+  /** 教学关：不写存档、不计成就和战绩 */
+  tutorial?: boolean;
+  /** 教学关的剧本（随 setup 传给引擎） */
+  script?: GameScript;
   summary: {
     round: number; over: boolean; winner?: string | null; chars: (string | null)[];
     /** 实际游玩时长（毫秒，挂机超过 2 分钟的空档不计；旧存档没有） */

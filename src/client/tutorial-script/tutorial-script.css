@@ -1,0 +1,67 @@
+/* ===================== 剧本教学关 ===================== */
+
+/* 引导层：压暗 + 聚光灯框都不挡鼠标，点击由 Coach 在捕获阶段放行或拦下 */
+.tt-layer { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+.tt-dim { position: absolute; inset: 0; }
+.tt-shade { fill: #0a0602; opacity: 0.42; transition: opacity 0.2s; }
+.tt-ring { position: absolute; border-radius: 12px; border: 2px solid #e8b830cc; box-shadow: 0 0 0 3px #e8b83026, 0 0 18px #e8b83055;
+  transition: left 0.18s ease, top 0.18s ease, width 0.18s ease, height 0.18s ease; }
+.tt-ring.act { border-color: #ffd65a; animation: tt-pulse 1.3s ease-in-out infinite; }
+.tt-ring.nudge { animation: tt-nudge 0.5s ease-in-out 3; }
+@keyframes tt-pulse { 0%, 100% { box-shadow: 0 0 0 3px #ffd65a33, 0 0 14px #ffd65a66; } 50% { box-shadow: 0 0 0 7px #ffd65a22, 0 0 26px #ffd65aaa; } }
+@keyframes tt-nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.tt-label { position: absolute; left: 8px; top: 8px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap;
+  background: linear-gradient(#fff6dc, #efdcaa); color: #4a2a10; border: 1px solid #e8b830; box-shadow: 0 3px 10px #0008; }
+.tt-here { position: absolute; transform: translate(-50%, -100%); margin-top: -8px; padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: #ffd65a; color: #2a1a08; box-shadow: 0 4px 12px #000a; white-space: nowrap; animation: tt-bob 0.6s ease-in-out infinite alternate; }
+.tt-here::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 6px solid transparent; border-bottom: 0; border-top-color: #ffd65a; }
+.tt-label.at-center { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.tt-label.at-above { left: 50%; top: -34px; transform: translateX(-50%); }
+@keyframes tt-bob { from { margin-top: -8px; } to { margin-top: -14px; } }
+
+/* 引导卡：沿用新手引导的羊皮纸样式 */
+.tt-card { position: absolute; z-index: 1; width: min(360px, calc(100vw - 32px)); pointer-events: auto; border-radius: 14px; padding: 10px 14px 10px;
+  background: linear-gradient(#fff6dc, #efdcaa); color: var(--ink); border: 2px solid #e8b830; box-shadow: 0 12px 30px #000c, 0 0 0 4px #e8b83033;
+  animation: coach-in 0.25s ease-out; transition: left 0.2s ease, top 0.2s ease; }
+.tt-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 11px; color: #8a5a10; font-weight: 700; letter-spacing: 1px; margin-bottom: 2px; }
+.tt-head small { font-size: 11px; color: #8a6a40; letter-spacing: 0; }
+.tt-card h3 { margin: 0 0 4px; font-size: 16px; color: #4a2a10; }
+.tt-card p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.7; }
+.tt-btns { display: flex; gap: 8px; align-items: center; }
+.tt-btns .btn { padding: 4px 14px; white-space: nowrap; }
+.tt-wait { font-size: 13px; font-weight: 700; color: #8a5a10; }
+.tt-wait.nudge, .tt-shake { animation: tt-nudge 0.4s ease-in-out 2; }
+.tt-skip { margin-left: auto; color: #8a6a40; font-size: 12px; background: none; border: 0; cursor: pointer; white-space: nowrap; }
+.tt-skip:hover { color: #4a2a10; text-decoration: underline; }
+
+/* 动画还在放：引导卡先淡一点，等结果演完再翻页 */
+.tt-card.tt-pending { opacity: 0.55; }
+
+/* 最后一步：大一点，带一圈金光 */
+.tt-card.tt-final { width: min(440px, calc(100vw - 32px)); padding: 16px 20px 14px; text-align: center; }
+.tt-final h3 { font-size: 22px; margin-bottom: 8px; }
+.tt-final .tt-btns { justify-content: center; }
+.tt-burst { position: absolute; left: 50%; top: 18px; width: 0; height: 0; pointer-events: none; }
+.tt-burst i { position: absolute; width: 8px; height: 8px; border-radius: 2px; background: #e8b830; opacity: 0;
+  animation: tt-spark 1.4s ease-out calc(var(--k) * 40ms) 2 both; transform: rotate(calc(var(--k) * 25.7deg)) translateY(0); }
+.tt-burst i:nth-child(3n) { background: #d9483b; }
+.tt-burst i:nth-child(3n + 1) { background: #3fae5a; }
+@keyframes tt-spark { 0% { opacity: 1; transform: rotate(calc(var(--k) * 25.7deg)) translateY(0) scale(1); } 100% { opacity: 0; transform: rotate(calc(var(--k) * 25.7deg)) translateY(-110px) scale(0.4); } }
+
+/* 只允许这一步的操作：其余托盘选项、亮着的格子灰掉 */
+.tt-on .board-wrap > .tray:not(.ai) .tile:not([data-tt-ok]) { opacity: 0.38; filter: grayscale(0.9); }
+.tt-on .board-wrap .sp-target:not([data-tt-ok]) { opacity: 0.25; }
+.tt-on .board-wrap > .tray .tile[data-tt-ok] { outline: 2px solid #ffd65a; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-ring.act, .tt-here, .tt-burst i { animation: none; }
+}
+
+/* 首页入口 */
+.tut-entry { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 9px 14px; border-radius: 12px; cursor: pointer; text-align: left; width: 100%;
+  background: linear-gradient(90deg, #e8b83024, #e8b83008); border: 1px solid #e8b83066; color: var(--text); }
+.tut-entry:hover { border-color: #e8b830; background: linear-gradient(90deg, #e8b83038, #e8b83010); }
+.tut-entry b { font-size: 15px; color: #f3d27a; white-space: nowrap; }
+.tut-entry small { color: var(--muted); font-size: 12px; }
+.tut-entry.hot { border-color: #f3d27a; animation: tt-pulse 1.6s ease-in-out infinite; }
+.tut-entry.hot::after { content: '新手推荐'; margin-left: auto; padding: 1px 8px; border-radius: 999px; background: #e8b830; color: #2a1a08; font-size: 11px; font-weight: 700; white-space: nowrap; }

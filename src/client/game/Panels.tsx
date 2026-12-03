@@ -648,7 +648,7 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
             const sp = optSpace(String(o.v));
             const hot = !!sp && sp === hoverSpace;
             return (
-              <button key={`${d.prompt}-${i}`} class={`tile ${hot ? 'hot' : ''} ${pick === i ? 'picked' : pick !== null ? 'faded' : ''}`}
+              <button key={`${d.prompt}-${i}`} data-v={String(o.v)} class={`tile ${hot ? 'hot' : ''} ${pick === i ? 'picked' : pick !== null ? 'faded' : ''}`}
                 style={{ animationDelay: `${i * 60}ms` }} title={o.hint ? `${o.label}：${o.hint}` : o.label}
                 onClick={() => !peek && choose(o.v)} onMouseEnter={() => onHoverOpt?.(sp)} onMouseLeave={() => onHoverOpt?.(null)}>
                 {i < 9 && <kbd>{i + 1}</kbd>}

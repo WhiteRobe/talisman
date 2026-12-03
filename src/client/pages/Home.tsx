@@ -13,6 +13,8 @@ import { openSettings, resetTips } from '../settings/state';
 import { HeroBanner, SaveAvatars } from './HomeBanner';
 import { Chip, Stepper } from '../ui/controls';
 import { StartBar } from '../ui/StartBar';
+import { tutorialDone } from '../tutorial-script/progress';
+import '../tutorial-script/tutorial-script.css';
 
 const AI_NAMES = ['阿尔德', '贝琳', '卡斯帕', '黛芙妮', '埃德蒙', '菲奥娜'];
 
@@ -67,6 +69,7 @@ export function Home() {
   const [names, setNames] = useState<string[]>(['你', '玩家 2', '玩家 3', '玩家 4', '玩家 5', '玩家 6']);
   const [opts, setOpts] = useState<GameOptions>({ ...DEFAULT_OPTIONS });
   const [saves, setSaves] = useState(listSaves());
+  const [tutDone] = useState(tutorialDone);
   const [io, setIo] = useState<IoMsg | null>(null);
   const [dragging, setDragging] = useState(false);
   // 存档多时先列最近的 12 份，其余点“显示全部”再展开
@@ -135,6 +138,12 @@ export function Home() {
             <h2>新的冒险</h2>
             <span class="muted">自己和 AI 玩，或者几个人轮流用这台设备玩</span>
           </div>
+
+          {/* 剧本教学关：第一次来、还没有任何存档时高亮推荐；走完之后改成“重玩” */}
+          <button type="button" class={`tut-entry ${!tutDone && !saves.length ? 'hot' : ''}`} onClick={() => go('/tutorial')}>
+            <b>{tutDone ? '↻ 重玩教学关' : '▶ 教学关（5 分钟上手）'}</b>
+            <small>{tutDone ? '再走一遍核心玩法：移动、战斗、命运重掷、战利品' : '跟着引导打一小局，学会移动、战斗和命运重掷'}</small>
+          </button>
 
           <div class="opt-sec">
             <div class="opt-head">

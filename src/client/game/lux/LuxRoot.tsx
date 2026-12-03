@@ -47,7 +47,8 @@ const floorMul = (min: number) => {
   return Math.max(min, sp) / sp;
 };
 
-export function LuxRoot({ session, view, fx }: { session: GameSession; view: GameView; fx: Fx | null }) {
+/** noFinale：不放结局过场（教学关的结束由教学关自己画） */
+export function LuxRoot({ session, view, fx, noFinale = false }: { session: GameSession; view: GameView; fx: Fx | null; noFinale?: boolean }) {
   const log = session.log.value;
   const seen = useRef(-1);
   const seenRender = useRef(-1);
@@ -89,7 +90,7 @@ export function LuxRoot({ session, view, fx }: { session: GameSession; view: Gam
       const seat = dead[dead.length - 1].seat!;
       whenIdle(() => setDeath({ id: ++seq.current, seat }), expect);
     }
-    if (fresh.some((e) => e.kind === 'end') && finaleMs() > 0) {
+    if (!noFinale && fresh.some((e) => e.kind === 'end') && finaleMs() > 0) {
       finaleState = 'pending';
       whenIdle(() => {
         setTimeout(() => {
