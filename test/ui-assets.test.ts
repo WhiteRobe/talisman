@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ICON_NAMES, TOKEN_NAMES, iconSvg, optIconName, TAG_ICON_NAME, TYPE_ICON_NAME } from '../src/client/icons';
 import { BACKS, backSvg } from '../src/client/game/CardBack';
-import { PILE_KEYS, pileOf, tokenSlot } from '../src/client/game/pieces';
+import { FIGURE_IDS, PILE_KEYS, figuresOf, pileOf, spaceOccupants, tokenSlot } from '../src/client/game/pieces';
+import type { GameView } from '../src/engine/view';
 import { CHARACTERS } from '../src/data';
 
 const m = JSON.parse(readFileSync('scripts/artgen/ui-assets.json', 'utf8')) as { kinds: Record<string, { aspect: string; width: number; alpha: boolean }>; items: { kind: string; id: string; prompt: string }[] };
@@ -61,5 +62,20 @@ describe('牌堆与立牌', () => {
         expect(dx > 60 || dy > 60, `${standee ? '立牌' : '圆形'} n=${n} ${a}/${b}`).toBe(true);
       }
     }
+  });
+  it('人偶都有立牌提示词', () => {
+    for (const id of FIGURE_IDS) expect(ids('standees')).toContain(`fig_${id}`);
+  });
+  it('人偶和角色一起排位：角色按座位号在前、人偶在后，不在当前版图的跳过', () => {
+    const view = {
+      players: [{ seat: 1, space: 'o5', char: 'elf', out: false }, { seat: 0, space: 'o5', char: 'warrior', out: false }, { seat: 2, space: 'o9', char: 'wizard', out: true }],
+      reaper: 'o5', ext: { werewolf: 'o9', harbinger: 'd3' },
+    } as unknown as GameView;
+    expect(figuresOf(view)).toEqual([{ id: 'reaper', space: 'o5' }, { id: 'werewolf', space: 'o9' }, { id: 'harbinger', space: 'd3' }]);
+    const occ = spaceOccupants(view, { o5: 1, o9: 1 });
+    expect(occ.get('o5')).toEqual([{ seat: 0 }, { seat: 1 }, { fig: 'reaper' }]);
+    // 阵亡的角色不占位；先驱者在别的版图上
+    expect(occ.get('o9')).toEqual([{ fig: 'werewolf' }]);
+    expect(occ.has('d3')).toBe(false);
   });
 });

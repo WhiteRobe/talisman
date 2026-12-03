@@ -1,6 +1,7 @@
 // 牌堆架与棋子摆放的纯逻辑（不依赖浏览器，测试里也能用）。
 import type { GameView } from '../../engine/view';
 import { CARD } from '../../data';
+import { alive } from '../../engine/stats';
 
 export interface Pile { key: string; name: string; count: number; decks: string[] }
 
@@ -64,3 +65,33 @@ export function tokenSlot(n: number, k: number, standee: boolean): { sc: number;
   return { sc, ox: (col - (inRow - 1) / 2) * 112 * sc + (row === 0 ? -20 : 20), oy: row === 0 ? -50 : 42 };
 }
 
+
+/** 版图上游荡的人偶：死神（收割者）、狼人（血月）、先驱者（先驱者扩展） */
+export type FigureId = 'reaper' | 'werewolf' | 'harbinger';
+export const FIGURE_IDS: FigureId[] = ['reaper', 'werewolf', 'harbinger'];
+
+/** 人偶现在在哪一格（不在版图上的不返回） */
+export function figuresOf(view: GameView): { id: FigureId; space: string }[] {
+  const at: Record<FigureId, unknown> = { reaper: view.reaper, werewolf: view.ext.werewolf, harbinger: view.ext.harbinger };
+  return FIGURE_IDS.filter((id) => typeof at[id] === 'string' && at[id]).map((id) => ({ id, space: at[id] as string }));
+}
+
+/** 格子里的一枚棋子：角色（座位号）或人偶 */
+export type Occupant = { seat: number; fig?: undefined } | { fig: FigureId; seat?: undefined };
+
+/**
+ * 每一格里站着的棋子，按摆放顺序：先角色（按座位号）再人偶。人偶和角色一起参与 tokenSlot 排位，
+ * 排在最后：一排时站在角色旁边，两排时站在前排，谁也不挡谁。rects 里没有的格子（不在当前版图）跳过
+ */
+export function spaceOccupants(view: GameView, rects: Record<string, unknown>): Map<string, Occupant[]> {
+  const by = new Map<string, Occupant[]>();
+  const add = (space: string, o: Occupant) => {
+    if (!rects[space]) return;
+    const l = by.get(space) ?? [];
+    l.push(o);
+    by.set(space, l);
+  };
+  for (const p of [...view.players].sort((a, b) => a.seat - b.seat)) if (alive(p)) add(p.space, { seat: p.seat });
+  for (const f of figuresOf(view)) add(f.space, { fig: f.id });
+  return by;
+}

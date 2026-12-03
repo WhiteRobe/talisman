@@ -67,3 +67,29 @@ if (typeof document !== 'undefined') {
 
 /** 有没有开“减少动态效果” */
 export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- 版图视差（parallax）：LuxBoard 算偏移，两张特效画布按偏移画 ----------
+/**
+ * 当前的视差偏移（屏幕像素）：bx / by 是版图内容（SVG 里的东西）的偏移，fx / fy 是前景（环境粒子、天气、法术光效）的偏移。
+ * SVG 和画布本身都不动，只挪里面的内容：外框、画布、夜色永远和视口对齐，边上不会露出没压暗的版图
+ */
+export const luxPar = { bx: 0, by: 0, fx: 0, fy: 0 };
+const parSubs = new Set<() => void>();
+export function onPar(f: () => void): () => void {
+  parSubs.add(f);
+  return () => void parSubs.delete(f);
+}
+export function setPar(bx: number, by: number, fx: number, fy: number) {
+  Object.assign(luxPar, { bx, by, fx, fy });
+  for (const f of parSubs) f();
+}
+
+/**
+ * SVG 在版图外框里的位置和尺寸（相对外框的内边距盒）：特效画布、色温层按它贴住 SVG。
+ * 尺寸取布局尺寸、位置按中心换算，SVG 身上临时有 transform（震屏之类）时量出来也不会偏
+ */
+export function svgBox(map: HTMLElement, svg: Element): { x: number; y: number; w: number; h: number } {
+  const a = map.getBoundingClientRect(), b = svg.getBoundingClientRect();
+  const w = svg.clientWidth || b.width, h = svg.clientHeight || b.height;
+  return { x: b.left + b.width / 2 - w / 2 - a.left - map.clientLeft, y: b.top + b.height / 2 - h / 2 - a.top - map.clientTop, w, h };
+}

@@ -1,5 +1,5 @@
 {
- "_doc": "界面素材清单（Codex 生图）。用法见 docs/ART.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json。kinds 给出每类的画风、画幅、输出尺寸与是否抠透明底；items 的 id 与代码里的名字一致（icons/tokens：src/client/icons.tsx；backs：game/CardBack.tsx 的 BACKS；standees：角色 id）。",
+ "_doc": "界面素材清单（Codex 生图）。用法见 docs/ART.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json。kinds 给出每类的画风、画幅、输出尺寸与是否抠透明底；items 的 id 与代码里的名字一致（icons/tokens：src/client/icons.tsx；backs：game/CardBack.tsx 的 BACKS；standees：角色 id；fig_ 开头的是版图上游荡的人偶 死神 / 狼人 / 先驱者，见 game/Standee.tsx 的 FIGURE_LOOK）。",
  "negative": "no text, no letters, no numbers, no captions, no watermark, no signature",
  "kinds": {
   "icons": {
@@ -859,6 +859,21 @@
    "kind": "standees",
    "id": "scavenger",
    "prompt": "Resourceful scavenger in goggles and patchwork armour hauling an overloaded pack of salvaged gear through the ruins."
+  },
+  {
+   "kind": "standees",
+   "id": "fig_reaper",
+   "prompt": "The Grim Reaper: a tall gaunt skeleton in a tattered hooded robe of black and ash grey, grinning skull face in the shadow of the hood, bony hands gripping a huge rusted scythe raised over one shoulder, wisps of grave mist curling around the ragged hem, cold pale highlights and a faint sickly green glow in the eye sockets."
+  },
+  {
+   "kind": "standees",
+   "id": "fig_werewolf",
+   "prompt": "A hulking werewolf standing upright on its hind legs, shaggy dark grey and rust-brown fur, snarling wolf head with bared fangs and slavering jaws, long clawed arms spread wide, hunched muscular shoulders, torn remnants of peasant clothing around its waist, lit by blood-red moonlight."
+  },
+  {
+   "kind": "standees",
+   "id": "fig_harbinger",
+   "prompt": "The Harbinger: a gaunt prophet of doom with a long white beard, in a ragged hooded grey cloak streaked with deep violet and crimson, pointing ahead with one bony finger, the other hand on a gnarled staff hung with a skull and a bell, a black raven perched on his shoulder, faint purple eldritch light around his hand."
   }
  ]
 }

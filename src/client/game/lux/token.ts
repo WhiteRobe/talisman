@@ -9,10 +9,13 @@ import { emitLux, lv, quietSeat } from './core';
 export function luxTokenMove(el: SVGGElement, pts: [number, number][], sc: number, dur: number, cls: string) {
   const k = lv('token');
   const m = /tok-s(\d+)/.exec(cls);
-  if (!k || !m || pts.length < 2 || document.hidden) return;
-  const seat = Number(m[1]);
-  if (quietSeat(seat)) return;
-  emitLux({ k: 'move', seat, pts, dur, sc, t0: performance.now() });
+  if (!k || pts.length < 2 || document.hidden) return;
+  // 角色棋子：光尘拖尾、落格扬尘；人偶（死神、狼人、先驱者）没有座位，只做落地的弹性压缩
+  if (m) {
+    const seat = Number(m[1]);
+    if (quietSeat(seat)) return;
+    emitLux({ k: 'move', seat, pts, dur, sc, t0: performance.now() });
+  } else if (quietSeat()) return;
   // 落地：立牌被压扁一点再弹回（以底座为轴）
   const std = el.querySelector<SVGGElement>(':scope > .standee');
   if (!std) return;
