@@ -2,7 +2,7 @@
 // 促销：教官、二重身、谕令王冠 / 死亡之舞两张结局。
 import { CARD, NETHER_FORMS, PLAIN, SPACE } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, cardName } from '../game';
-import { alive, craft, isChar, regionOf, strength } from '../stats';
+import { alive, craft, hasObj, isChar, regionOf, strength } from '../stats';
 import type { CardInst, Player } from '../types';
 import { register } from '../registry';
 import { type Foe } from '../combat';
@@ -15,6 +15,8 @@ const removeAt = (g: Game, space: string, c: CardInst) => {
 };
 const isNether = (id: string) => CARD[id]?.deck === 'nether';
 const huntKills = (p: Player) => p.tokens?.nether ?? 0;
+/** 喷吐免疫：火焰巫师、龙盔、龙鳞衫（与龙扩展同一判定，裁定 G5） */
+const breathImmune = (p: Player) => isChar(p, 'fire_wizard') || hasObj(p, 'dragon_helm') || hasObj(p, 'dragonscale_shirt');
 /** 所有角色的命运总数 */
 const allFate = (g: Game) => g.living().reduce((a, q) => a + q.fate, 0);
 
@@ -37,6 +39,13 @@ register({
       id: 'end_pandoras_box', pack: 'nether_realm', name: '潘多拉魔盒',
       text: '第一个抵达谕令王冠的角色封住王冠，此后所有角色都不能恢复或获得生命；他拿（6 × 角色数）张冥界牌，每回合取 6 张逐张丢给其他角色遭遇。其他角色全死他获胜；牌用完时还有人活着，他被杀死，幸存者共享胜利。',
       noHealing: (g) => g.s.ext.pandora !== undefined,
+      // 持盒者在牌叠用完之前就死了（比如被自己丢出的咒师波及）：按“牌叠用完、他被杀死”处理，幸存者共享胜利（裁定 N2）
+      check(g) {
+        const seat = g.s.ext.pandora as number | undefined;
+        if (seat === undefined || alive(g.p(seat))) return;
+        const left = g.living();
+        if (left.length) throw new GameOver(left[0].seat, `潘多拉魔盒的持有者倒下了，幸存者 ${left.map((q) => q.name).join('、')} 共享胜利`);
+      },
       *crownArrive(g, p) {
         if (g.s.ext.pandora !== undefined) return;
         g.s.ext.pandora = p.seat;
@@ -136,7 +145,7 @@ register({
 
   event: {
     *aerochanter(g, p) {
-      for (const c of p.spells) g.discard(c);
+      for (const c of p.spells) g.discard(c, p);
       p.spells = [];
       for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) yield* g.loseLife(q, 1, '风咒师');
     },
@@ -146,7 +155,7 @@ register({
       for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) yield* g.loseLife(q, 1, '水咒师');
     },
     *pyrochanter(g, p) {
-      for (const c of p.objects) g.discard(c);
+      for (const c of p.objects) g.discard(c, p);
       p.objects = [];
       yield* g.fixSpells(p);
       for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) yield* g.loseLife(q, 1, '火咒师');
@@ -167,9 +176,10 @@ register({
   },
 
   enemy: {
-    arcane_dragon: { *before(g, p) { if (p.spells.length && !isChar(p, 'fire_wizard')) yield* g.loseLife(p, 1, '奥术龙的喷吐'); } },
+    arcane_dragon: { *before(g, p) { if (p.spells.length && !breathImmune(p)) yield* g.loseLife(p, 1, '奥术龙的喷吐'); } },
     nether_wyrm: {
       *before(g, p) {
+        if (breathImmune(p)) return;
         const [d] = yield* g.roll(p, 1, '冥界巨龙的喷吐', { rate: (x) => (x[0] <= p.fate ? -1 : 1) });
         if (d <= p.fate) yield* g.loseLife(p, 1, '冥界巨龙的喷吐');
       },
@@ -190,7 +200,8 @@ register({
     crail: { noObjects: true },
     poldhu: { noSpells: true },
     blink: { noRoll: true },
-    mist_giant: { hinder: true, extraDie: true },
+    // 雾巨人：同雾龙，战前掷的同一对骰子，角色用较低的、它用较高的
+    mist_giant: { pairRoll: true },
     changeling: { *before(g, p, c) { yield* takeForm(g, c); } , *onKill(g, p, c) { g.discard(c); yield* g.gainCraft(p, 1); } },
     polymorph: { *before(g, p, c) { yield* takeForm(g, c); }, *onKill(g, p, c) { g.discard(c); g.gainStr(p, 1); } },
     nether_golem: {
@@ -241,6 +252,9 @@ register({
         if (!on(g)) return result;
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         const lf = g.s.ext.lastFight as { myRoll?: number; foeRoll?: number } | undefined;
+        // 冥界祸灵：上一场战斗没有真的失去生命（被盔甲挡下等）就作废
+        if (g.s.ext.baneMove === p.seat) delete g.s.ext.baneMove;
+        if (g.s.ext.stalkerKill === p.seat) delete g.s.ext.stalkerKill;
         // 冥界疫魔 / 冥界苦魂：攻击骰低于它的攻击骰就被杀死
         if (foe?.cards?.some((c) => c.id === 'nether_blight' || c.id === 'nether_torment') && lf?.myRoll !== undefined && lf.foeRoll !== undefined && lf.myRoll < lf.foeRoll) {
           g.log(`${p.name} 的攻击骰比${foe.name}低，被当场杀死`, { kind: 'warn', seat: p.seat });
@@ -252,6 +266,8 @@ register({
           const bane = p.followers.find((f) => f.id === 'nether_bane');
           if (bane) g.s.ext.baneMove = p.seat;
         }
+        // 死亡追猎者（冥界重印）：战斗或灵能战斗落败并失去生命就被杀死。圣池原牌按 id 'deathstalker' 由圣池包结算，这里只管 '_n'
+        if (result === 'lose' && p.followers.some((f) => f.id === 'deathstalker_n')) g.s.ext.stalkerKill = p.seat;
         // 狩猎：击败的冥界敌人记在名下
         if (result === 'win' && g.s.ending === 'end_the_hunt' && foe?.cards) {
           const n = foe.cards.filter((c) => isNether(c.id) && CARD[c.id]?.type === 'enemy').length;
@@ -263,7 +279,34 @@ register({
         }
         return result;
       },
+      *afterVictory(g, p) {
+        // 死亡追猎者（冥界重印）：在战斗或灵能战斗中击败生物或角色后，可以弃掉它
+        const ds = p.followers.find((f) => f.id === 'deathstalker_n');
+        if (ds && (yield* g.yesNo(p.seat, '赢了：要不要甩掉死亡追猎者？', '甩掉', '留着', [1, -1], { resp: { src: 'deathstalker' } }))) yield* g.loseFollower(p, ds, '甩掉死亡追猎者');
+      },
+      *turnEnd(g) {
+        delete g.s.ext.baneMove;
+        delete g.s.ext.stalkerKill;
+        delete g.s.ext.fightLoss;
+      },
+      // 记下这次失去生命是不是战斗落败造成的（盔甲等挡下时走不到这里，也就不会被冥界祸灵 / 死亡追猎者误判）
+      *saveLife(g, p, why, opts) {
+        if (opts?.fight) g.s.ext.fightLoss = p.seat;
+        else if (g.s.ext.fightLoss === p.seat) delete g.s.ext.fightLoss;
+        return false;
+      },
       *afterLoseLife(g, p) {
+        const fromFight = g.s.ext.fightLoss === p.seat;
+        delete g.s.ext.fightLoss;
+        if (!fromFight) return;
+        if (g.s.ext.stalkerKill === p.seat) {
+          delete g.s.ext.stalkerKill;
+          if (alive(p) && p.followers.some((f) => f.id === 'deathstalker_n')) {
+            g.log(`死亡追猎者扑向了 ${p.name}`, { kind: 'warn', seat: p.seat });
+            yield* g.loseLife(p, p.lives, '死亡追猎者');
+            return;
+          }
+        }
         if (g.s.ext.baneMove !== p.seat) return;
         delete g.s.ext.baneMove;
         const bane = p.followers.find((f) => f.id === 'nether_bane');

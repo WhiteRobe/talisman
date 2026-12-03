@@ -114,7 +114,7 @@ const NETHER_DECK: CardDef[] = [
     `若你的攻击骰点数低于冥界苦魂的攻击骰点数，你被杀死。${REMAIN}`),
   // ⚠ [PL] / [RU]
   enemy('titan_wraith', '泰坦亡灵', 'Titan Wraith', 'spirit', 'craft', 13,
-    `这个亡灵易受命运之力影响。你每有 1 个命运标记，攻击骰 +1。${REMAIN}`),
+    `这个亡灵易受命运之力影响。你每有 1 个命运标记，可以为攻击骰 +1。${REMAIN}`),
   // ⚠ [PL] / [RU]：三种形态的名字没有英文原文
   enemy('changeling', '换生灵', 'Changeling', 'spirit', 'craft', 0,
     '掷 1 颗骰，看换生灵化作什么形态：（1–2）巫魔（技巧 11）（3–4）沼泽怨鬼（技巧 9）（5–6）附身幽影（技巧 7）。' +
@@ -125,7 +125,7 @@ const NETHER_DECK: CardDef[] = [
 
   // ---- 怪物（8） ----
   enemy('atlas_ogre', '擎天食人魔', 'Atlas Ogre', 'monster', 'str', 12,
-    `这头食人魔易受命运之力影响。你每有 1 个命运标记，攻击骰 +1。${REMAIN}`),
+    `这头食人魔易受命运之力影响。你每有 1 个命运标记，可以为攻击骰 +1。${REMAIN}`),
   enemy('blink', '闪袭怪', 'Blink', 'monster', 'str', 5,
     `闪袭怪从阴影中现身，在你来得及反应之前就发起攻击。你不能为攻击掷骰。${REMAIN}`),
   // ⚠ [PL] / [RU]；英文名取自俄语 wiki 卡图文件名 Crail.png（[PL] 作 Krail）
