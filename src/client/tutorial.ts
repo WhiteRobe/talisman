@@ -29,7 +29,7 @@ export const TIPS: Tip[] = [
   // ---------- 基础 ----------
   // 选角色时铺满屏幕的翻牌界面会盖住引导卡，所以选角色的提示直接写在翻牌界面的副标题里（CharPick）
   { id: 'welcome', pack: 'base', title: '欢迎来到圣符国度', manual: 'goal', when: (v) => !!me(v)?.char,
-    text: brief('goal') + ' 每个人的状态显示在版图旁边，右边是发生过的事，要你做选择时，选项会出现在版图下方。规则忘了就点右下角 ⚙ 里的“📖 手册”。' },
+    text: brief('goal') + '每个人的状态显示在版图旁边，右边是发生过的事，要你做选择时，选项会出现在版图下方。规则忘了就点右下角 ⚙ 里的“📖 手册”。' },
   // ---------- 扩展：开局介绍（启用就提示一次；紧跟在欢迎之后，趁还没开打先看完，免得 AI 行动时挡住版图） ----------
   { id: 'intro_packs', pack: 'base', title: '这一局加了这些扩展', manual: 'goal',
     when: (v) => !!me(v)?.char && v.options.packs.some((p) => p !== 'base'),
@@ -41,7 +41,7 @@ export const TIPS: Tip[] = [
   { id: 'move', pack: 'base', title: '选个地方停下', manual: 'turn', when: (v) => tag(v) === 'move',
     text: '发光的格子都能去，直接点它就行。鼠标放在格子上，能看到格子上写了什么、放着哪些牌。' },
   { id: 'fight', pack: 'base', title: '要开打了', manual: 'combat', when: (v) => tag(v) === 'fight' || /战斗|对决/.test(v.decision?.prompt ?? ''),
-    text: brief('combat') + ' 输了失去 1 条生命，平手不失去生命，但输了或平手这回合都会直接结束。觉得打不过，看看有没有“回避”的选项。' },
+    text: brief('combat') + '输了失去 1 条生命，平手不失去生命，但输了或平手这回合都会直接结束。觉得打不过，看看有没有“回避”的选项。' },
   { id: 'reroll', pack: 'base', title: '不满意可以重掷', manual: 'combat', when: (v) => tag(v) === 'reroll' || hasOpt(v, /重掷/),
     text: '花 1 点命运，就能把自己的骰子重掷一次。命运不多，留到关键时刻再用。' },
   { id: 'take', pack: 'base', title: '拿物品', manual: 'stats', when: (v) => tag(v) === 'take',
