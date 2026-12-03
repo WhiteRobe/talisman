@@ -218,8 +218,8 @@ export function Home() {
           {/* 剧本教学关：没玩过时醒目推荐；走完之后缩成上面的“重玩教学关” */}
           {!tutDone && (
             <button type="button" class="tut-entry hot" onClick={() => go('/tutorial')}>
-              <b>▶ 教学关（5 分钟上手）</b>
-              <small>跟着引导打一小局，学会移动、战斗和命运重掷</small>
+              <b>▶ 教学关（3 章，每章约 5 分钟）</b>
+              <small>从移动、战斗学起，到过桥进中域、拿护符，最后登上谕令王冠；可以从任意一章开始</small>
             </button>
           )}
 
