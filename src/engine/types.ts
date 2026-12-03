@@ -180,6 +180,8 @@ export interface Player {
   rewards?: string[];
   noFate?: boolean;
   destinies?: string[];
+  /** 林地：宿命之途上放着的天命（持有这条路途期间视为拥有） */
+  pathDestiny?: string;
   tokens?: Record<string, number>;
   /** 其中的黑暗命运（林地规则；不开林地恒为 0）。有效值取 min(dark, fate)，失去命运时先失去光明命运 */
   dark?: number;

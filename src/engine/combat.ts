@@ -140,7 +140,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (vs && prep.proxy === undefined && !ctx.glade && s.destroyMagic === null && !noFol && !rr?.noSpells) for (const f of p.followers.filter((x) => x.id === 'genie' && x.held?.length)) {
       for (const id of new Set(f.held)) {
         const def = REG.spell[id];
-        const ok = id === 'psionic_blast' ? !psychic : !!def?.when.includes('battle') && (!def.usable || def.usable(g, p, vs)) && !(ctx.noProxy && def.proxy) && !spellBlocked(g, id, vs) && !(def.target && immuneFoe);
+        const ok = id === 'psionic_blast' ? !psychic : !!def?.when.includes('battle') && (!def.usable || def.usable(g, p, vs)) && !(ctx.noProxy && def.proxy) && !spellBlocked(g, id, vs) && !(def.target && immuneFoe) && !(def.psychicOnly && !psychic);
         if (ok) opts.push({ v: `gspell:${f.uid}:${id}`, label: `让灯神施放【${cardName(id)}】`, rate: def?.rate ?? 0.2 });
       }
     }
@@ -150,7 +150,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       for (const c of p.spells) {
         const def = REG.spell[c.id];
         if (!def?.when.includes('battle') || seen.has(c.id) || (ctx.noProxy && def.proxy)) continue;
-        if ((def.usable && !def.usable(g, p, vs)) || spellBlocked(g, c.id, vs) || (def.target && immuneFoe)) continue;
+        if ((def.usable && !def.usable(g, p, vs)) || spellBlocked(g, c.id, vs) || (def.target && immuneFoe) || (def.psychicOnly && !psychic)) continue;
         seen.add(c.id);
         opts.push({ v: 'bspell:' + c.uid, label: `施放【${cardName(c.id)}】`, rate: def.rate ?? 0 });
       }
@@ -523,7 +523,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   const rule = foe.rule;
   const start: Option[] = [...extraStart];
   const inner = foe.inner || regionOf(p.space) === 'inner';
-  if (!inner && !ctx.noEvade && !rule?.noEvade) {
+  if (!inner && !ctx.noEvade && !rule?.noEvade && !rule?.noEvadeIf?.(g, p)) {
     const how = canEvadeIn(p);
     if (how) start.push({ v: 'evade', label: `回避（${how}）`, rate: 0.3 });
     if (isChar(p, 'merchant') && p.gold > 0 && foe.cards?.every((c) => CARD[c.id].sub === 'dragon' || CARD[c.id].sub === 'monster')) start.push({ v: 'pay', label: '付 1 金币回避（商人）', rate: 0.35 });
@@ -534,6 +534,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     }
   }
   const value = () => (rule?.value ? rule.value(g, p, foe.psychic) : foe.value);
+  let foeDoubles = false;
   const prep = yield* prepare(g, p, foe.psychic, ctx, foe.name, true, start, { base: value() + (ctx.runes ? 2 : 0), dragon: foe.dragon, twoDice: rule?.extraDie }, foe);
   if (prep === 'evade') {
     g.log(`${p.name} 回避了${foe.name}`, { seat: p.seat });
@@ -582,6 +583,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     // 鲜血连枷：改掷 2 颗骰相加，掷出对子自动落败
     const bloodDoubles = prep.proxy === undefined && !noRoll && !pair && dice[0] ? REG.hooks.some((h) => h.attackDice?.(g, p, dice, foe.psychic, foe)) : false;
     let deadly = false;
+    foeDoubles = false;
     if (prep.assassinate || prep.freeze || flailDoubles) foeRoll = [];
     else if (pair) foeRoll = [Math.max(...pair)];
     else if (rule?.extraDie || rule?.deadlyDoubles) {
@@ -589,10 +591,12 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       const b = g.d6();
       foeRoll = [Math.max(a, b)];
       deadly = !!rule.deadlyDoubles && a === b;
+      foeDoubles = !!rule.extraDie && a === b;
     } else foeRoll = [g.d6()];
     if (foeFixed !== undefined && foeRoll.length) {
       foeRoll = [foeFixed];
       deadly = false;
+      foeDoubles = false;
     }
     // 怒生系列：攻击骰低于其数值时再掷 1 骰加上
     if (foeRoll.length && rule?.bonusDie?.(foeRoll[0])) {
@@ -754,6 +758,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   const fin = yield* settle(g, p, foe, ctx, result);
   // 代打的随从赢了或打平（友善巨人）
   if (prep.proxyCard && (fin === 'win' || fin === 'tie')) for (const h of REG.hooks) if (h.proxyResult) yield* h.proxyResult(g, p, prep.proxyCard, fin);
+  if (foeDoubles && foe.cards?.[0] && rule?.afterDoubles && alive(p)) yield* rule.afterDoubles(g, p, foe.cards[0], fin);
   return fin;
 }
 
@@ -1196,6 +1201,8 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
   }
   if (!assassinated) {
     if (lose.gold > 0) opts.push({ v: 'gold', label: '拿走 1 金币', rate: 0.2 });
+    // 无赖（高地）：选择拿金币时可以改为拿走他的全部金币
+    if (lose.gold > 1 && isChar(win, 'rogue')) opts.push({ v: 'allgold', label: `无赖：拿走他的全部 ${lose.gold} 金币`, rate: 0.2 + lose.gold * 0.1 });
     for (const o of lose.objects.filter((x) => !protectedObj(x))) opts.push({ v: String(o.uid), label: `拿走【${cardName(o.id)}】`, rate: kindOf(o.id) === 'talisman' ? 0.9 : 0.35 });
   }
   // 温迪戈之嚎：胜者必须夺命，然后嚎叫平息
@@ -1250,6 +1257,13 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
     lose.gold--;
     win.gold++;
     g.log(`${win.name} 拿走 ${lose.name} 1 金币`, { seat: win.seat });
+    return;
+  }
+  if (v === 'allgold') {
+    const n = lose.gold;
+    lose.gold = 0;
+    win.gold += n;
+    g.log(`${win.name} 拿走 ${lose.name} 全部 ${n} 金币`, { seat: win.seat });
     return;
   }
   const o = lose.objects.find((x) => String(x.uid) === v)!;

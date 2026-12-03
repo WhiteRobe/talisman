@@ -102,7 +102,7 @@ export function weaponBonus(s: GameState, p: Player, ctx: StatCtx): number {
 }
 
 /** 实际计入的武器及其加成（同 weaponBonus 的挑法） */
-function weaponPicks(s: GameState, p: Player, ctx: StatCtx): { id: string; n: number }[] {
+export function weaponPicks(s: GameState, p: Player, ctx: StatCtx): { id: string; n: number }[] {
   if (ctx.glade || ctx.noObjects || ctx.noWeapons || isChar(p, 'monk') || isChar(p, 'priest') || isChar(p, 'ancient_oak')) return [];
   const vals = activeModsSrc(s, p, ctx, true).map(({ id, mods: m }) => ({ id, n: ctx.psychic
     ? (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0)
@@ -111,6 +111,10 @@ function weaponPicks(s: GameState, p: Player, ctx: StatCtx): { id: string; n: nu
   const n = isChar(p, 'warrior') || isChar(p, 'dervish') ? 2 : 1;
   return vals.slice(0, n);
 }
+
+/** 血月屠狼者：白天力量 +2、夜晚技巧 +2（常驻属性） */
+const wolfSlayer = (s: GameState, p: Player, ctx: StatCtx, stat: 'str' | 'craft') =>
+  hasFol(p, 'wolf_slayer') && !ctx.noFollowers && s.options.packs.includes('blood_moon') && !!s.ext.night === (stat === 'craft') ? 2 : 0;
 
 export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const c = charDef(p);
@@ -121,7 +125,7 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const mods = activeMods(s, p, ctx, false);
   // 附身者：力量 = 当前生命
   let n = (isChar(p, 'possessed') ? p.lives : c.str) + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
-    + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0);
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0) + wolfSlayer(s, p, ctx, 'str');
   if (ctx.battle) {
     n += weaponBonus(s, p, ctx) + sum(mods, (m) => m.battle);
     if (isChar(p, 'monk')) n += c.craft;
@@ -143,7 +147,7 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   const mods = activeMods(s, p, ctx, false);
   // 天界使者：技巧 = 当前命运
   let n = (isChar(p, 'celestial') ? p.fate : c.craft) + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0)
-    + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0);
+    + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0) + wolfSlayer(s, p, ctx, 'craft');
   if (ctx.psychic) n += weaponBonus(s, p, ctx) + sum(mods, (m) => (m.psychic ?? 0) + (ctx.vsSpirit ? m.vsSpirit ?? 0 : 0));
   // 复仇誓约：在地下城中进行灵能战斗时 +2
   if (ctx.psychic && hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) n += 2;
@@ -190,6 +194,7 @@ export function strengthParts(s: GameState, p: Player, ctx: StatCtx = {}): StatP
     { src: '元素之力', n: isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0 },
     { src: '生长标记', n: isChar(p, 'ancient_oak') ? p.tokens?.growthRed ?? 0 : 0 },
     { src: cardLabel('leanan'), n: hasFol(p, 'leanan') && bound(p) === 'dark' && !ctx.noFollowers ? 2 : 0, card: 'leanan' },
+    { src: cardLabel('wolf_slayer'), n: wolfSlayer(s, p, ctx, 'str'), card: 'wolf_slayer' },
   ];
   if (ctx.battle) {
     out.push(...weaponPicks(s, p, ctx).map((w) => ({ src: cardLabel(w.id), n: w.n, card: w.id })));
@@ -219,6 +224,7 @@ export function craftParts(s: GameState, p: Player, ctx: StatCtx = {}): StatPart
     { src: '元素之力', n: isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0 },
     { src: '生长标记', n: isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0 },
     { src: cardLabel('leanan'), n: hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0, card: 'leanan' },
+    { src: cardLabel('wolf_slayer'), n: wolfSlayer(s, p, ctx, 'craft'), card: 'wolf_slayer' },
   ];
   if (ctx.psychic) {
     out.push(...weaponPicks(s, p, ctx).map((w) => ({ src: cardLabel(w.id), n: w.n, card: w.id })));
@@ -234,6 +240,7 @@ export const craftValue = (p: Player) => charDef(p)?.craft ?? 0;
 /** 林地：天命（含利亚法尔之石、宿命之途上的）、生长标记、缚灵之书、翠绿护符对生命值 / 命运值的加成 */
 export const destiniesOf = (p: Player): string[] => [
   ...(p.destinies ?? []),
+  ...(p.pathDestiny ? [p.pathDestiny] : []),
   ...p.objects.filter((o) => o.id === 'stone_of_lia_fal' && o.held?.length).map((o) => o.held![0]),
 ];
 /** 禁忌典籍：每有 1 个法术，生命值和命运值 -1（最低为 1） */
@@ -337,6 +344,8 @@ export function canOwn(p: Player, id: string): boolean {
   if (id === 'lughs_cloak') return (charDef(p)?.craft ?? 0) + p.craft >= 5;
   if (id === 'nuadus_torc') return (charDef(p)?.str ?? 0) + p.str >= 5;
   if (id === 'sword_of_destiny') return destiniesOf(p).length > 0;
+  // 圣池誓约随从：只有持有任务时才会加入
+  if (id === 'oathsworn_guide' || id === 'oathsworn_oracle') return !!(p.quest || p.moreQuests?.length);
   return true;
 }
 

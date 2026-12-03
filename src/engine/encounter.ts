@@ -88,7 +88,7 @@ function* pvp(g: Game, a: Player, b: Player, forced = false): Gen {
   try {
     yield* encounterCharacter(g, a, b, forced);
   } catch (e) {
-    if (e instanceof EndTurn && alive(a)) for (const h of REG.hooks) if (h.afterPvp) yield* h.afterPvp(g, a, b);
+    if (e instanceof EndTurn && alive(a)) for (const h of REG.hooks) if (h.afterPvp) yield* h.afterPvp(g, a, b, e.why);
     throw e;
   }
 }
