@@ -17,7 +17,9 @@ export { tokenSlot } from './pieces';
 
 /** base：底座外观（成就奖励，缺省木质）；art：这位玩家给这个角色选的替换立绘变体（没画好时用默认立绘） */
 export function Standee({ seat, char, name, color, active, toad, base, art }: { seat: number; char: string | null; name: string; color: string; active: boolean; toad: boolean; base?: string; art?: string }) {
-  const cut = !!char && hasUi('standees', char);
+  // 全身立牌：换了替换立绘且那个变体也有立牌（standees/<角色>_<变体>）时用变体的，和卡面、头像保持同一身打扮
+  const cutId = char && art && hasUi('standees', `${char}_${art}`) ? `${char}_${art}` : char;
+  const cut = !!cutId && hasUi('standees', cutId);
   const clip = `std-clip-${seat}`;
   const fs = name.length > 4 ? 19 : 24;
   // 名签：异形立牌时贴在底座前面；换了底座外观（成就奖励）就往下挪，露出包边
@@ -35,7 +37,7 @@ export function Standee({ seat, char, name, color, active, toad, base, art }: { 
       <ellipse cx="0" cy="46" rx="42" ry="9" class="std-slot" />
       {active && <rect x="-58" y="-120" width="116" height="172" rx="14" fill="none" stroke={color} class="std-glow" />}
       {cut
-        ? <g class={toad ? 'tok-toad' : ''}><image href={uiArt('standees', char!)} x="-66" y="-140" width="132" height="190" preserveAspectRatio="xMidYMax meet" /></g>
+        ? <g class={toad ? 'tok-toad' : ''}><image href={uiArt('standees', cutId!)} x="-66" y="-140" width="132" height="190" preserveAspectRatio="xMidYMax meet" /></g>
         : <g>
           {/* 纸板厚度：往右下错开的一层深色 */}
           <rect x="-45" y="-110" width="98" height="158" rx="9" fill="#120a04" />

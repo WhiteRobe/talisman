@@ -6,6 +6,10 @@
 //   2. 后处理（python3 + Pillow）：需要透明底的从四边泛洪去掉纯色底、按内容裁边；图标 / 标记补成正方形，立牌补成底边对齐的竖长画布，
 //      卡背裁成 5:7；再缩放到该类的宽度，存 webp（和缩略图 .t.webp）。只处理原图比 webp 新的条目，可以重复跑。
 //   3. 登记来源（provenance.json 记为 codex），刷新 src/client/art-manifest.ts 的 ART_UI。
+// 参考图：类别可以配 ref（路径模板，{id} 换成条目 id，按顺序取第一个存在的文件）和 refNote（参考图说明），条目也可以自带 ref 覆盖。
+//   立牌（standees）就是这样自动附上同一角色的卡面原图（art-src/characters/<id>.trim.png），要求“画同一个人物、只改成全身站姿透明底”；
+//   人偶立牌（fig_*）在条目里指定对应卡牌插画。条目的 traits（关键特征）拼在提示词后面，防止画偏。
+// --force --force-before <ISO 时间>：只重画原图早于这个时间的条目（强制重画被打断后重跑不会重复画）。
 // Codex 额度用尽时（codex-artgen 退出码 3）停止后续类别，已画好的照常后处理，退出码 3。
 // --post-only：不调 Codex，只把 art-src/ui 里已有的原图重新后处理（调整抠图参数后用）。
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -14,8 +18,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadProv, saveProv } from './provenance';
 
-export interface UiKindSpec { aspect: string; width: number; thumb: number; alpha: boolean; fit: 'square' | 'card' | 'standee'; quality: number; style: string }
-export interface UiManifest { negative?: string; kinds: Record<string, UiKindSpec>; items: { kind: string; id: string; prompt: string }[] }
+export interface UiKindSpec {
+  aspect: string; width: number; thumb: number; alpha: boolean; fit: 'square' | 'card' | 'standee'; quality: number; style: string;
+  /** 参考图路径模板（{id} 换成条目 id），按顺序取第一个存在的文件；条目自带 ref 时以条目为准 */
+  ref?: string[];
+  /** 参考图说明，{1} 换成附件编号（见 codex-artgen 的 refNote） */
+  refNote?: string;
+  /** 每个 Codex 会话画几张（带参考图的类别小一点，每张图都要对上自己的附件），默认 6 */
+  batch?: number;
+}
+export interface UiItem { kind: string; id: string; prompt: string; ref?: string | string[]; traits?: string }
+export interface UiManifest { negative?: string; kinds: Record<string, UiKindSpec>; items: UiItem[] }
 
 export const STAGE = 'art-src/ui';
 export const OUT = 'public/art/ui';
@@ -30,6 +43,16 @@ function take(args: string[], k: string): string | null {
   args.splice(i, a.includes('=') || v === 'true' ? 1 : 2);
   return v;
 }
+
+/** 条目的参考图：条目的 ref（可以是数组，全部附上），否则类别 ref 模板里第一个存在的文件；都没有时返回 [] */
+export function refOf(spec: UiKindSpec, it: UiItem): string[] {
+  if (it.ref) return [it.ref].flat();
+  const hit = (spec.ref ?? []).map((t) => t.replaceAll('{id}', it.id)).find((f) => existsSync(f));
+  return hit ? [hit] : [];
+}
+
+/** 给 Codex 的提示词：类别画风 + 条目描述 + 关键特征 */
+export const promptOf = (spec: UiKindSpec, it: UiItem) => `${spec.style} ${it.prompt}${it.traits ? ` Key features that must match the reference exactly: ${it.traits}` : ''}`;
 
 /** 后处理脚本：抠底、裁边、补画布、缩放、存 webp（board-gen.ts 的框饰零件也用它抠底） */
 export const POST_PY = String.raw`
@@ -131,6 +154,16 @@ export function runUi(argv: string[]): number {
   const limitArg = take(args, 'limit');
   let left = limitArg ? Number(limitArg) : Infinity;
   const force = take(args, 'force') !== null;
+  const fbArg = take(args, 'force-before');
+  const forceBefore = fbArg ? Date.parse(fbArg) : NaN;
+  if (fbArg && Number.isNaN(forceBefore)) { console.error(`--force-before 不是合法时间：${fbArg}`); return 1; }
+  /** 要不要画：最终 webp 不存在就画；--force 时重画，有 --force-before 时原图比它新的算已经重画过 */
+  const needs = (it: UiItem) => {
+    if (!existsSync(`${OUT}/${it.kind}/${it.id}.webp`)) return true;
+    if (!force) return false;
+    const raw = `${STAGE}/${it.kind}/${it.id}.png`;
+    return Number.isNaN(forceBefore) || !existsSync(raw) || statSync(raw).mtimeMs < forceBefore;
+  };
   const dry = take(args, 'dry-run') !== null;
   const postOnly = take(args, 'post-only') !== null;
   const m = JSON.parse(readFileSync(file, 'utf8')) as UiManifest;
@@ -141,7 +174,7 @@ export function runUi(argv: string[]): number {
   if (!postOnly) {
     for (const kind of kinds) {
       const spec = m.kinds[kind];
-      const todo = m.items.filter((it) => it.kind === kind && (!ids || ids.includes(it.id)) && (force || !existsSync(`${OUT}/${kind}/${it.id}.webp`))).slice(0, left);
+      const todo = m.items.filter((it) => it.kind === kind && (!ids || ids.includes(it.id)) && needs(it)).slice(0, left);
       console.log(`\n== ${kind}：${todo.length} 张待画（${spec.aspect}，输出宽 ${spec.width}${spec.thumb ? ` + 缩略图 ${spec.thumb}` : ''}${spec.alpha ? '，抠透明底' : ''}）`);
       if (!todo.length) continue;
       left -= todo.length;
@@ -149,9 +182,14 @@ export function runUi(argv: string[]): number {
       const dir = join(tmpdir(), 'codex-artgen-ui');
       mkdirSync(dir, { recursive: true });
       const tmp = join(dir, `${kind}.json`);
-      writeFileSync(tmp, JSON.stringify({ items: todo.map((it) => ({ id: it.id, kind, aspect: spec.aspect, prompt: `${spec.style} ${it.prompt}` })) }, null, 1));
+      const items = todo.map((it) => {
+        const ref = refOf(spec, it);
+        if ((spec.ref || it.ref) && !ref.length) console.warn(`${kind}/${it.id} 没找到参考图，按纯文字提示词画`);
+        return { id: it.id, kind, aspect: spec.aspect, prompt: promptOf(spec, it), ...(ref.length ? { ref, ...(spec.refNote ? { refNote: spec.refNote } : {}) } : {}) };
+      });
+      writeFileSync(tmp, JSON.stringify({ items }, null, 1));
       const r = spawnSync('node', [SKILL, '--manifest', tmp, '--out-dir', STAGE, '--raw-dir', `${STAGE}/_raw`, '--format', 'raw', '--style-mode', 'none',
-        '--negative', m.negative ?? 'no text, no letters, no watermark', '--jobs', '4', '--batch', '6', ...(force ? ['--force'] : []), ...(dry ? ['--dry-run'] : []), ...args], { stdio: 'inherit' });
+        '--negative', m.negative ?? 'no text, no letters, no watermark', '--jobs', '4', '--batch', String(spec.batch ?? 6), ...(force ? ['--force'] : []), ...(fbArg ? ['--force-before', fbArg] : []), ...(dry ? ['--dry-run'] : []), ...args], { stdio: 'inherit' });
       status = r.status ?? 1;
       if (status === 3) { console.log('Codex 额度用尽，后面的类别留到额度重置后再画'); break; }
       if (status !== 0) console.error(`${kind} 这一类没跑完（退出码 ${status}），继续下一类`);

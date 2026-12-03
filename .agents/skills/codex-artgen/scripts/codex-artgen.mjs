@@ -46,6 +46,8 @@ const HELP = `codex-artgen —— 用 Codex CLI 批量生图
   --batch <n>              每个会话画几张（默认 6）
   --limit <n>  --only <kind>  --ids a,b,c   只处理一部分
   --force                  已有输出也重画
+  --force-before <时间>     配合 --force：只重画输出文件早于这个时间（ISO，如 2026-12-03T20:00）的条目，
+                           这样强制重画的命令被打断后重跑，已经重画过的不会再画一遍
   --model <name>           传给 codex exec -m
   --timeout-min <n>        单个会话超时分钟数（默认 30）
   --codex-args "<...>"     额外传给 codex exec 的参数（空格分隔）
@@ -90,15 +92,24 @@ const promptOf = (it) => {
 };
 
 const ids = flags.ids ? String(flags.ids).split(',') : null;
+const FORCE_BEFORE = flags['force-before'] ? Date.parse(String(flags['force-before'])) : NaN;
+if (flags['force-before'] && Number.isNaN(FORCE_BEFORE)) { console.error(`--force-before 不是合法时间：${flags['force-before']}`); process.exit(1); }
+/** 要不要画：没有输出就画；--force 时重画，但有 --force-before 时输出比它新的算已经重画过 */
+const needs = (it) => {
+  const f = outPath(it);
+  if (!existsSync(f)) return true;
+  if (!flags.force) return false;
+  return Number.isNaN(FORCE_BEFORE) || statSync(f).mtimeMs < FORCE_BEFORE;
+};
 const todo = manifest.items
   .filter((it) => (!flags.only || it.kind === flags.only) && (!ids || ids.includes(it.id)))
-  .filter((it) => flags.force || !existsSync(outPath(it)))
+  .filter(needs)
   .slice(0, LIMIT);
 const batches = [];
 for (let i = 0; i < todo.length; i += BATCH) batches.push(todo.slice(i, i + BATCH));
 console.log(`待生成 ${todo.length} 张：${batches.length} 批，${JOBS} 路并行，每批 ${BATCH} 张 → ${FORMAT}${WIDTH ? ` ${WIDTH}px` : ''}${THUMB || Object.keys(KIND_T).length ? ' + 缩略图' : ''}`);
 if (flags['dry-run']) {
-  batches.forEach((b, i) => console.log(`#${i}`, b.map((x) => `${x.kind ? x.kind + '/' : ''}${x.id}(${aspectOf(x)}${x.ref ? '+参考图' : ''})`).join(', ')));
+  batches.forEach((b, i) => console.log(`#${i}`, b.map((x) => `${x.kind ? x.kind + '/' : ''}${x.id}(${aspectOf(x)}${x.ref ? `+参考图${refsOf(x).length}` : ''})`).join(', ')));
   process.exit(0);
 }
 
@@ -164,8 +175,10 @@ async function runBatch(items, n) {
     if (typeof it.refNote === 'string') return ' ' + it.refNote.replace(/\{(\d+)\}/g, (m, k) => (nos[k - 1] ? `attached image ${nos[k - 1]} (ref-${it.id}-${k}.png)` : m));
     return ` Reference: attached image ${nos.join(' and ')} (also saved here as ${fs.map((_, j) => `ref-${it.id}-${j + 1}.png`).join(', ')}) shows the original version of this subject — keep its composition, layout and key landmarks, but repaint it completely in the art style described above so it matches the rest of this project's illustrations; ignore any text, labels, text boxes, parchment panels or borders in the reference and never reproduce them — the new image must contain no text at all.`;
   };
+  // 条目都自带参考图说明（refNote）时，参考图的用法以各条说明为准（例如“画同一个人物”），不加“只参考构图、别学画风”的总说明
+  const ownNotes = items.every((it) => !it.ref || typeof it.refNote === 'string');
   const list = items.map((it, i) => `${i + 1}. File name: ${it.id}.png — aspect ratio ${aspectOf(it)}. Prompt: ${promptOf(it)}${refNote(it)}`).join('\n');
-  const prompt = `Use your image generation tool to create ${items.length} separate images, one per item below, and save each into the current directory with exactly the given file name (PNG). Never put text, letters, captions, borders or watermarks inside the images.${STYLE ? ' Keep every image in one consistent art style.' : ''}${images.length ? ' Some items come with an attached reference image: use it only as a guide for composition and landmarks, never copy its art style or any of its text.' : ''}${EXTRA ? ' ' + EXTRA : ''}\n${list}\nAfter saving, only list the saved file names.`;
+  const prompt = `Use your image generation tool to create ${items.length} separate images, one per item below, and save each into the current directory with exactly the given file name (PNG). Never put text, letters, captions, borders or watermarks inside the images.${STYLE ? ' Keep every image in one consistent art style.' : ''}${images.length ? (ownNotes ? ' Some items come with attached reference images: use each one exactly as that item\'s reference note says, and never copy any text from them.' : ' Some items come with an attached reference image: use it only as a guide for composition and landmarks, never copy its art style or any of its text.') : ''}${EXTRA ? ' ' + EXTRA : ''}\n${list}\nAfter saving, only list the saved file names.`;
   const { err, text } = await codex(dir, prompt, images);
   const limit = /usage limit|rate limit|quota/i.test(text);
   if (limit) {

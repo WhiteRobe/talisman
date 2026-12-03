@@ -51,6 +51,13 @@ npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --p
 
 Codex 额度用尽时退出码为 3，已画好的照常后处理；额度重置后用同一条命令重跑，会从没画的接着画。
 
+### 立牌要和卡面是同一个人物
+
+- 类别可以配 `ref`（参考图路径模板，`{id}` 换成条目 id，取第一个存在的文件）、`refNote`（参考图说明）、`batch`（每批张数）；条目可以带 `ref`（覆盖类别的）和 `traits`（关键特征，拼在提示词后面）。
+- `standees` 自动附同一角色的卡面原图（`art-src/characters/<id>.trim.png` 优先），要求“画同一个人物，只改成全身站姿、纯白底”；人偶立牌在条目 `ref` 里指定 `FIGURE_LOOK.art` 那张卡牌插画。替换立绘（`prompts.json` 的 `<id>_<变体>`）以原角色卡面为参考。
+- 卡面重画了，立牌要跟着重画：`--force --force-before <ISO 时间> --ids a,b`，只重画原图早于这个时间的，中断后重跑不重复画。
+- 排查记录和今晚的队列见 `docs/ART-AUDIT.md`；队列文件 `scripts/artgen/queue-tonight.txt`，`npx tsx scripts/artgen/run-queue.ts [--dry-run|--status|--reset]` 按顺序执行，额度用尽就停下并打印重置时间，下次从没完成的那条继续（进度在 `art-src/queue-progress.json`）。
+
 ### 前端接入
 
 - `src/client/ui-art.ts`：`hasUi(kind, id)` / `uiArt(kind, id)`。

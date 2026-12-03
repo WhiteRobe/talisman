@@ -1,0 +1,21 @@
+# 今晚的 Codex 生图队列：npx tsx scripts/artgen/run-queue.ts 按顺序执行，每行一条命令（# 开头是注释）。
+# 每条都可以重复跑：已有的图自动跳过；强制重画的那条带 --force-before，额度中断后重跑也只补还没重画的。
+# 比对结论见 docs/ART-AUDIT.md。
+
+# 1. 卡面本身画错、要先重画卡面的角色：本轮比对没有（有的话在这里加
+#    npx tsx scripts/artgen/codex-gen.ts --force --force-before <时间> --ids a,b
+#    并把它们也加进第 2 条，立牌会自动以新卡面为参考重画）。
+
+# 2. 立牌与卡面明显不符，强制重画（自动附卡面原图做参考，提示词带关键特征）：9 张
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees --force --force-before 2026-12-03T14:30:00Z --ids knight,sprite,leywalker,scout,spider_queen,cleric,conjurer,scavenger,mutant
+
+# 3. 原定的今晚项目
+# 林地版图风景候选 + 名牌
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json --board woodland
+# 8 张角色替换立绘（以原角色卡面为参考，带参考图的批次每批 4 张）
+npx tsx scripts/artgen/codex-gen.ts --ids warrior_scarred,warrior_gold,wizard_night,elf_night,troll_scarred,prophetess_gold,assassin_night,thief_gold --batch 4
+# 称号徽章、纹理
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only badges
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only textures
+# 立牌：补画还没有的（3 个人偶立牌，以对应卡牌插画为参考）
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees
