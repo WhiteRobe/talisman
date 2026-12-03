@@ -8,7 +8,7 @@ import type { OfflineSave } from '../game/session';
 import '../achievements/achievements.css';
 import { go, prefs, setPrefs } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
-import { audioPrefs, setMusicTrack } from '../audio';
+import { audioPrefs, setAudioPrefs, setMusicTrack } from '../audio';
 import { openSettings } from '../settings/state';
 import { HeroBanner, SaveAvatars } from './HomeBanner';
 
@@ -59,6 +59,7 @@ function exportOne(s: OfflineSave) {
 
 export function Home() {
   setMusicTrack('menu');
+  const snd = audioPrefs.value.music || audioPrefs.value.sfx;
   const [n, setN] = useState(4);
   const [humans, setHumans] = useState<boolean[]>([true, false, false, false, false, false]);
   const [names, setNames] = useState<string[]>(['你', '玩家 2', '玩家 3', '玩家 4', '玩家 5', '玩家 6']);
@@ -108,10 +109,10 @@ export function Home() {
       <HeroBanner>
         <div class="hero-title">
           <h1>圣符国度</h1>
-          <p>Talisman · 修订第四版 网页复刻</p>
+          <p>Talisman · 修订第四版</p>
         </div>
         <div class="hero-audio">
-          <button type="button" class="btn ghost" title="声音设置" onClick={() => openSettings('sound')}>{audioPrefs.value.music || audioPrefs.value.sfx ? '🔊' : '🔇'}</button>
+          <button type="button" class="btn ghost" title={snd ? '静音（音量在“设置 → 声音”里调）' : '打开声音'} onClick={() => setAudioPrefs({ music: !snd, sfx: !snd, ambient: !snd })}>{snd ? '🔊' : '🔇'}</button>
           <button type="button" class="btn ghost home-gear" title="设置：游戏性、动画、特效、画面、声音、界面" onClick={() => openSettings()}>⚙ 设置</button>
         </div>
       </HeroBanner>

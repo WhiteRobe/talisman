@@ -772,7 +772,7 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
             <Seg value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, speedHint(i)])} set={setSpeed} />
           </SetRow>
           <SetRow icon={snd ? '🔊' : '🔇'} label="声音" hint="背景音乐和音效（音量在“⚙ 设置 → 声音”里调）">
-            <Seg value={snd ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setAudioPrefs({ music: !!v, sfx: !!v })} />
+            <Seg value={snd ? 1 : 0} list={[[1, '开'], [0, '关']]} set={(v) => setAudioPrefs({ music: !!v, sfx: !!v, ambient: !!v })} />
           </SetRow>
           <div class="hs-sep" />
           {undo && <button class={`hs-link ${armed ? 'armed' : ''}`} onClick={() => { pressUndo(); if (armed || !prefs.value.undoConfirm) close(); }}><i class="hs-ic">↶</i><span>{armed ? '再点一次确认悔棋' : '悔一步'}</span><small>撤回你刚才的选择</small></button>}
