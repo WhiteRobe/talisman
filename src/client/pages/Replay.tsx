@@ -100,7 +100,7 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
       if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowLeft') e.shiftKey ? prevTurn() : jump(at.current - 1);
       else if (e.key === 'ArrowRight') e.shiftKey ? nextTurn() : jump(at.current + 1);
-      else if (e.key === 'p' || e.key === 'P' || e.key === ' ') setPlaying(!playing);
+      else if (e.key === 'p' || e.key === 'P' || e.key === ' ') setPlaying((x) => !x);
       else return;
       e.preventDefault();
     };

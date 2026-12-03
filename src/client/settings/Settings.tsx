@@ -1,7 +1,8 @@
 // 完整设置面板：居中的一本书，左侧竖排书签式分页，右侧是这一页的设置项。
 // 顶部三个一键预设（性能 / 标准 / 华丽），每页底部“恢复默认”。改动即时生效；Esc 关闭；开合有翻页过渡。
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { applyFxPreset, fxPresetOf, type FxPreset } from '../fxlevel';
+import { applyFxPreset, fxLevel, fxPresetOf, type FxPreset } from '../fxlevel';
+import { prefs } from '../store';
 import { AnimTab, resetAnim } from './AnimTab';
 import { PlayTab, resetPlay } from './PlayTab';
 import { DicePreview } from './Preview';
@@ -26,8 +27,9 @@ const PRESETS: [FxPreset, string, string][] = [
   ['lavish', '华丽', '震屏、光晕、天气、焦点虚化全部拉满'],
 ];
 
-/** 合上时的过渡时长（毫秒），和 CSS 的 set-close 一致 */
+/** 合上时的过渡时长（毫秒），和 CSS 的 set-close 一致；真正移除再晚一点，免得动画开始得晚、没放完就被删掉 */
 const CLOSE_MS = 260;
+const CLOSE_SLACK = 50;
 
 export function Settings() {
   const tab = settingsTab.value;
@@ -41,13 +43,19 @@ export function Settings() {
   }
   prev.current = tab;
 
+  // 正在合上：用 ref 判断（连按 Esc 时第二次按键可能早于重绘，闭包里的 closing 还是旧值）
+  const shutting = useRef(false);
   const close = () => {
-    if (closing) return;
+    if (shutting.current) return;
+    // 设置 → 动画 → 纸张展开为 0（或关掉动画）时直接消失；倍速下 CSS 过渡也按倍速缩短
+    if (!fxLevel('paper')) return closeSettings();
+    shutting.current = true;
     setClosing(true);
     setTimeout(() => {
+      shutting.current = false;
       closeSettings();
       setClosing(false);
-    }, CLOSE_MS);
+    }, CLOSE_MS * (prefs.value.speed || 1) + CLOSE_SLACK);
   };
 
   // Esc 关闭；面板开着时其他快捷键（选项编号、L、?）不传给对局
@@ -66,7 +74,7 @@ export function Settings() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [tab, closing]);
+  }, [tab]);
 
   if (!tab) return null;
   const page = PAGES[tab];

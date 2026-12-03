@@ -1877,8 +1877,18 @@ select option { background: #241710; color: var(--parch); }
 /* ---------- 卡背与牌堆架 ---------- */
 .card-back { display: block; aspect-ratio: 5 / 7; background: center / 100% 100% no-repeat; border-radius: 6px; font-style: normal; }
 /* 牌堆架：右栏“局势”页顶部，深色木托里一排排卡背牌堆 */
-.deck-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px 4px; justify-items: center; padding: 10px 8px 6px; border-radius: 10px;
+.deck-shelf { display: flex; flex-direction: column; gap: 6px; padding: 10px 8px 6px; border-radius: 10px;
   background: linear-gradient(#2a1b0f, #1b120a); border: 1px solid #6a4a22; box-shadow: inset 0 2px 8px #000c, 0 1px 0 #fff8; }
+/* 第一排：基础版五摞 */
+.ds-main { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 8px 4px; justify-items: center; }
+/* 第二排：扩展的牌堆，卡背缩小、厚度照样叠；放不下时横向滚动（牌堆不会换到第三排） */
+.ds-more { display: flex; justify-content: safe center; gap: 3px; padding: 6px 8px 2px 2px; border-top: 1px solid #6a4a2266; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #6a4a22 transparent; }
+.ds-more .pile { flex: none; width: 31px; }
+.ds-more .pile-stack, .ds-more .pile-stack > * { width: 25px; height: 35px; }
+.ds-more .pile-stack { margin: 0 5px 5px 0; }
+.ds-more .pile-layer { transform: translate(calc(var(--i) * 0.8px), calc(var(--i) * 0.9px)); }
+.ds-more .pile-stack > .pile-n { right: -8px; bottom: -6px; height: 15px; min-width: 15px; padding: 0 3px; font-size: 9.5px; }
+.ds-more .pile small { font-size: 9px; letter-spacing: -0.5px; }
 .pile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: help; }
 .pile-stack { position: relative; width: 38px; height: 53px; margin: 0 6px 6px 0; }
 .pile-stack > * { position: absolute; left: 0; top: 0; width: 38px; height: 53px; }
@@ -1966,8 +1976,8 @@ select option { background: #241710; color: var(--parch); }
 .set-book::before { content: ''; position: absolute; inset: 6px; border: 1px solid #c9962e88; border-radius: 10px; pointer-events: none; }
 .set-modal.closing .set-book { animation: set-close 0.26s cubic-bezier(.5,0,.8,.4) both; }
 /* 打开：像书一样从左边翻开；合上：往左合拢 */
-@keyframes set-open { from { opacity: 0; transform: rotateY(-28deg) rotateX(6deg) scale(0.9); } to { opacity: 1; transform: none; } }
-@keyframes set-close { to { opacity: 0; transform: rotateY(-32deg) scale(0.92); } }
+@keyframes set-open { from { opacity: 0; transform: rotateY(calc(var(--lux-paper, 1) * -28deg)) rotateX(calc(var(--lux-paper, 1) * 6deg)) scale(calc(1 - var(--lux-paper, 1) * .1)); } to { opacity: 1; transform: none; } }
+@keyframes set-close { to { opacity: 0; transform: rotateY(calc(var(--lux-paper, 1) * -32deg)) scale(calc(1 - var(--lux-paper, 1) * .08)); } }
 
 /* 左页：书签 */
 .set-tabs { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 18px 0 18px 10px; border-radius: 8px 2px 2px 8px;
@@ -2250,6 +2260,21 @@ html:not(.lux-paper-off) .book { animation: lux-book .6s cubic-bezier(.2,.9,.3,1
 /* 合上时留下的复制件（paper.ts）：不再播打开的动画，不接收鼠标 */
 .lux-closing, .lux-closing * { animation: none !important; pointer-events: none !important; }
 .lux-closing { z-index: 49 !important; }
+/* 组件里多留一会儿的收起件（paper.ts 的 useLinger）：快捷面板翻回齿轮、引导卡折起、悬停卡淡出；强度 0 时根本不会出现 */
+.lux-out, .lux-out * { pointer-events: none !important; }
+.hover-out { display: contents; }
+html:not(.lux-paper-off) .coach.lux-out { animation: lux-fold .32s cubic-bezier(.5,0,.75,.4) both; }
+html:not(.lux-paper-off) .hud-panel.lux-out { animation: lux-page-out .3s cubic-bezier(.5,0,.75,.4) both; }
+html:not(.lux-paper-off) .hover-out > .hover-card { animation: lux-fade-out .14s ease-in both; }
+html:not(.lux-paper-off) .sp-tip.lux-out { animation: lux-fade-only .14s ease-in both; }
+@keyframes lux-fade-only { to { opacity: 0; } }
+html.lux-paper-off .lux-out, html.lux-paper-off .hover-out { display: none; }
+@keyframes lux-fold { to { opacity: 0; transform: perspective(1400px) rotateX(calc(var(--lux-paper) * 58deg)) translateY(calc(var(--lux-paper) * -22px)) scaleY(calc(1 - var(--lux-paper) * .1)); } }
+@keyframes lux-page-out { to { opacity: 0; transform: perspective(1200px) rotateY(calc(var(--lux-paper) * 72deg)) translateX(calc(var(--lux-paper) * 14px)); } }
+@keyframes lux-fade-out { to { opacity: 0; transform: translateY(4px); } }
+/* 设置面板的翻开 / 合上也归“纸张展开”管：强度按 --lux-paper 缩放，强度 0 时不播（Settings.tsx 也会直接关掉） */
+html.lux-paper-off .set-modal, html.lux-paper-off .set-book { animation: none !important; }
+.set-modal.closing { pointer-events: none; }
 
 /* ---------- 立牌投影随光源（token）：白天太阳在左上，影子拖向右上；血月夜里月亮在右上，影子转到左边、更短更淡 ---------- */
 .std-cast { transform-origin: 0 50px; transition: transform 2.4s ease, opacity 2.4s ease, fill 2.4s ease; }

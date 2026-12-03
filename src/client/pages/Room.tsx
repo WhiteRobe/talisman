@@ -4,6 +4,7 @@ import { api } from '../api';
 import { SEAT_COLORS } from '../art';
 import { Board } from '../game/Board';
 import { onlineSession, type OnlineRoom } from '../game/online';
+import { pendingAuto } from '../game/respond';
 import { qrMatrix, qrSvgPath } from '../qr';
 import { go, me, toast } from '../store';
 import { Login } from './Online';
@@ -66,13 +67,16 @@ function OnlineHud({ s, names }: { s: OnlineRoom; names: string[] }) {
   const me = s.you.value;
   const left = (dl: number | null) => (dl ? Math.max(0, Math.ceil((dl - now) / 1000)) : null);
   const mine = waits.find((w) => w.seat === me);
+  // 这次响应会被自动跳过（客户端等动画放完就替你选“不发动”，不弹托盘）：不显示红色倒计时，免得以为要赶紧操作
+  const auto = mine?.react && view ? pendingAuto(view) : null;
   const others = waits.filter((w) => w.seat !== me);
   const soonest = others.filter((w) => w.deadline).sort((a, b) => a.deadline! - b.deadline!)[0];
   const proxy = room?.seats.filter((x) => x?.proxy).map((x) => x!.name) ?? [];
   return (
     <div class="online-hud">
       <span class={`conn ${st}`} title="连接状态">{st === 'open' ? '● 已连接' : st === 'connecting' ? '◌ 重连中…' : '○ 断线，重连中…'}</span>
-      {view?.phase !== 'over' && mine && (
+      {view?.phase !== 'over' && mine && auto && <span class="turn-me">自动跳过【{auto.name}】…</span>}
+      {view?.phase !== 'over' && mine && !auto && (
         <span class={`turn-me${mine.deadline && left(mine.deadline)! <= 10 ? ' urgent' : ''}`}>
           轮到你{mine.react ? '（可选响应）' : ''}{mine.deadline ? ` · 剩 ${left(mine.deadline)} 秒${mine.react ? '，超时不发动' : '，超时由 AI 代选'}` : ''}
         </span>

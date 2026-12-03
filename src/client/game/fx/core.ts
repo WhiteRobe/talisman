@@ -257,8 +257,10 @@ export function deckPt(deck: string | 'discard'): Pt {
     if (shown(el)) {
       const r = el.getBoundingClientRect();
       const box = el.closest('.state-panel')?.getBoundingClientRect();
-      const cy = r.top + r.height / 2;
-      if (!box || (cy > box.top && cy < box.bottom)) return centerOf(r);
+      // 扩展牌堆那一排放不下时横向滚动：滚到看不见的那一摞也不算
+      const row = el.closest('.ds-more')?.getBoundingClientRect();
+      const cy = r.top + r.height / 2, cx = r.left + r.width / 2;
+      if ((!box || (cy > box.top && cy < box.bottom)) && (!row || (cx > row.left && cx < row.right))) return centerOf(r);
     }
   }
   const b = boardRect() ?? new DOMRect(innerWidth * 0.3, innerHeight * 0.2, innerWidth * 0.4, innerHeight * 0.6);

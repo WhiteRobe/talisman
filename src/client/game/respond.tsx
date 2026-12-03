@@ -83,23 +83,37 @@ export function useAutoResponder(session: GameSession, view: GameView | null) {
     // 等这一步引起的掷骰 / 抽牌 / 战斗动画放完再提交，不在动画中途推进局面。
     // 推到下一轮事件循环：Board 的动画队列在同一次渲染的后面才排进去
     let cancel: (() => void) | undefined;
+    let guard: ReturnType<typeof setInterval> | undefined;
+    let fired = false;
+    const fire = () => {
+      if (fired) return;
+      fired = true;
+      clearInterval(guard);
+      cancel?.();
+      // 等的时候局面变了（悔棋、在线别人先动、服务器已按超时处理）：作废，交给新的这一步重新判断
+      const cur = session.view.peek();
+      if (!cur || cur.seq !== view.seq || cur.decision?.prompt !== d.prompt) {
+        if (done.current === key) done.current = '';
+        return;
+      }
+      // 唯一选项的代选不提示（日志和动画里看得到结果）
+      if (auto.why !== 'single') noteSkip(auto, d);
+      // 自动应答也算“紧接着”的一步：响应询问让计划顺延，主决策（唯一选项代选）结束计划
+      if (plan && plan.seat === d.seat) answered(view, d);
+      session.choose(v, { auto: true });
+    };
     const t = setTimeout(() => {
-      cancel = whenIdle(() => {
-        // 等的时候局面变了（悔棋、在线别人先动）：作废，交给新的这一步重新判断
-        const cur = session.view.peek();
-        if (!cur || cur.seq !== view.seq || cur.decision?.prompt !== d.prompt) {
-          if (done.current === key) done.current = '';
-          return;
-        }
-        // 唯一选项的代选不提示（日志和动画里看得到结果）
-        if (auto.why !== 'single') noteSkip(auto, d);
-        // 自动应答也算“紧接着”的一步：响应询问让计划顺延，主决策（唯一选项代选）结束计划
-        if (plan && plan.seat === d.seat) answered(view, d);
-        session.choose(v, { auto: true });
-      });
+      cancel = whenIdle(fire);
+      // 在线限时：动画还没放完也要赶在服务器判超时之前提交（留 1.5 秒），
+      // 否则服务器按超时处理，所有人都会看到“超时，默认不发动”
+      if (!fired && session.deadline) guard = setInterval(() => {
+        const dl = session.deadline!(d.seat);
+        if (dl && Date.now() > dl - 1500) fire();
+      }, 400);
     }, 0);
     return () => {
       clearTimeout(t);
+      clearInterval(guard);
       cancel?.();
       // 还没提交就被打断（组件卸载、依赖变化）：允许重新安排
       if (done.current === key && session.view.peek()?.seq === view.seq) done.current = '';

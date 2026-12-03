@@ -24,7 +24,19 @@ export function PileView({ p, onClick }: { p: Pile; onClick?: () => void }) {
   );
 }
 
-/** 牌堆架：放在右栏“局势”页顶部（替代原来的数字格子）。局势页开着时，抽牌动画从这里对应的那一摞飞出 */
+/** 基础版的五摞：牌堆架第一排，正常大小 */
+const MAIN_PILES = new Set(['adventure', 'spell', 'talisman', 'purchase', 'quest']);
+
+/** 牌堆架：放在右栏“局势”页顶部（替代原来的数字格子）。局势页开着时，抽牌动画从这里对应的那一摞飞出。
+ *  基础版五摞一排；扩展的牌堆缩小排在第二排（全开 15 个扩展也只有两排），放不下时这一排横向滚动 */
 export function DeckShelf({ view }: { view: GameView }) {
-  return <div class="deck-shelf">{piles(view).map((p) => <PileView key={p.key} p={p} />)}</div>;
+  const all = piles(view);
+  const main = all.filter((p) => MAIN_PILES.has(p.key));
+  const more = all.filter((p) => !MAIN_PILES.has(p.key));
+  return (
+    <div class="deck-shelf">
+      <div class="ds-main">{main.map((p) => <PileView key={p.key} p={p} />)}</div>
+      {more.length > 0 && <div class="ds-more">{more.map((p) => <PileView key={p.key} p={p} />)}</div>}
+    </div>
+  );
 }

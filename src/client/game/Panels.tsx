@@ -350,8 +350,14 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
   const autoAt = useRef(0);
   const lastTop = useRef(0);
   const seenLen = useRef(log.length);
-  // 上一次渲染时的内容高度：新日志插在上面时，按高度差把位置补回去，正在看的内容不动
-  const lastH = useRef(0);
+  // 离开顶部那一刻的回合数：翻看旧日志期间窗口的下沿（最早列出的回合）和“默认展开最近 3 个回合”都按它算，
+  // 新回合只会加在上面，下面的回合不会被挤出窗口、也不会自动收起；回到顶部时解冻
+  const frozen = useRef<number | null>(null);
+  // 正在看的那一行（重绘前记下它离面板顶的距离，重绘后把它放回原处）：比按总高度差补偿准，
+  // 上面插入、下面增删、上面的回合收起都不影响
+  const anchor = useRef<{ sel: string; y: number } | null>(null);
+  // 补偿时设下的 scrollTop：随后到来的 scroll 事件位置和它一样，就是补偿引起的
+  const expectTop = useRef<number | null>(null);
   const [fresh, setFresh] = useState(0);
   const [filter, setFilter] = useState<LogFilter>('all');
   const [open, setOpen] = useState<Record<number, boolean>>({});
@@ -367,60 +373,94 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
     return out.filter((g) => g.head || g.items.length);
   }, [log.length, log[0]]);
   const hits = useMemo(() => rollHits(log), [log.length, log[0]]);
+  // 复盘往回跳时日志会变短：冻结的位置不能超过现有回合数
+  if (frozen.current !== null && frozen.current > groups.length) frozen.current = groups.length;
+  // 重绘前：用户翻离了顶部，记下视口顶端那一行（data-a）和它离面板顶的距离。
+  // 只在用户自己滚动之后重新记（或那一行不在了）：每次都重记的话，scrollTop 取整的零点几像素会一次次累积成缓慢漂移
+  const el0 = ref.current;
+  // （滚动事件要到下一帧才来：位置和上次知道的不一样，也说明用户刚滚过）
+  if (el0 && !stick.current && !(anchor.current && Math.abs(el0.scrollTop - lastTop.current) < 1 && el0.querySelector(`[data-a="${anchor.current.sel}"]`))) {
+    anchor.current = null;
+    const top = el0.getBoundingClientRect().top;
+    // 先按回合找到视口顶端所在的那一组，再在组里找那一行（日志很长时不用逐行量）
+    const g = [...el0.querySelectorAll<HTMLElement>(':scope > .lg')].find((x) => x.getBoundingClientRect().bottom > top + 1);
+    const row = g && [...g.querySelectorAll<HTMLElement>('[data-a]')].find((x) => x.getBoundingClientRect().bottom > top + 1);
+    if (row) anchor.current = { sel: row.dataset.a!, y: row.getBoundingClientRect().top - top };
+  }
   const toTop = () => {
     const el = ref.current;
-    if (el) {
-      el.scrollTop = 0;
-      lastH.current = el.scrollHeight;
-    }
+    if (el) el.scrollTop = 0;
     autoAt.current = performance.now();
     lastTop.current = 0;
     stick.current = true;
+    frozen.current = null;
+    anchor.current = null;
     setFresh(0);
   };
   useLayoutEffect(() => {
     const added = log.length - seenLen.current;
     seenLen.current = log.length;
     const el = ref.current;
-    if (stick.current) return toTop();
-    if (el) {
-      // 上面多出来的高度补到 scrollTop 上（浏览器自带的滚动锚定已关掉，免得补两次）
-      const dh = el.scrollHeight - lastH.current;
-      if (dh) {
-        el.scrollTop += dh;
+    if (stick.current) {
+      if (el && el.scrollTop) toTop();
+      return;
+    }
+    // 把正在看的那一行放回记下时的位置（浏览器自带的滚动锚定已关掉，免得补两次）
+    const a = anchor.current;
+    const row = a && el ? el.querySelector<HTMLElement>(`[data-a="${a.sel}"]`) : null;
+    if (el && a && row) {
+      const dy = row.getBoundingClientRect().top - el.getBoundingClientRect().top - a.y;
+      if (dy) {
+        el.scrollTop += dy;
         lastTop.current = el.scrollTop;
-        autoAt.current = performance.now();
+        expectTop.current = el.scrollTop;
       }
-      lastH.current = el.scrollHeight;
     }
     if (added > 0) setFresh((n) => n + added);
-  }, [log.length]);
+  });
   useEffect(toTop, [filter]);
   // 日志条目被重绘或面板关掉时收不到 mouseleave：离开时把悬停卡片一起收掉
   useEffect(() => () => { hoverCard.value = null; }, []);
   const onScroll = () => {
     const el = ref.current;
     if (!el) return;
-    lastH.current = el.scrollHeight;
+    // 补偿位置引起的滚动事件（位置正是刚设的那个）：不算用户操作
+    if (expectTop.current !== null && Math.abs(el.scrollTop - expectTop.current) < 1) return;
+    expectTop.current = null;
     if (performance.now() - autoAt.current < 200) {
       if (stick.current) el.scrollTop = 0;
       lastTop.current = el.scrollTop;
       return;
     }
+    // 用户自己滚了：下次重绘前重新记正在看的那一行
+    anchor.current = null;
     // 只有真的往下翻了才算离开顶部：AI 连走很快时滚动事件可能晚到，不能据此判定
     const near = el.scrollTop <= 24;
-    if (near) stick.current = true;
-    else if (el.scrollTop > lastTop.current + 2) stick.current = false;
+    if (near) {
+      if (!stick.current) {
+        stick.current = true;
+        // 回到顶部：解冻，窗口重新跟着最新的回合走
+        if (frozen.current !== null) {
+          frozen.current = null;
+          setFresh(0);
+        }
+      }
+    } else if (el.scrollTop > lastTop.current + 2 && stick.current) {
+      stick.current = false;
+      frozen.current = groups.length;
+    }
     lastTop.current = el.scrollTop;
     if (stick.current && !near) el.scrollTop = 0;
     if (stick.current && fresh) setFresh(0);
   };
   const keep = (e: LogEntry) => filter === 'all' || (filter === 'me' ? e.seat === me || e.to === me : !!e.fight);
-  const shown = groups.slice(-limit);
-  const latest = groups.length - 3;
+  // 窗口：最近 limit 个回合；翻看旧日志期间下沿冻结在离开顶部时的位置
+  const base = frozen.current ?? groups.length;
+  const shown = groups.slice(Math.max(0, base - limit));
+  const latest = base - 3;
   const isOpen = (g: LogGroup, k: number) => filter !== 'all' || (open[g.key] ?? k >= latest);
   const entry = ({ e, i }: { e: LogEntry; i: number }) => (
-    <div key={i} class={`le le-${e.kind ?? 'info'} ${e.to !== undefined ? 'le-private' : ''}`}>
+    <div key={i} data-a={i} class={`le le-${e.kind ?? 'info'} ${e.to !== undefined ? 'le-private' : ''}`}>
       {e.kind === 'turn' ? e.t : richLog(e.t, ents)}
       {e.card && e.kind === 'card' && !e.t.includes('【') && <a class="ent ent-card" {...hoverCardProps(e.card)} onClick={() => onCard(e.card!)}> 【{CARD[e.card]?.name}】</a>}
       {e.dice && <span class="le-dice">{e.dice.map((d) => <DieFace n={d} />)}</span>}
@@ -451,14 +491,14 @@ export function LogPanel({ log, onCard, players = [], me = null }: { log: LogEnt
           const o = isOpen(g, k);
           return (
             <div key={g.key} class={`lg ${o ? 'open' : 'shut'}`}>
-              <div class="le le-turn lg-head" style={g.head ? SEAT_TEXT(g.head) : undefined} onClick={() => setOpen({ ...open, [g.key]: !o })} title={o ? '点击收起这个回合' : '点击展开这个回合'}>
+              <div class="le le-turn lg-head" data-a={`g${g.key}`} style={g.head ? SEAT_TEXT(g.head) : undefined} onClick={() => setOpen({ ...open, [g.key]: !o })} title={o ? '点击收起这个回合' : '点击展开这个回合'}>
                 <i class="lg-caret">{o ? '▾' : '▸'}</i>{g.head ? g.head.t.replace(/^—— | ——$/g, '') : '开局'}{!o && <small class="lg-digest">{groupDigest(g)}</small>}
               </div>
               {o && items.map(entry)}
             </div>
           );
         })}
-        {groups.length > limit && <button class="log-more" onClick={() => setLimit(limit + 30)}>显示更早的 {Math.min(30, groups.length - limit)} 个回合</button>}
+        {groups.length > shown.length && <button class="log-more" onClick={() => setLimit(limit + 30)}>显示更早的 {Math.min(30, groups.length - shown.length)} 个回合</button>}
       </div>
       {fresh > 0 && <button class="log-fresh up" onClick={toTop}>↑ {fresh} 条新日志</button>}
     </div>

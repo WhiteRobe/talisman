@@ -27,11 +27,12 @@ import { nextTip } from '../tutorial';
 import { Summary } from './Summary';
 import { heraldFor, type Herald } from './explain';
 import { pushVfx } from './vfx/bus';
-import { RespBar, SkipNote, answered, useAutoResponder } from './respond';
+import { RespBar, SkipNote, answered, pendingAuto, useAutoResponder } from './respond';
 import { Hand } from './Hand';
 import { SpaceInfo } from './SpacePeek';
 import { CharPick } from './CharPick';
 import { LuxRoot, afterFinale } from './lux/LuxRoot';
+import { useLinger } from './lux/paper';
 
 /** 背景音乐跟着镜头：正在行动的角色在哪个区域就放哪首（他阵亡时跟着你）；血月的夜里外域换成夜曲 */
 function trackFor(v: GameView): Track {
@@ -284,43 +285,59 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
     if (view?.decision && view.decision.tag === 'turnMenu') sfx('turn');
   }, [view?.decision?.prompt, view?.seq]);
 
-  // 快捷键：1–9 选择选项，空格选第一个，Esc 关闭弹窗 / 收起总结 / 收起托盘，L 开关日志，? 打开快捷键说明
+  // 快捷键：1–9 选择选项，空格选第一个，Esc 关闭弹窗 / 收起总结 / 收起托盘，L 开关日志，? 打开快捷键说明。
+  // 监听只装一次，状态从 keys 里读：连按时下一次按键可能早于重绘（闭包里还是旧状态），所以处理完立刻把改动写回 keys
+  const keys = useRef<{ peek: typeof peek; manual: string | null; sumOpen: boolean; sideTab: typeof sideTab; picked: GameView | null }>({ peek, manual, sumOpen, sideTab, picked: null });
+  Object.assign(keys.current, { peek, manual, sumOpen, sideTab });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = keys.current;
       if (e.key === 'Escape') {
-        if (peek || manual) {
+        if (k.peek || k.manual) {
+          k.peek = k.manual = null;
           setPeek(null);
           setManual(null);
-        } else if (sumOpen) setSumOpen(false);
-        else setDockMin(true);
+        } else if (k.sumOpen) {
+          k.sumOpen = false;
+          setSumOpen(false);
+        } else setDockMin(true);
         return;
       }
       if (e.key === 'l' || e.key === 'L') {
         const closed = !!prefs.value.logClosed;
-        if (closed || sideTab !== 'log') {
+        if (closed || k.sideTab !== 'log') {
+          k.sideTab = 'log';
           setSideTab('log');
           setPrefs({ logClosed: false });
         } else setPrefs({ logClosed: true });
         return;
       }
       if (e.key === '?' || e.key === 'h' || e.key === 'H') {
-        setManual(manual ? null : 'keys');
+        k.manual = k.manual ? null : 'keys';
+        setManual(k.manual);
         return;
       }
-      const d = session.view.value?.decision;
-      if (!d || peek || manual) return;
+      const v = session.view.value;
+      const d = v?.decision;
+      if (!v || !d || k.peek || k.manual) return;
       const n = e.key === ' ' ? 1 : Number(e.key);
-      if (n >= 1 && n <= d.options.length) {
-        e.preventDefault();
-        pick(d.options[n - 1].v);
-      }
+      if (!(n >= 1 && n <= d.options.length)) return;
+      e.preventDefault();
+      // 按住不放的连发、以及同一个局面已经用键盘答过（在线时服务器还没回新局面）都不再提交；
+      // 正在等自动应答的询问不显示托盘，也不接受按键
+      if (e.repeat || k.picked === v || pendingAuto(v)) return;
+      k.picked = v;
+      pick(d.options[n - 1].v);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [session, peek, manual, sumOpen, sideTab]);
+  }, [session]);
 
+  // 新手引导：当前这条；点掉后旧的那张留一会儿折起来（钩子要在提前返回之前调用）
+  const tip = view && prefs.value.tutorial !== false && view.phase !== 'over' ? nextTip(view, tipsSeen) : null;
+  const tipOut = useLinger(tip, 380, (t) => t.id);
   if (!view) return <div class="hero"><div class="empty-hint">加载中…</div></div>;
   const names = view.players.map((p) => p.name);
   const d = view.decision;
@@ -356,7 +373,6 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
   };
 
   const winner = view.winner != null ? view.players[view.winner] : null;
-  const tip = prefs.value.tutorial !== false && view.phase !== 'over' ? nextTip(view, tipsSeen) : null;
   const dismissTip = (id: string) => {
     const n = new Set(tipsSeen).add(id);
     localStorage.setItem(TIPS_KEY, JSON.stringify([...n]));
@@ -419,6 +435,13 @@ export function Board({ session, extra, top }: { session: GameSession; extra?: p
             <div key={herald.id} class={`herald h-${herald.tone} ${fxLevel('herald') < 0.5 ? 'h-lite' : ''} ${big(herald) ? 'h-big' : ''}`} style={herald.seat !== undefined ? { '--seat': SEAT_COLORS[herald.seat] } as Record<string, string> : undefined} onClick={nextHerald} title="点击跳过">
               <i class="hd-icon">{herald.icon}</i>
               <div class="hd-text"><b>{herald.title}</b>{herald.sub && <small>{herald.sub}</small>}</div>
+            </div>
+          )}
+          {/* 点“知道了”后旧的引导卡折起来，下一张（如果有）同时展开 */}
+          {tipOut && (
+            <div class="coach lux-out" key={'out' + tipOut.id} aria-hidden="true">
+              <h3>{tipOut.title}</h3>
+              <p>{tipOut.text}</p>
             </div>
           )}
           {tip && (
@@ -531,8 +554,16 @@ function FxLayer({ fx, names, onClick, from }: { fx: Fx; names: string[]; onClic
 
 /** 悬停预览的卡面（跟着鼠标，贴边时换到另一侧） */
 function HoverCard({ view }: { view: GameView }) {
-  const h = hoverCard.value;
+  const cur = hoverCard.value;
+  // 移开时淡出：最后一张多留一会儿（纸张展开强度 0 时直接消失）
+  const gone = useLinger(cur, 190);
+  const h = cur ?? gone;
   if (!h) return null;
+  if (!cur) return <div class="hover-out">{hoverBody(h, view)}</div>;
+  return hoverBody(h, view);
+}
+
+function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView) {
   // 设置 → 画面 → 悬停卡牌放大：卡面按倍数放大，位置按放大后的尺寸贴边
   const z = Math.max(1, Math.min(1.8, prefs.value.hoverZoom ?? 1));
   const w = (h.char ? 320 : 250) * z;
@@ -729,11 +760,13 @@ function Hud({ undo, onManual }: { undo?: () => void; onManual: () => void }) {
   const [armed, pressUndo] = useUndoConfirm(undo);
   const snd = audioPrefs.value.music || audioPrefs.value.sfx;
   const close = () => setOpen(false);
+  // 合上时面板多留一会儿，往齿轮那边翻回去（纸张展开强度 0 时直接消失）
+  const closing = useLinger(open, 360);
   return (
     <div class={`hud ${open ? 'open' : ''}`}>
       {open && <div class="hud-scrim" onClick={close} />}
-      {open && (
-        <div class="hud-panel" role="menu">
+      {(open || closing) && (
+        <div class={`hud-panel ${open ? '' : 'lux-out'}`} role="menu" aria-hidden={open ? undefined : 'true'}>
           <h4 class="hs-title">快捷</h4>
           <SetRow icon="⏩" label="倍速" hint="动画和 AI 的节奏。♾️ 超级快进：AI 一路快进到需要你决定为止，你自己的动画按 ×3 播放">
             <Seg value={speedIdx()} list={SPEEDS.map((x, i) => [i, x.label, speedHint(i)])} set={setSpeed} />
