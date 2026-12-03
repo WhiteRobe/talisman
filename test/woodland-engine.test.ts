@@ -294,7 +294,7 @@ describe('林地：高贵者 / 智者的主动能力', () => {
     const st = g.s.spaces[a.space];
     st.cards = [];
     g.s.adventure.push('pixie', 'wolf');
-    drive(g, drawCards(g, a, 1), (d) => (d.prompt.startsWith('智者：花') ? d.options.find((o) => o.label.includes('狼'))!.v : d.prompt.startsWith('智者：再') ? 'done' : undefined));
+    drive(g, drawCards(g, a, 1), (d) => (d.prompt.startsWith('智者：要不要花') ? d.options.find((o) => o.label.includes('狼'))!.v : d.prompt.startsWith('智者：再') ? 'done' : undefined));
     expect(st.cards.map((c) => c.id)).toEqual(['pixie']);
     expect(a.fate).toBe(1);
   });
