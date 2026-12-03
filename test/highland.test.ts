@@ -107,7 +107,7 @@ describe('highland expansion', () => {
       const src = other.get(r.id.slice(0, -2))!;
       expect(src, r.id).toBeTruthy();
       expect(r.en).toBe(src.en);
-      if (r.id !== 'unstable_potion_h') expect(r.text).toBe(src.text);
+      if (r.id !== 'unstable_potion_h' && r.id !== 'shiver_nymph_h') expect(r.text).toBe(src.text);
     }
   });
 

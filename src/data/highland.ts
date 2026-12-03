@@ -132,7 +132,10 @@ const HIGHLAND_DECK: CardDef[] = [
   enemy(HL, 'night_gaunt', '夜魇', 'Night Gaunt', 'spirit', 1, 'craft', 6, `夜魇让踏入这一带的生灵充满彻骨的恐惧。${REMAIN}`),
   enemy(HL, 'phantasm', '幻魔', 'Phantasm', 'spirit', 1, 'craft', 1, `一个可怕的幻魔在此作祟。${REMAIN}`),
   enemy(HL, 'revenant', '亡魂', 'Revenant', 'spirit', 1, 'craft', 1, `一个阴森的亡魂注定要徘徊在这片受诅咒的地方。${REMAIN}`),
-  reprint('shiver_nymph', HL, 1),
+  // 原文没有“翻开时”：每次遭遇时判定；在高地里顺时针 = 顺箭头
+  reprint('shiver_nymph', HL, 1, {
+    text: '一个淘气的寒颤仙子在这一带嬉戏。若你的技巧高于 2，寒颤仙子不会与你战斗，而是顺时针逃走 1 格；否则它会留在这里，直到被杀死。',
+  }),
   enemy(HL, 'sky_seeker', '天空搜寻者', 'Sky Seeker', 'spirit', 2, 'craft', 2, `一名警觉的天空搜寻者骑着有翼坐骑在这一带巡逻。${REMAIN}`),
   enemy(HL, 'stormwing', '风暴之翼', 'Stormwing', 'spirit', 1, 'craft', 4, `一只可怕的风暴之翼在这一带上空翱翔，随时准备出击。${REMAIN}`),
   enemy(HL, 'talon_mage', '利爪法师', 'Talon Mage', 'spirit', 2, 'craft', 3, `一名强大的利爪法师掌控着这一带。${REMAIN}`),
