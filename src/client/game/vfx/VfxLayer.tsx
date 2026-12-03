@@ -1,7 +1,7 @@
 // 版图特效层：盖在版图 SVG 上的一张画布（不接收鼠标），画环境氛围、血月夜色、法术光效和稀有时刻。
 // 所有东西用版图坐标算，每帧按镜头（viewBox）换算到屏幕，所以缩放、拖动、旋转都对得上。
 // 性能：一张画布、最多 30 帧、预渲染光点贴图、粒子数有上限；没有东西要动时循环自己停下。
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { GameView } from '../../../engine/view';
 import { alive } from '../../../engine/stats';
 import { prefs } from '../../store';
@@ -45,6 +45,8 @@ interface S {
   view: GameView;
   rects: Record<string, Rect>;
   cam: Cam;
+  /** 上一次画画布时用的镜头 */
+  drawnCam?: Cam;
   board: string;
   amb: Ambient;
   ambKey: string;
@@ -67,6 +69,14 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
   S.view = view;
   S.rects = rects;
   S.cam = cam;
+  const camMoved = () => { const d = S.drawnCam, c = S.cam; return !d || d.x !== c.x || d.y !== c.y || d.w !== c.w || d.h !== c.h; };
+  // 镜头一变就在同一帧重画（不等 30 帧的节流，也不等空闲的循环醒来），否则缩放 / 平移时画布上的东西落后版图一两帧，看着像抖
+  useLayoutEffect(() => {
+    if (!camMoved()) return;
+    cancelAnimationFrame(S.raf);
+    S.raf = 0;
+    frame(performance.now());
+  }, [cam.x, cam.y, cam.w, cam.h]);
   S.board = board;
   const level = ambientLevel();
 
@@ -126,13 +136,14 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
     const k = prefs.value.speed;
     const moving = lvl > 0 && k > 0 && !document.hidden;
     // 最多 30 帧
-    if (S.last && ts - S.last < 31 && (moving || live.length)) { S.raf = requestAnimationFrame(frame); return; }
+    if (!camMoved() && S.last && ts - S.last < 31 && (moving || live.length)) { S.raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.06, S.last ? (ts - S.last) / 1000 : 0.016);
     S.last = ts;
     const g = cv.getContext('2d');
     if (!g) return;
     const { w: cw, h: ch, dpr } = S.size;
     const cam = S.cam;
+    S.drawnCam = cam;
     const s = Math.min(cw / cam.w, ch / cam.h);
     const ox = (cw - cam.w * s) / 2 - cam.x * s, oy = (ch - cam.h * s) / 2 - cam.y * s;
     g.setTransform(1, 0, 0, 1, 0, 0);

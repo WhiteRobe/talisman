@@ -4,7 +4,7 @@
 // · 战斗焦点（focus）：战斗动画期间版图其余部分轻微虚化、加暗角，交战格留在焦点里（只在战斗期间挂上 backdrop-filter）；
 // · 版图视差（parallax）：鼠标移动时底图和前景（特效画布）反向轻移几像素。
 // 性能：一张画布、最多 30 帧、预渲染光点贴图、粒子数有上限；没有东西要动或页面在后台时循环停下。
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { GameView } from '../../../engine/view';
 import { prefs } from '../../store';
 import type { Cam } from '../camera';
@@ -27,6 +27,8 @@ interface Glow { seat: number; color: string; big: boolean; t0: number; life: nu
 
 interface S {
   cam: Cam;
+  /** 上一次画画布时用的镜头 */
+  drawnCam?: Cam;
   view: GameView;
   snow: number;
   mist: number;
@@ -82,6 +84,14 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
   if (!sRef.current) sRef.current = { cam, view, snow: 0, mist: 0, flakes: [], puffs: [], motes: [], moves: [], rings: [], glows: [], raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 } };
   const S = sRef.current;
   S.cam = cam;
+  const camMoved = () => { const d = S.drawnCam, c = S.cam; return !d || d.x !== c.x || d.y !== c.y || d.w !== c.w || d.h !== c.h; };
+  // 镜头一变就在同一帧重画（不等 30 帧的节流，也不等空闲的循环醒来），否则缩放 / 平移时画布上的东西落后版图一两帧，看着像抖
+  useLayoutEffect(() => {
+    if (!camMoved()) return;
+    cancelAnimationFrame(S.raf);
+    S.raf = 0;
+    frame(performance.now());
+  }, [cam.x, cam.y, cam.w, cam.h]);
   S.view = view;
   S.snow = w.snow;
   S.mist = w.mist;
@@ -195,13 +205,14 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
     const wActive = weather > 0 && (S.snow > 0 || S.mist > 0);
     const busy = S.motes.length || S.moves.length || S.rings.length || S.glows.length;
     // 最多 30 帧
-    if (S.last && ts - S.last < 31 && (wActive || busy)) { S.raf = requestAnimationFrame(frame); return; }
+    if (!camMoved() && S.last && ts - S.last < 31 && (wActive || busy)) { S.raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.06, S.last ? (ts - S.last) / 1000 : 0.016);
     S.last = ts;
     const g = c.getContext('2d');
     if (!g) return;
     const { w: cw, h: ch, dpr } = S.size;
     const cam = S.cam;
+    S.drawnCam = cam;
     const s = Math.min(cw / cam.w, ch / cam.h);
     const ox = (cw - cam.w * s) / 2 - cam.x * s, oy = (ch - cam.h * s) / 2 - cam.y * s;
     const now = performance.now();
