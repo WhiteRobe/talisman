@@ -236,14 +236,16 @@ describe('房间：掉线托管、超时、重连', () => {
     expect(b.last('turn')!.waits.length).toBe(2);
     // 爱丽丝选了，鲍勃一直不选
     playFor(t, a, 0);
-    expect(g.pendingFor(1)).toBeTruthy();
+    const stuck = g.pendingFor(1);
+    expect(stuck).toBeTruthy();
     vi.advanceTimersByTime(29000);
     t.core.alarm();
-    expect(g.pendingFor(1)).toBeTruthy();
+    expect(g.pendingFor(1)).toBe(stuck);
     vi.advanceTimersByTime(1100);
     t.core.alarm();
     vi.advanceTimersByTime(10);
-    expect(g.pendingFor(1)).toBeUndefined();
+    // 超时的那一问已由 AI 代选（AI 的选择可能马上又引出鲍勃的下一问，所以不要求此刻没有待选）
+    expect(g.pendingFor(1)).not.toBe(stuck);
     expect(a.of('notice').some((n) => n.text === '鲍勃 超时，由 AI 代选')).toBe(true);
   });
 
