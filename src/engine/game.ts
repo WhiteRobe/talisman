@@ -38,8 +38,10 @@ export function rerollStakes(p: Player, mine: number, theirs: number, base: numb
  * 1：开局没洗冒险 / 地下城 / 法术牌堆；2 起开局洗牌（main 里按 v >= 2 区分，1 的旧存档仍能回放）。
  * 3：林地、先驱者 + 龙、血月、圣池 + 高地、冥界 / 深渊国度 / 促销 + 大灾变 + 城市、火焰之地补完机制，新增了大量询问决策。
  *    这些新机制没有按版本号分支，v < 3 的存档回放到新决策处会错位（Game.replay 抛“回放失败”）。
+ * 5：逐张核对基础版、收割者、地下城、冰霜之地、城市，新增询问（德鲁伊遭遇前改阵营、守护术 / 复原保随从、命运宝珠是否使用、
+ *    武僧 / 牧师祈祷 5→6、冰霜之地黑冰时机等），同样没有按版本号分支，旧存档回放到这些位置会错位。
  */
-export const ENGINE_VERSION = 4;
+export const ENGINE_VERSION = 5;
 
 /** 结束当前角色的回合 */
 export class EndTurn {
@@ -256,6 +258,8 @@ export class Game {
   *ask(seat: number, tag: DecisionTag, prompt: string, options: Option[], extra: AskExtra = {}): Gen<Choice> {
     if (options.length === 0) throw new Error(`没有选项：${prompt}`);
     const { resp, ...rest } = extra;
+    // -0 的估值经 JSON 往返会变成 0（存档 / 联机同步后决策对不上），统一成 0
+    for (const o of options) if (Object.is(o.rate, -0)) o.rate = 0;
     const d: Decision = { seat, tag, prompt, options, ...rest };
     if (resp) {
       const def = resp.def ?? (tag === 'yesno' ? 'no' : undefined);
@@ -357,6 +361,16 @@ export class Game {
    */
   *loseFollower(p: Player, f: CardInst, why: string, kill = false): Gen<boolean> {
     if (kill) for (const h of REG.hooks) if (h.followerKilled && (yield* h.followerKilled(this, p, f))) return true;
+    // 守护术：也能防止随从被杀死（持有者自己施放）
+    if (kill && p.followers.includes(f) && !f.raised && !f.charmed && f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist') {
+      const sp = p.spells.find((c) => c.id === 'preservation');
+      const worth = ['maiden', 'unicorn', 'prince', 'princess', 'mule', 'gnome', 'guide'].includes(kindOf(f.id)) || !!CARD[f.id]?.mods;
+      if (sp && canCastNow(this, p) && (yield* this.yesNo(p.seat, `${cardName(f.id)}就要被杀死了（${why}），要不要施放【守护术】保住它？`, '施放', '不施放', [worth ? 0.4 : -0.2, 0], { resp: { src: 'preservation' } }))
+        && (yield* castSpell(this, p, sp))) {
+        this.log(`【守护术】保住了${cardName(f.id)}`, { seat: p.seat });
+        return true;
+      }
+    }
     p.followers = p.followers.filter((x) => x !== f);
     if (!kill) for (const h of REG.hooks) if (h.followerDiscarded && (yield* h.followerDiscarded(this, p, f, why))) return false;
     this.discard(f, p);
@@ -963,7 +977,7 @@ export class Game {
     const k = kindOf(c.id);
     if (k === 'bag_of_gold' || k === 'two_bags_of_gold' || k === 'three_bags_of_gold') {
       // 寻金器 +2；藏宝图 +1
-      this.gainGold(p, (k === 'bag_of_gold' ? 1 : k === 'two_bags_of_gold' ? 2 : 3) + (p.objects.some((o) => o.id === 'gold_seeker') ? 2 : 0) + (p.objects.some((o) => o.id === 'treasure_map_highland') ? 1 : 0));
+      this.gainGold(p, (k === 'bag_of_gold' ? 1 : k === 'two_bags_of_gold' ? 2 : 3) + (p.objects.some((o) => o.id === 'gold_seeker') && magicUsable(this.s) ? 2 : 0) + (p.objects.some((o) => o.id === 'treasure_map_highland') ? 1 : 0));
       this.discard(c);
       return true;
     }

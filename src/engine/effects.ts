@@ -1,10 +1,11 @@
 // 冒险牌效果：事件、陌生人、地点。
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from './game';
-import { alive, craft, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, regionOf, spellLimit, strength } from './stats';
+import { alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, regionOf, spellLimit, strength } from './stats';
 import type { CardInst, Option, Player } from './types';
+import { ALIGN_ZH, type Alignment } from './types';
 import { fightCreature } from './combat';
-import { shop } from './encounter';
+import { shop, thiefFreebie } from './encounter';
 import { pickSpace, regionSpaces } from './turn';
 import { REG } from './registry';
 
@@ -46,6 +47,21 @@ export function* missTurn(g: Game, q: Player, rest: boolean): Gen {
   }
   q.miss++;
   g.log(`${q.name} 会失去下一回合`, { seat: q.seat });
+}
+
+/**
+ * 德鲁伊“可以随意改变阵营”（每回合一次）：在阵营决定结果的遭遇之前询问（FAQ：抽到影响阵营的事件时可以立刻改阵营）。
+ * rate 给出各阵营下这次遭遇的好坏；换阵营要丢下的物品另扣分。各阵营结果都一样时不问。
+ */
+export function* druidShift(g: Game, p: Player, what: string, rate: (a: Alignment) => number): Gen {
+  if (!isChar(p, 'druid') || p.alignTurn === g.s.turn || !alive(p)) return;
+  const all: Alignment[] = ['good', 'neutral', 'evil'];
+  const score = (a: Alignment) => rate(a) - (a === p.align ? 0 : 0.5 * p.objects.filter((o) => !canOwn({ ...p, align: a }, o.id)).length + 0.05);
+  if (all.every((a) => rate(a) === rate(p.align))) return;
+  const v = yield* g.ask(p.seat, 'choice', `德鲁伊：结算【${what}】之前，要不要改变阵营？（现在是${ALIGN_ZH[p.align]}，每回合只能换一次）`, all.map((a) => ({
+    v: a, label: a === p.align ? `保持${ALIGN_ZH[a]}` : `换成${ALIGN_ZH[a]}阵营`, rate: score(a),
+  })), { resp: { def: p.align, src: 'char:druid' } });
+  if (v !== p.align) g.setAlign(p, v as Alignment);
 }
 
 const inRegion = (g: Game, region: string) => g.living().filter((q) => regionOf(q.space) === region);
@@ -109,7 +125,10 @@ function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
     return;
   }
   if (REG.event[c.id]) return yield* REG.event[c.id](g, p, c, rest);
-  switch (kindOf(c.id)) {
+  const k = kindOf(c.id);
+  if (k === 'angel' || k === 'devil') yield* druidShift(g, p, d.name, (a) => (a === 'neutral' ? 0 : (a === 'good') === (k === 'angel') ? 0.5 : -0.6));
+  if (k === 'mephistopheles') yield* druidShift(g, p, d.name, (a) => (a === 'evil' ? 0.5 : 0));
+  switch (k) {
     case 'angel':
       if (p.align === 'good') g.gainLife(p, 1);
       else if (p.align === 'evil') yield* g.loseLife(p, 1, '天使');
@@ -157,13 +176,18 @@ function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
     case 'market_day': {
       const order = [...s.players.slice(p.seat), ...s.players.slice(0, p.seat)].filter(alive);
       for (const q of order) {
-        yield* shop(g, q, MARKET, '集市日');
+        if (isChar(q, 'thief')) yield* thiefFreebie(g, q);
+        yield* shop(g, q, MARKET, '集市日', false);
       }
       return;
     }
     case 'mephistopheles':
       if (p.align === 'evil') yield* g.gainCraft(p, 1);
-      else g.setAlign(p, 'evil');
+      else {
+        // 强制转阵营，不受“每回合只能换一次”限制（德鲁伊本回合换过也照转）
+        p.alignTurn = -1;
+        g.setAlign(p, 'evil');
+      }
       return;
     case 'raiders':
       if (p.gold > 0) {
@@ -231,7 +255,10 @@ function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
   yield* visitCard(g, p, c, 'stranger');
   if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `【卢格的斗篷】：要不要避开【${cardName(c.id)}】？`, '避开', '照常遭遇', [0, 0.1], { resp: { src: 'lughs_cloak', stakes: 'blind' } }))) return;
   if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);
-  switch (kindOf(c.id)) {
+  const k = kindOf(c.id);
+  if (k === 'fairy' || k === 'phantom') yield* druidShift(g, p, cardName(c.id), (a) => (a === (k === 'fairy' ? 'good' : 'evil') ? 0.5 : 0));
+  if (k === 'mage' && p.spells.length < spellLimit(s, p)) yield* druidShift(g, p, cardName(c.id), (a) => (a === 'good' ? 0.4 : 0));
+  switch (k) {
     case 'enchanter':
     case 'fairy':
     case 'phantom': {
@@ -337,7 +364,8 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
       throw new Moved(true);
     }
     case 'market':
-      yield* shop(g, p, MARKET, '集市');
+      if (isChar(p, 'thief')) yield* thiefFreebie(g, p);
+      yield* shop(g, p, MARKET, '集市', false);
       return;
     case 'marsh':
       if (strength(s, p) < 5) {

@@ -135,7 +135,8 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (vs && !prep.artefact && hasObj(p, 'ancient_artefact') && magicUsable(s, ctx) && !noObj) opts.push({ v: 'artefact', label: '启动远古神器（掷 1 颗骰：1 爆炸并失去 1 条生命，2 爆炸，5 攻击 +1，6 攻击 +3）', rate: 0 });
     // 幸运符：攻击骰直接取 6
     if (!prep.fixedRoll && p.objects.some((o) => kindOf(o.id) === 'lucky_charm') && !noObj) opts.push({ v: 'charm', label: '弃掉幸运符，攻击骰直接取 6', rate: 0.1 });
-    if (vs && hasObj(p, 'wand_of_dragonfire') && magicUsable(s, ctx) && !prep.wand && !noObj) opts.push({ v: 'wand', label: `使用龙焰魔杖（1 骰 + 技巧 ${craft(s, p)}）`, rate: 0.4 });
+    // 龙焰魔杖：只在战斗（不是灵能战斗）前用，和对方的力量比
+    if (vs && !psychic && hasObj(p, 'wand_of_dragonfire') && magicUsable(s, ctx) && !prep.wand && !noObj) opts.push({ v: 'wand', label: `使用龙焰魔杖（1 骰 + 技巧 ${craft(s, p)}）`, rate: 0.4 });
     // 灯神寄存的战斗法术
     if (vs && prep.proxy === undefined && !ctx.glade && s.destroyMagic === null && !noFol && !rr?.noSpells) for (const f of p.followers.filter((x) => x.id === 'genie' && x.held?.length)) {
       for (const id of new Set(f.held)) {
@@ -207,6 +208,8 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (v === 'hound') {
       prep.proxy = 3 + proxyBonus(g, p, proxyFol!, psychic);
       prep.hound = true;
+      // 女勇士、忠犬：按代打随从结算（落败被杀死、回合结束；打赢角色时对方只失去 1 条生命）
+      prep.proxyCard = proxyFol;
       g.log(`${cardName(proxyFol!.id)}冲了上去`, { seat: p.seat });
       continue;
     }
@@ -448,7 +451,8 @@ function* rerollFace(g: Game, p: Player): Gen<number> {
   if (hasFol(p, 'luna')) return Number(yield* g.ask(p.seat, 'choice', '露娜：这颗骰子要几点？', [6, 5, 4, 3, 2, 1].map((d) => ({ v: String(d), label: String(d), rate: d / 6 }))));
   // 命运宝珠：掷 2 颗选 1 颗；掷出对子则失去全部命运，宝珠也碎掉
   const orb = p.objects.find((o) => o.id === 'orb_of_destiny');
-  if (orb && magicUsable(g.s)) {
+  // 命运宝珠是“可以”：掷出对子会失去全部命运，命运多时 AI 不轻易用
+  if (orb && magicUsable(g.s) && (yield* g.yesNo(p.seat, '要不要用【命运宝珠】掷 2 颗骰选 1 颗？（掷出对子会失去全部命运，宝珠也碎掉）', '用宝珠', '照常重掷', [p.fate <= 1 ? 0.4 : 0.1, 0], { resp: { src: 'orb_of_destiny' } }))) {
     const a = g.d6();
     const b = g.d6();
     g.log(`【命运宝珠】掷出 ${a}、${b}`, { kind: 'roll', dice: [a, b], seat: p.seat });
@@ -1005,11 +1009,12 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
     plusA = plusB = 0;
     // 厄运术：攻击骰直接为 1，不能重掷
     const fa = pb.freeze || pa.proxy !== undefined ? undefined : yield* forcedRoll(g, a, (x) => (baseA + x[0] > baseB + 3.5 ? 1 : -1));
-    da = pb.freeze ? [0] : fa !== undefined ? [fa] : yield* attackRoll(g, a, psychic);
+    // 幸运符 / 灌铅骰：攻击骰直接取固定点数
+    da = pb.freeze ? [0] : fa !== undefined ? [fa] : pa.fixedRoll && pa.proxy === undefined ? [pa.fixedRoll] : yield* attackRoll(g, a, psychic);
     const dbFlail = pa.proxy === undefined && !pb.freeze && fa === undefined && flail(g, a, pa, da);
     const noB = pa.assassinate || pa.freeze || dbFlail;
     const fb = noB || pb.proxy !== undefined ? undefined : yield* forcedRoll(g, b, (x) => (baseB + x[0] > baseA + 3.5 ? 1 : -1));
-    db = noB ? [] : fb !== undefined ? [fb] : yield* attackRoll(g, b, psychic);
+    db = noB ? [] : fb !== undefined ? [fb] : pb.fixedRoll && pb.proxy === undefined ? [pb.fixedRoll] : yield* attackRoll(g, b, psychic);
     if (db.length && fb === undefined && pb.proxy === undefined && !pa.freeze && flail(g, b, pb, db)) da.splice(0, da.length, 0);
     // 扩展钩子改写攻击骰（鲜血连枷：2 颗相加、对子自动落败；被俘获的龙：2 颗取高）
     autoA = pa.proxy === undefined && !!da[0] && REG.hooks.some((h) => h.attackDice?.(g, a, da, psychic, b));
@@ -1151,6 +1156,11 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   yield* over(res);
   g.log(`${win.name} 战胜了 ${lose.name}`, { kind: 'fight', seat: win.seat, fight: info });
   tallyBoth(res);
+  // 屠魔者：在战斗或灵能战斗中落败就离开（与生物战斗时在 settle 里处理）
+  if ((lose === a ? pa : pb).proxy === undefined) for (const f of lose.followers.filter((x) => x.id === 'fiend_slayer')) {
+    g.log(`${cardName(f.id)}离开了 ${lose.name}`, { seat: lose.seat });
+    yield* g.loseFollower(lose, f, '离开');
+  }
   if (!psychic) yield* swashbuckle(g, win);
   if (win === a && avenger) {
     const h = a.followers.find((f) => f.id === 'holy_avenger')!;
@@ -1166,13 +1176,21 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   // 佣兵剑客替你赢了：对方只失去 1 条生命
   const wpc = (win === a ? pa : pb).proxyCard;
   if (wpc) {
-    yield* g.loseLife(lose, 1, `败给 ${win.name} 的${cardName(wpc.id)}`, { armour: !psychic, fight: true, psychic });
+    if (yield* g.loseLife(lose, 1, `败给 ${win.name} 的${cardName(wpc.id)}`, { armour: !psychic, fight: true, psychic })) yield* warhorseLeaves(g, lose);
     // 代打的随从赢了（友善巨人：抛弃在所在格）
     for (const h of REG.hooks) if (h.proxyResult) yield* h.proxyResult(g, win, wpc, 'win');
     return;
   }
   for (const h of REG.hooks) if (h.beforeReward && (yield* h.beforeReward(g, win, lose, psychic))) return;
   yield* claimReward(g, win, lose, psychic, win === a && pa.assassinate);
+}
+
+/** 战马：在战斗或灵能战斗中失去生命，必须弃掉（角色对角色） */
+function* warhorseLeaves(g: Game, p: Player): Gen {
+  for (const f of p.followers.filter((x) => kindOf(x.id) === 'warhorse')) {
+    g.log(`${cardName(f.id)}离开了 ${p.name}`, { seat: p.seat });
+    yield* g.loseFollower(p, f, '离开');
+  }
 }
 
 function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assassinated: boolean): Gen {
@@ -1218,7 +1236,12 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
         g.log(`${lose.name} 被冻伤，失去下一回合`, { seat: lose.seat });
       }
       if (psychic && isChar(win, 'ghoul')) g.gainLife(win, 1);
-      else if (!psychic && hasObj(win, 'runesword') && magicUsable(g.s)) g.gainLife(win, 1);
+      // 符文剑：本场实际用上了它（武僧、牧师之类不能用武器的不算）
+      else if (!psychic && runeswordUsable(g, win, {})) g.gainLife(win, 1);
+      // 窃命刃：战斗中击败角色并让他失去生命，获得 1 点命运
+      if (!psychic && hasObj(win, 'fate_stealer') && magicUsable(g.s)) g.gainFate(win, 1);
+      // 战马：在战斗或灵能战斗中失去生命就离开
+      yield* warhorseLeaves(g, lose);
       if (win.quest) win.quest.lifeTaken = true;
       for (const h of REG.hooks) if (h.afterVictory) yield* h.afterVictory(g, win, lose);
     }
