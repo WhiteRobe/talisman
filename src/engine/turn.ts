@@ -116,7 +116,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
     // 私人日志、智慧之途：所需点数 -1
     const need = Math.max(1, s.options.trophy - (hasObj(p, 'personal_journal') ? 1 : 0) - (p.path === 'path_of_wisdom' ? 1 : 0));
     while (total >= need) {
-      const ok = yield* g.yesNo(p.seat, `战利品（${kind === 'str' ? '力量' : '技巧'}）累计 ${total} 点，兑换 1 点${kind === 'str' ? '力量' : '技巧'}？`, '兑换', '暂不', [0.8, 0]);
+      const ok = yield* g.yesNo(p.seat, `${kind === 'str' ? '力量' : '技巧'}战利品攒够了 ${total} 点，要不要换 1 点${kind === 'str' ? '力量' : '技巧'}？`, '换', '先不换', [0.8, 0]);
       if (!ok) break;
       const pick = minimalSubset(cards.filter((c) => p.trophies.includes(c)).map((c) => ({ c, v: val(c) })), need);
       for (const { c } of pick) {
@@ -125,7 +125,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
       }
       // 古橡：可以改为放 1 个生长标记（至多 5 个）
       const grown = (p.tokens?.growthRed ?? 0) + (p.tokens?.growthBlue ?? 0);
-      if (isChar(p, 'ancient_oak') && grown < 5 && (yield* g.yesNo(p.seat, '古橡：改为放 1 个生长标记（生命值 +1，并按朝向 +1 力量或技巧）？', '长出新枝', `获得 1 点${kind === 'str' ? '力量' : '技巧'}`, [0.6, 0.3]))) {
+      if (isChar(p, 'ancient_oak') && grown < 5 && (yield* g.yesNo(p.seat, '古橡：要不要改放 1 个生长标记？（生命 +1，再按朝向让力量或技巧 +1）', '长出新枝', `获得 1 点${kind === 'str' ? '力量' : '技巧'}`, [0.6, 0.3]))) {
         p.tokens ??= {};
         const side = kind === 'str' ? 'growthRed' : 'growthBlue';
         p.tokens[side] = (p.tokens[side] ?? 0) + 1;
@@ -138,7 +138,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
   // 回合结束时可以施放毁灭魔法
   const dm = p.spells.find((c) => c.id === 'destroy_magic');
   if (dm && canCastNow(g, p) && s.destroyMagic === null) {
-    const ok = yield* g.yesNo(p.seat, '回合结束：施放【毁灭魔法】？（直到你下回合开始，所有人都不能施法或使用魔法物品）', '施放', '不施放', [-0.3, 0], { resp: { src: 'destroy_magic' } });
+    const ok = yield* g.yesNo(p.seat, '回合结束：要不要施放【毁灭魔法】？（到你下回合开始前，谁都不能施法，也不能用魔法物品）', '施放', '不施放', [-0.3, 0], { resp: { src: 'destroy_magic' } });
     if (ok && (yield* castSpell(g, p, dm))) s.destroyMagic = p.seat;
   }
   // 蟾蜍倒数
@@ -212,7 +212,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       if (!one) {
         const tp = p.spells.find((c) => c.id === 'teleport');
         if (tp && canCastNow(g, p)) opts.push({ v: 'teleport', label: '施放【传送】', hint: '代替掷骰，传送到本区域任意其他格', rate: 0.3 });
-        if (isChar(p, 'elf') && SPACE[p.space].kind === 'woods') opts.push({ v: 'elfwoods', label: '穿行到同区域的另一片树林', rate: 0.2 });
+        if (isChar(p, 'elf') && SPACE[p.space].kind === 'woods') opts.push({ v: 'elfwoods', label: '穿行到本区域另一片树林', rate: 0.2 });
       }
       const kind = SPACE[p.space].kind;
       if ((kind === 'woods' || kind === 'forest') && hasObj(p, 'axe') && s.purchase['p_raft'] > 0 && !p.objects.some((o) => kindOf(o.id) === 'raft')) {
@@ -254,7 +254,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
         return yield* rollMove(g, p);
       case 'raft': {
         p.ferry = false;
-        const dest = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '渡河到');
+        const dest = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '渡河到哪一格？');
         yield* crossRiver(g, p);
         g.moveTo(p, dest, '乘木筏渡河');
         yield* afterCross(g, p);
@@ -262,7 +262,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       }
       case 'tavern': {
         p.next = null;
-        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到');
+        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到哪一格？');
         g.moveTo(p, dest, '传送');
         return true;
       }
@@ -275,12 +275,12 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       case 'teleport': {
         const c = p.spells.find((x) => x.id === 'teleport')!;
         if (!(yield* castSpell(g, p, c))) continue;
-        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到');
+        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到哪一格？');
         g.moveTo(p, dest, '传送');
         return true;
       }
       case 'elfwoods': {
-        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space && SPACE[x].kind === 'woods'), '穿行到');
+        const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space && SPACE[x].kind === 'woods'), '穿行到哪一格？');
         g.moveTo(p, dest, '穿过密林');
         return true;
       }
@@ -301,7 +301,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
 function extraMenu(g: Game, p: Player): Option[] {
   const opts: Option[] = [];
   if (isChar(p, 'druid') && p.alignTurn !== g.s.turn) {
-    for (const a of ['good', 'neutral', 'evil'] as const) if (a !== p.align) opts.push({ v: 'align:' + a, label: `改为${a === 'good' ? '善良' : a === 'evil' ? '邪恶' : '中立'}阵营`, rate: -0.5 });
+    for (const a of ['good', 'neutral', 'evil'] as const) if (a !== p.align) opts.push({ v: 'align:' + a, label: `换成${a === 'good' ? '善良' : a === 'evil' ? '邪恶' : '中立'}阵营`, rate: -0.5 });
   }
   if (hasFol(p, 'alchemist') && p.objects.length) opts.push({ v: 'alchemist', label: '让炼金术士把物品换成金币', rate: -0.5 });
   if ([...p.objects, ...p.followers].some((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist' && !isCursed(f.id))) opts.push({ v: 'ditch', label: '丢下物品或随从', rate: -1 });
@@ -319,7 +319,7 @@ function* doExtra(g: Game, p: Player, v: string): Gen<boolean> {
   }
   if (v === 'ditch') {
     const items = [...p.objects, ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist')].filter((c) => !isCursed(c.id));
-    const pick = yield* g.ask(p.seat, 'drop', '丢下哪一件？（本回合不能捡回）', [
+    const pick = yield* g.ask(p.seat, 'drop', '丢下哪一件？（这回合不能再捡回来）', [
       ...items.map((c) => ({ v: String(c.uid), label: cardName(c.id) })),
       { v: 'cancel', label: '取消' },
     ]);
@@ -344,8 +344,8 @@ export function* sellObjects(g: Game, p: Player, who: string, atLeastOne = false
     // 交金币的任务还差钱时，便宜的东西值得卖
     const short = (p.quest?.id === 'q_gold3' ? 3 : p.quest?.id === 'q_gold2' ? 2 : 0) > p.gold;
     const opts: Option[] = p.objects.map((c) => ({ v: String(c.uid), label: `卖掉【${cardName(c.id)}】${price(c) > 1 ? `（${price(c)} 金币）` : ''}`, rate: kindOf(c.id) === 'talisman' ? -1 : HIGHLAND_GEMS[kindOf(c.id)] ? 0.5 : short ? 0.4 - itemValue(g, p, c) : -0.3 }));
-    if (!atLeastOne || sold > 0) opts.push({ v: 'done', label: '完成', rate: 0 });
-    const v = yield* g.ask(p.seat, 'choice', `${who}：每件物品换 1 金币`, opts);
+    if (!atLeastOne || sold > 0) opts.push({ v: 'done', label: '不卖了', rate: 0 });
+    const v = yield* g.ask(p.seat, 'choice', `${who}：每件物品卖 1 金币`, opts);
     if (v === 'done') break;
     const c = p.objects.find((x) => String(x.uid) === v)!;
     p.objects = p.objects.filter((x) => x !== c);
@@ -517,7 +517,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
       if (steps === 1) p.rolledOne = true;
     }
     if (isChar(p, 'troll') && d === 6 && !p.enslaved) {
-      const regen = yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2], { resp: { src: 'char:troll' } });
+      const regen = yield* g.yesNo(p.seat, '掷出 6：要不要再生？（治疗 1 条生命，然后结束回合）', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2], { resp: { src: 'char:troll' } });
       if (regen) {
         g.heal(p, 1);
         throw new EndTurn('再生');
@@ -558,7 +558,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
       const sets = ([1, -1] as const).map((d) => ({ d, list: destinations(p.space, steps, portalOk, barriers(g), g.s.options.packs, d, false, mustStop(g, p)) })).filter((x) => x.list.length);
       if (sets.length > 1) {
         const inDg = !!PATH_OF[p.space];
-        const v = yield* g.ask(mis.by, 'choice', `误导：决定 ${p.name} 这次往哪个方向走（${steps} 格）`, sets.map((x) => ({
+        const v = yield* g.ask(mis.by, 'choice', `误导：让 ${p.name} 往哪个方向走？（${steps} 格）`, sets.map((x) => ({
           v: String(x.d),
           label: inDg ? (x.d > 0 ? '顺箭头前进' : '往回走') : x.d > 0 ? '顺时针' : '逆时针',
           hint: x.list.map((d) => (d.portal ? '威能之门' : spaceName(d.space))).join('、'),
@@ -578,7 +578,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
     }
     const opts: Option[] = dests.map((d) => ({
       v: d.v,
-      label: d.portal ? '尝试打开威能之门' : spaceName(d.space),
+      label: d.portal ? '试着打开威能之门' : spaceName(d.space),
       hint: [d.via === 'out' ? '经哨兵桥过河（要先战胜哨兵）' : d.via === 'in' ? '经哨兵桥回到外域' : '', d.portal ? '' : spaceHint(g, p, d.space)].filter(Boolean).join(' · ') || undefined,
     }));
     if (!rerolled && g.fateToSpend(p) > 0) opts.push({ v: 'reroll', label: `花 1 点命运重掷（剩 ${g.fateToSpend(p)} 点）`, rate: -0.2 });
@@ -586,7 +586,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
       g.log(`${p.name} 被屏障挡住，无处可走`, { seat: p.seat });
       throw new EndTurn('无路可走');
     }
-    v = yield* g.ask(p.seat, 'move', `移动 ${steps} 格：选择目的地`, opts, { spaces: dests.map((d) => d.space) });
+    v = yield* g.ask(p.seat, 'move', `移动 ${steps} 格：去哪一格？`, opts, { spaces: dests.map((d) => d.space) });
     if (v !== 'reroll') break;
     rerolled = true;
     g.payFate(p);
@@ -601,7 +601,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
       if (r === 'land') return true;
       steps = r;
     }
-    if (isChar(p, 'troll') && steps === 6 && (yield* g.yesNo(p.seat, '掷出 6：要再生（治疗 1 条生命并结束回合）吗？', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2], { resp: { src: 'char:troll' } }))) {
+    if (isChar(p, 'troll') && steps === 6 && (yield* g.yesNo(p.seat, '掷出 6：要不要再生？（治疗 1 条生命，然后结束回合）', '再生', '照常移动', [p.lives < 4 ? 0.6 : -0.5, 0.2], { resp: { src: 'char:troll' } }))) {
       g.heal(p, 1);
       throw new EndTurn('再生');
     }
@@ -651,7 +651,7 @@ function* hop(g: Game, p: Player): Gen {
     const i = r.indexOf(p.space);
     next = from && r.includes(from) && (r.indexOf(from) - i + r.length) % r.length <= r.length / 2 ? r[(i - 1 + r.length) % r.length] : r[(i + 1) % r.length];
   }
-  if (!next || !(yield* g.yesNo(p.seat, `跳跳：跳到下一格（${spaceName(next)}）？`, '跳过去', '留下', [-0.1, 0], { resp: { src: 'hopper', stakes: 'blind' } }))) return;
+  if (!next || !(yield* g.yesNo(p.seat, `【跳跳】：要不要跳到下一格（${spaceName(next)}）？`, '跳过去', '留下', [-0.1, 0], { resp: { src: 'hopper', stakes: 'blind' } }))) return;
   g.moveTo(p, next, '跳跳带着你跳');
 }
 
@@ -677,11 +677,11 @@ function spaceHint(g: Game, p: Player, id: string): string {
   const sp = SPACE[id];
   const st = g.s.spaces[id];
   const parts: string[] = [];
-  if (isDeepRealmSpace(id) && !isDeepRealmSpace(p.space)) parts.push('进入深渊国度，进入即停');
+  if (isDeepRealmSpace(id) && !isDeepRealmSpace(p.space)) parts.push('进入深渊国度（进去就停下）');
   if (sp.draw) parts.push(st.cards.length >= sp.draw ? '不用抽牌' : `抽 ${sp.draw - st.cards.length} 张`);
   else parts.push(sp.text.split(/[。\n]/)[0].slice(0, 18));
   const named = st.cards.filter((c) => c.id !== 'hex').map((c) => cardName(c.id));
-  if (named.length) parts.push('格上：' + named.slice(0, 3).join('、') + (named.length > 3 ? '…' : ''));
+  if (named.length) parts.push('这里有：' + named.slice(0, 3).join('、') + (named.length > 3 ? '……' : ''));
   if (st.cards.some((c) => c.id === 'hex')) parts.push('妖咒！');
   if (st.gold) parts.push(`${st.gold} 金币`);
   const who = g.others(p).filter((q) => q.space === id).map((q) => q.name);
@@ -711,7 +711,7 @@ function* openPortal(g: Game, p: Player): Gen<boolean> {
     }
     return dist.reduce((a, w, s) => a + (s <= attr ? w : 0), 0);
   };
-  const v = yield* g.ask(p.seat, 'choice', '威能之门：选择用力量破门还是用技巧撬锁（掷骰总和 ≤ 属性则成功，失败则该属性 −1）', [
+  const v = yield* g.ask(p.seat, 'choice', '威能之门：用力量破门，还是用技巧撬锁？（掷出的点数之和不超过这项属性就成功，失败这项属性 −1）', [
     { v: 'str', label: `力量破门（${st}，${2 + more} 颗骰）`, rate: prob(st, 2 + more) },
     { v: 'craft', label: `技巧撬锁（${cr}，${(oneDie ? 1 : 2) + more} 颗骰）`, rate: prob(cr, (oneDie ? 1 : 2) + more) },
   ], { spaces: [PORTAL] });
@@ -790,7 +790,7 @@ function* innerMove(g: Game, p: Player): Gen<boolean> {
   }
   if (p.space !== PLAIN) opts.push({ v: 'back', label: '回头（一路走回危难平原，忽略沿途格子）', rate: ready ? -0.3 : 0.5 });
   if (!opts.length) opts.push({ v: 'back', label: '回头', rate: 0 });
-  const v = yield* g.ask(p.seat, 'move', '内域：每回合走 1 格', opts, { spaces: opts.map((o) => o.v).filter((x) => SPACE[x]) });
+  const v = yield* g.ask(p.seat, 'move', '内域每回合只走 1 格：往哪走？', opts, { spaces: opts.map((o) => o.v).filter((x) => SPACE[x]) });
   if (v === 'stay') return true;
   if (v === 'back') {
     const to = backward(p.space);
@@ -814,7 +814,7 @@ function* commandSpell(g: Game, p: Player): Gen {
   const s = g.s;
   for (const a of p.objects.filter((o) => o.id === 'amulet')) g.ditch(p, a);
   if (p.toad > 0 || hasAmulet(s, p) || s.destroyMagic !== null) {
-    g.log(`${p.name} 此刻无法施放谕令术`, { seat: p.seat });
+    g.log(`${p.name} 现在不能施放谕令术`, { seat: p.seat });
     return;
   }
   g.log(`${p.name} 施放谕令术！`, { kind: 'card', seat: p.seat });

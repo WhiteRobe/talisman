@@ -140,7 +140,7 @@ describe('深渊国度：进入与离开的流程', () => {
 
 describe('深渊国度：AI 是否走进去', () => {
   const decision = (seat: number): Decision => ({
-    seat, tag: 'move', prompt: '移动 2 格：选择目的地', spaces: ['x1', 'c16'],
+    seat, tag: 'move', prompt: '移动 2 格：去哪一格？', spaces: ['x1', 'c16'],
     options: [{ v: 'x1', label: '鼠道' }, { v: 'c16', label: '鹅卵石巷' }],
   });
   it('强的角色愿意下去，弱的或残血的不下去', () => {
