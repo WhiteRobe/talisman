@@ -1,10 +1,10 @@
 // 成就奖励（外观）的客户端状态：自己账号的装备、对局里各座位的外观。
 // 没登录 / 游客：全部默认外观。登录正式账号后拉一次 GET /api/cosmetics；装备改动走 PUT（服务端校验只能装备已解锁的）。
 import { computed, effect, signal } from '@preact/signals';
-import { DEFAULT_EQUIP, publicLook, type CosmeticsMine, type Equip, type RewardKind, type SeatLook } from '../../shared/rewards';
+import { BOARD_SCENE, DEFAULT_EQUIP, REWARD, boardSceneOf, publicLook, sourceText, type CosmeticsMine, type Equip, type RewardKind, type SeatLook } from '../../shared/rewards';
 import { api } from '../api';
 import { achAccount, achMine } from '../achievements/store';
-import { toast } from '../store';
+import { prefs, setPrefs, toast } from '../store';
 import { charArtV } from '../art';
 
 /** 自己账号的装备与已解锁的奖励（服务端为准）；没登录 / 游客 / 还没拉到时为 null */
@@ -12,6 +12,52 @@ export const cosMine = signal<CosmeticsMine | null>(null);
 
 /** 自己当前的外观：没登录正式账号时全部默认 */
 export const myEquip = computed<Equip>(() => (achAccount.value && cosMine.value ? cosMine.value.equip : DEFAULT_EQUIP));
+
+/** 已解锁的奖励 id（含默认外观）；没登录 / 游客 / 还没拉到时只有默认外观 */
+export const myUnlocked = computed<Set<string>>(() => new Set(achAccount.value && cosMine.value ? cosMine.value.unlocked : []));
+
+/** 重绘版图用哪张风景（scene-a|b|c）：装备的版图画风，没解锁的退回晨雾 B */
+export const myBoardScene = computed<string>(() => boardSceneOf(myEquip.value.board, myUnlocked.value));
+
+/** 设置和宝库里的版图风格：经典（原版扫描，始终可选）+ 三档版图画风（成就奖励） */
+export type BoardStyleKey = 'classic' | 'mist' | 'warm' | 'autumn';
+export const BOARD_STYLES: { key: BoardStyleKey; icon: string; name: string }[] = [
+  { key: 'classic', icon: '📜', name: '经典' },
+  { key: 'mist', icon: '🌫️', name: REWARD['board:mist'].name },
+  { key: 'warm', icon: '☀️', name: REWARD['board:warm'].name },
+  { key: 'autumn', icon: '🍂', name: REWARD['board:autumn'].name },
+];
+
+/** 这档版图风格能不能选（经典和晨雾人人可选） */
+export const boardStyleOpen = (k: BoardStyleKey) => k === 'classic' || !!REWARD[`board:${k}`]?.base || myUnlocked.value.has(`board:${k}`);
+
+/** 没解锁时的获得条件（悬停提示） */
+export function boardStyleLock(k: BoardStyleKey): string {
+  const t = sourceText(`board:${k}`, (id) => !!achMine.value?.unlocks[id]);
+  return achAccount.value ? t : `登录正式账号后${t}`;
+}
+
+/** 当前的版图风格：经典，或装备着的画风（没解锁的算晨雾） */
+export const myBoardStyle = computed<BoardStyleKey>(() => {
+  if (prefs.value.boardStyle !== 'redrawn') return 'classic';
+  const k = myEquip.value.board;
+  return boardStyleOpen(k as BoardStyleKey) && k in BOARD_SCENE ? (k as BoardStyleKey) : 'mist';
+});
+
+/** 选一档版图风格：经典只改本地设置；画风先装备（登录账号时存到服务端）再切到重绘 */
+export async function pickBoardStyle(k: BoardStyleKey): Promise<boolean> {
+  if (k === 'classic') {
+    setPrefs({ boardStyle: 'classic' });
+    return true;
+  }
+  if (!boardStyleOpen(k)) {
+    toast(`🔒 ${boardStyleLock(k)}`);
+    return false;
+  }
+  if (achAccount.value && cosMine.value && cosMine.value.equip.board !== k && !(await equipReward('board', k))) return false;
+  setPrefs({ boardStyle: 'redrawn' });
+  return true;
+}
 
 let loading: Promise<void> | null = null;
 

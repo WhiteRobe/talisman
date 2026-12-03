@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ACH, ACHIEVEMENTS, TOTAL_POINTS } from '../src/shared/achievements';
+import { SCENE_IDS } from '../src/client/game/board-art';
 import {
-  DEFAULT_EQUIP, KINDS, POINT_TIERS, REWARD, REWARDS, applyEquip, cleanLook, normalizeEquip, publicLook, sourceText, unlockedRewards, type EquipCtx,
+  BOARD_SCENE, DEFAULT_EQUIP, KINDS, POINT_TIERS, REWARD, REWARDS, applyEquip, boardSceneOf, cleanLook, normalizeEquip, publicLook, sourceText, unlockedRewards, type EquipCtx,
 } from '../src/shared/rewards';
 import { CHARACTER } from '../src/data';
 import { LocalDb } from '../src/local/store';
@@ -138,6 +139,47 @@ describe('装备校验', () => {
   });
 });
 
+describe('版图画风（重绘版图的三张风景）', () => {
+  it('三档：晨雾默认（人人都有），暖阳挂【四方游历】，秋色挂【林地的终章】；分别对应 B / A / C', () => {
+    expect(REWARDS.filter((r) => r.kind === 'board').map((r) => [r.key, r.name, !!r.base])).toEqual([['mist', '晨雾', true], ['warm', '暖阳', false], ['autumn', '秋色', false]]);
+    expect(DEFAULT_EQUIP.board).toBe('mist');
+    expect(BOARD_SCENE).toEqual({ warm: 'scene-a', mist: 'scene-b', autumn: 'scene-c' });
+    for (const id of Object.values(BOARD_SCENE)) expect(SCENE_IDS as readonly string[]).toContain(id);
+    expect(ACH.regions_5.reward).toEqual(['title:wanderer', 'board:warm']);
+    expect(ACH.end_woodland.reward).toEqual(['board:autumn']);
+    // 两个都是银牌（难度中等）；四方游历是隐藏成就，没解锁前不透露名字
+    expect([ACH.regions_5.rarity, ACH.end_woodland.rarity]).toEqual(['silver', 'silver']);
+    expect(sourceText('board:mist')).toBe('默认外观');
+    expect(sourceText('board:autumn')).toBe('解锁【林地的终章】');
+    expect(sourceText('board:warm')).toBe('解锁一个隐藏成就');
+    expect(sourceText('board:warm', (id) => id === 'regions_5')).toBe('解锁【四方游历】');
+  });
+
+  it('解锁与装备：没解锁的装不上，解锁后能装；读出来没解锁的退回晨雾', () => {
+    expect(unlockedRewards([]).has('board:mist')).toBe(true);
+    expect(unlockedRewards([]).has('board:warm')).toBe(false);
+    const u = unlockedRewards(['regions_5', 'end_woodland']);
+    expect(u.has('board:warm') && u.has('board:autumn')).toBe(true);
+    expect(applyEquip(DEFAULT_EQUIP, { board: 'warm' }, ctx([]))).toMatch(/^还没解锁【暖阳】/);
+    expect(applyEquip(DEFAULT_EQUIP, { board: 'autumn' }, ctx(['end_woodland']))).toMatchObject({ board: 'autumn' });
+    expect(applyEquip(DEFAULT_EQUIP, { board: 'classic' }, ctx([]))).toBe('没有这件奖励');
+    expect(normalizeEquip({ board: 'warm' }, ctx([])).board).toBe('mist');
+    expect(normalizeEquip({ board: 'warm' }, ctx(['regions_5'])).board).toBe('warm');
+    // 只影响自己看到的画面：不发给房间
+    expect(publicLook({ ...DEFAULT_EQUIP, board: 'autumn' })).toEqual({});
+  });
+
+  it('实际用哪张风景：没解锁 / 不认识的一律退回 B', () => {
+    expect(boardSceneOf(undefined)).toBe('scene-b');
+    expect(boardSceneOf('mist')).toBe('scene-b');
+    expect(boardSceneOf('warm')).toBe('scene-b');
+    expect(boardSceneOf('warm', new Set(['board:warm']))).toBe('scene-a');
+    expect(boardSceneOf('autumn', unlockedRewards(['end_woodland']))).toBe('scene-c');
+    expect(boardSceneOf('autumn', unlockedRewards(['regions_5']))).toBe('scene-b');
+    expect(boardSceneOf('scene-a', new Set(['board:scene-a']))).toBe('scene-b');
+  });
+});
+
 // ---------- 接口：本地 node:sqlite 当 D1 ----------
 
 const SECRET = 'test-secret';
@@ -200,6 +242,12 @@ describe('外观接口', () => {
     const again = await call(b, 'GET', '/api/cosmetics', U);
     expect(again.data.equip).toMatchObject({ dice: 'dragon', title: 'dragonslayer', base: 'brass', art: { warrior: 'scarred' }, avatar: 'char:elf' });
     // 发给房间的座位外观：骰子不在里面
+    expect(await seatLookOf(db.app, U.id)).toEqual({ title: 'dragonslayer', base: 'brass', art: { warrior: 'scarred' }, avatar: 'char:elf' });
+    // 版图画风：解锁【四方游历】后能装暖阳，装备存到账号（不需要新表，装备整份存在 cosmetics.equip 里）
+    expect((await call(b, 'PUT', '/api/cosmetics', U, { board: 'warm' })).status).toBe(403);
+    await call(b, 'POST', '/api/achievements', U, { unlocks: [{ id: 'regions_5', at: 3 }] });
+    expect((await call(b, 'PUT', '/api/cosmetics', U, { board: 'warm' })).status).toBe(200);
+    expect((await call(b, 'GET', '/api/cosmetics', U)).data.equip).toMatchObject({ board: 'warm', dice: 'dragon' });
     expect(await seatLookOf(db.app, U.id)).toEqual({ title: 'dragonslayer', base: 'brass', art: { warrior: 'scarred' }, avatar: 'char:elf' });
     // 别人的账号还是默认
     expect((await call(b, 'GET', '/api/cosmetics', { id: 'u_b', name: '乙', guest: false })).data.equip).toEqual(DEFAULT_EQUIP);

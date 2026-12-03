@@ -8,12 +8,13 @@ import { ACH, ACHIEVEMENTS, charWinKey, pointsOf } from './achievements';
 import { CHARACTER } from '../data';
 
 /** 每类只装备一件的外观 */
-export type SlotKind = 'dice' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name';
+export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name';
 /** 奖励类别：单件外观 + 角色替换立绘（每个角色单独选） */
 export type RewardKind = SlotKind | 'portrait';
 
 export const KIND_ZH: Record<RewardKind, { name: string; icon: string; hint: string }> = {
   dice: { name: '骰子', icon: '🎲', hint: '3D 骰子和战斗骰子的材质（只影响你自己看到的画面）' },
+  board: { name: '版图画风', icon: '🗺', hint: '重绘版图的光线和季节，有重绘的版图一起换；原版扫描的“经典”随时可选（只影响你自己看到的画面）' },
   back: { name: '卡背', icon: '🂠', hint: '牌堆和抽牌动画的卡背主题，保留各牌堆的徽记和名字（只影响你自己看到的画面）' },
   base: { name: '棋子底座', icon: '♟', hint: '立牌底座和圆形棋子的外圈（在线时别人也看得到）' },
   frame: { name: '玩家卡片边框', icon: '🪪', hint: '左侧玩家卡片和对局总结里你那一行（在线时别人也看得到）' },
@@ -61,6 +62,10 @@ export const REWARDS: RewardDef[] = [
   r('dice', 'dragon', '龙鳞', '墨绿龙鳞纹，金色点'),
   r('dice', 'bone', '骨骰', '泛黄的旧骨头，刻出的黑点'),
   r('dice', 'gold', '黄金', '整块打磨的黄金，乌金点'),
+  // ---------- 版图画风（重绘版图的三张风景：同构图，光线 / 季节不同；见 BOARD_SCENE） ----------
+  r('board', 'mist', '晨雾', '清晨薄雾，冷蓝的天光', true),
+  r('board', 'warm', '暖阳', '午后阳光，金色暖调'),
+  r('board', 'autumn', '秋色', '初秋时节，林叶转黄'),
   // ---------- 卡背 ----------
   r('back', 'classic', '经典', '各牌堆原本的卡背', true),
   r('back', 'gilded', '烫金', '深红皮面上烫着金边金纹'),
@@ -149,6 +154,18 @@ export const POINT_TIERS: { points: number; rewards: string[] }[] = [
   { points: 1000, rewards: ['finale:dragon', 'title:legend', 'name:aurora'] },
 ];
 
+/**
+ * 版图画风 → 重绘版图的风景候选 id（client/game/board-art.ts 的 SCENE_IDS）：A 午后暖光、B 晨雾冷调、C 初秋。
+ * 晨雾是默认外观（游客也能用），另外两档靠成就解锁；原版扫描的“经典”不算奖励，是设置里的 prefs.boardStyle。
+ */
+export const BOARD_SCENE: Record<string, string> = { warm: 'scene-a', mist: 'scene-b', autumn: 'scene-c' };
+
+/** 实际用哪张风景：没解锁（或不认识）的画风一律退回晨雾。unlocked 不传 = 只认默认外观（游客） */
+export function boardSceneOf(key: string | undefined, unlocked?: { has(id: string): boolean }): string {
+  const ok = !!key && !!BOARD_SCENE[key] && (REWARD[`board:${key}`]?.base || !!unlocked?.has(`board:${key}`));
+  return BOARD_SCENE[ok ? key! : DEFAULT_EQUIP.board];
+}
+
 /** 一件奖励怎么拿：默认 / 某个成就 / 点数档位 / 用某个角色赢几局 */
 export type RewardSource = { kind: 'base' } | { kind: 'ach'; ach: string } | { kind: 'points'; points: number } | { kind: 'charwins'; char: string; wins: number };
 
@@ -197,7 +214,7 @@ export function unlockedRewards(achIds: Iterable<string>, totals: Partial<Record
 export type Equip = Record<SlotKind, string> & { art: Record<string, string>; avatar: string };
 
 export const DEFAULT_EQUIP: Equip = {
-  dice: 'ivory', back: 'classic', base: 'wood', frame: 'parchment', title: '', kill: 'shatter', hit: 'sparks', finale: 'gold', avframe: 'plain', name: 'plain',
+  dice: 'ivory', board: 'mist', back: 'classic', base: 'wood', frame: 'parchment', title: '', kill: 'shatter', hit: 'sparks', finale: 'gold', avframe: 'plain', name: 'plain',
   art: {}, avatar: '',
 };
 

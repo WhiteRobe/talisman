@@ -186,6 +186,12 @@
   background: linear-gradient(160deg, #3b2817, #22170d); border: 1px solid #6a4a22; box-shadow: inset 4px 0 0 var(--seat, #d9483b), 0 3px 8px #0008; }
 .vault-frame .pm-ava { width: 34px; height: 34px; display: grid; place-items: center; font: 700 15px var(--serif); color: #ffd98a; background: radial-gradient(#5a3a18, #1a0e05); }
 .vault-frame b { font: 700 12.5px var(--serif); }
+/* 版图画风预览：林地风景缩略图；图还没画好时只见这档的色调 */
+.vault-board { width: 132px; height: 80px; border-radius: 8px; overflow: hidden; border: 1px solid #6a4a22; box-shadow: 0 3px 8px #0008; background: linear-gradient(160deg, #4a3a22, #1f160e); }
+.vault-board img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 80%; display: block; }
+.vault-board.vb-mist { background: linear-gradient(170deg, #c8d4dc, #6f8a96 45%, #2c3c44); }
+.vault-board.vb-warm { background: linear-gradient(170deg, #ffe2a0, #c8903a 45%, #4a3010); }
+.vault-board.vb-autumn { background: linear-gradient(170deg, #f0c070, #b85a24 45%, #3a1a0a); }
 .vault-title { font: 700 14px var(--serif); color: var(--parch); }
 .vault-fin { width: 130px; height: 74px; border-radius: 10px; overflow: hidden; position: relative; background: radial-gradient(ellipse at 50% 60%, #2a1808, #060301); border: 1px solid #5a4024; }
 .vault-fin i { position: absolute; border-radius: 50%; }

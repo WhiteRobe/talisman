@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildBoardManifest, sceneCanvas, woodlandMask, BOARD_FILE } from '../scripts/artgen/board-manifest';
 import { bendMesh, fromStrip, pctOnSeg, regionOf, toStrip, unrollMesh } from '../scripts/artgen/board-strip';
-import { DETAIL_ZOOM, PLATE_FONT, SCENE_IDS, SCENE_PLACEHOLDER, plateBox, redrawPlan, ruleSummary, sceneChoices, textWidth, uprightBox } from '../src/client/game/board-art';
+import { DEFAULT_SCENE, DETAIL_ZOOM, PLATE_FONT, SCENE_IDS, SCENE_PICK, SCENE_PLACEHOLDER, plateBox, redrawPlan, ruleSummary, sceneChoices, textWidth, uprightBox } from '../src/client/game/board-art';
 import { WOODLAND_SPACES } from '../src/data';
 import { WOODLAND_CONTENT, WOODLAND_EXTRA, WOODLAND_H, WOODLAND_HOLE, WOODLAND_RECTS, WOODLAND_W } from '../src/client/game/woodland-layout';
 
@@ -87,15 +87,29 @@ describe('版图重绘素材清单（方案 B）', () => {
 
 describe('重绘版图的回退与风景选择', () => {
   const all = new Set(m.items.map((x) => `${x.board}/${x.scene ?? x.id}`));
-  it('风景齐全：默认用第一张，名牌底图有就用', () => {
+  it('风景齐全：缺省用 B（晨雾），名牌底图有就用', () => {
+    expect(DEFAULT_SCENE).toBe('scene-b');
+    expect(SCENE_PICK).toEqual({});
     const p = redrawPlan('woodland', (k) => all.has(k))!;
     expect(p.cells).toHaveLength(29);
-    expect(p.scene).toBe('/art/board-redraw/woodland/scene-a.webp');
-    expect(p.sceneId).toBe('scene-a');
+    expect(p.scene).toBe('/art/board-redraw/woodland/scene-b.webp');
+    expect(p.sceneId).toBe('scene-b');
+    // 版图画风指定的那张
+    expect(redrawPlan('woodland', (k) => all.has(k), 'scene-a')!.sceneId).toBe('scene-a');
+    expect(redrawPlan('woodland', (k) => all.has(k), 'scene-c')!.sceneId).toBe('scene-c');
+    // 不认识的 id 当没指定
+    expect(redrawPlan('woodland', (k) => all.has(k), 'scene-z')!.sceneId).toBe('scene-b');
     expect(p.plate).toBe('/art/board-redraw/woodland/plate.webp');
     expect(p.cells.find((c) => c.id === 'w4')!.extra).toEqual(WOODLAND_EXTRA.w4);
   });
-  it('设置里指定候选；指定的没画好就退回第一张已画好的', () => {
+  it('指定的画风这块版图没画好：先退回 B，B 也没画就用第一张已画好的', () => {
+    const ac = (k: string) => k === 'woodland/scene-a' || k === 'woodland/scene-c';
+    expect(redrawPlan('woodland', ac, 'scene-b')!.sceneId).toBe('scene-a');
+    expect(redrawPlan('woodland', ac)!.sceneId).toBe('scene-a');
+    const ab = (k: string) => k === 'woodland/scene-a' || k === 'woodland/scene-b';
+    expect(redrawPlan('woodland', ab, 'scene-c')!.sceneId).toBe('scene-b');
+  });
+  it('指定候选；指定的没画好就退回 B / 第一张已画好的', () => {
     const has = (k: string) => k === 'woodland/scene-b' || k === 'woodland/scene-c';
     expect(sceneChoices('woodland', has)).toEqual(['scene-b', 'scene-c']);
     expect(redrawPlan('woodland', has)!.sceneId).toBe('scene-b');

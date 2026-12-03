@@ -2,8 +2,9 @@
 // 渲染见 BoardArt.tsx，计划见 docs/BOARD-REDRAW.md，素材清单 scripts/artgen/board-assets.json。
 // 每块版图一张连续风景（"<版图>/scene-a|b|c" 三张候选，尺寸与经典底图一致），外加可选的名牌底图 "<版图>/plate"；
 // 是否已经画好看 art-manifest.ts 的 ART_BOARD。
-// 风景用哪张：设置里选的（prefs.boardScene）> SCENE_PICK 里定下的 > 第一张已画好的；
-//   prefs.boardScene = 'classic'（调试用）：用经典底图当风景占位，先看格线和名牌效果。
+// 风景用哪张：版图画风（成就奖励 board:mist|warm|autumn → scene-b|a|c，见 shared/rewards.ts 的 BOARD_SCENE；没解锁的退回晨雾 B）
+//   > SCENE_PICK 里给这块版图定下的 > DEFAULT_SCENE（B）> 第一张已画好的；
+//   开发模式下 prefs.boardPlaceholder：用经典底图当风景占位（SCENE_PLACEHOLDER），先看格线和名牌效果。
 // 回退：这块版图还没有重绘方案，或者一张风景都没有（也没开占位）→ 整块用经典底图（返回 null）；名牌底图没画 → SVG 羊皮纸。
 import { ART_BOARD } from '../art-manifest';
 import { SPACE } from '../../data';
@@ -20,9 +21,11 @@ export const REDRAW_BOARDS = Object.keys(LAYOUT) as RedrawBoard[];
 
 /** 每块版图的风景候选（board-manifest.ts 按这个列表出清单） */
 export const SCENE_IDS = ['scene-a', 'scene-b', 'scene-c'] as const;
-/** 挑定的风景：生成后看对比挑一张写进来；没写就用第一张已画好的 */
+/** 指定的画风这块版图还没画好时的缺省：某块版图想换缺省就写进来；没写就用 DEFAULT_SCENE */
 export const SCENE_PICK: Partial<Record<RedrawBoard, string>> = {};
-/** prefs.boardScene 的这个值：用经典底图当风景占位（调试） */
+/** 缺省风景：B 晨雾（免费的那档画风） */
+export const DEFAULT_SCENE = 'scene-b';
+/** 用经典底图当风景占位（开发模式的调试开关 prefs.boardPlaceholder） */
 export const SCENE_PLACEHOLDER = 'classic';
 
 export const boardArtHref = (board: string, id: string) => `/art/board-redraw/${board}/${id}.webp`;
@@ -71,13 +74,13 @@ const hasArt = (k: string) => ART_BOARD.has(k);
 /** 这块版图已经画好的风景候选 */
 export const sceneChoices = (board: string, has: (key: string) => boolean = hasArt): string[] => (LAYOUT[board as RedrawBoard] ? SCENE_IDS.filter((id) => has(`${board}/${id}`)) : []);
 
-/** 某块版图的重绘方案；null = 整块用经典底图。pick = prefs.boardScene */
+/** 某块版图的重绘方案；null = 整块用经典底图。pick = 版图画风对应的风景 id（或 SCENE_PLACEHOLDER） */
 export function redrawPlan(board: string, has: (key: string) => boolean = hasArt, pick?: string): RedrawPlan | null {
   const lay = LAYOUT[board as RedrawBoard];
   if (!lay) return null;
   const ready = sceneChoices(board, has);
   const sceneId = pick === SCENE_PLACEHOLDER ? SCENE_PLACEHOLDER
-    : [pick, SCENE_PICK[board as RedrawBoard]].find((id): id is string => !!id && ready.includes(id)) ?? ready[0];
+    : [pick, SCENE_PICK[board as RedrawBoard], DEFAULT_SCENE].find((id): id is string => !!id && ready.includes(id)) ?? ready[0];
   if (!sceneId) return null;
   const cells = Object.entries(lay.rects).map(([id, rect]): RedrawCell => {
     const sp = SPACE[id];

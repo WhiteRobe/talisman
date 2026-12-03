@@ -66,6 +66,9 @@ select { background: #120c07; color: var(--text); border: 1px solid #6a4a28; bor
 /* 不能改的设置（在线房间里非房主看到的）：看得出是灰的，鼠标也不像能点 */
 .seg button:disabled { cursor: not-allowed; }
 .seg button:disabled:not(.on) { opacity: 0.5; }
+/* 没解锁的选项（版图画风）：灰掉、带锁，但还能悬停看获得条件 */
+.seg button.locked { opacity: 0.5; filter: grayscale(1); cursor: not-allowed; }
+.seg button > i { font-style: normal; }
 fieldset:disabled .chip, .toggle:disabled, .stepper .btn:disabled { cursor: not-allowed; opacity: 0.75; }
 .seg.small button { padding: 3px 10px; font-size: 12px; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; font: 700 12px var(--serif); color: var(--muted); text-align: left; }

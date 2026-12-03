@@ -6,10 +6,12 @@ import { CHARACTER } from '../../data';
 import type { FightInfo } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { ACH, TOTAL_POINTS, pointsOf } from '../../shared/achievements';
-import { DEFAULT_EQUIP, KINDS, KIND_ZH, PORTRAITS_OF, POINT_TIERS, REWARDS, VARIANT_ZH, publicLook, sourceOf, sourceText, type Equip, type RewardDef, type RewardKind } from '../../shared/rewards';
+import { BOARD_SCENE, DEFAULT_EQUIP, KINDS, KIND_ZH, PORTRAITS_OF, POINT_TIERS, REWARDS, VARIANT_ZH, publicLook, sourceOf, sourceText, type Equip, type RewardDef, type RewardKind } from '../../shared/rewards';
 import { SEAT_COLORS, charArtV, hasCharArt, hasVariantArt, hideOnError } from '../art';
 import { achAccount, achMine, syncAch } from '../achievements/store';
-import { cosMine, equipReward, loadCosmetics, myEquip } from '../cosmetics/store';
+import { cosMine, equipReward, loadCosmetics, myBoardStyle, myEquip, pickBoardStyle, type BoardStyleKey } from '../cosmetics/store';
+import { ART_BOARD } from '../art-manifest';
+import { boardArtHref } from '../game/board-art';
 import { CosDefs, DiscRim, StandeeRim } from '../cosmetics/svg';
 import { AccAvatar, FrameDeco, NameText, TitleTag, avatarSrc } from '../cosmetics/ui';
 import { CardBack } from '../game/CardBack';
@@ -37,11 +39,19 @@ const DEMO_FIGHT_HIT: FightInfo = {
   b: { name: '刺客', base: 5, roll: [1], total: 6, char: 'assassin', parts: [{ src: '基础', n: 5 }] },
 };
 
+/** 版图画风的预览：林地风景（还没画好时只显示这档的色调）；classic = 原版扫描图 */
+function BoardThumb({ k }: { k: string }) {
+  const scene = BOARD_SCENE[k];
+  const src = k === 'classic' ? '/art/board/woodland.webp' : ART_BOARD.has(`woodland/${scene}`) ? boardArtHref('woodland', scene) : null;
+  return <div class={`vault-board vb-${k}`}>{src && <img src={src} alt="" loading="lazy" onError={hideOnError} />}</div>;
+}
+
 /** 奖励的样子（卡片上方的预览） */
 function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
   const look = publicLook(eq);
   switch (r.kind) {
     case 'dice': return <StaticDie skin={r.key} size={44} />;
+    case 'board': return <BoardThumb k={r.key} />;
     case 'back': return <CardBack deck="adventure" theme={r.key === 'classic' ? undefined : r.key} width={54} class="vault-back" />;
     case 'base': return (
       <svg viewBox="-80 -80 290 175" aria-hidden="true">
@@ -97,6 +107,7 @@ function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
 /** 当前是否装备着这件 */
 function isOn(r: RewardDef, eq: Equip): boolean {
   if (r.kind === 'portrait') return eq.art[r.char!] === r.variant;
+  if (r.kind === 'board') return myBoardStyle.value === r.key;
   return eq[r.kind] === r.key;
 }
 
@@ -124,6 +135,11 @@ export function VaultView() {
   }, [demo?.n]);
 
   const pick = async (r: RewardDef) => {
+    // 版图画风：晨雾游客也能用；选了就切到重绘版图
+    if (r.kind === 'board') {
+      if (await pickBoardStyle(r.key as BoardStyleKey)) toast(`版图换成【${r.name}】`);
+      return;
+    }
     if (!account) return toast('登录正式账号后才能装备');
     if (!unlocked.has(r.id)) return toast(`还没解锁：${sourceText(r.id, achUnlocked)}`);
     if (r.kind === 'portrait') {
@@ -178,7 +194,7 @@ export function VaultView() {
           </div>
         </section>
       )}
-      <p class="muted vault-note">只改外观，不影响规则。骰子、卡背、击杀 / 受击和胜利特效只影响你自己看到的画面；称号、边框、底座、立绘、头像和名字颜色在线时别人也看得到。</p>
+      <p class="muted vault-note">只改外观，不影响规则。骰子、版图画风、卡背、击杀 / 受击和胜利特效只影响你自己看到的画面；称号、边框、底座、立绘、头像和名字颜色在线时别人也看得到。</p>
 
       {account && mine && (
         <section class="vault-sec">
@@ -241,6 +257,14 @@ function KindSec({ k, eq, unlocked, name, pick, achUnlocked, charWins }: { k: Re
             <div class="vault-show"><span class="vault-title">{name}</span></div>
             <b>不戴称号</b>
             <p>名字旁边什么都不显示</p>
+          </button>
+        )}
+        {k === 'board' && (
+          <button type="button" class={`vault-card ${myBoardStyle.value === 'classic' ? 'on' : ''}`} onClick={() => { void pickBoardStyle('classic'); toast('版图换回【经典】'); }}>
+            <div class="vault-show"><BoardThumb k="classic" /></div>
+            <b>经典</b>
+            <p>原版扫描图</p>
+            <span class="vault-cond">始终可选</span>
           </button>
         )}
         {list.map((r) => {

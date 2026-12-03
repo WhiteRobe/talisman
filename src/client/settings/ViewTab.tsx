@@ -1,14 +1,13 @@
 // 设置 → 画面：棋子样式、版图画风、默认镜头、版图旋转、玩家栏、悬停卡牌放大
 import { prefs, setPrefs, toast } from '../store';
-import { Row, Sec, Seg, Slider } from './controls';
+import { Row, Sec, Seg, Slider, Toggle } from './controls';
 import { HOVER_ZOOM } from './apply';
-import { SCENE_PLACEHOLDER, sceneChoices } from '../game/board-art';
+import { BOARD_STYLES, boardStyleLock, boardStyleOpen, myBoardStyle, pickBoardStyle } from '../cosmetics/store';
 import { go } from '../store';
 import { closeSettings } from './state';
 
 export function ViewTab() {
   const p = prefs.value;
-  const scenes = sceneChoices('woodland');
   const rotated = Object.values(p.rot ?? {}).filter((r) => ((r % 4) + 4) % 4 !== 0).length;
   return (
     <>
@@ -16,14 +15,12 @@ export function ViewTab() {
         <Row label="棋子" hint="版图上的棋子样式">
           <Seg label="棋子" value={p.tokenStyle === 'disc' ? 'disc' : 'standee'} list={[['standee', '立牌'], ['disc', '圆形']]} set={(v) => setPrefs({ tokenStyle: v })} />
         </Row>
-        <Row label="版图风格" hint="经典：原版扫描图；重绘：按原版布局重画的整块连续风景，细金线勾出格子，左上角小名牌写中文格名。目前只有林地有重绘版，其他版图仍显示经典">
-          <Seg label="版图风格" value={p.boardStyle === 'redrawn' ? 'redrawn' : 'classic'} list={[['classic', '经典'], ['redrawn', <>重绘<sup class="st-soon">试画·林地</sup></>, '目前只有林地有重绘版']]} set={(v) => setPrefs({ boardStyle: v })} />
+        <Row label="版图风格" hint="经典是原版扫描图；晨雾、暖阳、秋色是重绘的整块风景（目前只有林地画好了，其他版图仍显示经典）">
+          <BoardStyleSeg />
         </Row>
-        {p.boardStyle === 'redrawn' && (
-          <Row label="林地风景" hint={scenes.length ? '自动：用挑定的那张（没挑就用第一张）；A / B / C 是生成的几张候选；经典占位：用原版扫描图垫底，只看格线和名牌（调试）' : '风景图还没生成，林地仍显示经典。选「经典占位」可以先用原版扫描图垫底看格线和名牌效果（调试）'}>
-            <Seg label="林地风景" value={p.boardScene && (p.boardScene === SCENE_PLACEHOLDER || scenes.includes(p.boardScene)) ? p.boardScene : 'auto'}
-              list={[['auto', '自动'], ...scenes.map((id): [string, string] => [id, id.replace('scene-', '').toUpperCase()]), [SCENE_PLACEHOLDER, '经典占位', '调试：用原版扫描图当风景']]}
-              set={(v) => setPrefs({ boardScene: v === 'auto' ? undefined : v })} />
+        {import.meta.env.DEV && myBoardStyle.value !== 'classic' && (
+          <Row label="经典占位" hint="开发调试：重绘版图用原版扫描图垫底，只看格线和名牌">
+            <Toggle on={!!p.boardPlaceholder} label="经典占位" set={(v) => setPrefs({ boardPlaceholder: v || undefined })} />
           </Row>
         )}
         <Row label="默认镜头" hint="跟随：自动对准正在操作的角色；锁定：停在你调好的位置（滚轮缩放、拖动平移）。对局里版图右上角的按钮也能切换">
@@ -34,7 +31,7 @@ export function ViewTab() {
         </Row>
       </Sec>
       <Sec title="外观（成就奖励）">
-        <Row label="外观" hint="骰子、卡背、底座、边框、称号、立绘、特效、头像和名字颜色：在战绩页的“💎 宝库”里装备。登录正式账号后解锁，没登录时全是默认外观">
+        <Row label="外观" hint="骰子、版图画风、卡背、底座、边框、称号、立绘、特效、头像和名字颜色：在战绩页的“💎 宝库”里装备。登录正式账号后解锁，没登录时全是默认外观">
           <button type="button" class="st-btn" onClick={() => { closeSettings(); go('/vault'); }}>💎 打开宝库</button>
         </Row>
       </Sec>
@@ -51,5 +48,23 @@ export function ViewTab() {
 }
 
 export function resetView() {
-  setPrefs({ tokenStyle: undefined, boardStyle: undefined, boardScene: undefined, camMode: undefined, rot: {}, compactPlayers: undefined, hoverZoom: undefined });
+  setPrefs({ tokenStyle: undefined, boardStyle: undefined, boardPlaceholder: undefined, camMode: undefined, rot: {}, compactPlayers: undefined, hoverZoom: undefined });
+}
+
+/** 版图风格：经典 + 三档版图画风；没解锁的灰掉、带锁，悬停看获得条件（点了也只提示条件） */
+function BoardStyleSeg() {
+  const cur = myBoardStyle.value;
+  return (
+    <span class="seg board-seg" role="radiogroup" aria-label="版图风格">
+      {BOARD_STYLES.map((b) => {
+        const open = boardStyleOpen(b.key);
+        return (
+          <button type="button" role="radio" aria-checked={b.key === cur} aria-disabled={!open} class={`${b.key === cur ? 'on' : ''}${open ? '' : ' locked'}`}
+            title={open ? undefined : `🔒 ${boardStyleLock(b.key)}`} onClick={() => void pickBoardStyle(b.key)}>
+            <i aria-hidden="true">{open ? b.icon : '🔒'}</i> {b.name}
+          </button>
+        );
+      })}
+    </span>
+  );
 }

@@ -22,14 +22,14 @@ import { luxTokenMove } from './lux/token';
 import { useLinger } from './lux/paper';
 import { unionPath } from './outline';
 import { BoardArt } from './BoardArt';
-import { redrawPlan } from './board-art';
+import { SCENE_PLACEHOLDER, redrawPlan } from './board-art';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
 import { FigureDefs, FigureDisc, FigureStandee, Standee, tokenSlot, useStandee } from './Standee';
 import { spaceOccupants } from './pieces';
 import { CosDefs, DiscRim } from '../cosmetics/svg';
-import { lookOf } from '../cosmetics/store';
+import { lookOf, myBoardScene } from '../cosmetics/store';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -214,7 +214,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   const RECTS = geo.rects;
   // 重绘版图：素材画齐了一部分的角落版图换成 BoardArt（没画的格子 / 版图自动退回经典扫描图）
   const redrawn = prefs.value.boardStyle === 'redrawn';
-  const scenePick = prefs.value.boardScene;
+  // 风景按版图画风（成就奖励，没解锁的退回晨雾）；开发模式可以用经典底图占位
+  const scenePick = import.meta.env.DEV && prefs.value.boardPlaceholder ? SCENE_PLACEHOLDER : myBoardScene.value;
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
   const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
