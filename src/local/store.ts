@@ -7,7 +7,7 @@ import type { AppDb, Sql, SqlValue } from '../server/types';
 
 /**
  * 本地模式的存储：一个 node:sqlite 库文件装下线上 D1（账号、战绩）、大厅 DO 和所有房间 DO 的数据。
- * 表结构：D1 部分直接跑 migrations/ 里的 SQL；大厅表由 LobbyCore 自己建；房间表加一列 room 区分。
+ * 表结构：D1 部分（账号、战绩、成就）启动时按顺序跑一遍 migrations/ 里的 SQL（都是 IF NOT EXISTS，新加的迁移文件自动建表）；大厅表由 LobbyCore 自己建；房间表加一列 room 区分。
  */
 export class LocalDb {
   readonly db: DatabaseSync;

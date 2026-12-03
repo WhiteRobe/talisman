@@ -4,6 +4,8 @@ import type { Me, RoomConfig } from '../shared/protocol';
 import {
   clearCookie, hashPassword, randomId, readCookie, sessionCookie, signSession, validateCredentials, verifyPassword, verifySession,
 } from './auth';
+import { sanitizeReport } from '../shared/achievements';
+import { achievementRates, applyReport, myAchievements } from './achievements';
 import { sanitizeConfig } from './room';
 import type { AppDb, Identity } from './types';
 
@@ -95,8 +97,23 @@ export async function handleApi(req: Request, b: Backend, path: string, ip: stri
     return login(req, b, { id: randomId('g_'), name: `游客${String(n).padStart(4, '0')}`, guest: true });
   }
 
+  // 全站成就解锁率（不用登录）
+  if (path === '/api/achievements/rates' && method === 'GET') return json(await achievementRates(b.db));
+
   const user = await currentUser(req, b.secret);
   if (!user) return fail('请先登录', 401);
+
+  // 成就：只记在正式账号上（游客的先攒在浏览器里，登录后补传）
+  if (path === '/api/achievements') {
+    if (user.guest) return fail('游客的成就不会同步，注册或登录后再传', 403);
+    if (method === 'GET') return json(await myAchievements(b.db, user.id));
+    if (method === 'POST') {
+      if (!(await b.rateLimit('ach:' + user.id, 120))) return fail('上报太频繁，请稍后再试', 429);
+      const r = sanitizeReport(await readBody(req));
+      if (typeof r === 'string') return fail(r);
+      return json(await applyReport(b.db, user.id, r));
+    }
+  }
 
   if (path === '/api/rooms' && method === 'POST') {
     if (!(await b.rateLimit('room:' + user.id, 30))) return fail('建房太频繁，请稍后再试', 429);

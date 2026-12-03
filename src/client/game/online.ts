@@ -5,6 +5,7 @@ import type { ClientMsg, RoomInfo, ServerMsg, TurnWait } from '../../shared/prot
 import { Conn, type ConnStatus } from '../net';
 import { toast } from '../store';
 import type { GameSession } from './session';
+import { sessionTracker } from '../achievements/store';
 
 export interface OnlineRoom extends GameSession {
   room: ReturnType<typeof signal<RoomInfo | null>>;
@@ -35,6 +36,8 @@ export function onlineSession(roomId: string): OnlineRoom {
   const silent = signal(0);
   /** 服务器端原始日志位置：重连时带回去，只补发缺的部分 */
   let logEnd: number | undefined;
+  // 成就：只替自己的座位检测、上报（观战不算）
+  const ach = sessionTracker(`r:${roomId}`);
 
   const onMsg = (m: ServerMsg) => {
     if (m.type === 'room') {
@@ -50,6 +53,7 @@ export function onlineSession(roomId: string): OnlineRoom {
       log.value = next;
       view.value = { ...m.view, log: next };
       logEnd = m.logEnd;
+      if (you.value !== null) ach.feed(view.value, next, [you.value]);
     } else if (m.type === 'turn') {
       turn.value = m.waits;
       clockSkew.value = m.now - Date.now();

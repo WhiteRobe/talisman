@@ -9,6 +9,7 @@ import { askPrefs } from './respond';
 import { fxTime } from './fx/timing';
 import { queueBusy, turbo, whenIdle } from './fx/core';
 import type { AiPeek, GameSession, OfflineSave, RespAhead } from './session';
+import { sessionTracker } from '../achievements/store';
 
 const KEY = 'tl.saves.v1';
 
@@ -82,6 +83,8 @@ export function offlineSession(save: OfflineSave): GameSession {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
   let lastLog = g.s.log.length;
+  // 成就：替这台设备上的真人座位检测（导入的存档不算，免得把别人的进度记到自己头上）
+  const ach = save.imported ? null : sessionTracker(`o:${save.id}`);
 
   const publish = () => {
     const pending = g.waiting.filter((_, i) => g.answers[i] === undefined);
@@ -91,6 +94,7 @@ export function offlineSession(save: OfflineSave): GameSession {
     const v = viewFor(g, me);
     view.value = v;
     log.value = v.log;
+    ach?.feed(v, v.log, humans);
     const s = g.s;
     putSave({
       ...save,

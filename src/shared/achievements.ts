@@ -1,0 +1,200 @@
+// 成就定义：客户端（检测、展示）和服务端（校验、存储）共用。
+// 两种成就：
+//   一次性：客户端在局内检测到就上报解锁；
+//   累计类：带 counter + goal，客户端上报计数，进度够了两边各自判定解锁（服务端以自己算的为准）。
+import { CHARACTERS } from '../data';
+
+export type AchCategory = 'intro' | 'combat' | 'character' | 'expansion' | 'collect' | 'fun' | 'long';
+export type Rarity = 'bronze' | 'silver' | 'gold';
+
+export const CATEGORY_ZH: Record<AchCategory, string> = {
+  intro: '入门', combat: '战斗', character: '角色', expansion: '扩展结局', collect: '收集', fun: '趣味', long: '长期',
+};
+
+export const RARITY: Record<Rarity, { name: string; points: number }> = {
+  bronze: { name: '铜', points: 10 },
+  silver: { name: '银', points: 25 },
+  gold: { name: '金', points: 50 },
+};
+
+/**
+ * 累计计数器。进度 = 这个计数器下所有“事件”的数值之和；同一事件重复上报取较大值，所以上报是幂等的。
+ *   games / wins：事件 = 一局（每局最多 1）
+ *   kills：事件 = 一局里的一个座位（数值是这局击败的敌人数，随对局变大）
+ *   chars / chars_base / endings：事件 = 角色 id / 结局 id（每个最多 1，等于“集齐了几个”）
+ */
+export const COUNTERS = {
+  games: '打完的局数',
+  wins: '赢下的局数',
+  kills: '击败的敌人',
+  chars: '玩过的角色',
+  chars_base: '玩过的基础版角色',
+  endings: '赢过的结局',
+} as const;
+export type CounterKey = keyof typeof COUNTERS;
+
+export interface AchievementDef {
+  id: string;
+  name: string;
+  desc: string;
+  /** emoji 图标 */
+  icon: string;
+  rarity: Rarity;
+  cat: AchCategory;
+  /** 隐藏成就：解锁前名字和说明都显示“???” */
+  hidden?: boolean;
+  /** 累计类：计数器和目标 */
+  counter?: CounterKey;
+  goal?: number;
+}
+
+/** 扩展结局成就：扩展包 → 它的结局 id（dragon_overlay 是龙扩展完整覆盖板的“击败龙王”） */
+export const PACK_ENDINGS: Record<string, { name: string; endings: string[] }> = {
+  dungeon: { name: '地下城', endings: ['winner_takes_all'] },
+  frostmarch: { name: '冰霜之地', endings: ['end_crown_and_sceptre', 'end_ice_queen', 'end_warlock_quests'] },
+  city: { name: '城市', endings: ['end_assassins_guild', 'end_merchants_guild', 'end_thieves_guild'] },
+  highland: { name: '高地', endings: ['end_eagle_king', 'end_hand_of_doom', 'end_battle_royale'] },
+  woodland: { name: '林地', endings: ['end_wanderlust', 'end_war_of_seasons', 'end_judged_by_fate'] },
+  sacred_pool: { name: '圣池', endings: ['end_demon_lord', 'end_judgement_day', 'end_sacred_pool'] },
+  blood_moon: { name: '血月', endings: ['end_blood_moon_werewolf', 'end_horrible_black_void', 'end_lightbearers'] },
+  firelands: { name: '火焰之地', endings: ['end_spreading_flames', 'end_a_hero_rises', 'end_crown_of_flame'] },
+  harbinger: { name: '先驱者', endings: ['end_armageddon_crown', 'end_of_days'] },
+  dragon: { name: '龙', endings: ['end_dragon_king', 'end_domain_of_dragons', 'end_dragon_slayers', 'dragon_overlay'] },
+  nether_realm: { name: '冥界', endings: ['end_pandoras_box', 'end_the_gauntlet', 'end_the_hunt'] },
+  cataclysm: { name: '大灾变', endings: ['end_eternal_crown', 'end_cult_of_the_damned', 'end_lands_of_wonder', 'end_one_talisman'] },
+};
+
+/** 计数器 endings 认可的结局 id（标准的谕令术、促销结局也算） */
+export const ALL_ENDINGS = new Set<string>(['command', 'end_crown_of_command', 'end_danse_macabre', ...Object.values(PACK_ENDINGS).flatMap((x) => x.endings)]);
+
+const BASE_CHAR_IDS = new Set(CHARACTERS.filter((c) => c.pack === 'base').map((c) => c.id));
+const ALL_CHAR_IDS = new Set(CHARACTERS.map((c) => c.id));
+export const isBaseChar = (id: string) => BASE_CHAR_IDS.has(id);
+
+const once = (cat: AchCategory, id: string, name: string, desc: string, icon: string, rarity: Rarity, hidden = false): AchievementDef =>
+  ({ id, name, desc, icon, rarity, cat, ...(hidden ? { hidden } : {}) });
+const count = (cat: AchCategory, id: string, name: string, desc: string, icon: string, rarity: Rarity, counter: CounterKey, goal: number): AchievementDef =>
+  ({ id, name, desc, icon, rarity, cat, counter, goal });
+
+export const ACHIEVEMENTS: AchievementDef[] = [
+  // ---------- 入门 ----------
+  count('intro', 'first_game', '踏上旅途', '打完 1 局', '🥾', 'bronze', 'games', 1),
+  once('intro', 'first_fight', '初试锋芒', '第一次赢下战斗', '🗡️', 'bronze'),
+  once('intro', 'first_talisman', '护符在手', '第一次拿到护符', '✦', 'bronze'),
+  once('intro', 'first_crown', '登临王冠', '第一次登上谕令王冠', '♛', 'silver'),
+  count('intro', 'first_win', '初次凯旋', '第一次赢下一局', '🏆', 'silver', 'wins', 1),
+
+  // ---------- 战斗 ----------
+  once('combat', 'upset_5', '以弱胜强', '赢下一场战斗，对方的攻击基础值比你高 5 点以上', '⚖️', 'gold'),
+  once('combat', 'streak_5', '势如破竹', '一局里连赢 5 场战斗', '🔥', 'silver'),
+  once('combat', 'streak_10', '所向披靡', '一局里连赢 10 场战斗', '⚔️', 'gold'),
+  once('combat', 'clutch', '背水一战', '只剩 1 条命时赢下战斗', '❤️', 'bronze'),
+  once('combat', 'pvp_win', '狭路相逢', '在战斗中打赢另一名角色', '🤺', 'bronze'),
+  once('combat', 'dragon_king', '屠龙王', '击败龙王，赢下这一局', '🐉', 'gold'),
+
+  // ---------- 角色 ----------
+  once('character', 'win_good', '光明的胜利', '用善良角色赢下一局', '😇', 'silver'),
+  once('character', 'win_neutral', '中庸之道', '用中立角色赢下一局', '☯️', 'silver'),
+  once('character', 'win_evil', '黑暗的胜利', '用邪恶角色赢下一局', '😈', 'silver'),
+  once('character', 'comeback', '卷土重来', '阵亡后换了新角色，最后还赢了', '🔄', 'silver'),
+  count('character', 'chars_10', '换个活法', '玩过 10 个不同的角色', '🎭', 'bronze', 'chars', 10),
+  count('character', 'chars_base', '群英谱', `基础版的 ${BASE_CHAR_IDS.size} 个角色都玩过`, '📖', 'gold', 'chars_base', BASE_CHAR_IDS.size),
+  count('character', 'chars_all', '万象众生', `全部 ${ALL_CHAR_IDS.size} 个角色都玩过`, '🌌', 'gold', 'chars', ALL_CHAR_IDS.size),
+
+  // ---------- 扩展结局 ----------
+  ...Object.entries(PACK_ENDINGS).map(([pack, x]) => once('expansion', `end_${pack}`, `${x.name}的终章`, `在【${x.name}】扩展的结局下赢下一局`, '📜', pack === 'dungeon' || pack === 'harbinger' ? 'bronze' : 'silver')),
+  count('expansion', 'endings_5', '阅尽沧桑', '在 5 种不同的结局下各赢 1 局', '🗺️', 'gold', 'endings', 5),
+
+  // ---------- 收集 ----------
+  once('collect', 'talisman_3', '护符收藏家', '一局里拿到 3 个护符', '🔱', 'gold'),
+  once('collect', 'objects_10', '满载而归', '同时带着 10 件物品', '🎒', 'silver'),
+  once('collect', 'followers_5', '众星捧月', '同时带着 5 个随从', '👥', 'silver'),
+  once('collect', 'str_12', '力大无穷', '力量达到 12', '💪', 'silver'),
+  once('collect', 'craft_12', '博学通神', '技巧达到 12', '🔮', 'silver'),
+
+  // ---------- 趣味 ----------
+  once('fun', 'toad_win', '呱呱凯旋', '这局变过蟾蜍，最后还赢了', '🐸', 'gold', true),
+  once('fun', 'reaper_3', '与死神周旋', '一局里被死神找上 3 次，还活着', '💀', 'gold', true),
+  once('fun', 'die_3', '屡败屡战', '一局里阵亡 3 次', '⚰️', 'bronze', true),
+  once('fun', 'regions_5', '四方游历', '一局里走过 5 个不同的区域', '🧭', 'silver', true),
+
+  // ---------- 长期 ----------
+  count('long', 'games_10', '常客', '打完 10 局', '🍺', 'bronze', 'games', 10),
+  count('long', 'games_50', '老冒险家', '打完 50 局', '🏰', 'gold', 'games', 50),
+  count('long', 'wins_10', '十冠王', '赢下 10 局', '👑', 'gold', 'wins', 10),
+  count('long', 'kills_25', '猎手', '累计击败 25 个敌人', '🏹', 'bronze', 'kills', 25),
+  count('long', 'kills_100', '百战之魂', '累计击败 100 个敌人', '🛡️', 'gold', 'kills', 100),
+];
+
+export const ACH: Record<string, AchievementDef> = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+/** 全部点数 */
+export const TOTAL_POINTS = ACHIEVEMENTS.reduce((s, a) => s + RARITY[a.rarity].points, 0);
+
+/** 按进度（计数器总数）已经达成的累计类成就 */
+export function progressUnlocks(totals: Partial<Record<string, number>>): string[] {
+  return ACHIEVEMENTS.filter((a) => a.counter && (totals[a.counter] ?? 0) >= a.goal!).map((a) => a.id);
+}
+
+/** 已解锁成就的点数 */
+export const pointsOf = (ids: Iterable<string>) => [...ids].reduce((s, id) => s + (ACH[id] ? RARITY[ACH[id].rarity].points : 0), 0);
+
+// ---------------------------------------------------------------------------
+// 上报格式与校验（服务端用；客户端组包时也按这个来）
+// ---------------------------------------------------------------------------
+
+export interface AchUnlock { id: string; at: number }
+export interface AchProgress { counter: CounterKey; event: string; amount: number }
+export interface AchReport { unlocks: AchUnlock[]; progress: AchProgress[] }
+
+/** GET /api/achievements 的返回 */
+export interface AchMine {
+  unlocks: Record<string, number>;
+  totals: Partial<Record<CounterKey, number>>;
+}
+
+/** 一次最多上报多少条 */
+export const REPORT_MAX = 300;
+
+/** 单个事件的数值上限：一局击败的敌人再多也到不了这么多；集合类的每个事件只能是 1 */
+function maxAmount(c: CounterKey): number {
+  return c === 'kills' ? 500 : 1;
+}
+
+/** 这个事件对这个计数器是否有效 */
+function eventOk(c: CounterKey, ev: string): boolean {
+  if (c === 'chars') return ALL_CHAR_IDS.has(ev);
+  if (c === 'chars_base') return BASE_CHAR_IDS.has(ev);
+  if (c === 'endings') return ALL_ENDINGS.has(ev);
+  return /^[A-Za-z0-9:_-]{1,64}$/.test(ev);
+}
+
+/**
+ * 校验并整理上报内容：丢掉不认识的成就、不合法的计数；累计类成就不收客户端的解锁（服务端按进度自己算）。
+ * 返回错误文字表示整体格式不对。
+ */
+export function sanitizeReport(raw: unknown, now = Date.now()): AchReport | string {
+  if (!raw || typeof raw !== 'object') return '上报格式不对';
+  const r = raw as { unlocks?: unknown; progress?: unknown };
+  const ul = Array.isArray(r.unlocks) ? r.unlocks : [];
+  const pg = Array.isArray(r.progress) ? r.progress : [];
+  if (ul.length + pg.length > REPORT_MAX) return `一次最多上报 ${REPORT_MAX} 条`;
+  const unlocks: AchUnlock[] = [];
+  for (const x of ul) {
+    const { id, at } = (x ?? {}) as { id?: unknown; at?: unknown };
+    if (typeof id !== 'string' || !ACH[id] || ACH[id].counter) continue;
+    // 时间：离线攒下的可以早，但不能比现在晚
+    const t = typeof at === 'number' && Number.isFinite(at) && at > 0 ? Math.min(Math.floor(at), now) : now;
+    unlocks.push({ id, at: t });
+  }
+  const progress: AchProgress[] = [];
+  for (const x of pg) {
+    const { counter, event, amount } = (x ?? {}) as { counter?: unknown; event?: unknown; amount?: unknown };
+    if (typeof counter !== 'string' || !(counter in COUNTERS)) continue;
+    const c = counter as CounterKey;
+    if (typeof event !== 'string' || !eventOk(c, event)) continue;
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) continue;
+    progress.push({ counter: c, event, amount: Math.min(Math.floor(amount), maxAmount(c)) });
+  }
+  return { unlocks, progress };
+}

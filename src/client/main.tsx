@@ -12,11 +12,15 @@ import { Cards } from './pages/Cards';
 import { Rules } from './pages/Rules';
 import { Replay } from './pages/Replay';
 import { Stats } from './pages/Stats';
+import { Achievements } from './pages/Achievements';
+import { AchPopup } from './achievements/AchPopup';
+import { initAch } from './achievements/store';
 import { Settings } from './settings/Settings';
 import './settings/apply';
 import { installLux } from './game/lux/global';
 
 installLux();
+initAch();
 
 function OfflineGame({ id }: { id: string }) {
   const [session, setSession] = useState<GameSession | null>(null);
@@ -43,12 +47,14 @@ function App() {
   else if (r.name === 'rules') page = <Rules />;
   else if (r.name === 'cards') page = <Cards />;
   else if (r.name === 'stats') page = <Stats />;
+  else if (r.name === 'achievements') page = <Achievements />;
   else if (r.name === 'replay') page = <Replay id={r.id} key={r.id} />;
   else page = <Home />;
   return (
     <>
       {page}
       <Settings />
+      <AchPopup />
       {toastMsg.value && <div class="toast">{toastMsg.value}</div>}
     </>
   );

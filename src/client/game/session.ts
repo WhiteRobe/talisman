@@ -39,6 +39,8 @@ export interface OfflineSave {
   v?: number;
   createdAt: number;
   updatedAt: number;
+  /** 从文件导入的存档：导入时间（这种存档不计成就） */
+  imported?: number;
   summary: { round: number; over: boolean; winner?: string | null; chars: (string | null)[] };
 }
 

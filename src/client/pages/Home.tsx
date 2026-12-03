@@ -1,8 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
 import { SEAT_COLORS } from '../art';
-import { deleteSave, listSaves, newSave } from '../game/offline';
+import { deleteSave, getSave, listSaves, newSave, putSave } from '../game/offline';
+import { buildSaveFile, describeImport, downloadJson, parseSaveFile, prepareImport, readFiles, saveFileName } from '../game/saveio';
+import type { OfflineSave } from '../game/session';
+import '../achievements/achievements.css';
 import { go, prefs, setPrefs } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
 import { audioPrefs, setMusicTrack } from '../audio';
@@ -11,6 +14,49 @@ import { HeroBanner, SaveAvatars } from './HomeBanner';
 
 const AI_NAMES = ['阿尔德', '贝琳', '卡斯帕', '黛芙妮', '埃德蒙', '菲奥娜'];
 
+/** 导入 / 导出的结果提示 */
+interface IoMsg { ok: boolean; title: string; lines: string[] }
+
+/** 导入若干个文件，写进本机存档；返回给人看的结果 */
+function importTexts(files: { name: string; text: string }[]): IoMsg {
+  const lines: string[] = [];
+  let n = 0;
+  let fails = 0;
+  let unfinished = false;
+  const taken = new Set(listSaves().map((x) => x.id));
+  for (const f of files) {
+    const p = parseSaveFile(f.text);
+    if (typeof p === 'string') {
+      fails++;
+      lines.push(`${f.name}：${p}`);
+      continue;
+    }
+    const { items, bad } = prepareImport(p, taken);
+    const ok = items.filter((it) => {
+      putSave(it.save);
+      if (getSave(it.save.id)) return true;
+      fails++;
+      lines.push(`${f.name}：浏览器存储空间不够，没存进去。删掉几个旧存档再试`);
+      return false;
+    });
+    n += ok.length;
+    if (ok.some((it) => !it.save.summary.over)) unfinished = true;
+    lines.push(...describeImport(ok, p.engine));
+    for (const b of bad) {
+      fails++;
+      lines.push(`${f.name} 第 ${b.index} 份：${b.why}，跳过了`);
+    }
+  }
+  if (unfinished) lines.push('导入的存档接着玩，不计成就。');
+  if (!n) return { ok: false, title: '导入失败', lines };
+  return { ok: true, title: `导入了 ${n} 份存档${fails ? `，${fails} 份失败` : ''}`, lines };
+}
+
+function exportOne(s: OfflineSave) {
+  const kind = s.summary.over ? 'replay' : 'save';
+  downloadJson(saveFileName(kind, s), buildSaveFile([s], kind));
+}
+
 export function Home() {
   setMusicTrack('menu');
   const [n, setN] = useState(4);
@@ -18,6 +64,36 @@ export function Home() {
   const [names, setNames] = useState<string[]>(['你', '玩家2', '玩家3', '玩家4', '玩家5', '玩家6']);
   const [opts, setOpts] = useState<GameOptions>({ ...DEFAULT_OPTIONS });
   const [saves, setSaves] = useState(listSaves());
+  const [io, setIo] = useState<IoMsg | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const doImport = (files: { name: string; text: string }[]) => {
+    if (!files.length) return;
+    setIo(importTexts(files));
+    setSaves(listSaves());
+  };
+  const exportAll = () => {
+    const all = listSaves();
+    if (!all.length) return setIo({ ok: false, title: '没有可以导出的存档', lines: [] });
+    downloadJson(saveFileName('all'), buildSaveFile(all, 'all'));
+    setIo({ ok: true, title: `导出了 ${all.length} 份存档`, lines: ['文件在浏览器的下载目录里。到别的设备上点“导入存档”，或者把文件拖到首页就行。'] });
+  };
+  // 拖放导入：拖进窗口时盖一层提示
+  const dragOver = (e: DragEvent) => {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    setDragging(true);
+  };
+  const drop = async (e: DragEvent) => {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    setDragging(false);
+    const files = [...(e.dataTransfer?.files ?? [])];
+    const json = files.filter((f) => /\.json$/i.test(f.name) || f.type === 'application/json');
+    if (!json.length) return setIo({ ok: false, title: '导入失败', lines: ['只能导入 .json 存档文件'] });
+    doImport(await readFiles(json));
+  };
 
   const start = () => {
     const seats = Array.from({ length: n }, (_, i) => (humans[i] ? { name: names[i] || `玩家${i + 1}`, ai: false } : { name: `AI·${AI_NAMES[i]}`, ai: true }));
@@ -27,7 +103,8 @@ export function Home() {
   };
 
   return (
-    <div class="page home">
+    <div class="page home" onDragOver={dragOver} onDragLeave={(e) => { if (!e.relatedTarget) setDragging(false); }} onDrop={drop}>
+      {dragging && <div class="drop-mask"><div>松手导入存档<small>单份存档、全部存档、回放文件（.json）都行</small></div></div>}
       <HeroBanner>
         <div class="hero-title">
           <h1>圣符国度</h1>
@@ -92,10 +169,28 @@ export function Home() {
               <button type="button" class="nav-tile" onClick={() => go('/cards')}><b>卡牌图鉴</b><small>翻看所有的牌和角色</small></button>
               <button type="button" class="nav-tile" onClick={() => go('/stats')}><b>战绩与复盘</b><small>看打完的局，一步步回放</small></button>
               <button type="button" class="nav-tile" onClick={() => go('/rules')}><b>规则说明</b><small>不会玩？从这里看起</small></button>
+              <button type="button" class="nav-tile" style={{ gridColumn: '1 / -1' }} onClick={() => go('/achievements')}><b>🏆 成就</b><small>看看解锁了哪些，还差多少</small></button>
             </div>
           </section>
           <section class="panel">
             <h2>继续冒险</h2>
+            <div class="save-tools">
+              <button type="button" class="btn small" title="选一个或几个 .json 文件；也可以直接拖到首页" onClick={() => fileRef.current?.click()}>导入存档</button>
+              <input ref={fileRef} type="file" accept=".json,application/json" multiple hidden onChange={async (e) => {
+                const el = e.target as HTMLInputElement;
+                const files = [...(el.files ?? [])];
+                el.value = '';
+                doImport(await readFiles(files));
+              }} />
+              <button type="button" class="btn small" disabled={!saves.length} onClick={exportAll}>导出全部存档</button>
+            </div>
+            {io && (
+              <div class={`io-msg${io.ok ? '' : ' bad'}`} role="status">
+                <button type="button" class="io-x" title="关闭" onClick={() => setIo(null)}>✕</button>
+                <b>{io.ok ? '✔ ' : '✘ '}{io.title}</b>
+                {!!io.lines.length && <ul>{io.lines.map((l) => <li>{l}</li>)}</ul>}
+              </div>
+            )}
             {!saves.length && <div class="empty-hint">还没有存档。开一局吧！</div>}
             <div class="saves">
               {saves.slice(0, 12).map((s) => (
@@ -114,6 +209,7 @@ export function Home() {
                     </span>
                     <small>{s.summary.over ? '点开看回放' : '点击继续'} · {new Date(s.updatedAt).toLocaleString()}</small>
                   </button>
+                  <button type="button" class="save-exp" title={s.summary.over ? '导出回放文件' : '导出存档文件'} onClick={() => exportOne(s)}>⤓</button>
                   <button type="button" class="save-del" title="删除存档" onClick={() => { if (confirm('删除这个存档？')) { deleteSave(s.id); setSaves(listSaves()); } }}>✕</button>
                 </div>
               ))}

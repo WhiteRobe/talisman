@@ -1,6 +1,7 @@
 import type { GameSetup } from '../engine/types';
 import type { HistoryEntry } from '../engine/game';
 import type { Me, RoomConfig } from '../shared/protocol';
+import type { AchMine, AchReport } from '../shared/achievements';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -42,5 +43,8 @@ export const api = {
   createRoom: (name: string, config: RoomConfig, isPrivate: boolean) => call<{ id: string; code: string }>('POST', '/api/rooms', { name, config, private: isPrivate }),
   joinByCode: (code: string) => call<{ id: string }>('POST', '/api/rooms/join', { code }),
   matches: () => call<MatchRow[]>('GET', '/api/matches'),
+  achievements: () => call<AchMine>('GET', '/api/achievements'),
+  reportAchievements: (r: AchReport) => call<AchMine>('POST', '/api/achievements', r),
+  achievementRates: () => call<{ players: number; counts: Record<string, number> }>('GET', '/api/achievements/rates'),
   replay: (roomId: string) => call<{ setup: GameSetup; history: HistoryEntry[] }>('GET', `/api/replay/${roomId}`),
 };

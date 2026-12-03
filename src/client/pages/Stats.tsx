@@ -2,7 +2,23 @@ import { useEffect, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
 import { api, type MatchRow } from '../api';
 import { listSaves } from '../game/offline';
-import { go, me } from '../store';
+import { buildSaveFile, downloadJson, replayToSave, saveFileName } from '../game/saveio';
+import type { OfflineSave } from '../game/session';
+import { go, me, toast } from '../store';
+
+/** 导出一局的回放文件（别人导入后能看回放） */
+function exportReplay(s: OfflineSave) {
+  downloadJson(saveFileName('replay', s), buildSaveFile([s], 'replay'));
+}
+
+async function exportOnline(m: MatchRow) {
+  try {
+    const d = await api.replay(m.room_id);
+    exportReplay(replayToSave(d.setup, d.history, m.room_id, m.finished_at));
+  } catch (e) {
+    toast(`导出失败：${(e as Error).message}`);
+  }
+}
 
 /** 战绩：在线对局（登录用户）+ 本机已结束的单机对局，都可以复盘 */
 export function Stats() {
@@ -22,6 +38,7 @@ export function Stats() {
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
         <h1>战绩与复盘</h1>
+        <button type="button" class="btn small" onClick={() => go('/achievements')}>🏆 成就</button>
       </header>
       <div class="home-grid">
         <section class="panel">
@@ -39,6 +56,7 @@ export function Stats() {
                         <span>{ps.map((p) => `${p.name}${p.character ? '·' + (CHARACTER[p.character]?.name ?? '') : ''}`).join('　')}</span>
                         <small>{m.winner_user === mine ? '🏆 你赢了' : m.winner_name ? `${m.winner_name}获胜` : '无人获胜'} · {m.rounds} 轮 · {new Date(m.finished_at).toLocaleString()}</small>
                       </div>
+                      <button class="btn small" title="导出回放文件" onClick={() => exportOnline(m)}>导出</button>
                       <button class="btn small" onClick={() => go(`/replay/${m.room_id}`)}>复盘</button>
                     </div>
                   );
@@ -57,6 +75,7 @@ export function Stats() {
                   <span>{s.seats.map((x, i) => `${x.name}${s.summary.chars[i] ? '·' + CHARACTER[s.summary.chars[i]!]?.name : ''}`).join('　')}</span>
                   <small>{s.summary.winner ?? '无人'}获胜 · {s.summary.round} 轮 · {new Date(s.updatedAt).toLocaleString()}</small>
                 </div>
+                <button class="btn small" title="导出回放文件" onClick={() => exportReplay(s)}>导出</button>
                 <button class="btn small" onClick={() => go(`/replay/local:${s.id}`)}>复盘</button>
               </div>
             ))}

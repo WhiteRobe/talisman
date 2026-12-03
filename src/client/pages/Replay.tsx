@@ -7,6 +7,7 @@ import { viewFor, type GameView } from '../../engine/view';
 import { api } from '../api';
 import { Board } from '../game/Board';
 import { getSave } from '../game/offline';
+import { buildSaveFile, downloadJson, replayToSave, saveFileName } from '../game/saveio';
 import type { GameSession } from '../game/session';
 import { go } from '../store';
 import { SEAT_COLORS } from '../art';
@@ -28,10 +29,15 @@ export function Replay({ id }: { id: string }) {
   }, [id]);
   if (err) return <div class="page"><header class="page-top"><button class="btn ghost" onClick={() => go('/')}>← 返回</button><h1>复盘</h1></header><div class="empty-hint">{err}</div></div>;
   if (!data) return <div class="page"><div class="empty-hint">加载中…</div></div>;
-  return <Player setup={data.setup} history={data.history} />;
+  // 导出回放：本机存档原样导出；在线对局转成一份已结束的存档
+  const exportFile = () => {
+    const s = id.startsWith('local:') ? getSave(id.slice(6)) : replayToSave(data.setup, data.history, id);
+    if (s) downloadJson(saveFileName('replay', s), buildSaveFile([s], 'replay'));
+  };
+  return <Player setup={data.setup} history={data.history} onExport={exportFile} />;
 }
 
-function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] }) {
+function Player({ setup, history, onExport }: { setup: GameSetup; history: HistoryEntry[]; onExport: () => void }) {
   // 每一步之后的回合序号（用来按回合跳转），以及每个回合是谁的
   const { turns, starts } = useMemo(() => {
     const g = new Game(setup);
@@ -131,6 +137,7 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
       <button class="btn small" onClick={() => jump(total)} title="结尾">⏭</button>
       <input type="range" min="0" max={total} value={k} onInput={(e) => jump(Number((e.target as HTMLInputElement).value))} />
       <span class="muted">{k}/{total} 步</span>
+      <button class="btn small" onClick={onExport} title="导出这局的回放文件，别人导入后能看">导出</button>
       <span class="replay-rate"><RichSelect value={String(rate)} onChange={(v) => setRate(Number(v))} options={RATES.map(([ms, label]) => ({ value: String(ms), label }))} /></span>
     </span>
     </div>
