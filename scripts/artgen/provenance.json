@@ -1679,9 +1679,37 @@
   "by": "codex",
   "at": "2026-12-03T02:29:51.315Z"
  },
+ "cards/end_a_hero_rises": {
+  "by": "codex",
+  "at": "2026-12-03T18:05:56.193Z"
+ },
+ "cards/end_armageddon_crown": {
+  "by": "codex",
+  "at": "2026-12-03T18:05:56.821Z"
+ },
+ "cards/end_assassins_guild": {
+  "by": "codex",
+  "at": "2026-12-03T18:02:07.852Z"
+ },
+ "cards/end_battle_royale": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:45.219Z"
+ },
+ "cards/end_blood_moon_werewolf": {
+  "by": "codex",
+  "at": "2026-12-03T18:06:08.119Z"
+ },
+ "cards/end_crown_and_sceptre": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:47.472Z"
+ },
  "cards/end_crown_of_command": {
   "by": "codex",
   "at": "2026-12-02T21:53:00.038Z"
+ },
+ "cards/end_crown_of_flame": {
+  "by": "codex",
+  "at": "2026-12-03T18:05:56.541Z"
  },
  "cards/end_cult_of_the_damned": {
   "by": "codex",
@@ -1690,6 +1718,10 @@
  "cards/end_danse_macabre": {
   "by": "codex",
   "at": "2026-12-02T21:53:00.297Z"
+ },
+ "cards/end_demon_lord": {
+  "by": "codex",
+  "at": "2026-12-03T18:09:39.692Z"
  },
  "cards/end_domain_of_dragons": {
   "by": "codex",
@@ -1703,13 +1735,49 @@
   "by": "codex",
   "at": "2026-12-02T21:39:42.741Z"
  },
+ "cards/end_eagle_king": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:44.617Z"
+ },
  "cards/end_eternal_crown": {
   "by": "codex",
   "at": "2026-12-03T02:29:51.318Z"
  },
+ "cards/end_hand_of_doom": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:45.615Z"
+ },
+ "cards/end_horrible_black_void": {
+  "by": "codex",
+  "at": "2026-12-03T18:06:08.416Z"
+ },
+ "cards/end_ice_queen": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:48.002Z"
+ },
+ "cards/end_judged_by_fate": {
+  "by": "codex",
+  "at": "2026-12-03T18:09:38.968Z"
+ },
+ "cards/end_judgement_day": {
+  "by": "codex",
+  "at": "2026-12-03T18:09:40.087Z"
+ },
  "cards/end_lands_of_wonder": {
   "by": "codex",
   "at": "2026-12-03T02:29:51.319Z"
+ },
+ "cards/end_lightbearers": {
+  "by": "codex",
+  "at": "2026-12-03T18:06:08.692Z"
+ },
+ "cards/end_merchants_guild": {
+  "by": "codex",
+  "at": "2026-12-03T18:02:08.311Z"
+ },
+ "cards/end_of_days": {
+  "by": "codex",
+  "at": "2026-12-03T18:05:57.105Z"
  },
  "cards/end_one_talisman": {
   "by": "codex",
@@ -1719,6 +1787,14 @@
   "by": "codex",
   "at": "2026-12-02T21:45:33.378Z"
  },
+ "cards/end_sacred_pool": {
+  "by": "codex",
+  "at": "2026-12-03T18:09:40.484Z"
+ },
+ "cards/end_spreading_flames": {
+  "by": "codex",
+  "at": "2026-12-03T18:06:08.977Z"
+ },
  "cards/end_the_gauntlet": {
   "by": "codex",
   "at": "2026-12-02T21:45:33.631Z"
@@ -1726,6 +1802,22 @@
  "cards/end_the_hunt": {
   "by": "codex",
   "at": "2026-12-02T21:45:33.884Z"
+ },
+ "cards/end_thieves_guild": {
+  "by": "codex",
+  "at": "2026-12-03T18:02:08.859Z"
+ },
+ "cards/end_wanderlust": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:46.086Z"
+ },
+ "cards/end_war_of_seasons": {
+  "by": "codex",
+  "at": "2026-12-03T17:59:04.158Z"
+ },
+ "cards/end_warlock_quests": {
+  "by": "codex",
+  "at": "2026-12-03T18:02:07.319Z"
  },
  "cards/energise": {
   "by": "codex",
@@ -3358,6 +3450,10 @@
  "cards/nether_wyrm": {
   "by": "codex",
   "at": "2026-12-02T21:42:57.197Z"
+ },
+ "cards/neutral_alignment": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:46.962Z"
  },
  "cards/night_carriage": {
   "by": "codex",
@@ -5599,6 +5695,10 @@
   "by": "codex",
   "at": "2026-12-01T16:43:22.084Z"
  },
+ "cards/warlock_quest": {
+  "by": "codex",
+  "at": "2026-12-03T18:00:46.520Z"
+ },
  "cards/warlocks_apprentice": {
   "by": "codex",
   "at": "2026-12-01T19:02:21.650Z"
@@ -6617,7 +6717,7 @@
  },
  "ui/standees/cleric": {
   "by": "codex",
-  "at": "2026-12-03T16:09:56.527Z"
+  "at": "2026-12-03T17:51:34.237Z"
  },
  "ui/standees/conjurer": {
   "by": "codex",
@@ -6689,7 +6789,7 @@
  },
  "ui/standees/gladiator": {
   "by": "codex",
-  "at": "2026-12-02T16:40:19.253Z"
+  "at": "2026-12-03T17:51:30.734Z"
  },
  "ui/standees/grave_robber": {
   "by": "codex",
