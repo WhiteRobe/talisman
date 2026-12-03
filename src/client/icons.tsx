@@ -120,7 +120,7 @@ ${[7, 11.6, 16.2, 20.8].map((x) => `<rect x="${x}" y="5.5" width="4.7" height="9
   buy: ['购买', `<path d="M11 9l-2-4 3.5 1.5L16 4l3.5 2.5L23 5l-2 4z" ${F('leather')} ${O1}/><path d="M11 9c-4 3-7 8-7 12.5C4 26 7.5 29 16 29s12-3 12-7.5C28 17 25 12 21 9z" ${F('leather')} ${O}/>
 ${DUO('M10.5 9.6h11', '#e0b040', 1.6)}<circle cx="16" cy="20" r="4.2" ${F('gold')} ${O1}/><circle cx="16" cy="20" r="2.4" fill="none" stroke="#a06a12" stroke-width=".8"/>`],
   sell: ['出售', `<circle cx="12" cy="18" r="8.5" ${F('gold')} ${O}/><circle cx="12" cy="18" r="5.6" fill="none" stroke="#a06a12" stroke-width="1"/>${DUO('M19 9h8.5M24 5l4 4-4 4', '#58c070', 2)}`],
-  discard: ['丢弃', `<rect x="6" y="3.5" width="15" height="21" rx="2" transform="rotate(-12 13.5 14)" ${F('parch')} ${O}/>${DUO('M15 15L27 27M27 15L15 27', '#e04030', 2.6)}`],
+  discard: ['弃掉', `<rect x="6" y="3.5" width="15" height="21" rx="2" transform="rotate(-12 13.5 14)" ${F('parch')} ${O}/>${DUO('M15 15L27 27M27 15L15 27', '#e04030', 2.6)}`],
   heal: ['治疗', `<rect x="12.5" y="1.8" width="7" height="3.4" rx="1" ${F('wood')} ${O1}/><path d="M13 5.2v6.8C8.5 13.5 6 17 6 21c0 5 4.5 8 10 8s10-3 10-8c0-4-2.5-7.5-7-9V5.2z" fill="#eef6f8" ${O}/>
 <path d="M6.6 20h18.8c.3.4.6.9.6 1.5 0 4.5-4 6.6-10 6.6s-10-2.1-10-6.6c0-.6.2-1 .6-1.5z" ${F('blood')}/><path d="M14.7 17.5h2.6v2.6h2.6v2.6h-2.6v2.6h-2.6v-2.6h-2.6v-2.6h2.6z" fill="#fff"/>${HL('M9.5 17c.8-1.4 2-2.4 3.4-3')}`],
   yes: ['确定', DUO('M5 17l7 7L27 8', '#58c070', 3.4)],

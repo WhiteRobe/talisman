@@ -24,7 +24,7 @@ export function Online() {
           </div>
         )}
       </header>
-      {u === undefined ? <div class="empty-hint">加载中…</div> : u ? <LobbyBody /> : <Login />}
+      {u === undefined ? <div class="empty-hint">加载中……</div> : u ? <LobbyBody /> : <Login />}
     </div>
   );
 }

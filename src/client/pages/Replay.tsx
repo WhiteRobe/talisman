@@ -27,7 +27,7 @@ export function Replay({ id }: { id: string }) {
     } else api.replay(id).then(setData).catch((e) => setErr((e as Error).message));
   }, [id]);
   if (err) return <div class="page"><header class="page-top"><button class="btn ghost" onClick={() => go('/')}>← 返回</button><h1>复盘</h1></header><div class="empty-hint">{err}</div></div>;
-  if (!data) return <div class="page"><div class="empty-hint">加载中…</div></div>;
+  if (!data) return <div class="page"><div class="empty-hint">加载中……</div></div>;
   return <Player setup={data.setup} history={data.history} />;
 }
 
@@ -115,7 +115,7 @@ function Player({ setup, history }: { setup: GameSetup; history: HistoryEntry[] 
   const controls = (
     <div class="replay-box">
       <div class="replay-now">
-        {cur ? <><i style={{ background: SEAT_COLORS[cur.seat] }} />第 <b>{cur.round}</b> 轮 · <b style={{ color: SEAT_COLORS[cur.seat] }}>{curName}</b>{cur.char ? `（${CHARACTER[cur.char]?.name}）` : ''} 的回合</> : '开局：选择角色'}
+        {cur ? <><i style={{ background: SEAT_COLORS[cur.seat] }} />第 <b>{cur.round}</b> 轮 · <b style={{ color: SEAT_COLORS[cur.seat] }}>{curName}</b>{cur.char ? `（${CHARACTER[cur.char]?.name}）` : ''} 的回合</> : '开局：选角色'}
         <span class="replay-jump"><RichSelect value={String(curStart)} onChange={(v) => { const i = Number(v); if (starts[i]) jump(starts[i].step); }} options={[
           ...(curStart < 0 ? [{ value: '-1', label: '开局' }] : []),
           ...starts.map((s0, i) => ({ value: String(i), group: `第 ${s0.round} 轮`, label: `${setup.seats[s0.seat]?.name ?? ''}${s0.char ? `（${CHARACTER[s0.char]?.name}）` : ''}` })),

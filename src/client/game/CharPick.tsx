@@ -102,7 +102,7 @@ export function CharPick({ view, d, choose }: { view: GameView; d: Decision; cho
           <div class="cpk-seats">
             {others.map((q) => {
               const busy = view.waitingFor.includes(q.seat);
-              return <span class={`cpk-seat ${busy ? 'busy' : 'ok'}`} style={{ '--seat': SEAT_COLORS[q.seat] } as Record<string, string>}><i />{q.name}<small>{busy ? (q.ai ? '思考中…' : '选择中…') : '已选好'}</small></span>;
+              return <span class={`cpk-seat ${busy ? 'busy' : 'ok'}`} style={{ '--seat': SEAT_COLORS[q.seat] } as Record<string, string>}><i />{q.name}<small>{busy ? (q.ai ? '思考中……' : '选择中……') : '已选好'}</small></span>;
             })}
           </div>
         )}

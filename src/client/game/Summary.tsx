@@ -45,7 +45,7 @@ function moments(view: GameView, tally: SeatTally[]): Moment[] {
   const big = top((t) => t.best?.total ?? 0);
   if (big.best > 0) {
     const b = tally[big.seat].best!;
-    out.push({ icon: '⚔', title: '最大一场战斗', seat: big.seat, text: `${ps[big.seat].name} 第 ${b.round} 轮打出 ${b.total} 点，${b.result === 'win' ? '击败了' : b.result === 'tie' ? '与' : '仍败给了'}${b.vs}${b.result === 'tie' ? '打平' : ''}（${b.total} 对 ${b.them}）` });
+    out.push({ icon: '⚔', title: '最大一场战斗', seat: big.seat, text: `${ps[big.seat].name} 第 ${b.round} 轮打出 ${b.total} 点，${b.result === 'win' ? '击败了' : b.result === 'tie' ? '与' : '还是输给了'}${b.vs}${b.result === 'tie' ? '打平' : ''}（${b.total} 对 ${b.them}）` });
   }
   const up = top((t) => t.upset?.gap ?? 0);
   if (up.best > 0) {
@@ -55,9 +55,9 @@ function moments(view: GameView, tally: SeatTally[]): Moment[] {
   const st = top((t) => t.bestStreak);
   if (st.best >= 3) out.push({ icon: '🔥', title: '最长连胜', seat: st.seat, text: `${ps[st.seat].name} 连赢 ${st.best} 场战斗` });
   const cl = top((t) => t.clutch);
-  if (cl.best > 0) out.push({ icon: '♥', title: '绝境反击', seat: cl.seat, text: `${ps[cl.seat].name} 只剩最后 1 条命时还赢下了 ${cl.best} 场战斗` });
+  if (cl.best > 0) out.push({ icon: '♥', title: '绝境反击', seat: cl.seat, text: `${ps[cl.seat].name} 只剩最后 1 条生命时还赢下了 ${cl.best} 场战斗` });
   const w = view.winner;
-  if (w != null && tally[w]?.deaths > 0) out.push({ icon: '🜂', title: '浴火重生', seat: w, text: `${ps[w].name} 阵亡过 ${tally[w].deaths} 次，最后仍然笑到了最后` });
+  if (w != null && tally[w]?.deaths > 0) out.push({ icon: '🜂', title: '浴火重生', seat: w, text: `${ps[w].name} 阵亡过 ${tally[w].deaths} 次，还是笑到了最后` });
   const ex = top((t) => t.regions.length);
   if (ex.best >= 4) out.push({ icon: '🧭', title: '走遍四方', seat: ex.seat, text: `${ps[ex.seat].name} 去过 ${ex.best} 个区域：${tally[ex.seat].regions.map((r) => REGION_ZH[r] ?? r).join('、')}` });
   return out.slice(0, 4);
@@ -78,21 +78,21 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome }: {
   const ms = moments(view, tally);
   // 每列的最高值加金色
   const cols: { key: string; label: string; tip: string; v: (t: SeatTally) => number; show?: (t: SeatTally) => string }[] = [
-    { key: 'kills', label: '击败敌人', tip: '战斗中击败生物的次数', v: (t) => t.kills },
+    { key: 'kills', label: '杀死敌人', tip: '战斗中杀死敌人的次数', v: (t) => t.kills },
     { key: 'pvp', label: '战胜角色', tip: '战胜其他角色的次数', v: (t) => t.pvpWins },
-    { key: 'tal', label: '护符', tip: '获得护符的次数（含被抢来的）', v: (t) => t.talismans },
+    { key: 'tal', label: '护符', tip: '获得护符的次数（包括抢来的）', v: (t) => t.talismans },
     { key: 'death', label: '阵亡', tip: '角色阵亡的次数', v: (t) => t.deaths },
     { key: 'str', label: '最高力量', tip: '对局中力量达到的最高值（不含战斗时的武器加成）', v: (t) => t.maxStr },
     { key: 'craft', label: '最高技巧', tip: '对局中技巧达到的最高值', v: (t) => t.maxCraft },
     { key: 'reg', label: '区域', tip: '到过的区域数（悬停看名字）', v: (t) => t.regions.length },
-    { key: 'fate', label: '花掉命运', tip: '花命运重掷等的次数', v: (t) => t.fateSpent },
+    { key: 'fate', label: '花掉命运', tip: '花命运的次数（重掷等）', v: (t) => t.fateSpent },
     { key: 'rate', label: '胜 / 战', tip: '赢下的战斗 / 参与的战斗', v: (t) => (t.fights ? t.wins / t.fights : 0), show: (t) => `${t.wins}/${t.fights}` },
   ];
   const maxOf = Object.fromEntries(cols.map((c) => [c.key, Math.max(...tally.map((t) => c.v(t)))]));
   return (
     <div class="modal over">
       <div class="summary">
-        <button class="sum-x" title="收起总结，看看棋盘（Esc）" onClick={onClose}>✕</button>
+        <button class="sum-x" title="收起总结，看看版图（Esc）" onClick={onClose}>✕</button>
         <div class="sum-head">
           {w?.char && <img class="sum-art" src={charArt(w.char)} alt="" onError={hideOnError} />}
           <div class="sum-title">
@@ -138,7 +138,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome }: {
         <div class="sum-btns">
           {onReplay && <button class="btn" onClick={onReplay}>📜 查看回放</button>}
           {onRematch && <button class="btn primary" onClick={onRematch}>⟳ 再来一局（同样设置）</button>}
-          <button class="btn" onClick={onClose}>看看棋盘</button>
+          <button class="btn" onClick={onClose}>看看版图</button>
           <button class="btn ghost" onClick={onHome}>回到首页</button>
         </div>
       </div>

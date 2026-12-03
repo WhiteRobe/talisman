@@ -99,7 +99,7 @@ export function readCookie(req: Request, name: string): string | null {
 export const USERNAME_RE = /^[\p{Script=Han}A-Za-z0-9_]{2,16}$/u;
 
 export function validateCredentials(username: unknown, password: unknown): string | null {
-  if (typeof username !== 'string' || !USERNAME_RE.test(username)) return '用户名需为 2-16 位中文、字母、数字或下划线';
-  if (typeof password !== 'string' || password.length < 6 || password.length > 64) return '密码长度需为 6-64 位';
+  if (typeof username !== 'string' || !USERNAME_RE.test(username)) return '用户名要 2–16 位，只能用中文、字母、数字或下划线';
+  if (typeof password !== 'string' || password.length < 6 || password.length > 64) return '密码要 6–64 位';
   return null;
 }

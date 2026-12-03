@@ -15,12 +15,12 @@ export function Home() {
   setMusicTrack('menu');
   const [n, setN] = useState(4);
   const [humans, setHumans] = useState<boolean[]>([true, false, false, false, false, false]);
-  const [names, setNames] = useState<string[]>(['你', '玩家2', '玩家3', '玩家4', '玩家5', '玩家6']);
+  const [names, setNames] = useState<string[]>(['你', '玩家 2', '玩家 3', '玩家 4', '玩家 5', '玩家 6']);
   const [opts, setOpts] = useState<GameOptions>({ ...DEFAULT_OPTIONS });
   const [saves, setSaves] = useState(listSaves());
 
   const start = () => {
-    const seats = Array.from({ length: n }, (_, i) => (humans[i] ? { name: names[i] || `玩家${i + 1}`, ai: false } : { name: `AI·${AI_NAMES[i]}`, ai: true }));
+    const seats = Array.from({ length: n }, (_, i) => (humans[i] ? { name: names[i] || `玩家 ${i + 1}`, ai: false } : { name: `AI·${AI_NAMES[i]}`, ai: true }));
     if (!seats.some((s) => !s.ai)) seats[0] = { name: names[0] || '你', ai: false };
     const save = newSave(seats, opts);
     go(`/offline/${save.id}`);

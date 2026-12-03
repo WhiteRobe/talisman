@@ -289,7 +289,7 @@ export class RoomCore {
         m.seats = m.seats.filter((x) => x !== null);
         if (m.seats.length < 2) {
           m.seats = [...m.seats, ...Array(m.config.seats - m.seats.length).fill(null)];
-          return this.send(ws, { type: 'error', msg: '至少需要 2 名角色（可以打开“空位由 AI 补上”）' });
+          return this.send(ws, { type: 'error', msg: '至少要 2 名玩家（可以打开“开局时空位由 AI 补上”）' });
         }
         this.start();
         break;
