@@ -1,0 +1,264 @@
+// 宝库：成就奖励（外观）一览与装备。放在“战绩与成就”页里，和“成就”并列（#/vault 直接打开）。
+// 按类别分组列出全部奖励：已解锁的点一下就装备，并当场示范（骰子掷一次、击杀 / 受击打一场、胜利特效放一遍）；
+// 未解锁的显示锁和获得条件。没登录正式账号时全部是默认外观，只能看。
+import { useEffect, useState } from 'preact/hooks';
+import { CHARACTER } from '../../data';
+import type { FightInfo } from '../../engine/types';
+import type { GameView } from '../../engine/view';
+import { ACH, TOTAL_POINTS, pointsOf } from '../../shared/achievements';
+import { DEFAULT_EQUIP, KINDS, KIND_ZH, PORTRAITS_OF, POINT_TIERS, REWARDS, VARIANT_ZH, publicLook, sourceOf, sourceText, type Equip, type RewardDef, type RewardKind } from '../../shared/rewards';
+import { SEAT_COLORS, charArtV, hasCharArt, hasVariantArt, hideOnError } from '../art';
+import { achAccount, achMine, syncAch } from '../achievements/store';
+import { cosMine, equipReward, loadCosmetics, myEquip } from '../cosmetics/store';
+import { CosDefs, DiscRim, StandeeRim } from '../cosmetics/svg';
+import { AccAvatar, FrameDeco, NameText, TitleTag, avatarSrc } from '../cosmetics/ui';
+import { CardBack } from '../game/CardBack';
+import { FightFx } from '../game/FightFx';
+import { DiceRoll, StaticDie } from '../game/fx/Dice';
+import { DICE_MS, fightTimes } from '../game/fx/timing';
+import { Finale, DragonShadow } from '../game/lux/Finale';
+import { fightTier } from '../fxlevel';
+import { me, prefs, toast } from '../store';
+import { AchLoginGuide } from './Achievements';
+import '../cosmetics/cosmetics.css';
+
+/** 示范：骰子掷一次 / 打一场 / 结局过场 */
+type Demo = { kind: 'dice'; skin: string; n: number } | { kind: 'fight'; kfx: string; hfx: string; kill: boolean; n: number } | { kind: 'finale'; fx: string; n: number };
+let demoSeq = 0;
+
+const DEMO_FIGHT_KILL: FightInfo = {
+  psychic: false, result: 'win',
+  a: { name: '你', base: 6, roll: [5], total: 11, char: 'warrior', parts: [{ src: '基础', n: 4 }, { src: '剑', n: 2 }] },
+  b: { name: '巨魔', base: 6, roll: [2], total: 8, card: 'troll', parts: [{ src: '基础', n: 6 }] },
+};
+const DEMO_FIGHT_HIT: FightInfo = {
+  psychic: false, result: 'win',
+  a: { name: '你', base: 6, roll: [5], total: 11, char: 'warrior', parts: [{ src: '基础', n: 6 }] },
+  b: { name: '刺客', base: 5, roll: [1], total: 6, char: 'assassin', parts: [{ src: '基础', n: 5 }] },
+};
+
+/** 奖励的样子（卡片上方的预览） */
+function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
+  const look = publicLook(eq);
+  switch (r.kind) {
+    case 'dice': return <StaticDie skin={r.key} size={44} />;
+    case 'back': return <CardBack deck="adventure" theme={r.key === 'classic' ? undefined : r.key} width={54} class="vault-back" />;
+    case 'base': return (
+      <svg viewBox="-80 -80 290 175" aria-hidden="true">
+        <defs><CosDefs /></defs>
+        <circle r="66" fill={SEAT_COLORS[0]} />
+        <DiscRim kind={r.key} />
+        <circle r="57" fill="#1b130c" />
+        <text y="18" text-anchor="middle" font-size="52" font-weight="700" fill="#ffd98a" font-family="serif">{name.slice(0, 1)}</text>
+        <g transform="translate(140 -10)">
+          <path d="M-54 46 v12 a54 15 0 0 0 108 0 v-12" fill={SEAT_COLORS[1]} stroke="#1b130c" stroke-width="3" />
+          <ellipse cx="0" cy="46" rx="54" ry="15" fill={SEAT_COLORS[1]} stroke="#1b130c" stroke-width="3" />
+          <StandeeRim kind={r.key} />
+          <ellipse cx="0" cy="46" rx="42" ry="9" fill="#0005" />
+          <rect x="-30" y="-40" width="60" height="84" rx="6" fill={SEAT_COLORS[1]} stroke="#1b130c" stroke-width="3" />
+        </g>
+      </svg>
+    );
+    case 'frame': return (
+      <div class={`vault-frame pmini ${r.key !== 'parchment' ? `pf-${r.key}` : ''}`} style={{ '--seat': SEAT_COLORS[0] } as Record<string, string>}>
+        <FrameDeco frame={r.key} />
+        <span class="pm-ava">{name.slice(0, 1)}</span>
+        <b>{name}</b>
+      </div>
+    );
+    case 'title': return <span class="vault-title">{name}<TitleTag k={r.key} /></span>;
+    case 'portrait': {
+      const ready = hasVariantArt(r.char!, r.variant);
+      return (
+        <div class={`vault-portrait ${ready ? '' : 'wip'}`}>
+          {hasCharArt(r.char!) && <img src={charArtV(r.char!, r.variant, true)} alt="" onError={hideOnError} />}
+          {!ready && <em>插画绘制中</em>}
+        </div>
+      );
+    }
+    case 'kill': return <div class={`vault-fxs k-${r.key}`}><i>{({ shatter: '💥', ash: '🔥', ice: '❄️', soul: '👻' } as Record<string, string>)[r.key]}</i></div>;
+    case 'hit': return <div class={`vault-fxs h-${r.key}`}><i>{({ sparks: '✴', blood: '🩸', gold: '🌟' } as Record<string, string>)[r.key]}</i></div>;
+    case 'finale': return (
+      <div class={`vault-fin f-${r.key}`}>
+        {r.key === 'dragon' && <DragonShadow />}
+        {Array.from({ length: 9 }, (_, i) => <i style={{ left: `${8 + i * 10.5}%`, top: r.key === 'stars' ? `${10 + ((i * 37) % 70)}%` : r.key === 'dragon' ? '0' : '82%', animationDelay: `${(i * 0.27) % 2}s` }} />)}
+      </div>
+    );
+    case 'avframe': return <AccAvatar look={{ ...look, avframe: r.key }} name={name} size={46} />;
+    case 'name': return (
+      <span class="vault-names">
+        <span class="vn-dark"><NameText look={{ name: r.key }} name={name} /></span>
+        <span class="vn-light"><NameText look={{ name: r.key }} name={name} /></span>
+      </span>
+    );
+  }
+}
+
+/** 当前是否装备着这件 */
+function isOn(r: RewardDef, eq: Equip): boolean {
+  if (r.kind === 'portrait') return eq.art[r.char!] === r.variant;
+  return eq[r.kind] === r.key;
+}
+
+export function VaultView() {
+  const account = achAccount.value;
+  const mine = account ? cosMine.value : null;
+  const eq = mine?.equip ?? DEFAULT_EQUIP;
+  const unlocked = new Set(mine?.unlocked ?? REWARDS.filter((x) => x.base).map((x) => x.id));
+  const achUnlocked = (id: string) => !!achMine.value?.unlocks[id];
+  const pts = mine?.points ?? (achMine.value ? pointsOf(Object.keys(achMine.value.unlocks)) : 0);
+  const name = account?.name ?? me.value?.name ?? '冒险者';
+  const [demo, setDemo] = useState<Demo | null>(null);
+  useEffect(() => {
+    if (!account) return;
+    void loadCosmetics();
+    if (!achMine.value) void syncAch();
+  }, [account?.id]);
+  // 示范放完自己收起
+  useEffect(() => {
+    if (!demo) return;
+    const sp = prefs.value.speed || 1;
+    const ms = demo.kind === 'dice' ? DICE_MS * sp + 900 : demo.kind === 'fight' ? fightTimes(false, fightTier() === 'standard' ? 'standard' : 'cinema').end * sp + 400 : 5200 * sp;
+    const t = setTimeout(() => setDemo(null), ms);
+    return () => clearTimeout(t);
+  }, [demo?.n]);
+
+  const pick = async (r: RewardDef) => {
+    if (!account) return toast('登录正式账号后才能装备');
+    if (!unlocked.has(r.id)) return toast(`还没解锁：${sourceText(r.id, achUnlocked)}`);
+    if (r.kind === 'portrait') {
+      // 再点一次已装备的立绘：换回默认
+      await equipReward('portrait', `${r.char}_${isOn(r, eq) ? '' : r.variant}`);
+      return;
+    }
+    if (r.kind === 'title' && isOn(r, eq)) {
+      await equipReward('title', '');
+      return;
+    }
+    const ok = await equipReward(r.kind, r.key);
+    if (!ok) return;
+    if (r.kind === 'dice') setDemo({ kind: 'dice', skin: r.key, n: ++demoSeq });
+    if (r.kind === 'kill') setDemo({ kind: 'fight', kfx: r.key, hfx: eq.hit, kill: true, n: ++demoSeq });
+    if (r.kind === 'hit') setDemo({ kind: 'fight', kfx: eq.kill, hfx: r.key, kill: false, n: ++demoSeq });
+    if (r.kind === 'finale') setDemo({ kind: 'finale', fx: r.key, n: ++demoSeq });
+  };
+
+  const tierMax = POINT_TIERS[POINT_TIERS.length - 1].points;
+  const avatars: { v: string; label: string }[] = account && mine ? [
+    { v: '', label: '名字首字' },
+    ...mine.played.filter((c) => CHARACTER[c]).map((c) => ({ v: `char:${c}`, label: CHARACTER[c].name })),
+    ...REWARDS.filter((x) => x.kind === 'portrait' && unlocked.has(x.id)).map((x) => ({ v: `portrait:${x.key}`, label: x.name })),
+  ] : [];
+
+  return (
+    <>
+      {!account && <AchLoginGuide what="宝库（成就奖励）" />}
+      {account && (
+        <section class="panel vault-top">
+          <div class="prof-top">
+            <AccAvatar look={publicLook(eq)} name={name} size={56} />
+            <div class="acc-txt">
+              <NameText look={publicLook(eq)} name={name} />
+              <TitleTag k={eq.title} />
+            </div>
+          </div>
+          <div class="vault-pts">
+            <span class="muted">成就点数</span>
+            <b>{pts}</b>
+            <small class="muted">满分 {TOTAL_POINTS} · 已解锁 {[...unlocked].filter((id) => !REWARDS.find((x) => x.id === id)?.base).length} / {REWARDS.filter((x) => !x.base).length} 件奖励</small>
+          </div>
+          <div class="vault-tiers" title="累计成就点数到这些档位时解锁分档奖励">
+            <div class="vault-track"><i style={{ width: `${Math.min(100, (pts / tierMax) * 100)}%` }} /></div>
+            {POINT_TIERS.map((t) => (
+              <span class={`vault-tier ${pts >= t.points ? 'on' : ''}`} style={{ left: `${(t.points / tierMax) * 100}%` }} title={t.rewards.map((id) => REWARDS.find((x) => x.id === id)?.name).join('、')}>
+                <i>{pts >= t.points ? '✓' : '🔒'}</i>
+                <small>{t.points} 点</small>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+      <p class="muted vault-note">只改外观，不影响规则。骰子、卡背、击杀 / 受击和胜利特效只影响你自己看到的画面；称号、边框、底座、立绘、头像和名字颜色在线时别人也看得到。</p>
+
+      {account && mine && (
+        <section class="vault-sec">
+          <h2>🖼 账号头像 <small>可以选玩过的角色立绘，或解锁的替换立绘（大厅、房间座位、战绩页显示）</small></h2>
+          <div class="vault-avatars">
+            {avatars.map((a) => {
+              const src = avatarSrc(a.v);
+              return (
+                <button type="button" class={`vault-ava ${eq.avatar === a.v ? 'on' : ''}`} title={a.label} onClick={() => void equipReward('avatar', a.v)}>
+                  <span class="acc-ava-in">{src ? <img src={src} alt="" onError={hideOnError} /> : <b>{name.slice(0, 1)}</b>}</span>
+                  <small>{a.label}</small>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {KINDS.map((k) => <KindSec k={k} eq={eq} unlocked={unlocked} name={name} pick={pick} achUnlocked={achUnlocked} charWins={mine?.charWins ?? {}} />)}
+
+      {demo?.kind === 'dice' && (
+        <div class="vault-dice" aria-hidden="true">
+          <DiceRoll key={demo.n} dice={[1 + (demo.n * 5) % 6, 1 + (demo.n * 3 + 2) % 6]} from={[10, 90]} color="#ffe08a" label="示范掷骰" amp={1} skin={demo.skin} />
+        </div>
+      )}
+      {demo?.kind === 'fight' && (
+        <div class="set-fight" onClick={() => setDemo(null)}>
+          <div class="fx">
+            <FightFx key={demo.n} f={demo.kill ? DEMO_FIGHT_KILL : DEMO_FIGHT_HIT} text={demo.kill ? '你 杀死了 巨魔' : '你 击败了 刺客'} colorA={SEAT_COLORS[0]} colorB={demo.kill ? undefined : SEAT_COLORS[1]}
+              k={prefs.value.speed || 1} tier={fightTier() === 'standard' ? 'standard' : 'cinema'} kfx={demo.kfx} hfx={demo.hfx} seatB={demo.kill ? -1 : 1} />
+          </div>
+        </div>
+      )}
+      {demo?.kind === 'finale' && (
+        <Finale key={demo.n} fx={demo.fx} mul={1} k={1} onDone={() => {}} onClose={() => setDemo(null)}
+          view={{ winner: 0, ending: 'command', players: [{ seat: 0, name, char: 'warrior' }] } as unknown as GameView} />
+      )}
+    </>
+  );
+}
+
+/** 已解锁的写来源，未解锁的写获得条件（角色替换立绘带上进度） */
+function condText(r: RewardDef, has: boolean, achUnlocked: (id: string) => boolean, charWins: Record<string, number>): string {
+  const s = sourceOf(r.id);
+  if (!s || s.kind === 'base') return '默认';
+  if (s.kind === 'charwins') return has ? `用${CHARACTER[s.char]?.name}赢下 ${s.wins} 局` : `${sourceText(r.id)}（已赢 ${Math.min(charWins[s.char] ?? 0, s.wins)} 局）`;
+  if (!has) return sourceText(r.id, achUnlocked);
+  return s.kind === 'ach' ? `来自【${ACH[s.ach]?.name}】` : `成就点数 ${s.points} 档`;
+}
+
+function KindSec({ k, eq, unlocked, name, pick, achUnlocked, charWins }: { k: RewardKind; eq: Equip; unlocked: Set<string>; name: string; pick: (r: RewardDef) => void; achUnlocked: (id: string) => boolean; charWins: Record<string, number> }) {
+  const list = REWARDS.filter((x) => x.kind === k);
+  const got = list.filter((x) => unlocked.has(x.id)).length;
+  return (
+    <section class="vault-sec">
+      <h2>{KIND_ZH[k].icon} {KIND_ZH[k].name} <small>{got} / {list.length} · {KIND_ZH[k].hint}</small></h2>
+      <div class="vault-grid">
+        {k === 'title' && (
+          <button type="button" class={`vault-card ${!eq.title ? 'on' : ''}`} onClick={() => void equipReward('title', '')}>
+            <div class="vault-show"><span class="vault-title">{name}</span></div>
+            <b>不戴称号</b>
+            <p>名字旁边什么都不显示</p>
+          </button>
+        )}
+        {list.map((r) => {
+          const has = unlocked.has(r.id);
+          const on = isOn(r, eq);
+          return (
+            <button type="button" class={`vault-card ${has ? '' : 'locked'} ${on ? 'on' : ''}`} title={has ? (r.kind === 'portrait' && on ? '再点一次换回默认立绘' : '点一下装备') : sourceText(r.id, achUnlocked)}
+              onClick={() => pick(r)} data-reward={r.id}>
+              <div class="vault-show"><Show r={r} eq={eq} name={name} /></div>
+              <b>{r.name}</b>
+              <p>{r.desc}</p>
+              <span class="vault-cond">{condText(r, has, achUnlocked, charWins)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {k === 'portrait' && <p class="note">每个角色单独选：点一张已解锁的立绘就换上，再点一次换回默认。{Object.keys(PORTRAITS_OF).map((c) => CHARACTER[c]?.name).join('、')}有替换立绘（{Object.values(VARIANT_ZH).join(' / ')}）；插画还在绘制中的先显示默认立绘。</p>}
+    </section>
+  );
+}
+

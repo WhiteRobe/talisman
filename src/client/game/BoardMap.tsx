@@ -7,7 +7,7 @@ import { camBase, type Cam, type CamLock } from './camera';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import type { GameState } from '../../engine/types';
-import { SEAT_COLORS, cardArt, charArt, hasCardArt, hasCharArt } from '../art';
+import { SEAT_COLORS, cardArt, charArt, charArtV, hasCardArt, hasCharArt } from '../art';
 import { BOARD_H as MAIN_H, BOARD_W as MAIN_W, RECTS as MAIN_RECTS } from './layout';
 import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from './dungeon-layout';
 import { CITY_EXTRA, CITY_H, CITY_RECTS, CITY_W } from './city-layout';
@@ -27,6 +27,8 @@ import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
 import { Standee, tokenSlot, useStandee } from './Standee';
+import { CosDefs, DiscRim } from '../cosmetics/svg';
+import { lookOf } from '../cosmetics/store';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -311,6 +313,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
       <svg viewBox={`${cam.x} ${cam.y} ${cam.w} ${cam.h}`} preserveAspectRatio="xMidYMid meet">
         <defs>
           <clipPath id="tok"><circle r="55" /></clipPath>
+          <CosDefs />
           {SEAT_COLORS.map((c, i) => <radialGradient id={`tokbg${i}`} cx="40%" cy="30%" r="80%"><stop offset="0" stop-color={c} /><stop offset="1" stop-color="#1b130c" /></radialGradient>)}
           <clipPath id="badge"><rect x="0" y="0" width="70" height="70" rx="10" /></clipPath>
           <marker id="arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#ffd84a" stroke="#1b130c" stroke-width="1" /></marker>
@@ -551,16 +554,21 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
           const { sc, ox, oy } = tokenSlot(seats.length, k, standee);
           const name = CHARACTER[p.char!]?.name ?? '';
           const color = SEAT_COLORS[seat];
+          // 底座外观（成就奖励）：自己的按自己的装备，在线时别人的按服务端发来的
+          const look = lookOf(seat);
+          const base = look.base;
+          const art = p.char ? look.art?.[p.char] : undefined;
           return (
             <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p seat-${seat} tok-s${seat} ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
-              {standee ? <Standee seat={seat} char={p.char} name={name} color={color} active={view.active === seat} toad={p.toad > 0} /> : <>
+              {standee ? <Standee seat={seat} char={p.char} name={name} color={color} active={view.active === seat} toad={p.toad > 0} base={base} art={art} /> : <>
               <ellipse cx="0" cy="70" rx="62" ry="16" class="tok-shadow" />
               {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
               <circle r="66" fill={color} />
+              <DiscRim kind={base} />
               <circle r="57" fill="#1b130c" />
               <g clip-path="url(#tok)" class={p.toad > 0 ? 'tok-toad' : ''}>
                 {hasCharArt(p.char!)
-                  ? <image href={charArt(p.char!, true)} x="-80" y="-60" width="160" height="214" preserveAspectRatio="xMidYMin slice" />
+                  ? <image href={charArtV(p.char!, art, true)} x="-80" y="-60" width="160" height="214" preserveAspectRatio="xMidYMin slice" />
                   : <><circle r="57" fill={`url(#tokbg${seat})`} /><text y="16" class="tok-initial">{name.slice(0, 1)}</text></>}
               </g>
               {p.toad > 0 && <SvgIcon name="toad" y={4} size={80} />}

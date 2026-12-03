@@ -9,8 +9,11 @@ export interface AchTracker {
   feed(view: GameView, log: LogEntry[], seats: number[]): void;
 }
 
-/** sink：收到去重后的检测结果（默认交给 store；测试里可以换掉） */
-export function achTracker(gameKey: string, sink: (r: AchReport) => void): AchTracker {
+/**
+ * sink：收到去重后的检测结果（默认交给 store；测试里可以换掉）。
+ * enabled：这会儿要不要检测（只有登录正式账号时才检测；没登录时什么都不做，登录后从头补一遍这局的日志）
+ */
+export function achTracker(gameKey: string, sink: (r: AchReport) => void, enabled: () => boolean = () => true): AchTracker {
   const tracks = new Map<number, SeatTrack>();
   let at = 0;
   // 这一局已经交出去的：一次性成就只交一次，计数只在变大时交
@@ -18,6 +21,7 @@ export function achTracker(gameKey: string, sink: (r: AchReport) => void): AchTr
   const sentP = new Map<string, number>();
   return {
     feed(view, log, seats) {
+      if (!enabled()) return;
       if (view.phase === 'setup' && !view.players.some((p) => p.char)) return;
       // 日志变短（在线整份重发、单机悔棋）：从头重新数一遍死神、蟾蜍
       if (log.length < at) {

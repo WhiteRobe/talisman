@@ -9,9 +9,13 @@ import { go, me, toast } from '../store';
 import { Seg } from '../ui/controls';
 import { StatsView } from '../stats/StatsView';
 import { AchievementsView } from './Achievements';
+import { VaultView } from './Vault';
+import { myEquip } from '../cosmetics/store';
+import { AccAvatar, NameText, TitleTag } from '../cosmetics/ui';
+import { publicLook } from '../../shared/rewards';
 import '../achievements/achievements.css';
 
-/** 当前页签（放在模块里：进复盘再回来还在原来的页签）。成就页签走路由 #/achievements，不放在这里 */
+/** 当前页签（放在模块里：进复盘再回来还在原来的页签）。成就、宝库页签走路由 #/achievements、#/vault，不放在这里 */
 const tab = signal<'list' | 'stats'>('list');
 
 /** 导出一局的回放文件（别人导入后能看回放） */
@@ -29,8 +33,8 @@ async function exportOnline(m: MatchRow) {
 }
 
 /** 战绩与成就：在线对局（登录用户）+ 本机已结束的单机对局，都可以复盘；“统计”页签汇总胜率、角色、结局、战斗等；
- *  “成就”页签就是原来的成就页（ach = 从 #/achievements 打开） */
-export function Stats({ ach }: { ach?: boolean }) {
+ *  “成就”页签就是原来的成就页（从 #/achievements 打开）；“宝库”是成就奖励的外观（从 #/vault 打开） */
+export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' }) {
   const [rows, setRows] = useState<MatchRow[] | null>(null);
   // 统计用的在线战绩（带统计列）：切到统计页签才拉；未登录为 null
   const [statRows, setStatRows] = useState<MatchStatRow[] | null | undefined>(undefined);
@@ -54,20 +58,27 @@ export function Stats({ ach }: { ach?: boolean }) {
   }, [tab.value, mine]);
   const [saves, setSaves] = useState(listSaves);
   const local = saves.filter((s) => s.summary.over);
-  const cur = ach ? 'ach' : tab.value;
+  const cur = routeTab ?? tab.value;
   const wins = rows?.filter((r) => r.winner_user && r.winner_user === mine).length ?? 0;
   return (
     <div class="page">
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
         <h1>战绩与成就</h1>
+        {mine && me.value && (
+          <span class="acc-chip" title="头像、头像框、名字颜色和称号在“💎 宝库”里换">
+            <AccAvatar look={publicLook(myEquip.value)} name={me.value.name} size={34} />
+            <span class="acc-txt"><NameText look={publicLook(myEquip.value)} name={me.value.name} /><TitleTag k={myEquip.value.title} /></span>
+          </span>
+        )}
         <Seg label="战绩页签" value={cur} set={(v) => {
           if (v === 'ach') return go('/achievements');
+          if (v === 'vault') return go('/vault');
           tab.value = v;
-          if (ach) go('/stats');
-        }} list={[['list', '对局列表'], ['stats', '统计'], ['ach', '🏆 成就']]} />
+          if (routeTab) go('/stats');
+        }} list={[['list', '对局列表'], ['stats', '统计'], ['ach', '🏆 成就'], ['vault', '💎 宝库']]} />
       </header>
-      {cur === 'ach' ? <AchievementsView /> : cur === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
+      {cur === 'ach' ? <AchievementsView /> : cur === 'vault' ? <VaultView /> : cur === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
       <div class="home-grid">
         <section class="panel">
           <h2>在线对局</h2>

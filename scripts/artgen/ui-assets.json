@@ -1,5 +1,5 @@
 {
- "_doc": "界面素材清单（Codex 生图）。用法见 docs/ART.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json。kinds 给出每类的画风、画幅、输出尺寸与是否抠透明底；items 的 id 与代码里的名字一致（icons/tokens：src/client/icons.tsx；backs：game/CardBack.tsx 的 BACKS；standees：角色 id）。",
+ "_doc": "界面素材清单（Codex 生图）。用法见 docs/ART.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json。kinds 给出每类的画风、画幅、输出尺寸与是否抠透明底；items 的 id 与代码里的名字一致（icons/tokens：src/client/icons.tsx；backs：game/CardBack.tsx 的 BACKS；standees：角色 id；badges：称号徽章 title_<称号 key> 与边框装饰，textures：底座 / 卡背主题纹理，见 src/shared/rewards.ts 与 src/client/cosmetics/）。",
  "negative": "no text, no letters, no numbers, no captions, no watermark, no signature",
  "kinds": {
   "icons": {
@@ -37,6 +37,24 @@
    "fit": "standee",
    "quality": 82,
    "style": "Full-body character figure for a cardboard standee token of the fantasy board game Talisman, hand-painted oil and gouache in classic 1990s Games Workshop fantasy art style, dramatic lighting, visible brushstrokes. The entire figure is visible from head to feet, standing in a dynamic three-quarter pose, centred and filling most of the height, feet near the bottom edge. Isolated on a perfectly flat pure white (#FFFFFF) background: no scenery, no ground, no shadow, no frame. Ignore any setting described below and paint only the character and what they hold. Character:"
+  },
+  "badges": {
+   "aspect": "1:1",
+   "width": 96,
+   "thumb": 0,
+   "alpha": true,
+   "fit": "square",
+   "quality": 86,
+   "style": "Tiny heraldic badge for a fantasy board game achievement title, in the style of classic 1990s Games Workshop Talisman components: one small bold emblem on a round or shield-shaped medallion of burnished gold and enamel, thick dark brown outline, soft top-left lighting, gentle bevel, centred with generous padding, simple silhouette readable at 14 pixels. Isolated on a perfectly flat pure white (#FFFFFF) background with no shadow, no frame, no scenery. Badge:"
+  },
+  "textures": {
+   "aspect": "1:1",
+   "width": 256,
+   "thumb": 0,
+   "alpha": false,
+   "fit": "square",
+   "quality": 82,
+   "style": "Seamless tileable surface texture for a fantasy board game component, hand-painted with realistic material detail in the style of classic 1990s Games Workshop Talisman, evenly lit from above, no perspective, no vignette, edge to edge with no border, no central object, no text. Texture:"
   }
  },
  "items": [
@@ -859,6 +877,111 @@
    "kind": "standees",
    "id": "scavenger",
    "prompt": "Resourceful scavenger in goggles and patchwork armour hauling an overloaded pack of salvaged gear through the ruins."
+  },
+  {
+   "kind": "badges",
+   "id": "title_adventurer",
+   "prompt": "a worn leather boot crossed with a walking staff on a bronze medallion (title: Adventurer)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_dragonslayer",
+   "prompt": "a red dragon head pierced by a silver sword on a gold shield (title: Dragonslayer)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_giant_slayer",
+   "prompt": "a small dagger standing before a huge cracked giant club, on a bronze shield (title: Giant Slayer)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_unstoppable",
+   "prompt": "two crossed swords with a flaming laurel wreath on a gold medallion (title: Unstoppable)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_thousand_faces",
+   "prompt": "a ring of tiny theatre masks around a central gold mask (title: Thousand Faces)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_chronicler",
+   "prompt": "an open ancient tome with a quill and a ribbon bookmark on a blue enamel medallion (title: Chronicler)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_collector",
+   "prompt": "three glowing golden talisman amulets fanned out on a purple enamel medallion (title: Talisman Collector)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_toad_king",
+   "prompt": "a smug green toad wearing a tiny golden crown on a lily pad medallion (title: Toad King)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_undying",
+   "prompt": "a grinning skull with a broken scythe and a beating red heart on a black enamel medallion (title: Undying)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_wanderer",
+   "prompt": "a brass compass rose over a rolled map on a green enamel medallion (title: Wanderer)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_veteran",
+   "prompt": "a battered round shield with many notches and a crossed axe and sword on a steel medallion (title: Veteran of a Thousand Battles)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_legend",
+   "prompt": "a radiant golden crown above a glowing talisman star with laurel branches on a jewelled gold medallion (title: Legend of the Talisman)."
+  },
+  {
+   "kind": "badges",
+   "id": "frame_crown",
+   "prompt": "a small ornate royal gold crown with red and blue gems, front view, used as a decoration on top of a player card frame."
+  },
+  {
+   "kind": "textures",
+   "id": "base_dragon",
+   "prompt": "overlapping dark green dragon scales with bronze-gold edges, slightly metallic, like the rim of a cast bronze miniature base."
+  },
+  {
+   "kind": "textures",
+   "id": "back_gilded",
+   "prompt": "deep crimson tooled leather with an all-over gold-leaf filigree pattern of interlaced vines, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_bloodmoon",
+   "prompt": "dark crimson night sky with thin blood-red clouds and faint stars, ominous, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_frost",
+   "prompt": "pale icy blue frosted glass covered in delicate white frost crystals and fern-like ice patterns, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_dragon",
+   "prompt": "overlapping deep green dragon scales with thin gold rims, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_nether",
+   "prompt": "black stone with swirling ghostly green spectral flames and faint runes, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_celestial",
+   "prompt": "deep midnight-blue starfield with thin gold constellation lines and tiny glowing stars, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_royal",
+   "prompt": "rich purple-crimson heraldic velvet with a repeating small gold fleur-de-lis and crown pattern, for the back of a playing card."
   }
  ]
 }

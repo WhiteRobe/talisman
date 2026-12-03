@@ -10,6 +10,7 @@ import { fxTime } from './fx/timing';
 import { queueBusy, turbo, whenIdle } from './fx/core';
 import type { AiPeek, GameSession, OfflineSave, RespAhead } from './session';
 import { sessionTracker } from '../achievements/store';
+import { seatLooks } from '../cosmetics/store';
 import { digestGame } from '../../shared/stats';
 
 const KEY = 'tl.saves.v1';
@@ -86,6 +87,8 @@ export function offlineSession(save: OfflineSave): GameSession {
   let lastLog = g.s.log.length;
   // 成就：替这台设备上的真人座位检测（导入的存档、教学关不算，免得把别人的进度记到自己头上）
   const ach = save.imported || save.tutorial ? null : sessionTracker(`o:${save.id}`);
+  // 外观（成就奖励）：第一个真人座位用自己账号的装备（没登录时就是默认外观），其他座位默认
+  seatLooks.value = { mine: humans.length ? [humans[0]] : [], looks: [] };
   // 游玩时长：每次发布局面累计距上次的时间，挂机的空档最多算 2 分钟；打完以后不再累计
   let playMs = save.summary.playMs ?? 0;
   let tick = Date.now();
@@ -297,6 +300,7 @@ export function offlineSession(save: OfflineSave): GameSession {
     rematch: save.tutorial ? undefined : () => go(`/offline/${newSave(save.seats, save.options).id}`),
     close: () => {
       closed = true;
+      seatLooks.value = { mine: [], looks: [] };
       stop();
       clearTimeout(aheadTimer);
     },

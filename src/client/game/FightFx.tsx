@@ -6,6 +6,7 @@ import { emitFightHit, shakeBoard } from './fx/core';
 import { FIGHT_STD, FIGHT_T, fightTimes } from './fx/timing';
 import { rollUsed } from './explain';
 import { fxLevel } from '../fxlevel';
+import { isMySeat, myEquip, seatCharArt } from '../cosmetics/store';
 
 /** 战斗动画的时间线（毫秒）：入场 → 冲撞 → 掷骰 → 亮出点数 → 分出胜负（有命运重掷时掷骰之后整体后移，见 fightTimes） */
 export { FIGHT_T };
@@ -55,19 +56,35 @@ function Calc({ s, psychic }: { s: FightSideInfo; psychic: boolean }) {
   );
 }
 
-function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards = true }: { s: FightSideInfo; side: 'l' | 'r'; outcome: 'win' | 'lose' | 'tie'; color?: string; k: number; psychic: boolean; at: number; kill?: boolean; pRef?: preact.Ref<HTMLDivElement>; shards?: boolean }) {
-  const art = s.char ? charArt(s.char) : s.card ? cardArt(s.card) : null;
+/**
+ * kfx / hfx：击杀、受击特效（成就奖励；只在你是攻击方或受击方时用你的装备，否则默认的碎裂、火花）。
+ * seat：这一方是角色时的座位（立绘用这位玩家选的替换立绘）
+ */
+function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards = true, kfx = 'shatter', hfx = 'sparks', seat = -1 }: { s: FightSideInfo; side: 'l' | 'r'; outcome: 'win' | 'lose' | 'tie'; color?: string; k: number; psychic: boolean; at: number; kill?: boolean; pRef?: preact.Ref<HTMLDivElement>; shards?: boolean; kfx?: string; hfx?: string; seat?: number }) {
+  const art = s.char ? (seat >= 0 ? seatCharArt(seat, s.char) : charArt(s.char)) : s.card ? cardArt(s.card) : null;
+  const kx = kill && kfx !== 'shatter' ? kfx : '';
+  const hx = outcome === 'lose' && !kill && hfx !== 'sparks' ? hfx : '';
   return (
-    <div class={`ff-side ff-${side} ff-${outcome} ${kill ? 'ff-kill' : ''}`} style={color ? { '--fc': color } as Record<string, string> : undefined}>
+    <div class={`ff-side ff-${side} ff-${outcome} ${kill ? 'ff-kill' : ''} ${kx ? `kfx-${kx}` : ''} ${hx ? `hfx-${hx}` : ''}`} style={color ? { '--fc': color } as Record<string, string> : undefined}>
       <div class="ff-streak" />
       <div class="ff-portrait" ref={pRef}>
         <div class="ff-fallback">{s.name.slice(0, 1)}</div>
         {art && <img src={art} alt="" onError={hideOnError} />}
         <div class="ff-slash" />
         <div class="ff-redflash" />
+        {kx === 'ash' && <div class="ff-burn" />}
+        {kx === 'ice' && <div class="ff-freeze" />}
       </div>
-      {/* 击杀：立绘碎成几块、带着火星飞散 */}
-      {kill && shards && <div class="ff-shards">
+      {/* 受击特效：血雾 / 金光（默认的火花就是上面的红光） */}
+      {hx === 'blood' && <div class="ff-blood">{Array.from({ length: 7 }, (_, i) => <i style={{ '--a': `${i * 51 + 10}deg`, '--d': `${30 + (i * 23) % 40}px` } as Record<string, string>} />)}</div>}
+      {hx === 'gold' && <div class="ff-goldhit">{Array.from({ length: 10 }, (_, i) => <i style={{ '--a': `${i * 36}deg`, '--d': `${50 + (i * 29) % 50}px` } as Record<string, string>} />)}</div>}
+      {/* 灵魂升天：不碎，魂魄化作光升起 */}
+      {kx === 'soul' && <div class="ff-soul">
+        <div class="ff-soul-beam" />
+        <div class="ff-soul-ghost"><div class="ff-fallback">{s.name.slice(0, 1)}</div>{art && <img src={art} alt="" onError={hideOnError} />}</div>
+      </div>}
+      {/* 击杀：立绘碎成几块、带着火星飞散（焚成灰烬、冰冻碎裂换碎片和火星的样子） */}
+      {kill && shards && kx !== 'soul' && <div class="ff-shards">
         {SHARDS.map(([poly, dx, dy, r]) => (
           <div class="ff-shard" style={{ clipPath: `polygon(${poly})`, '--dx': `${dx}%`, '--dy': `${dy}%`, '--r': `${r}deg` } as Record<string, string>}>
             <div class="ff-fallback">{s.name.slice(0, 1)}</div>
@@ -93,12 +110,13 @@ function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards =
  * - simple 简洁：只亮出两边的点数和胜负（FightSimple）。
  * 时长与 fx/timing 的 fightTimes(reroll, tier) 一致（Board 的动画队列、单机 AI 的等待都按它算）
  */
-type FightProps = { f: FightInfo; text: string; colorA?: string; colorB?: string; k?: number; seatA?: number; seatB?: number; pre?: number[]; tier?: 'cinema' | 'standard' | 'simple' };
+/** kfx / hfx：指定击杀、受击特效（宝库里的示范用；缺省按座位判断要不要用你的装备） */
+type FightProps = { f: FightInfo; text: string; colorA?: string; colorB?: string; k?: number; seatA?: number; seatB?: number; pre?: number[]; tier?: 'cinema' | 'standard' | 'simple'; kfx?: string; hfx?: string };
 export function FightFx(p: FightProps) {
   return p.tier === 'simple' ? <FightSimple f={p.f} text={p.text} colorA={p.colorA} colorB={p.colorB} k={p.k ?? 1} /> : <FightFull {...p} />;
 }
 
-function FightFull({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre, tier = 'cinema' }: FightProps) {
+function FightFull({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre, tier = 'cinema', kfx: kArg, hfx: hArg }: FightProps) {
   const root = useRef<HTMLDivElement>(null);
   const pa = useRef<HTMLDivElement>(null);
   const pb = useRef<HTMLDivElement>(null);
@@ -111,6 +129,10 @@ function FightFull({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre
   const outB = f.result === 'win' ? 'lose' : f.result === 'lose' ? 'win' : 'tie';
   // 战斗焦点（暗角 / 虚化）的强度
   const focus = fxLevel('focus');
+  // 击杀 / 受击特效：你是攻击方或受击方时用你的装备
+  const mine = isMySeat(seatA) || isMySeat(seatB);
+  const kfx = kArg ?? (mine ? myEquip.value.kill : 'shatter');
+  const hfx = hArg ?? (mine ? myEquip.value.hit : 'sparks');
   useEffect(() => {
     scaleCss(root.current, kk);
     const ts: ReturnType<typeof setTimeout>[] = [];
@@ -124,8 +146,10 @@ function FightFull({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre
     if (f.result !== 'tie') ts.push(setTimeout(() => shakeBoard(std ? 0.3 : 0.7), T.result * kk));
     return () => ts.forEach(clearTimeout);
   }, []);
-  const dice = (roll: number[], x: number, dx: number, red: boolean, prev?: number[]) => roll.map((v, i) => (
-    <Die key={`${x}-${i}`} value={v} prev={prev?.[i]} red={red} size={60} from={[x, 42]} to={[x + dx + i * dx * 0.55, 66 + (i % 2) * 5]} delay={FIGHT_T.dice + i * 90} k={kk} amp={std ? 0.7 : 1} />
+  // 骰子皮肤：自己的骰子穿自己的皮肤；你是受击方时你那边不再是红骰，攻击方换回默认象牙骰
+  const meB = isMySeat(seatB);
+  const dice = (roll: number[], x: number, dx: number, red: boolean, prev?: number[], skin?: string) => roll.map((v, i) => (
+    <Die key={`${x}-${i}`} value={v} prev={prev?.[i]} red={red} skin={skin} size={60} from={[x, 42]} to={[x + dx + i * dx * 0.55, 66 + (i % 2) * 5]} delay={FIGHT_T.dice + i * 90} k={kk} amp={std ? 0.7 : 1} />
   ));
   // 打赢了生物（不是角色）：敌人卡牌碎裂燃尽（标准档只淡出）
   const kill = outB === 'lose' && !f.b.char && seatB < 0;
@@ -136,11 +160,11 @@ function FightFull({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre
       <div class="ff-title">{f.psychic ? '✦ 灵能战斗 ✦' : '⚔ 战斗 ⚔'}</div>
       <div class="ff-burst" />
       <div class="ff-sparks">{Array.from({ length: sparks }, (_, i) => <span style={{ '--a': `${(i * 360) / sparks}deg` } as Record<string, string>} />)}</div>
-      <Fighter s={f.a} side="l" outcome={outA} color={colorA} k={kk} psychic={f.psychic} at={T.total} pRef={pa} />
-      <Fighter s={f.b} side="r" outcome={outB} color={colorB} k={kk} psychic={f.psychic} at={T.total} pRef={pb} kill={kill} shards={!std} />
+      <Fighter s={f.a} side="l" outcome={outA} color={colorA} k={kk} psychic={f.psychic} at={T.total} pRef={pa} kfx={kfx} hfx={hfx} seat={seatA} />
+      <Fighter s={f.b} side="r" outcome={outB} color={colorB} k={kk} psychic={f.psychic} at={T.total} pRef={pb} kill={kill} shards={!std} kfx={kfx} hfx={hfx} seat={seatB} />
       <div class="tdice-layer">
-        {dice(f.a.roll, 24, 9, false, re ? pre : undefined)}
-        {dice(f.b.roll, 76, -9, true)}
+        {dice(f.a.roll, 24, 9, false, re ? pre : undefined, meB ? 'ivory' : undefined)}
+        {dice(f.b.roll, 76, -9, !meB)}
       </div>
       <div class={`ff-result r-${f.result}`}>{text}</div>
     </div>

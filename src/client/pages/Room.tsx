@@ -9,6 +9,9 @@ import { qrMatrix, qrSvgPath } from '../qr';
 import { go, me, toast } from '../store';
 import { Login } from './Online';
 import { OptionsForm } from './Options';
+import { lookOf } from '../cosmetics/store';
+import { AccAvatar, FrameDeco, NameText, TitleTag } from '../cosmetics/ui';
+import type { SeatLook } from '../../shared/rewards';
 import { Seg, Stepper, Toggle } from '../ui/controls';
 
 const DEFAULT_TURN = 90;
@@ -149,6 +152,8 @@ function RoomInner({ id }: { id: string }) {
   }
 
   const link = `${invite.base}/#/room/${room.id}`;
+  // 座位外观（成就奖励）：自己的座位用本机最新的装备，别人的用服务端发来的
+  const look = (i: number, l?: SeatLook) => (s.you.value === i ? lookOf(i) : l);
   const setConfig = (config: RoomConfig) => s.send({ type: 'config', config });
   return (
     <div class="page">
@@ -164,10 +169,16 @@ function RoomInner({ id }: { id: string }) {
           <h2>座位</h2>
           <div class="seats">
             {room.seats.map((st, i) => (
-              <div class="seat-row" style={{ borderLeft: `6px solid ${SEAT_COLORS[i]}` }}>
+              <div class={`seat-row ${st && look(i, st.look)?.frame ? `pf-${look(i, st.look)!.frame}` : ''}`} style={{ borderLeft: `6px solid ${SEAT_COLORS[i]}` }}>
+                {st && <FrameDeco frame={look(i, st.look)?.frame} />}
                 <span class="seat-no">座位 {i + 1}</span>
                 {st ? (
-                  <span>{st.name}{st.ai ? '' : st.online ? ' 🟢' : ' ⚪'}{st.userId === room.hostId ? '（房主）' : ''}{s.you.value === i ? '（你）' : ''}</span>
+                  <span class="seat-who">
+                    {!st.ai && <AccAvatar look={look(i, st.look)} name={st.name} size={30} />}
+                    <NameText look={look(i, st.look)} name={st.name} />
+                    <TitleTag k={look(i, st.look)?.title} />
+                    <span>{st.ai ? '' : st.online ? ' 🟢' : ' ⚪'}{st.userId === room.hostId ? '（房主）' : ''}{s.you.value === i ? '（你）' : ''}</span>
+                  </span>
                 ) : <span class="muted">空</span>}
                 <span class="spacer" />
                 {(!st || (host && st.ai)) && s.you.value !== i && <button class="btn small" onClick={() => s.send({ type: 'sit', seat: i })}>坐这里</button>}

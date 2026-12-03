@@ -19,6 +19,7 @@ import { currentUser, fail, handleApi, wsTarget, type Backend } from '../server/
 import { LobbyCore, type LobbySock } from '../server/lobby';
 import { DEFAULT_SETTINGS, RoomCore, type Attach, type RoomSettings, type RoomSock } from '../server/room';
 import { recordMatch } from '../server/types';
+import { seatLookOf } from '../server/cosmetics';
 import { LocalDb } from './store';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -260,7 +261,9 @@ server.on('upgrade', async (req, socket, head) => {
     return;
   }
   const room = getRoom(target.id);
-  const att = room?.core.accept(user);
+  // 座位外观（称号、边框、底座）：每次连上都从账号读一次
+  const look = room && !user.guest ? await seatLookOf(db.app, user.id) : undefined;
+  const att = room?.core.accept(user, look);
   if (!room || !att) return reject(socket, '404 Not Found');
   wss.handleUpgrade(req, socket, head, (ws) => {
     const sock = new NodeSock(ws, att);

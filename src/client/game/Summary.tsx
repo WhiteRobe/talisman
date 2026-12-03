@@ -4,7 +4,11 @@ import type { LogEntry, SeatTally } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { REG } from '../../engine/registry';
 import { blankTally } from '../../engine/tally';
-import { SEAT_COLORS, charArt, hideOnError } from '../art';
+import { SEAT_COLORS, hideOnError } from '../art';
+import { lookOf, seatCharArt } from '../cosmetics/store';
+import { TitleTag } from '../cosmetics/ui';
+import { achAccount } from '../achievements/store';
+import { go } from '../store';
 import { REGION_ZH } from './explain';
 import { hoverTipProps } from './Panels';
 
@@ -94,7 +98,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome }: {
       <div class="summary">
         <button class="sum-x" title="收起总结，看看版图（Esc）" onClick={onClose}>✕</button>
         <div class="sum-head">
-          {w?.char && <img class="sum-art" src={charArt(w.char)} alt="" onError={hideOnError} />}
+          {w?.char && <img class="sum-art" src={seatCharArt(w.seat, w.char)} alt="" onError={hideOnError} />}
           <div class="sum-title">
             <small>{ending ? `结局 · ${ending}` : '谕令王冠'}</small>
             <h2>{w ? `${w.name} 获胜！` : '对局结束'}</h2>
@@ -109,9 +113,11 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome }: {
           <tbody>
             {view.players.map((p) => {
               const t = tally[p.seat];
+              // 外观（成就奖励）：这一行的边框、名字旁的称号
+              const look = lookOf(p.seat);
               return (
-                <tr class={p.seat === view.winner ? 'win' : p.out ? 'out' : ''} style={{ '--seat': SEAT_COLORS[p.seat] } as Record<string, string>}>
-                  <td class="sum-who"><i />{p.name}<small>{p.char ? CHARACTER[p.char]?.name : p.out ? '出局' : '阵亡'}{p.used.length > 1 ? ` · 用过 ${p.used.length} 个角色` : ''}</small></td>
+                <tr class={`${p.seat === view.winner ? 'win' : p.out ? 'out' : ''} ${look.frame ? `pf-${look.frame}` : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as Record<string, string>}>
+                  <td class="sum-who"><i />{p.name}<TitleTag k={look.title} /><small>{p.char ? CHARACTER[p.char]?.name : p.out ? '出局' : '阵亡'}{p.used.length > 1 ? ` · 用过 ${p.used.length} 个角色` : ''}</small></td>
                   {cols.map((c) => (
                     <td class={c.v(t) > 0 && c.v(t) === maxOf[c.key] && c.key !== 'death' ? 'top' : ''} {...(c.key === 'reg' ? hoverTipProps(`sumr-${p.seat}`, `${p.name} 到过\n${t.regions.map((r) => REGION_ZH[r] ?? r).join('、') || '（无记录）'}`) : {})}>
                       {c.show ? c.show(t) : c.v(t)}
@@ -135,6 +141,8 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome }: {
             </div>
           </div>
         )}
+        {/* 没登录正式账号：轻轻提一句（成就只记在账号上） */}
+        {!achAccount.value && <p class="sum-ach-hint">登录正式账号后可以记录成就、解锁外观奖励 · <a onClick={() => go('/achievements')}>去登录</a></p>}
         <div class="sum-btns">
           {onReplay && <button class="btn" onClick={onReplay}>📜 查看回放</button>}
           {onRematch && <button class="btn primary" onClick={onRematch}>⟳ 再来一局（同样设置）</button>}

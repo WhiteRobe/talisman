@@ -8,6 +8,8 @@ import { CardView } from '../CardView';
 import { bagEl, centerOf, deckPt, fxK, fxLayer, mapRect, spacePt, tokenPt, type Pt } from './core';
 import { CARD_MS } from './timing';
 import { fxLevel } from '../../fxlevel';
+import { CardBack } from '../CardBack';
+import { myEquip } from '../../cosmetics/store';
 
 /** 时间线（占 CARD_MS 的比例）：飞到中央（约 0.3 秒）→ 翻面（约 0.2 秒）→ 停留看牌（约 1.9 秒）→ 飞走（约 0.36 秒） */
 const T = { arrive: 0.103, flipEnd: 0.18, leave: 0.871 };
@@ -20,6 +22,7 @@ export function CardDraw({ e, color }: { e: LogEntry; color: string }) {
   const who = useRef<HTMLDivElement>(null);
   const deck = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
+  const theme = myEquip.value.back !== 'classic' ? myEquip.value.back : null;
   useLayoutEffect(() => {
     const el = box.current, f = flip.current, w = who.current, dk = deck.current, rg = ring.current;
     if (!el || !f || !w || !dk || !rg) return;
@@ -89,7 +92,8 @@ export function CardDraw({ e, color }: { e: LogEntry; color: string }) {
         <div class="tfx-who" ref={who} style={{ color }}>{e.t}</div>
         <div class="tfx-flip" ref={flip}>
           <div class="tfx-face"><CardView id={id} size="md" /></div>
-          <div class={`tfx-back ${CARD[id]?.deck === 'spell' ? 'spell' : ''}`}><span>✦</span></div>
+          {/* 卡背主题（成就奖励）：装备了就换成主题卡背，经典的保持原样 */}
+          <div class={`tfx-back ${CARD[id]?.deck === 'spell' ? 'spell' : ''} ${theme ? 'themed' : ''}`}>{theme && <CardBack deck={CARD[id]?.deck ?? 'adventure'} theme={theme} />}<span>✦</span></div>
         </div>
       </div>
     </div>,

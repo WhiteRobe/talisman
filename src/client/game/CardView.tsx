@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER } from '../../data';
 import { TYPE_ICON, cardArt, charArt, hasCardArt, hasCharArt, hideOnError } from '../art';
+import { myCharArt } from '../cosmetics/store';
 import { AlignBadge, EffectLine } from './Glyphs';
 import { Icon, TYPE_ICON_NAME } from '../icons';
 import { isRare } from './lux/rare';
@@ -73,7 +74,8 @@ export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
       <div class="card-head"><span class="card-name">{c.name}</span></div>
       <div class="card-art tall">
         <span class={`art-ph ${hasCharArt(id) ? 'loading' : 'missing'}`} data-ic={c.name.slice(0, 1)} />
-        {hasCharArt(id) && <img src={charArt(id)} alt="" onError={hideOnError} />}
+        {/* 本人看到的角色卡用自己选的替换立绘（成就奖励；没画好时是默认立绘） */}
+        {hasCharArt(id) && <img src={myCharArt(id)} alt="" onError={hideOnError} />}
       </div>
       <div class="char-stats">
         <span class="st-str">力量 {c.str}</span>

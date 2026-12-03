@@ -1,5 +1,6 @@
 import type { Choice, GameOptions } from '../engine/types';
 import type { GameView } from '../engine/view';
+import type { SeatLook } from './rewards';
 
 export interface Me {
   id: string;
@@ -26,6 +27,8 @@ export interface Seat {
   online?: boolean;
   /** 掉线超时，由 AI 代打 */
   proxy?: boolean;
+  /** 这位玩家的外观（成就奖励：称号、边框、底座、立绘、头像、头像框、名字颜色；入座 / 连上时服务端从账号读出来，全是默认时没有） */
+  look?: SeatLook;
 }
 
 export interface RoomInfo {
@@ -61,6 +64,8 @@ export interface RoomSummary {
   humans: number;
   seats: number;
   updatedAt: number;
+  /** 房主的外观（头像、头像框、名字颜色……；房主连上房间后才有） */
+  hostLook?: SeatLook;
 }
 
 /** 客户端 → 对局 DO */

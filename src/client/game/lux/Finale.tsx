@@ -9,18 +9,37 @@ import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../../art';
 import { Icon } from '../../icons';
 import { prefs } from '../../store';
 import { FINALE_MS } from '../fx/timing';
+import { isMySeat, myEquip, seatCharArt } from '../../cosmetics/store';
 
 /** 粒子数上限（强度 1 时） */
 const MAX_MOTES = 34;
 
-export function Finale({ view, mul, k, onDone, onClose }: { view: GameView; mul: number; k: number; onDone: () => void; onClose: () => void }) {
+/** 龙影：展翅的巨龙剪影（胜利特效“龙影”） */
+export function DragonShadow() {
+  return (
+    <svg viewBox="0 0 400 160" aria-hidden="true">
+      <defs><linearGradient id="lf-dg" x1="0" x2="1"><stop offset="0" stop-color="#0a1408" stop-opacity=".2" /><stop offset=".5" stop-color="#14240e" /><stop offset="1" stop-color="#0a1408" /></linearGradient></defs>
+      <g fill="url(#lf-dg)" stroke="#c8a040" stroke-width="1.2" stroke-opacity=".55">
+        <path class="wing" d="M170 86 C150 40 110 14 60 6 C80 22 88 34 86 46 C70 38 52 36 34 40 C52 48 62 58 64 70 C50 66 36 68 22 76 C70 80 120 88 170 92 Z" />
+        <path d="M30 104 C70 96 110 94 150 92 C180 88 210 84 236 86 C262 88 284 82 302 74 C318 68 334 66 352 70 L372 62 L366 76 C380 78 390 84 396 92 C380 90 366 92 352 96 C334 100 316 104 298 104 C276 106 252 104 230 104 C200 106 170 110 140 112 C104 114 66 112 30 104 Z" />
+        <path class="wing" d="M200 88 C214 46 250 18 300 10 C284 26 280 38 284 50 C300 42 318 40 336 44 C318 52 310 62 310 74 C290 80 250 86 200 92 Z" />
+        <path d="M30 104 C20 106 10 112 2 120 C14 114 24 112 34 112 Z" />
+      </g>
+      <circle cx="366" cy="80" r="2.4" fill="#ffd860" />
+    </svg>
+  );
+}
+
+/** fx：胜利特效（成就奖励）。缺省：赢的是自己的座位时用自己装备的，别人赢了用默认的金色粒子 */
+export function Finale({ view, mul, k, onDone, onClose, fx: fxArg }: { view: GameView; mul: number; k: number; onDone: () => void; onClose: () => void; fx?: string }) {
   const [skip, setSkip] = useState(false);
+  const fx = fxArg ?? (isMySeat(view.winner) ? myEquip.value.finale : 'gold');
   const w = view.winner != null ? view.players[view.winner] : null;
   const ch = w?.char ? CHARACTER[w.char] : null;
   const end = REG.ending[view.ending];
   const sub = view.ending !== 'command' && view.ending !== 'hidden' && end ? `结局 · ${end.name}` : '登上谕令王冠 · 号令天下';
   const motes = useMemo(() => Array.from({ length: Math.round(MAX_MOTES * k) }, (_, i) => ({
-    x: Math.random() * 100, d: 0.8 + Math.random() * 2.4, s: 0.5 + Math.random(), dx: (Math.random() - 0.5) * 120, i,
+    x: Math.random() * 100, y: Math.random() * 70, d: 0.8 + Math.random() * 2.4, s: 0.5 + Math.random(), dx: (Math.random() - 0.5) * 120, i,
   })), []);
   // 用实际时长：CSS 动画会被 Board 按倍速加速，这里的 mul 抵消到“不低于 ×2”
   const T = FINALE_MS * mul * (prefs.value.speed || 1);
@@ -35,14 +54,17 @@ export function Finale({ view, mul, k, onDone, onClose }: { view: GameView; mul:
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [skip]);
   return (
-    <div class={`lux-finale ${skip ? 'skip' : ''}`} style={{ '--m': mul.toFixed(3), '--k': k.toFixed(2), '--seat': w ? SEAT_COLORS[w.seat] : '#e8b830' } as Record<string, string>}
+    <div class={`lux-finale lf-fx-${fx} ${skip ? 'skip' : ''}`} style={{ '--m': mul.toFixed(3), '--k': k.toFixed(2), '--seat': w ? SEAT_COLORS[w.seat] : '#e8b830' } as Record<string, string>}
       onClick={() => setSkip(true)} title="点击跳过">
       <div class="lf-shade" />
       <div class="lf-rays" />
+      {fx === 'fire' && <div class="lf-flames" />}
+      {fx === 'dragon' && <div class="lf-dragon"><DragonShadow /></div>}
+      {fx === 'stars' && [0.6, 1.5, 2.6].map((t, i) => <div class="lf-shoot" style={{ left: `${8 + i * 22}%`, top: `${6 + i * 9}%`, '--t': `${t}s` } as Record<string, string>} />)}
       <div class="lf-stage">
         <div class="lf-crown"><Icon name="crown" /></div>
         <div class="lf-portrait">
-          {w?.char && hasCharArt(w.char) ? <img src={charArt(w.char)} alt="" onError={hideOnError} /> : <span>{(ch?.name ?? w?.name ?? '♛').slice(0, 1)}</span>}
+          {w?.char && hasCharArt(w.char) ? <img src={seatCharArt(w.seat, w.char)} alt="" onError={hideOnError} /> : <span>{(ch?.name ?? w?.name ?? '♛').slice(0, 1)}</span>}
         </div>
         <div class="lf-title">
           <small>{w ? '胜 者' : '对局结束'}</small>
@@ -51,7 +73,7 @@ export function Finale({ view, mul, k, onDone, onClose }: { view: GameView; mul:
         </div>
       </div>
       <div class="lf-motes">
-        {motes.map((m) => <i style={{ left: `${m.x}%`, '--d': m.d.toFixed(2), '--s': m.s.toFixed(2), '--dx': `${m.dx.toFixed(0)}px` } as Record<string, string>} />)}
+        {motes.map((m) => <i style={{ left: `${m.x}%`, '--y': `${m.y.toFixed(1)}%`,'--d': m.d.toFixed(2), '--s': m.s.toFixed(2), '--dx': `${m.dx.toFixed(0)}px` } as Record<string, string>} />)}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Choice } from '../engine/types';
 import { RoomCore, type Attach, type Meta, type RoomSock, type RoomStore, type Runtime } from '../server/room';
 import { recordMatch, type Sql, type SqlValue } from '../server/types';
+import { seatLookOf } from '../server/cosmetics';
 import type { RoomConfig } from '../shared/protocol';
 import { d1Db, lobbyStub, roomSettings, type Env, type Identity } from './env';
 
@@ -79,7 +80,9 @@ export class GameDO extends DurableObject<Env> {
   async fetch(req: Request): Promise<Response> {
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected websocket', { status: 426 });
     const user: Identity = { id: req.headers.get('X-User-Id')!, name: decodeURIComponent(req.headers.get('X-User-Name') || '玩家'), guest: req.headers.get('X-Guest') === '1' };
-    const att = this.core.accept(user);
+    // 座位外观（称号、边框、底座）：每次连上都从账号读一次，房间里的人随座位信息一起收到
+    const look = user.guest ? undefined : await seatLookOf(d1Db(this.env.DB), user.id);
+    const att = this.core.accept(user, look);
     if (!att) return new Response('房间不存在', { status: 404 });
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1], [user.id]);
