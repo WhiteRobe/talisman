@@ -12,6 +12,8 @@ export const REROLL_MS = 1000;
 export const DICE_MS = 1500;
 /** 抽牌 / 翻牌：从牌堆飞出、翻面、停一下给人看、落到目标格 */
 export const CARD_MS = 2800;
+/** 抽牌的时间线（占 CARD_MS 的比例）：飞到中央（约 0.3 秒）→ 翻面（约 0.2 秒）→ 停留看牌（约 1.9 秒）→ 飞走（约 0.36 秒） */
+export const CARD_T = { arrive: 0.103, flipEnd: 0.18, leave: 0.871 };
 /** 属性 / 卡牌飞向左侧角色卡 */
 export const FLY_MS = 760;
 /** 同一批飞行物之间的间隔 */

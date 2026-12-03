@@ -23,6 +23,11 @@ export function setQueueBusy(b: boolean) {
 }
 export const queueBusy = () => fxBusy.peek();
 /**
+ * 与你有关的结算正停在结果帧上（等点击，或自动模式的停留倒计时）：此时 fxBusy 保持为 true，
+ * 单机 AI、自动应答照样等着；whenIdle 的 2 分钟兜底不把停住的时间算进去
+ */
+export const fxHold = signal(false);
+/**
  * 队列空了再执行；expectBusy：这批日志里有要排队的动画（队列马上会忙起来），等它放完。
  * 返回取消函数（单机会话悔棋、关闭时用）
  */
@@ -32,7 +37,7 @@ export function whenIdle(fn: () => void, expectBusy = false): () => void {
     fn();
     return () => {};
   }
-  const t0 = Date.now();
+  let t0 = Date.now();
   let t: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     if (done) return;
@@ -41,8 +46,13 @@ export function whenIdle(fn: () => void, expectBusy = false): () => void {
     fn();
   };
   waiters.push(run);
-  // 兜底：隔一会儿看一眼，队列根本没忙起来（日志没排进队列）或出了意外（卸载）就不再等；队列在播就一直等（最多 2 分钟，只防卡死）
-  const check = () => (!fxBusy.peek() || Date.now() - t0 > 120000 ? run() : (t = setTimeout(check, 1200)));
+  // 兜底：隔一会儿看一眼，队列根本没忙起来（日志没排进队列）或出了意外（卸载）就不再等；队列在播就一直等（最多 2 分钟，只防卡死）。
+  // 停在“与你有关的结算”上等玩家点击的时间不算（不然停久了 AI 会抢跑）
+  const check = () => {
+    if (fxHold.peek()) t0 = Date.now();
+    if (!fxBusy.peek() || Date.now() - t0 > 120000) run();
+    else t = setTimeout(check, 1200);
+  };
   t = setTimeout(check, 1200);
   return () => {
     done = true;

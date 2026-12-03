@@ -307,6 +307,25 @@ fieldset:disabled .chip, .toggle:disabled, .stepper .btn:disabled { cursor: not-
 
 /* 动画层 */
 .fx { position: absolute; inset: 0; display: grid; place-items: center; z-index: 10; cursor: pointer; }
+/* 与你有关的结算停在结果帧上：下沿一个轻轻呼吸的 ⏎ 键帽（自动模式是一条缩短的细线），在线限时旁边亮剩余秒数 */
+.fx.held { pointer-events: none; cursor: default; }
+.fx.fx-out { animation: fx-out 0.24s ease forwards; }
+@keyframes fx-out { to { opacity: 0; } }
+.fx-hold { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 8px; pointer-events: auto; cursor: pointer;
+  animation: fh-in 0.3s ease both; }
+@keyframes fh-in { from { opacity: 0; transform: translate(-50%, 6px); } }
+.fh-key { display: grid; place-items: center; min-width: 34px; height: 28px; padding: 0 8px; border-radius: 7px; font: 700 15px var(--sans); color: var(--parch);
+  background: linear-gradient(#3a2814, #24180c); border: 1px solid #e8c87088; border-bottom-width: 3px; box-shadow: 0 2px 10px #000a;
+  animation: fh-breathe 1.8s ease-in-out infinite; }
+@keyframes fh-breathe { 0%, 100% { opacity: 0.55; box-shadow: 0 2px 10px #000a; } 50% { opacity: 1; box-shadow: 0 2px 10px #000a, 0 0 14px #e8b83066; } }
+.fh-bar { display: block; width: 120px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #e8b830, #ffe08a); transform-origin: left center; box-shadow: 0 0 6px #e8b83088; }
+.fh-dl { font: 700 12px var(--sans); color: var(--parch2); padding: 2px 7px; border-radius: 10px; background: #1b130cd0; border: 1px solid #6a4a28; font-variant-numeric: tabular-nums; }
+.fh-dl.low { color: #ffb0a0; border-color: #d9483b; }
+/* 停住的缎带：⏎ 贴在右边，细线贴在下沿 */
+.herald .fx-hold { left: auto; right: 8px; bottom: 50%; transform: translateY(50%); animation: none; }
+.herald .fx-hold.auto { left: 10%; right: 10%; bottom: -3px; transform: none; justify-content: center; }
+.herald .fx-hold.auto .fh-bar { width: 100%; height: 2px; }
+.herald .fh-key { min-width: 24px; height: 22px; font-size: 12px; padding: 0 5px; }
 .fx-box {
   background: #120c07e8; border: 2px solid var(--gold2); border-radius: 16px; padding: 14px 22px; text-align: center;
   animation: pop 0.18s ease-out; box-shadow: 0 10px 40px #000;
