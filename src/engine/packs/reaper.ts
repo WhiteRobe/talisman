@@ -1,10 +1,10 @@
 // 扩展包：收割者（The Reaper）。卡牌效果、敌人规则、法术、角色能力、死神棋子、术士任务卡。
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACES } from '../../data';
 import { EndTurn, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
-import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
+import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
-import { characterBattle, fightCreature } from '../combat';
+import { encounterCharacter, fightCreature, type Foe } from '../combat';
 import { keepTrophy, pray, shop } from '../encounter';
 import { missTurn } from '../effects';
 import { pickSpace } from '../turn';
@@ -205,6 +205,7 @@ function* moveReaper(g: Game, p: Player): Gen {
 // =====================================================================
 
 const POOL_FATE = 'pool_of_fortune';
+const CLOAK = 'cloak';
 
 register({
   // ---------------- 事件 ----------------
@@ -273,15 +274,14 @@ register({
     },
     *werewolf(g, p) {
       if (!p.followers.length) return;
-      let best: CardInst | null = null;
-      let top = 0;
-      for (const f of p.followers) {
-        const d = g.d6();
-        if (d > top) {
-          top = d;
-          best = f;
-        }
+      // 每名随从各掷 1 颗骰，点数最高的是狼人；最高点数相同的重掷
+      let pool = [...p.followers];
+      while (pool.length > 1) {
+        const rolls = pool.map(() => g.d6());
+        const top = Math.max(...rolls);
+        pool = pool.filter((_, i) => rolls[i] === top);
       }
+      const best: CardInst | null = pool[0];
       g.log(`【${cardName(best!.id)}】原来是狼人！`, { kind: 'warn', seat: p.seat });
       yield* g.loseFollower(p, best!, '狼人');
       yield* g.fixObjects(p);
@@ -346,16 +346,19 @@ register({
     *magician(g, p, c) {
       g.s.spaces[p.space].cards = g.s.spaces[p.space].cards.filter((x) => x !== c);
       g.discard(c);
+      // 任意点或全部：获得的力量换成技巧，或反过来（印刷值和物品、随从的加成不能换）
       const opts: Option[] = [{ v: 'none', label: '不换', rate: 0 }];
-      if (p.str) opts.push({ v: 'toCraft', label: `把 ${p.str} 点获得的力量全部换成技巧`, rate: craftValue(p) > (p.char ? 3 : 0) ? 0.2 : -0.2 });
-      if (p.craft) opts.push({ v: 'toStr', label: `把 ${p.craft} 点获得的技巧全部换成力量`, rate: 0.1 });
+      for (let k = 1; k <= p.str; k++) opts.push({ v: `toCraft:${k}`, label: `把 ${k} 点获得的力量换成技巧`, rate: (craftValue(p) > (p.char ? 3 : 0) ? 0.2 : -0.2) - (k - 1) * 0.01 });
+      for (let k = 1; k <= p.craft; k++) opts.push({ v: `toStr:${k}`, label: `把 ${k} 点获得的技巧换成力量`, rate: 0.1 - (k - 1) * 0.01 });
       const v = yield* g.ask(p.seat, 'choice', '魔术师：要不要把获得的力量和技巧互换？', opts);
-      if (v === 'toCraft') {
-        p.craft += p.str;
-        p.str = 0;
-      } else if (v === 'toStr') {
-        p.str += p.craft;
-        p.craft = 0;
+      const [how, n] = v.split(':');
+      const k = Number(n) || 0;
+      if (how === 'toCraft') {
+        p.craft += k;
+        p.str -= k;
+      } else if (how === 'toStr') {
+        p.str += k;
+        p.craft -= k;
         yield* g.fixSpells(p);
       }
     },
@@ -397,7 +400,8 @@ register({
       g.s.spaces[p.space].cards = g.s.spaces[p.space].cards.filter((x) => x !== c);
       g.discard(c);
       g.moveTo(q, p.space, '被召唤');
-      yield* characterBattle(g, p, q, false);
+      // 如同遭遇他一般攻击：战斗，或在允许时灵能战斗
+      yield* encounterCharacter(g, p, q, true);
       throw new EndTurn();
     },
     *carnival(g, p, c) {
@@ -497,14 +501,21 @@ register({
       },
     },
     trapper: {
-      noRoll: true,
+      // 掷骰点数高于技巧：必须战斗，且不能掷攻击骰；不高于技巧：可以回避（选择战斗就照常掷骰）
+      noRollIf: (g, p) => g.s.ext.trapped === p.seat,
       *before(g, p) {
         const cr = craft(g.s, p);
         const d = yield* g.roll(p, 2, '躲开捕猎者', { rate: (x) => (x[0] + x[1] <= cr ? 1 : -1) });
         if (d[0] + d[1] <= cr) {
-          g.log(`${p.name} 躲开了捕猎者`, { seat: p.seat });
-          return 'skip';
+          delete g.s.ext.trapped;
+          if (yield* g.yesNo(p.seat, '可以回避捕猎者。要回避吗？', '回避', '照常战斗', [0.5, 0])) {
+            g.log(`${p.name} 躲开了捕猎者`, { seat: p.seat });
+            return 'skip';
+          }
+          return;
         }
+        g.s.ext.trapped = p.seat;
+        g.log(`${p.name} 被捕猎者的陷阱困住，不能掷攻击骰`, { seat: p.seat });
       },
     },
     storm_caller: {
@@ -583,8 +594,8 @@ register({
 
   // ---------------- 法术 ----------------
   spell: {
-    blessed: { when: ['start'], usable: (g, p) => p.fate < (p.char ? CHAR_FATE(p) : 0), rate: 0.3, *cast(g, p) { g.replenishFate(p); } },
-    enrich: { when: ['start'], rate: 0.4, *cast(g, p) { const d = g.d6(); g.log(`致富：掷出 ${d}`, { kind: 'roll', dice: [d], seat: p.seat }); g.gainGold(p, d); } },
+    blessed: { when: ['start', 'afterMove'], usable: (g, p) => p.fate < (p.char ? CHAR_FATE(p) : 0), rate: 0.3, *cast(g, p) { g.replenishFate(p); } },
+    enrich: { when: ['start', 'afterMove'], rate: 0.4, *cast(g, p) { const d = g.d6(); g.log(`致富：掷出 ${d}`, { kind: 'roll', dice: [d], seat: p.seat }); g.gainGold(p, d); } },
     enchant_blade: {
       when: ['start'],
       usable: (g, p) => p.objects.some((o) => CARD[o.id].sub === 'weapon' && !o.enchanted),
@@ -727,6 +738,45 @@ register({
           g.log('预言应验了，抽牌恢复正常');
         }
         if (isChar(p, 'sage') && !p.spells.length && spellLimit(g.s, p) > 0) yield* g.gainSpell(p, 1);
+        // 暗影斗篷到自己下回合开始时失效
+        if (g.s.ext[CLOAK + p.seat]) delete g.s.ext[CLOAK + p.seat];
+      },
+      // 暗影斗篷：施放后直到你的下回合开始，都可以回避任何生物或角色
+      *afterCast(g, p, c) {
+        if (c.id === 'cloak_of_shadows') g.s.ext[CLOAK + p.seat] = true;
+      },
+      evadeMenu(g, b) {
+        return g.s.ext[CLOAK + b.seat] && b.space !== 'crown' ? [{ v: 'rp:cloak', label: '回避（暗影斗篷仍有效）', rate: 0.4 }] : [];
+      },
+      *evadeAction(g, b, a, v) {
+        return v === 'rp:cloak' ? true : null;
+      },
+      fightMenu(g, p, psychic, vs, tags, ctx) {
+        const opts: Option[] = [];
+        const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
+        if (!foe || foe.inner || regionOf(p.space) === 'inner') return opts;
+        const evadable = !ctx?.noEvade && !foe.rule?.noEvade;
+        if (evadable && g.s.ext[CLOAK + p.seat]) opts.push({ v: 'rp:cloak', label: '回避（暗影斗篷仍有效）', rate: 0.3 });
+        // 支配之杖：奴役一个遭遇的敌人，不与它战斗
+        const e = foe.cards?.length === 1 ? foe.cards[0] : null;
+        if (!psychic && e && CARD[e.id]?.type === 'enemy' && CARD[e.id].str && hasObj(p, 'staff_of_mastery') && magicUsable(g.s, ctx)) {
+          opts.push({ v: 'rp:mastery', label: `用【支配之杖】奴役${cardName(e.id)}（之后一场战斗 +${CARD[e.id].str}）`, rate: 0.35, uses: 'object' });
+        }
+        return opts;
+      },
+      *fightAction(g, p, v, psychic, vs) {
+        if (v === 'rp:cloak') return { evade: true };
+        if (v !== 'rp:mastery') return null;
+        const e = (vs as Foe).cards![0];
+        const staff = p.objects.find((o) => o.id === 'staff_of_mastery')!;
+        removeCard(g, p.space, e);
+        e.raised = true;
+        p.followers.push(e);
+        // 支配之杖与被奴役的敌人在那一场战斗后一同化为尘土：杖在奴役时就弃掉（被奴役的敌人用后离去）
+        p.objects = p.objects.filter((o) => o !== staff);
+        g.discard(staff, p);
+        g.log(`${p.name} 用支配之杖奴役了【${cardName(e.id)}】，支配之杖化为尘土`, { seat: p.seat });
+        return { evade: true };
       },
       *turnEnd(g, p) {
         if (g.s.reaper && p.rolledOne && alive(p)) yield* moveReaper(g, p);
@@ -736,7 +786,13 @@ register({
       },
       *spaceVisit(g, p, kind) {
         for (const f of [...p.followers]) {
-          const drop = (f.id === 'jester' && (kind === 'castle' || kind === 'tavern')) || (f.id === 'haunt' && (kind === 'chapel' || kind === 'graveyard'));
+          // 缠魂：拜访礼拜堂或墓地时必须弃掉；弄臣：拜访城堡或酒馆时可以弃掉
+          if (f.id === 'haunt' && (kind === 'chapel' || kind === 'graveyard')) {
+            g.log(`${p.name} 摆脱了【${cardName(f.id)}】`, { seat: p.seat });
+            yield* g.loseFollower(p, f, `甩掉${cardName(f.id)}`);
+            continue;
+          }
+          const drop = f.id === 'jester' && (kind === 'castle' || kind === 'tavern');
           if (drop && (yield* g.yesNo(p.seat, `要不要在这里甩掉【${cardName(f.id)}】？`, '甩掉', '留着', [1, -1], { resp: { src: f.id } }))) yield* g.loseFollower(p, f, `甩掉${cardName(f.id)}`);
         }
         const statue = p.objects.find((o) => o.id === 'golden_statue');

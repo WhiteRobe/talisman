@@ -1,11 +1,11 @@
 // 扩展包：冰霜之地（The Frostmarch）。三张替代结局、4 名角色和全部卡牌效果。任务判定见 encounter.ts。
 import { CARD, MIDDLE, OUTER, RAFT_OPPOSITE, SPACES } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
-import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, regionOf, spellLimit, strength, timerSeat } from '../stats';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName } from '../game';
+import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
-import { fightCreature } from '../combat';
-import { acceptQuest, keepTrophy, returnQuest, shop } from '../encounter';
+import { characterBattle, fightCreature } from '../combat';
+import { acceptQuest, fightGroup, keepTrophy, returnQuest, shop } from '../encounter';
 import { missTurn } from '../effects';
 import { pickSpace, regionSpaces } from '../turn';
 
@@ -40,7 +40,7 @@ function* drawQuest(g: Game, p: Player): Gen {
     return;
   }
   if (!g.s.quests.length) return;
-  yield* acceptQuest(g, p, g.s.quests.pop()!, true);
+  yield* acceptQuest(g, p, g.s.quests.pop()!);
 }
 /** 弃掉一件随机物品（丢在当前格） */
 function ditchRandom(g: Game, p: Player, filter: (c: CardInst) => boolean, why: string) {
@@ -55,18 +55,20 @@ function toad(g: Game, p: Player, n: number) {
   g.toadify(p);
   p.toad = n;
 }
-/** 力量 / 技巧标记互换 */
+/** 力量 / 技巧标记互换：可以换任意点（来自物品、随从的加成不算） */
 function* swapStats(g: Game, p: Player, who: string): Gen {
   const opts: Option[] = [{ v: 'none', label: '不换', rate: 0 }];
-  if (p.str) opts.push({ v: 'toCraft', label: `把 ${p.str} 点获得的力量全部换成技巧`, rate: -0.1 });
-  if (p.craft) opts.push({ v: 'toStr', label: `把 ${p.craft} 点获得的技巧全部换成力量`, rate: 0.1 });
+  for (let n = 1; n <= p.str; n++) opts.push({ v: `toCraft:${n}`, label: `把 ${n} 点获得的力量换成技巧`, rate: -0.1 * n });
+  for (let n = 1; n <= p.craft; n++) opts.push({ v: `toStr:${n}`, label: `把 ${n} 点获得的技巧换成力量`, rate: 0.1 * n });
   const v = yield* g.ask(p.seat, 'choice', `${who}：要不要把获得的力量和技巧互换？`, opts);
-  if (v === 'toCraft') {
-    p.craft += p.str;
-    p.str = 0;
-  } else if (v === 'toStr') {
-    p.str += p.craft;
-    p.craft = 0;
+  const [dir, k] = v.split(':');
+  const n = Number(k) || 0;
+  if (dir === 'toCraft') {
+    p.craft += n;
+    p.str -= n;
+  } else if (dir === 'toStr') {
+    p.str += n;
+    p.craft -= n;
     yield* g.fixSpells(p);
   }
 }
@@ -79,6 +81,13 @@ function* freePurchase(g: Game, p: Player, subs: string[], who: string): Gen {
   if (c) yield* g.give(p, c);
 }
 const iceQueenLives = (g: Game) => (g.s.ext.iceQueen as number | undefined) ?? 4;
+/** 星盘：别人抽到的事件也可以选择不受影响（抽牌者自己的星盘在 effects.ts 里问过了） */
+function* astrolabeSkips(g: Game, q: Player, drawer: Player, name: string, harm: number): Gen<boolean> {
+  if (q === drawer || !hasObj(q, 'astrolabe')) return false;
+  if (!(yield* g.yesNo(q.seat, `星盘预知了【${name}】，要不要避开？（只是对你不生效）`, '避开', '照常结算', [harm, 0], { resp: { src: 'astrolabe' } }))) return false;
+  g.log(`${q.name} 用星盘避开了【${name}】`, { seat: q.seat });
+  return true;
+}
 
 register({
   // ---------------- 替代结局 ----------------
@@ -145,11 +154,15 @@ register({
   // ---------------- 事件 ----------------
   event: {
     *divine_protection(g, p) {
-      g.s.ext.divineProtection = { seat: p.seat, left: 3 };
+      // 2 轮（含本轮）：和暴风雪一样，到抽牌者第二次回合开始时减到 0
+      g.s.ext.divineProtection = { seat: p.seat, left: 2 };
       g.log('接下来两轮，被生物打败不会失去生命', { kind: 'warn' });
     },
-    *fate_bound(g) {
-      for (const q of g.living()) q.fate = 0;
+    *fate_bound(g, p) {
+      for (const q of g.living()) {
+        if (yield* astrolabeSkips(g, q, p, '命运既定', q.fate > 0 ? 0.5 : -0.1)) continue;
+        q.fate = 0;
+      }
       g.log('所有角色失去了全部命运', { kind: 'warn' });
     },
     *howl_of_the_wendigo(g) {
@@ -176,6 +189,7 @@ register({
     *snowdrifts(g, p, c, rest) {
       void c;
       for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) {
+        if (yield* astrolabeSkips(g, q, p, '雪堆', 0.3)) continue;
         const [d] = yield* g.roll(q, 1, '雪堆', { rate: (x) => (x[0] > craft(g.s, q) ? -1 : 1) });
         if (d > craft(g.s, q)) {
           yield* g.loseLife(q, 1, '雪堆');
@@ -216,6 +230,8 @@ register({
       },
     },
     lich: {
+      // 牌上的生命标记只用来抵挡死亡，不加技巧（通用规则会把 c.n 加到敌人数值上）
+      value: () => CARD['lich'].craft!,
       *onDefeat(g, p, c) {
         c.n = (c.n ?? 0) + 1;
         g.log('巫妖吸取了生命（牌上多了 1 个生命标记）', { seat: p.seat });
@@ -229,7 +245,11 @@ register({
     },
     shiver_nymph: {
       *before(g, p, c) {
-        if (craft(g.s, p) <= 2) return;
+        // 只在翻开时判断：之后留在格上（或逃到别处）的寒颤仙子照常战斗
+        const seen = ((g.s.ext.nymphSeen as number[] | undefined) ??= []);
+        if (seen.includes(c.uid)) return;
+        seen.push(c.uid);
+        if (craft(g.s, p) <= 2 || !ringOf(p.space)) return;
         const to = clockwise(p.space, 1);
         removeAt(g, p.space, c);
         g.s.spaces[to].cards.push(c);
@@ -242,11 +262,11 @@ register({
         ditchRandom(g, p, () => true, '诡术师');
       },
       *onKill(g, p, c) {
-        p.trophies.push(c);
-        const qs = g.others(p).filter((q) => regionOf(q.space) === regionOf(p.space) && q.objects.length);
+        yield* keepTrophy(g, p, c, true);
+        const qs = g.others(p).filter((q) => regionOf(q.space) === regionOf(p.space) && q.objects.some((o) => !protectedObj(o)));
         if (!qs.length) return;
         const opts: Option[] = [{ v: 'none', label: '不拿', rate: 0 }];
-        for (const q of qs) for (const o of q.objects) opts.push({ v: `${q.seat}:${o.uid}`, label: `拿走 ${q.name} 的【${cardName(o.id)}】`, rate: kindOf(o.id) === 'talisman' ? 1 : 0.4 });
+        for (const q of qs) for (const o of q.objects.filter((x) => !protectedObj(x))) opts.push({ v: `${q.seat}:${o.uid}`, label: `拿走 ${q.name} 的【${cardName(o.id)}】`, rate: kindOf(o.id) === 'talisman' ? 1 : 0.4 });
         const v = yield* g.ask(p.seat, 'take', '诡术师倒下了：要不要拿走本区域某个角色的 1 件物品？', opts);
         if (v === 'none') return;
         const [seat, uid] = v.split(':');
@@ -455,20 +475,23 @@ register({
         g.log('湮灭：本区域所有冒险牌都消失了', { kind: 'warn' });
       },
     },
-    brainwave: { when: ['start'], rate: 0.1, *cast(g, p) { p.boostCraft = (p.boostCraft ?? 0) + craft(g.s, p); g.log(`${p.name} 本回合技巧翻倍`, { seat: p.seat }); } },
-    energise: { when: ['start'], rate: 0.1, *cast(g, p) { p.potion += strength(g.s, p); g.log(`${p.name} 本回合力量翻倍`, { seat: p.seat }); } },
-    black_ice: {
-      when: ['start', 'afterMove'],
-      usable: (g, p) => !!ringOf(p.space),
-      rate: -0.4,
-      *cast(g, p, c) {
-        const spaces = [...OUTER, ...MIDDLE].filter((x) => !g.living().some((q) => q.space === x));
-        const v = yield* g.ask(p.seat, 'target', '黑冰铺在哪一格？（到你下回合开始前，落在这里的角色会滑到下一格）', spaces.map((x) => ({ v: x, label: spaceName(x) })), { spaces });
-        g.s.ext.blackIce = { space: v, owner: p.seat };
-        void c;
-        g.log(`${spaceName(v)}结了一层黑冰`, { kind: 'warn', space: v });
-      },
+    // “随时施放”：回合开始，或在即将战斗 / 灵能战斗时（只在对应的战斗里有用）
+    brainwave: {
+      when: ['start', 'battle'],
+      usable: (g, p, f) => !f || (!('seat' in f) && !!(f as { psychic?: boolean }).psychic),
+      rate: 0.1,
+      *cast(g, p) { p.boostCraft = (p.boostCraft ?? 0) + craft(g.s, p); g.log(`${p.name} 本回合技巧翻倍`, { seat: p.seat }); },
+      *battle(g, p) { const n = craft(g.s, p); p.boostCraft = (p.boostCraft ?? 0) + n; g.log(`${p.name} 本回合技巧翻倍`, { seat: p.seat }); },
     },
+    energise: {
+      when: ['start', 'battle'],
+      usable: (g, p, f) => !f || (!('seat' in f) && !(f as { psychic?: boolean }).psychic),
+      rate: 0.1,
+      *cast(g, p) { p.potion += strength(g.s, p); g.log(`${p.name} 本回合力量翻倍`, { seat: p.seat }); },
+      *battle(g, p) { p.potion += strength(g.s, p); g.log(`${p.name} 本回合力量翻倍`, { seat: p.seat }); },
+    },
+    // 黑冰：在某名角色掷出移动骰之后、移动之前施放（见下面 moveRoll 钩子），不在菜单里
+    black_ice: { when: [] },
     // ---- 他人回合开始时 ----
     path_of_destiny: {
       when: ['other'],
@@ -522,8 +545,10 @@ register({
         }
         if (d <= 3) return;
         if ('seat' in foe) {
+          // 对方变成蟾蜍（力量 1），战斗照常进行
           toad(g, foe, 1);
-          return { result: 'tie' };
+          g.log(`${foe.name} 变成了蟾蜍`, { kind: 'warn', seat: foe.seat });
+          return;
         }
         // 生物力量降为 1：等效于抵消它多出来的力量
         return { extra: Math.max(0, foe.value - 1) };
@@ -533,7 +558,7 @@ register({
       when: ['battle'],
       usable: (g, p, f) => !!f && !('seat' in f) && f.cards?.length === 1,
       rate: 0.2,
-      *battle(g, p, c, foe) {
+      *battle(g, p, c, foe, ctx) {
         const e = (foe as { cards?: CardInst[] }).cards![0];
         const enc = CARD[e.id].enc;
         const pool: { space: string; c: CardInst }[] = [];
@@ -549,6 +574,10 @@ register({
         g.discard(e);
         g.s.spaces[p.space].cards.push(pick.c);
         g.log(`【${cardName(e.id)}】变成了【${cardName(pick.c.id)}】`, { kind: 'warn', seat: p.seat });
+        // 接着和替换上来的敌人战斗（原来这场就此结束）
+        const d = CARD[pick.c.id];
+        const psy = d.sub === 'spirit' || d.sub === 'cultist' || (d.craft !== undefined && d.str === undefined && !d.either);
+        yield* fightGroup(g, p, [pick.c], psy, { ...ctx, blocked: false });
         return { result: 'evade' };
       },
     },
@@ -564,6 +593,22 @@ register({
         if (bi && timerSeat(g.s, bi.owner) === p.seat) delete g.s.ext.blackIce;
         if (isChar(p, 'warlock') && p.spells.length < spellLimit(g.s, p)
           && (yield* g.yesNo(p.seat, '术士：要不要补满法术？', '补满', '不用', [1, 0], { resp: { src: 'char:warlock' } }))) yield* g.fillSpells(p);
+        // 王冠与权杖：王冠上还有别人时，回合开始必须攻击对方（可以自选战斗或灵能战斗）
+        if (g.s.ending === 'end_crown_and_sceptre' && p.space === 'crown') {
+          const foes = g.others(p).filter((q) => q.space === 'crown');
+          if (foes.length) {
+            const v = foes.length === 1 ? String(foes[0].seat) : yield* g.ask(p.seat, 'encounter', '王冠与权杖：你必须攻击王冠上的 1 名角色：攻击谁？', foes.map((q) => ({ v: String(q.seat), label: `攻击 ${q.name}`, rate: 0 })));
+            const q = g.p(Number(v));
+            const st = strength(g.s, p, { battle: true }) - strength(g.s, q, { battle: true });
+            const cr = craft(g.s, p, { psychic: true }) - craft(g.s, q, { psychic: true });
+            const psychic = (yield* g.ask(p.seat, 'choice', `王冠与权杖：用战斗还是灵能战斗攻击 ${q.name}？`, [
+              { v: 'battle', label: `战斗（力量 ${strength(g.s, p, { battle: true })} 对 ${strength(g.s, q, { battle: true })}）`, rate: st / 6 },
+              { v: 'psychic', label: `灵能战斗（技巧 ${craft(g.s, p, { psychic: true })} 对 ${craft(g.s, q, { psychic: true })}）`, rate: cr / 6 },
+            ])) === 'psychic';
+            yield* characterBattle(g, p, q, psychic);
+            throw new EndTurn('王冠与权杖');
+          }
+        }
       },
       *moveOverride(g, p) {
         if (g.s.ext.vortex !== p.seat) return null;
@@ -575,6 +620,21 @@ register({
       },
       *moveRoll(g, p, steps, first) {
         if (!first) return steps;
+        // 黑冰：任何角色掷出移动骰之后、移动之前，持有者可以对外域 / 中域任意一格施放
+        if (!g.s.ext.blackIce) for (const q of g.living()) {
+          const c = q.spells.find((x) => x.id === 'black_ice');
+          if (!c || !canCastNow(g, q)) continue;
+          // AI：只在别人这一步可能落上的格子铺冰（顺 / 逆时针 steps 格），且概率不高
+          const r = ringOf(p.space);
+          const near = r && q !== p ? [clockwise(p.space, steps), clockwise(p.space, -steps)] : [];
+          if (!(yield* g.yesNo(q.seat, `${p.name} 掷出移动骰 ${steps}：要不要施放【黑冰】？（到你下回合开始前，落在那一格的角色要沿原方向滑到下一格）`, '施放', '不施放', [near.length ? -0.2 : -1, 0], { resp: { def: 'no', src: 'black_ice' } }))) continue;
+          const spaces = [...OUTER, ...MIDDLE];
+          const v = yield* g.ask(q.seat, 'target', '黑冰铺在哪一格？', spaces.map((x) => ({ v: x, label: spaceName(x), rate: near.includes(x) ? 0.5 : 0 })), { spaces });
+          if (!(yield* castSpell(g, q, c))) break;
+          g.s.ext.blackIce = { space: v, owner: q.seat };
+          g.log(`${spaceName(v)}结了一层黑冰`, { kind: 'warn', space: v });
+          break;
+        }
         if (steps === 6 && isChar(p, 'leprechaun') && ringOf(p.space) && (yield* g.yesNo(p.seat, '掷出 6：要不要用矮妖的能力传送到本区域任意一格？', '传送', '照常移动', [0.2, 0], { resp: { src: 'char:leprechaun' } }))) {
           const to = yield* pickSpace(g, p, ringOf(p.space)!.filter((x) => x !== p.space), '传送到哪一格？');
           g.moveTo(p, to, '传送');
@@ -588,16 +648,73 @@ register({
             return 'land';
           }
         }
-        // 幸运符：直接选点数
-        const lc = p.objects.find((o) => o.id === 'lucky_charm');
-        if (lc && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}。要不要弃掉幸运符，改成想要的点数？`, '用幸运符', '不用', [-0.2, 0], { resp: { src: 'lucky_charm', stakes: 'blind' } }))) {
-          p.objects = p.objects.filter((o) => o !== lc);
-          g.discard(lc);
-          steps = Number(yield* g.ask(p.seat, 'choice', '走几格？', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d) }))));
-        }
         return steps;
       },
+      // 幸运符：即将掷骰时弃掉，不掷而直接选点数（多颗骰时定第一颗）。战斗的攻击骰在 combat.ts 里另问
+      *beforeRoll(g, p, n, why, rate) {
+        const lc = p.objects.find((o) => kindOf(o.id) === 'lucky_charm');
+        if (!lc || !alive(p) || (!rate && why !== '移动')) return;
+        const rest = Array.from({ length: n - 1 }, () => 4);
+        let use = -0.2;
+        let bestFace = 6;
+        if (rate) {
+          let avg = 0;
+          let top = -Infinity;
+          for (let f = 1; f <= 6; f++) {
+            const r = rate([f, ...rest]);
+            avg += r / 6;
+            if (r > top) { top = r; bestFace = f; }
+          }
+          use = top - avg - 0.3;
+        }
+        if (!(yield* g.yesNo(p.seat, `要掷骰了（${why}）：要不要弃掉【幸运符】，不掷骰直接选点数？`, '用幸运符', '照常掷骰', [use, 0], { resp: { src: 'lucky_charm', stakes: rate ? undefined : 'blind' } }))) return;
+        p.objects = p.objects.filter((o) => o !== lc);
+        g.discard(lc, p);
+        const v = yield* g.ask(p.seat, 'choice', `${why}：要几点？`, [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d), rate: rate ? rate([d, ...rest]) : d === bestFace ? 0.1 : 0 })));
+        g.log(`${p.name} 弃掉幸运符，直接取 ${v} 点`, { seat: p.seat });
+        return Number(v);
+      },
+      // 荣耀印记：掷骰后可以把点数至多 +6（只在有结果评估、能明显改善时询问；单颗骰最多到 6）
+      *rolled(g, p, dice, why, rate) {
+        if (!rate || !dice.length) return;
+        const c = p.spells.find((x) => x.id === 'marked_for_glory');
+        if (!c || !canCastNow(g, p)) return;
+        const cur = rate(dice);
+        let best = { i: -1, k: 0, r: cur };
+        dice.forEach((d, i) => {
+          for (let k = 1; k <= 6 && d + k <= 6; k++) {
+            const r = rate(dice.map((x, j) => (j === i ? d + k : x)));
+            if (r > best.r) best = { i, k, r };
+          }
+        });
+        if (best.i < 0 || best.r - cur < 0.5) return;
+        if (!(yield* g.yesNo(p.seat, `${why}：掷出 ${dice.join('、')}。要不要施放【荣耀印记】把点数加上去？`, '施放', '不用', [best.r - cur - 0.4, 0], { resp: { def: 'no', src: 'marked_for_glory' } }))) return;
+        if (!(yield* castSpell(g, p, c))) return;
+        const opts: Option[] = [];
+        dice.forEach((d, i) => {
+          for (let k = 0; k <= 6 && d + k <= 6; k++) opts.push({ v: `${i}:${k}`, label: dice.length > 1 ? `第 ${i + 1} 颗 ${d} +${k}` : `+${k}（改为 ${d + k}）`, rate: rate(dice.map((x, j) => (j === i ? d + k : x))) });
+        });
+        const v = yield* g.ask(p.seat, 'choice', '荣耀印记：加多少？', opts);
+        const [i, k] = v.split(':').map(Number);
+        dice[i] += k;
+        g.log(`【荣耀印记】：点数改为 ${dice.join('、')}`, { seat: p.seat, dice: [...dice] });
+      },
+      // 暗影圣杯：在沙漠中不失去生命
+      desertSafe: (g, p) => hasObj(p, 'chalice_of_shadow') && magicUsable(g.s),
+      // 幻视之湖被弃掉时，湖上剩下的任务回到任务牌堆
+      onDiscard(g, c) {
+        if (c.id !== 'lake_of_visions' || !c.held) return;
+        for (const q of c.held) returnQuest(g, q);
+        c.held = undefined;
+      },
       *spaceVisit(g, p, kind) {
+        // 黑冰：沿这次移动的方向滑到下一格（不是本回合掷骰走过来的，比如被传送来的，按顺时针）
+        const bi = g.s.ext.blackIce as { space: string } | undefined;
+        if (bi && bi.space === p.space) {
+          const to = clockwise(p.space, iceDir(g, p));
+          g.moveTo(p, to, '在黑冰上滑');
+          throw new Moved(true);
+        }
         if (kind === 'woods' && isChar(p, 'leprechaun') && (yield* g.yesNo(p.seat, '矮妖在树林里：要不要拿 3 金币？', '拿', '不拿', [1, 0], { resp: { src: 'char:leprechaun' } }))) g.gainGold(p, 3);
         if ((kind === 'woods' || kind === 'forest') && hasFol(p, 'herbalist') && p.lives < lifeValue(p)) g.heal(p, 1);
         if (kind === 'castle') {
@@ -608,22 +725,16 @@ register({
             g.log(`${p.name} 在城堡甩掉了伪圣杯`, { seat: p.seat });
           }
         }
-        // 黑冰：沿这次移动的方向滑到下一格（不是本回合掷骰走过来的，比如被传送来的，按顺时针）
-        const bi = g.s.ext.blackIce as { space: string } | undefined;
-        if (bi && bi.space === p.space) {
-          const to = clockwise(p.space, iceDir(g, p));
-          g.moveTo(p, to, '在黑冰上滑');
-          throw new Moved(true);
-        }
         // 召唤号角：把本区域一个敌人引到这里
         const horn = p.objects.find((o) => o.id === 'horn_of_summoning');
-        if (horn && SPACES_DRAW(p.space)) {
+        if (horn && SPACES_DRAW(p.space) && g.s.ext[`horn${p.seat}`] !== g.s.turn) {
           const foes: { space: string; c: CardInst }[] = [];
           for (const sp of SPACES) if (g.s.spaces[sp.id]) if (sp.id !== p.space && regionOf(sp.id) === regionOf(p.space)) for (const c of g.s.spaces[sp.id].cards) if (CARD[c.id]?.type === 'enemy') foes.push({ space: sp.id, c });
           if (foes.length) {
             const v = yield* g.ask(p.seat, 'choice', '召唤号角：要不要把本区域的 1 个敌人引到这里？', [{ v: 'none', label: '不吹', rate: 0 }, ...foes.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的【${cardName(x.c.id)}】`, rate: (strength(g.s, p, { battle: true }) - (CARD[x.c.id].str ?? CARD[x.c.id].craft ?? 0)) / 6 }))], { resp: { def: 'none', src: 'horn_of_summoning' } });
             const f = foes.find((x) => String(x.c.uid) === v);
             if (f) {
+              g.s.ext[`horn${p.seat}`] = g.s.turn;
               removeAt(g, f.space, f.c);
               g.s.spaces[p.space].cards.push(f.c);
             }
@@ -651,12 +762,8 @@ register({
           g.gainGold(p, d);
         } else if (o.id === 'book_of_wizardry') yield* g.fillSpells(p);
         else if (o.id === 'treasure_chest') {
-          const map = p.objects.find((x) => x.id === 'treasure_map');
-          const n = map ? 10 : 5;
-          if (map) {
-            p.objects = p.objects.filter((x) => x !== map);
-            g.discard(map);
-          }
+          // 持有藏宝图可以改抽 10 张（藏宝图不用交出）
+          const n = p.objects.some((x) => x.id === 'treasure_map') ? 10 : 5;
           const cards: CardInst[] = [];
           for (let i = 0; i < n; i++) {
             const x = g.drawAdventure();
@@ -705,7 +812,7 @@ function* iceQueenBattle(g: Game, p: Player): Gen {
       const [d] = yield* g.roll(p, 1, '败给冰雪女王', { rate: (x) => (x[0] <= 2 ? -1 : x[0] <= 4 ? -0.5 : 0.2) });
       if (d <= 2) p.miss += 2;
       else if (d <= 4) p.miss += 1;
-      else {
+      else if (yield* g.yesNo(p.seat, '败给冰雪女王：要不要逃回危难平原？（留在王冠上，下回合还可以接着打她）', '逃走', '留下', [p.lives <= 2 ? 0.5 : -0.3, 0])) {
         g.moveTo(p, 'i0', '逃回');
         p.inner = { done: true };
       }

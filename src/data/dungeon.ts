@@ -120,7 +120,7 @@ const DUNGEON: CardDef[] = [
   enemy('rune_dancer', '符文舞者', 'Rune Dancer', 'spirit', 2, 6, '一名符文舞者正在这一带编织她的魅惑之术。她会留在这里，直到被杀死。若你杀死她，可以获得法术，直到达到你的技巧所允许的数量。'),
   enemy('shadow_d', '暗影', 'Shadow', 'spirit', 1, 2, `一道暗影潜伏在这一带的黑暗角落里。${REMAIN}`),
   enemy('shadow_stalker', '暗影潜猎者', 'Shadow Stalker', 'spirit', 2, 5, `一个暗影潜猎者正在这一带悄无声息地搜寻猎物。${REMAIN}`),
-  enemy('spirit_of_vengeance', '复仇之魂', 'Spirit of Vengeance', 'spirit', 1, 3, '若你落败，除失去 1 条生命外，还要收复仇之魂为随从。它作为你的随从时，每当你停在有其他角色的格子，就必须攻击他。若你在与其他角色的任何战斗中获胜，可以强迫他收下复仇之魂，代替你通常的奖励。'),
+  enemy('spirit_of_vengeance', '复仇之魂', 'Spirit of Vengeance', 'spirit', 1, 3, '若你落败，除失去 1 条生命外，还要收复仇之魂为随从。它作为你的随从时，每当你停在有其他角色的格子，就必须攻击他。若你获胜，可以强迫他收下复仇之魂，代替你通常的奖励。'),
   enemy('tinker_imp', '捣蛋小鬼', 'Tinker Imp', 'spirit', 2, 4, `捣蛋小鬼会留在这里，直到被杀死。在你与它灵能战斗之前，它会把你的 1 件随机决定的物品传送走：掷 1 颗骰，该物品落到顺时针方向相距该点数的格子上。`),
   enemy('tomb_warden', '墓穴守卫', 'Tomb Warden', 'spirit', 2, 7, `一名凶狠的墓穴守卫守护着他主人的安息之地。${HE_REMAINS}若你杀死他，获得 1 张护符和 3 金币，但必须把他弃掉，不能作为战利品保留。`),
   enemy('vampire_bats', '吸血蝠群', 'Vampire Bats', 'spirit', 3, 2, '一群吸血蝠向你扑来。它们会留在这里，直到被杀死。若你击败它们，此次攻击视为平局，除非你的攻击点数比吸血蝠群至少高 2 点。'),

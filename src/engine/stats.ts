@@ -12,7 +12,8 @@ export const kindOf = (id: string) => {
   let k = id.startsWith('p_') ? id.slice(2) : id;
   // 高地冒险牌堆里的复本（earth_elemental_adv、rune_gate_h_adv）
   if (k.endsWith('_adv')) k = k.slice(0, -4);
-  if (/_(r|d|t|c|h|w|s|b|x|v|g|n|e|u|k)$/.test(k)) k = k.slice(0, -2);
+  // 冰霜之地的复本（bag_of_gold_f……）用 _f
+  if (/_(r|d|t|c|h|w|s|b|x|v|g|n|e|u|k|f)$/.test(k)) k = k.slice(0, -2);
   return k;
 };
 export const has = (list: CardInst[], id: string) => list.some((c) => c.id === id || kindOf(c.id) === id);

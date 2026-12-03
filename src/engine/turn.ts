@@ -76,9 +76,10 @@ export function* turn(g: Game, p: Player): Gen {
     } else {
       for (const h of REG.hooks) if (h.turnStart) yield* h.turnStart(g, p);
       yield* questCheck(g, p);
+      // 回合开始时就带着的木筏：只能用在这一回合的移动阶段，之后放回（本回合用斧头刚造的留到下回合）
+      const rafts = p.objects.filter((o) => kindOf(o.id) === 'raft');
       const landed = yield* startAndMove(g, p);
-      // 木筏只能用在拿到它之后的下一回合，移动阶段结束后放回
-      for (const o of [...p.objects]) if (kindOf(o.id) === 'raft') {
+      for (const o of rafts) if (p.objects.includes(o)) {
         p.objects = p.objects.filter((x) => x !== o);
         g.discard(o, p);
       }
