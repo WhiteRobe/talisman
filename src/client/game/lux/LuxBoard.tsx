@@ -1,5 +1,6 @@
 // 版图上的“高级感”图层（BoardMap 里挂在 VfxLayer 之后，不接收鼠标）：
 // · 一张画布：天气（暴风雪 / 冬季的雪、血月夜里贴地的薄雾）、棋子移动的光尘拖尾与落格扬尘、法术 / 护符的局部光晕；
+//   画布叠在整张 SVG 上，拖尾和扬尘先画、再按棋子轮廓擦掉（cutTokens），看起来落在棋子后面；天气和光晕之后再画，仍在棋子前面；
 // · 昼夜色温（night）：血月昼夜切换时整张版图的色温渐变；
 // · 战斗焦点（focus）：战斗动画期间版图其余部分轻微虚化、加暗角，交战格留在焦点里（只在战斗期间挂上 backdrop-filter）；
 // · 版图视差（parallax）：鼠标移动时底图和前景（特效画布）反向轻移几像素。
@@ -74,6 +75,58 @@ function posAt(m: Move, t: number): Pt {
     }
   }
   return f[f.length - 1].p;
+}
+
+/** 棋子挖空时要量的几块主体：立牌的底座、立牌（异形图 / 纸板）、名签；圆形头像的圆盘和名签 */
+const TOKEN_PARTS = '.std-base-top, .std-base-side, .standee > g > image, .standee > g > rect, .standee > rect:not(.std-glow), :scope > circle[r="66"], :scope > rect';
+/** 异形立牌图（透明底）：挖空时按图里不透明的部分擦，不留方框 */
+const cutImgs = new Map<string, HTMLImageElement>();
+function cutImg(href: string): HTMLImageElement | null {
+  if (!href) return null;
+  let im = cutImgs.get(href);
+  if (!im) {
+    im = new Image();
+    im.src = href;
+    cutImgs.set(href, im);
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}
+
+/**
+ * 把棋子占的地方从画布上擦掉（destination-out）：之前画的光尘拖尾、落格扬尘就像落在棋子后面。
+ * 画布叠在整张 SVG 上面，没法插到棋子底下，只能这样“挖洞”；按棋子当前的屏幕位置量（含移动动画），
+ * 只在有拖尾 / 扬尘时调用，每个棋子量几块，开销很小。
+ */
+function cutTokens(g: CanvasRenderingContext2D, map: Element, cb: DOMRect, dpr: number) {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.globalCompositeOperation = 'destination-out';
+  g.globalAlpha = 1;
+  g.fillStyle = '#000';
+  for (const tok of map.querySelectorAll(':scope > svg .tok-p')) {
+    for (const el of tok.querySelectorAll<SVGGraphicsElement>(TOKEN_PARTS)) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const x = r.left - cb.left, y = r.top - cb.top, w = r.width, h = r.height;
+      if (x > cb.width || y > cb.height || x + w < 0 || y + h < 0) continue;
+      const tag = el.tagName;
+      if (tag === 'image') {
+        // xMidYMax meet：图按比例缩进框里，水平居中、贴底
+        const im = cutImg(el.getAttribute('href') ?? '');
+        if (im) {
+          const k = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+          const iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+          g.drawImage(im, x + (w - iw) / 2, y + h - ih, iw, ih);
+          continue;
+        }
+      }
+      g.beginPath();
+      if (tag === 'circle' || tag === 'ellipse') g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      else if (tag === 'path') g.roundRect(x, y, w, h, [2, 2, { x: w / 2, y: h * 0.6 }, { x: w / 2, y: h * 0.6 }]);
+      else g.roundRect(x, y, w, h, Math.min(8, w / 2, h / 2));
+      g.fill();
+    }
+  }
+  g.globalCompositeOperation = 'source-over';
 }
 
 export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: Record<string, Rect>; cam: Cam; board: string }) {
@@ -220,82 +273,6 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
     g.clearRect(0, 0, c.width, c.height);
     g.globalCompositeOperation = 'source-over';
 
-    // ---------- 天气（屏幕坐标） ----------
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // 薄雾：贴着版图下半部分慢慢飘
-    const nPuff = wActive && S.mist ? Math.round(CAP.mist * weather) : 0;
-    while (S.puffs.length < nPuff) S.puffs.push({ x: Math.random() * cw, y: ch * (0.3 + Math.random() * 0.75), r: cw * (0.12 + Math.random() * 0.14), vx: (6 + Math.random() * 14) * (Math.random() < 0.5 ? -1 : 1), a: 0, ph: Math.random() * 6 });
-    if (S.puffs.length > nPuff) S.puffs.length = nPuff;
-    if (S.puffs.length) {
-      const img = sprite('rgba(214,196,214,1)', 0.05);
-      for (const p of S.puffs) {
-        p.x += p.vx * dt;
-        if (p.x < -p.r) p.x = cw + p.r;
-        if (p.x > cw + p.r) p.x = -p.r;
-        p.a = Math.min(1, p.a + dt * 0.4);
-        g.globalAlpha = p.a * (0.24 + 0.06 * Math.sin(ts / 2400 + p.ph)) * weather * (0.6 + 0.4 * (p.y / ch));
-        g.drawImage(img, p.x - p.r, p.y - p.r * 0.55, p.r * 2, p.r * 1.1);
-      }
-    }
-    // 雪：暴风雪斜着刮，冬季效果是零星小雪
-    const heavy = S.snow >= 1;
-    const nFlake = wActive && S.snow ? Math.round((heavy ? CAP.snowHeavy : CAP.snowLight) * weather) : 0;
-    while (S.flakes.length < nFlake) {
-      const r = heavy ? 1.2 + Math.random() * 2.6 : 1 + Math.random() * 2.2;
-      S.flakes.push({ x: Math.random() * cw, y: Math.random() * ch - (S.flakes.length ? 0 : 0), vx: heavy ? 70 + Math.random() * 90 : 8 + Math.random() * 18, vy: (heavy ? 90 : 26) + r * (heavy ? 30 : 12), r, a: 0.5 + Math.random() * 0.5, ph: Math.random() * 6 });
-    }
-    if (S.flakes.length > nFlake) S.flakes.length = nFlake;
-    if (S.flakes.length) {
-      const img = sprite('rgba(255,255,255,1)', 0.35);
-      for (const f of S.flakes) {
-        f.x += (f.vx + Math.sin(ts / 700 + f.ph) * (heavy ? 30 : 14)) * dt;
-        f.y += f.vy * dt;
-        if (f.y > ch + 6) { f.y = -6; f.x = Math.random() * cw - (heavy ? ch * 0.4 : 0); }
-        if (f.x > cw + 6) f.x -= cw + 12;
-        g.globalAlpha = f.a * (0.55 + 0.45 * weather);
-        g.drawImage(img, f.x - f.r * 2, f.y - f.r * 2, f.r * 4, f.r * 4);
-      }
-      if (heavy) {
-        // 暴风雪：四周泛白
-        const grd = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
-        grd.addColorStop(0, 'rgba(230,240,255,0)');
-        grd.addColorStop(1, `rgba(230,240,255,${(0.22 * weather).toFixed(3)})`);
-        g.globalAlpha = 1;
-        g.fillStyle = grd;
-        g.fillRect(0, 0, cw, ch);
-      }
-    }
-
-    // ---------- 局部光晕（跟着棋子，屏幕坐标） ----------
-    const host = wrap.current;
-    const glowK = lv('glow');
-    if (S.glows.length && host) {
-      const hb = host.getBoundingClientRect();
-      g.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < S.glows.length; i++) {
-        const o = S.glows[i];
-        const p = (now - o.t0) / o.life;
-        if (p < 0) continue;
-        const tok = host.parentElement?.querySelector(`.tok-s${o.seat}`);
-        if (p >= 1 || !tok || !glowK) { S.glows.splice(i--, 1); continue; }
-        const r = tok.getBoundingClientRect();
-        const x = r.left + r.width / 2 - hb.left, y = r.top + r.height * 0.45 - hb.top;
-        const R = Math.max(40, r.height) * (o.big ? 1.35 : 0.95);
-        const env = p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82;
-        g.globalAlpha = 0.75 * glowK * env;
-        const img = sprite(o.color, 0.08);
-        g.drawImage(img, x - R, y - R, R * 2, R * 2);
-        // 一圈往外扩的光环
-        g.globalAlpha = 0.5 * glowK * (1 - p);
-        g.strokeStyle = o.color;
-        g.lineWidth = 2;
-        g.beginPath();
-        g.ellipse(x, y + r.height * 0.4, R * (0.3 + 0.9 * p), R * (0.1 + 0.3 * p), 0, 0, Math.PI * 2);
-        g.stroke();
-      }
-      g.globalCompositeOperation = 'source-over';
-    }
-
     // ---------- 棋子：光尘拖尾、落格扬尘（版图坐标） ----------
     g.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, oy * dpr);
     const tk = lv('token');
@@ -359,6 +336,90 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
       g.ellipse(r.x, r.y, (30 + 90 * p) * r.sc, (10 + 28 * p) * r.sc, 0, 0, Math.PI * 2);
       g.stroke();
     }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+
+    // ---------- 挖掉棋子：拖尾和扬尘贴着地面，应该在棋子后面（画布叠在整张 SVG 上，只能按棋子的轮廓擦掉） ----------
+    const mapEl = wrap.current?.parentElement;
+    if ((S.motes.length || S.rings.length) && mapEl) cutTokens(g, mapEl, c.getBoundingClientRect(), dpr);
+
+    // ---------- 天气（屏幕坐标） ----------
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 薄雾：贴着版图下半部分慢慢飘
+    const nPuff = wActive && S.mist ? Math.round(CAP.mist * weather) : 0;
+    while (S.puffs.length < nPuff) S.puffs.push({ x: Math.random() * cw, y: ch * (0.3 + Math.random() * 0.75), r: cw * (0.12 + Math.random() * 0.14), vx: (6 + Math.random() * 14) * (Math.random() < 0.5 ? -1 : 1), a: 0, ph: Math.random() * 6 });
+    if (S.puffs.length > nPuff) S.puffs.length = nPuff;
+    if (S.puffs.length) {
+      const img = sprite('rgba(214,196,214,1)', 0.05);
+      for (const p of S.puffs) {
+        p.x += p.vx * dt;
+        if (p.x < -p.r) p.x = cw + p.r;
+        if (p.x > cw + p.r) p.x = -p.r;
+        p.a = Math.min(1, p.a + dt * 0.4);
+        g.globalAlpha = p.a * (0.24 + 0.06 * Math.sin(ts / 2400 + p.ph)) * weather * (0.6 + 0.4 * (p.y / ch));
+        g.drawImage(img, p.x - p.r, p.y - p.r * 0.55, p.r * 2, p.r * 1.1);
+      }
+    }
+    // 雪：暴风雪斜着刮，冬季效果是零星小雪
+    const heavy = S.snow >= 1;
+    const nFlake = wActive && S.snow ? Math.round((heavy ? CAP.snowHeavy : CAP.snowLight) * weather) : 0;
+    while (S.flakes.length < nFlake) {
+      const r = heavy ? 1.2 + Math.random() * 2.6 : 1 + Math.random() * 2.2;
+      S.flakes.push({ x: Math.random() * cw, y: Math.random() * ch - (S.flakes.length ? 0 : 0), vx: heavy ? 70 + Math.random() * 90 : 8 + Math.random() * 18, vy: (heavy ? 90 : 26) + r * (heavy ? 30 : 12), r, a: 0.5 + Math.random() * 0.5, ph: Math.random() * 6 });
+    }
+    if (S.flakes.length > nFlake) S.flakes.length = nFlake;
+    if (S.flakes.length) {
+      const img = sprite('rgba(255,255,255,1)', 0.35);
+      for (const f of S.flakes) {
+        f.x += (f.vx + Math.sin(ts / 700 + f.ph) * (heavy ? 30 : 14)) * dt;
+        f.y += f.vy * dt;
+        if (f.y > ch + 6) { f.y = -6; f.x = Math.random() * cw - (heavy ? ch * 0.4 : 0); }
+        if (f.x > cw + 6) f.x -= cw + 12;
+        g.globalAlpha = f.a * (0.55 + 0.45 * weather);
+        g.drawImage(img, f.x - f.r * 2, f.y - f.r * 2, f.r * 4, f.r * 4);
+      }
+      if (heavy) {
+        // 暴风雪：四周泛白
+        const grd = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+        grd.addColorStop(0, 'rgba(230,240,255,0)');
+        grd.addColorStop(1, `rgba(230,240,255,${(0.22 * weather).toFixed(3)})`);
+        g.globalAlpha = 1;
+        g.fillStyle = grd;
+        g.fillRect(0, 0, cw, ch);
+      }
+    }
+
+    // ---------- 局部光晕（跟着棋子，屏幕坐标） ----------
+    const host = wrap.current;
+    const glowK = lv('glow');
+    if (S.glows.length && host) {
+      // 按画布自己的位置换算（视差时画布和 SVG 反向错开几像素）
+      const hb = c.getBoundingClientRect();
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < S.glows.length; i++) {
+        const o = S.glows[i];
+        const p = (now - o.t0) / o.life;
+        if (p < 0) continue;
+        const tok = host.parentElement?.querySelector(`.tok-s${o.seat}`);
+        if (p >= 1 || !tok || !glowK) { S.glows.splice(i--, 1); continue; }
+        const r = tok.getBoundingClientRect();
+        const x = r.left + r.width / 2 - hb.left, y = r.top + r.height * 0.45 - hb.top;
+        const R = Math.max(40, r.height) * (o.big ? 1.35 : 0.95);
+        const env = p < 0.18 ? p / 0.18 : 1 - (p - 0.18) / 0.82;
+        g.globalAlpha = 0.75 * glowK * env;
+        const img = sprite(o.color, 0.08);
+        g.drawImage(img, x - R, y - R, R * 2, R * 2);
+        // 一圈往外扩的光环
+        g.globalAlpha = 0.5 * glowK * (1 - p);
+        g.strokeStyle = o.color;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(x, y + r.height * 0.4, R * (0.3 + 0.9 * p), R * (0.1 + 0.3 * p), 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+
     g.globalAlpha = 1;
     if (wActive || S.motes.length || S.moves.length || S.rings.length || S.glows.length) S.raf = requestAnimationFrame(frame);
     else S.last = 0;

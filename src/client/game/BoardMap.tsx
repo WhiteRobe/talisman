@@ -19,6 +19,7 @@ import { VfxLayer } from './vfx/VfxLayer';
 import { LuxBoard } from './lux/LuxBoard';
 import { LuxHeat } from './lux/Heat';
 import { luxTokenMove } from './lux/token';
+import { useLinger } from './lux/paper';
 import { unionPath } from './outline';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
@@ -594,18 +595,26 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, board = 'main',
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
       <LuxBoard view={view} rects={RECTS} cam={cam} board={board} />
-      {hover && RECTS[hover] && <SpaceTip id={hover} view={view} rect={RECTS[hover]} pctX={pctX} pctY={pctY} />}
+      <SpaceTipHost id={hover && RECTS[hover] ? hover : null} view={view} rects={RECTS} pctX={pctX} pctY={pctY} />
     </div>
   );
 }
 
-function SpaceTip({ id, view, rect: r, pctX, pctY }: { id: string; view: GameView; rect: [number, number, number, number]; pctX: (x: number) => number; pctY: (y: number) => number }) {
+/** 版图悬停的格子说明：移开时淡出（最后一格多留一会儿，纸张展开强度 0 时直接消失） */
+function SpaceTipHost({ id, view, rects, pctX, pctY }: { id: string | null; view: GameView; rects: Record<string, [number, number, number, number]>; pctX: (x: number) => number; pctY: (y: number) => number }) {
+  const gone = useLinger(id, 190);
+  const cur = id ?? gone;
+  if (!cur || !rects[cur]) return null;
+  return <SpaceTip id={cur} view={view} rect={rects[cur]} pctX={pctX} pctY={pctY} out={!id} />;
+}
+
+function SpaceTip({ id, view, rect: r, pctX, pctY, out }: { id: string; view: GameView; rect: [number, number, number, number]; pctX: (x: number) => number; pctY: (y: number) => number; out?: boolean }) {
   const left = pctX((r[0] + r[2]) / 2);
   // 下半张版图的格子把说明弹到格子上方，免得被底部操作面板和屏幕下沿挡住
   const up = pctY((r[1] + r[3]) / 2) > 50;
   const pos = up ? { bottom: `${100 - pctY(r[1])}%` } : { top: `${pctY(r[3])}%` };
   return (
-    <div class={`sp-tip ${up ? 'up' : ''}`} style={{ left: `clamp(166px, ${left}%, calc(100% - 166px))`, ...pos }}>
+    <div class={`sp-tip ${up ? 'up' : ''} ${out ? 'lux-out' : ''}`} style={{ left: `clamp(166px, ${left}%, calc(100% - 166px))`, ...pos }}>
       <SpaceInfo id={id} view={view} />
     </div>
   );

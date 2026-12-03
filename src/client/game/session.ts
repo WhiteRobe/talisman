@@ -16,6 +16,8 @@ export interface GameSession {
   ahead?: Signal<RespAhead | null>;
   /** 这条日志是不是 AI 行动引起的（超级快进时不播它的动画）；单机按 AI 提交记下，在线按座位判断 */
   aiDriven?(e: LogEntry): boolean;
+  /** 在线限时：服务器给这个座位当前询问定的截止时刻（换算成本机时间，毫秒）；不限时 / 单机为 null 或没有 */
+  deadline?(seat: number): number | null;
   /** 悔一步（只有单机有） */
   undo?(): void;
   /** AI 正在做的选择（单机）：先摆出选项，再亮出它选了哪个，然后才执行 */
