@@ -179,7 +179,7 @@ const ADVENTURE_DECK: CardDef[] = [
   magic('orb_of_flames', '烈焰宝珠', 'Orb of Flames',
     '每当你抽冒险牌时，可以比要求多抽 1 张。若这样做，你随后必须焚毁其中 1 张（若能）。'),
   magic('shamshir_of_khamsin', '喀新风弯刀', 'Shamshir of Khamsin',
-    '战斗中你的力量 +2。每回合一次，当你在内域以外赢得一场战斗时，可以立即移动 1 格，并遭遇你停下的格子。',
+    '战斗中你的力量 +2。在你的回合中限一次：当你在内域以外赢得一场战斗时，可以立即移动 1 格，并遭遇你停下的格子。',
     { sub: 'weapon', mods: { battle: 2 } }),
   magic('magic_shovel', '魔法铲', 'Magic Shovel',
     '这把看似普通的铲子能在一天之内完成百年的工作。在你的回合，你可以失去 1 条生命，在你所在的格子放置 1 张丘陵、田野或平原地形牌。'),

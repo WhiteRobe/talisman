@@ -3,13 +3,13 @@
 import {
   CARD, EYRIE, HIGHLAND, HIGHLAND_ENTRANCE, HIGHLAND_GATE, HIGHLAND_GEMS, LOST_CITY, MIDDLE, MOUNTAIN_PASS, OUTER, RIDGEWAY, SPACE, SPACES,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName } from '../game';
 import {
-  alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength,
+  alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellLimit, strength,
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
-import { banned, characterBattle, enemyValue, fightCreature, foeRule, type Foe } from '../combat';
+import { banned, characterBattle, enemyValue, fightCreature, foeRule, PSYCHIC_ATTACKERS, type Foe } from '../combat';
 import { drawCards, itemValue, keepTrophy, resolveCards } from '../encounter';
 import { missTurn } from '../effects';
 import { barriers, destinations, mustStop, pickSpace, regionSpaces, type Dest } from '../turn';
@@ -19,6 +19,15 @@ const inHighland = (sp: string) => SPACE[sp]?.region === 'highland';
 const removeAt = (g: Game, space: string, c: CardInst) => {
   g.s.spaces[space].cards = g.s.spaces[space].cards.filter((x) => x !== c);
 };
+
+/** 高地 / 林地的符文门重印牌 */
+const RUNE_GATES = ['rune_gate_h', 'rune_gate_h_adv', 'rune_gate_w'];
+/** 符文门能传送到的格子：另一张正面朝上的符文门所在格，或任意符文格（同大灾变的符文门） */
+function runeTargets(g: Game, p: Player): string[] {
+  const own = (g.s.ext[`hwRune${p.seat}`] as { uid: number } | undefined)?.uid;
+  return Object.entries(g.s.spaces).filter(([sp, st]) => sp !== p.space
+    && (st.cards.some((c) => c.uid !== own && !c.jailed && kindOf(c.id) === 'rune_gate') || ['runes', 'cx_runes'].includes(spaceAt(g.s, sp).kind))).map(([sp]) => sp);
+}
 const discardHere = (g: Game, p: Player, c: CardInst) => {
   removeAt(g, p.space, c);
   g.discard(c, p);
@@ -91,7 +100,10 @@ function nearestEnemies(g: Game, from: string): { sp: string; c: CardInst }[] {
 function* rollingHazard(g: Game, p: Player, n: number, name: string, hit: (q: Player) => Gen): Gen {
   let sp = p.space;
   for (let i = 0; i < n; i++) {
-    sp = step1(sp, -1);
+    const next = step1(sp, -1);
+    // 没有环形路径的区域（内域、地下城、城市等）：无处可滚，到此为止（不会砸回自己这一格）
+    if (next === sp) break;
+    sp = next;
     const st = g.s.spaces[sp];
     for (const c of st.cards.filter((x) => !x.jailed)) {
       st.cards = st.cards.filter((x) => x !== c);
@@ -99,7 +111,7 @@ function* rollingHazard(g: Game, p: Player, n: number, name: string, hit: (q: Pl
     }
     for (const q of g.living().filter((x) => x.space === sp)) yield* hit(q);
   }
-  g.log(`${name}一路冲到了${spaceName(sp)}`, { kind: 'warn', space: sp });
+  if (sp !== p.space) g.log(`${name}一路冲到了${spaceName(sp)}`, { kind: 'warn', space: sp });
 }
 
 /** 鹰王：力量 8 / 技巧 8，自选战斗方式，不能回避、不能代打 */
@@ -172,7 +184,8 @@ function* pool(g: Game, p: Player, c: CardInst, what: 'str' | 'craft' | 'fate'):
   const zh = what === 'str' ? '力量' : what === 'craft' ? '技巧' : '命运';
   const opts: Option[] = [{ v: 'none', label: '不喝', rate: 0 }];
   if (c.n > 0) opts.push({ v: 'stat', label: `获得 1 点${zh}（还剩 ${c.n}）`, rate: what === 'fate' ? 0.4 : 0.8 });
-  if (life > 0 && p.lives < lifeValue(p)) opts.push({ v: 'life', label: `获得 1 条生命（还剩 ${life}）`, rate: 0.5 });
+  // 原文是“获得”生命（不是治疗），生命已满也可以喝
+  if (life > 0) opts.push({ v: 'life', label: `获得 1 条生命（还剩 ${life}）`, rate: p.lives < lifeValue(p) ? 0.5 : 0.3 });
   const v = yield* g.ask(p.seat, 'choice', cardName(c.id), opts);
   if (v === 'stat') {
     c.n--;
@@ -360,6 +373,18 @@ register({
         if (d >= cr) yield* g.loseLife(p, 1, '巨石');
       },
     },
+    // 寒颤仙子（高地重印）：技巧高于 2 时顺时针逃走 1 格；在高地里顺时针 = 顺箭头（冰霜之地版只认外域 / 中域的环）
+    shiver_nymph_h: {
+      *before(g, p, c) {
+        if (craft(g.s, p) <= 2) return;
+        const to = step1(p.space, 1);
+        if (to === p.space) return 'skip';
+        removeAt(g, p.space, c);
+        g.s.spaces[to].cards.push(c);
+        g.log(`寒颤仙子逃到了${spaceName(to)}`, { card: c.id });
+        return 'skip';
+      },
+    },
     falconer: { noEvade: true },
     felclaw: { forceStat: (g, p) => (craft(g.s, p) < strength(g.s, p) ? 'craft' : 'str') },
   },
@@ -446,8 +471,8 @@ register({
     },
     *hidden_chasm(g, p) {
       for (const f of [...p.followers]) if (MOUNTS.includes(kindOf(f.id))) {
-        g.log(`【${cardName(f.id)}】掉进了裂隙`, { kind: 'loss', seat: p.seat });
-        yield* g.loseFollower(p, f, '隐秘裂隙');
+        // 原文 “are killed”：按杀死随从结算（牧师、女武神可以阻止）
+        if (!(yield* g.killFollower(p, f, '隐秘裂隙'))) g.log(`【${cardName(f.id)}】掉进了裂隙`, { kind: 'loss', seat: p.seat });
       }
       yield* g.fixObjects(p);
     },
@@ -649,6 +674,12 @@ register({
 
   // ---------------- 地点 ----------------
   place: {
+    // 符文门（高地牌堆 / 冒险牌堆 / 林地牌堆的重印）：下一回合可以不正常移动，改为传送到另一张正面朝上的符文门或任意符文格；
+    // 用过一次就弃掉。原牌 rune_gate 的效果在地下城包里（只记一个“可以传送”的标记），这里按卡面单独登记
+    ...Object.fromEntries(RUNE_GATES.map((id) => [id, function* (g: Game, p: Player, c: CardInst) {
+      g.s.ext[`hwRune${p.seat}`] = { turn: g.s.turn, uid: c.uid };
+      g.log(`${p.name} 下回合可以传送到另一扇符文门或任意符文格`, { seat: p.seat });
+    }])),
     *cave_highland(g, p, c) {
       const [d] = yield* g.roll(p, 1, '洞穴', { rate: (x) => [0, -0.8, -0.5, -0.4, 0.3, 0.5, 0.7][x[0]] });
       if (d === 1) {
@@ -667,14 +698,16 @@ register({
       yield* g.give(p, t);
     },
     *gong_of_war(g, p, c) {
-      const qs = g.others(p).filter((q) => ['outer', 'middle', 'highland', 'dungeon', 'city'].includes(regionOf(q.space)) && q.space !== 'c30');
+      // 原文“任意区域”：内域、林地等也算；王冠上的角色和城市监狱里的不召（王冠不是区域，监狱里的人不能离开）
+      const qs = g.others(p).filter((q) => regionOf(q.space) !== 'crown' && q.space !== 'c30');
       if (!qs.length) return;
       const v = yield* g.ask(p.seat, 'target', '战锣：要不要召来一名角色和你战斗？', [{ v: 'none', label: '不敲', rate: 0 }, ...qs.map((q) => ({ v: String(q.seat), label: `${q.name}（力量 ${strength(g.s, q, { battle: true })}）`, rate: (strength(g.s, p, { battle: true }) - strength(g.s, q, { battle: true })) / 4 }))]);
       if (v === 'none') return;
       const q = g.p(Number(v));
       discardHere(g, p, c);
       g.moveTo(q, p.space, '被战锣召');
-      const psychic = (isChar(p, 'vampiress') || isChar(p, 'wizard') || isChar(p, 'sorceress')) && (yield* g.yesNo(p.seat, '要不要改用灵能战斗？', '灵能战斗', '普通战斗', [craft(g.s, p) > strength(g.s, p) ? 0.5 : -0.5, 0]));
+      // “或在允许时灵能战斗”：与遭遇角色时可以发动灵能攻击的条件相同
+      const psychic = (PSYCHIC_ATTACKERS.includes(p.char!) || (hasObj(p, 'crystal_sceptre') && magicUsable(g.s))) && (yield* g.yesNo(p.seat, '要不要改用灵能战斗？', '灵能战斗', '普通战斗', [craft(g.s, p) > strength(g.s, p) ? 0.5 : -0.5, 0]));
       yield* characterBattle(g, p, q, psychic);
       throw new EndTurn();
     },
@@ -765,6 +798,8 @@ register({
     soul_shatter: {
       when: ['battle'],
       target: true,
+      // 原文“即将与之灵能战斗时”：对角色也只能在灵能战斗前施放
+      psychicOnly: true,
       rate: 0.6,
       *battle(g, p, c, foe) {
         if ('seat' in foe) {
@@ -785,12 +820,10 @@ register({
         return { extra: 0 };
       },
     },
+    // 鹰眼术：掷完移动骰后才施放，见 moveRoll 钩子（不在回合开始的菜单里出现）
     eyes_of_the_hawk: {
-      when: ['start'],
+      when: [],
       rate: 0.05,
-      *cast(g, p) {
-        g.s.ext[`upTo${p.seat}`] = true;
-      },
     },
   },
 
@@ -864,9 +897,14 @@ register({
           }
         }
         delete g.s.ext[`charge${p.seat}`];
+        // 符文门只管“下一回合”：那一回合结束还没用就作废
+        const rune = g.s.ext[`hwRune${p.seat}`] as { turn: number } | undefined;
+        if (rune && rune.turn !== g.s.turn && g.s.active === p.seat) delete g.s.ext[`hwRune${p.seat}`];
       },
       turnMenu(g, p) {
         const opts: Option[] = [];
+        const rune = g.s.ext[`hwRune${p.seat}`] as { turn: number } | undefined;
+        if (rune && rune.turn !== g.s.turn && runeTargets(g, p).length) opts.push({ v: 'hl:rune', label: '穿过符文门传送', hint: '到另一扇符文门或任意符文格', rate: 0.1 });
         if (g.s.ext[`tracker${p.seat}`] && nearestEnemiesAll(g, p).length) opts.push({ v: 'hl:tracker', label: '用追踪者：直接走到本区域的一个敌人那里', rate: 0.1 });
         if (g.s.ext[`trail${p.seat}`]) opts.push({ v: 'hl:trail', label: '沿山路走到高地入口', rate: 0.2 });
         if (g.s.ext[`astro${p.seat}`] && typeof g.s.ext[`astro${p.seat}`] === 'string') opts.push({ v: 'hl:astro', label: `把占星师给的【${cardName(g.s.ext[`astro${p.seat}`] as string)}】放回牌堆顶`, rate: -0.4 });
@@ -891,6 +929,22 @@ register({
         const [, act, x, y] = v.split(':');
         const o = p.objects.find((z) => String(z.uid) === x);
         switch (act) {
+          case 'rune': {
+            const rune = g.s.ext[`hwRune${p.seat}`] as { uid: number };
+            const spots = runeTargets(g, p);
+            delete g.s.ext[`hwRune${p.seat}`];
+            if (!spots.length) return true;
+            // 用过的符文门消失，置入弃牌堆
+            for (const [sp, st] of Object.entries(g.s.spaces)) {
+              const gate = st.cards.find((z) => z.uid === rune.uid);
+              if (gate) {
+                removeAt(g, sp, gate);
+                g.discard(gate, p);
+              }
+            }
+            g.moveTo(p, yield* pickSpace(g, p, spots, '传送到哪一格？'), '穿过符文门，来');
+            return 'land';
+          }
           case 'tracker': {
             delete g.s.ext[`tracker${p.seat}`];
             const list = nearestEnemiesAll(g, p);
@@ -1003,6 +1057,17 @@ register({
         }
         return true;
       },
+      // 旅人：在峭壁选择掷骰时，可以把点数至多加 2
+      *adjustRoll(g, p, dice, why, rate) {
+        if (why !== '峭壁' || !hasFol(p, 'wayfarer') || dice.length !== 1 || dice[0] >= 6) return;
+        const d = dice[0];
+        const opts: Option[] = [0, 1, 2].filter((k) => d + k <= 6).map((k) => ({ v: String(k), label: k ? `+${k}（${d + k}）` : `保持 ${d}`, rate: (rate ? rate([d + k]) : 0) + k * 0.01 }));
+        const k = Number(yield* g.ask(p.seat, 'choice', `峭壁掷出 ${d}：旅人可以帮你把点数至多加 2`, opts, { resp: { def: '0', src: 'wayfarer' } }));
+        if (k > 0) {
+          dice[0] = d + k;
+          g.log(`旅人：点数加 ${k}（${dice[0]}）`, { seat: p.seat });
+        }
+      },
       *moveRoll(g, p, steps, first) {
         if (first && hasFol(p, 'trailblazer') && inHighland(p.space)) {
           const d2 = g.d6();
@@ -1019,16 +1084,25 @@ register({
           }
           steps += d2;
         }
-        if (first && hasObj(p, 'walking_stick') && steps < 6 && (yield* g.yesNo(p.seat, `手杖：要不要把移动点数 ${steps} 加 1？`, '+1', '不用', [0.1, 0], { resp: { src: 'walking_stick' } }))) steps++;
-        // 流浪汉：掷出 1 回合结束
+        // 流浪汉：移动骰掷出 1 回合结束（看掷出的点数，先于手杖 +1）
         if (steps === 1 && hasFol(p, 'vagabond')) {
           g.log(`流浪汉拖住了 ${p.name}，回合结束`, { seat: p.seat });
           throw new EndTurn('流浪汉');
         }
+        // 手杖：原文没有上限，6 也可以加到 7
+        if (first && hasObj(p, 'walking_stick') && (yield* g.yesNo(p.seat, `手杖：要不要把移动点数 ${steps} 加 1？`, '+1', '不用', [0.1, 0], { resp: { src: 'walking_stick' } }))) steps++;
+        // AI 用：少走 k 格能停到有物品的格子
+        const objAt = (k: number) => destinations(p.space, k, false, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p)).some((d) => !d.portal && hasObjects(g, d.space));
+        // 鹰眼术：原文是“掷完移动骰后对自己施放”
+        const hawk = p.spells.find((c) => c.id === 'eyes_of_the_hawk');
+        if (hawk && steps > 1 && !g.s.ext[`upTo${p.seat}`] && canCastNow(g, p)) {
+          const worth = Array.from({ length: steps - 1 }, (_, i) => i + 1).some(objAt);
+          if ((yield* g.yesNo(p.seat, `掷出 ${steps}：要不要施放【鹰眼术】，改走 1–${steps} 格中的任意格数？`, '施放', '不用', [worth ? 0.3 : -0.2, 0], { resp: { src: 'eyes_of_the_hawk' } })) && (yield* castSpell(g, p, hawk))) g.s.ext[`upTo${p.seat}`] = true;
+        }
         // 智慧猫头鹰 / 鹰眼术：可以少走
         if (g.s.ext[`upTo${p.seat}`]) {
           delete g.s.ext[`upTo${p.seat}`];
-          const n = Number(yield* g.ask(p.seat, 'choice', `这次移动走几格？（最多 ${steps} 格）`, Array.from({ length: steps }, (_, i) => ({ v: String(steps - i), label: `${steps - i} 格`, rate: 0 }))));
+          const n = Number(yield* g.ask(p.seat, 'choice', `这次移动走几格？（最多 ${steps} 格）`, Array.from({ length: steps }, (_, i) => ({ v: String(steps - i), label: `${steps - i} 格`, rate: i === 0 ? 0.05 : objAt(steps - i) ? 0.3 : 0 }))));
           steps = n;
         }
         return steps;
@@ -1083,10 +1157,13 @@ register({
         // 法术剑：用它在灵能战斗中获胜，随后让对方失去生命（杀死敌人）时得 1 个法术
         if (result === 'win' && psychic && hasObj(p, 'spellsword') && magicUsable(g.s)) g.s.ext[`spellsword${p.seat}`] = g.s.turn;
         else delete g.s.ext[`spellsword${p.seat}`];
-        if (result === 'lose' && g.s.ext[`simulacrum${p.seat}`] === g.s.turn) {
+        // 幻身术只管施放后的这一场：结果出来就失效（赢了也不留到本回合下一场）
+        if (g.s.ext[`simulacrum${p.seat}`] === g.s.turn) {
           delete g.s.ext[`simulacrum${p.seat}`];
-          g.log(`幻身替 ${p.name} 挡下了这次失败，改为平手`, { seat: p.seat });
-          return 'tie';
+          if (result === 'lose') {
+            g.log(`幻身替 ${p.name} 挡下了这次失败，改为平手`, { seat: p.seat });
+            return 'tie';
+          }
         }
         // 寻宝人：战斗或灵能战斗落败就离开
         const th = result === 'lose' ? p.followers.find((f) => kindOf(f.id) === 'treasure_hunter') : undefined;
@@ -1134,16 +1211,17 @@ register({
           return 'skip';
         }
       },
-      *afterDraw(g, p) {
-        // 喜鹊：格上的物品先于敌人拿取（遭遇编号视为 1）
-        if (!hasFol(p, 'magpie')) return;
+      *beforeResolve(g, p) {
+        // 喜鹊：每当遭遇一个格子，格上的物品先于敌人拿取（遭遇编号视为 1）；不论这次有没有抽牌
+        if (!hasFol(p, 'magpie')) return false;
         const st = g.s.spaces[p.space];
-        const items = st.cards.filter((c) => (CARD[c.id]?.type === 'object' || CARD[c.id]?.type === 'magic') && !p.ditched.includes(c.uid));
+        const items = st.cards.filter((c) => (CARD[c.id]?.type === 'object' || CARD[c.id]?.type === 'magic') && !c.jailed && c.hiddenBy === undefined && !p.ditched.includes(c.uid));
         for (const c of items) {
           if (!(yield* g.yesNo(p.seat, `喜鹊：要不要先叼走【${cardName(c.id)}】？`, '拿', '不拿', [itemValue(g, p, c), 0], { resp: { src: 'magpie' } }))) continue;
           st.cards = st.cards.filter((x) => x !== c);
           yield* g.give(p, c);
         }
+        return false;
       },
       *skipTurn(g, p) {
         const owl = p.followers.find((f) => f.id === 'horned_owl');
@@ -1279,11 +1357,14 @@ function* battleRoyale(g: Game, first: Player): Gen {
     const pool: Player[] = left.length > 1 && last ? left.filter((q) => q !== last) : left;
     const t: Player = pool.length === 1 ? pool[0] : g.p(Number(yield* g.ask(atk.seat, 'target', '大混战：挑谁当对手？', pool.map((q) => ({ v: String(q.seat), label: `${q.name}（${q.lives} 条生命）`, rate: -strength(g.s, q, { battle: true }) / 10 })))));
     // 平局就再打一次，直到分出胜负（有人失去生命）
+    // 结局原文：发起攻击的角色可以选择战斗或灵能战斗（被攻击方不能选）
+    const edge = (craft(g.s, atk) - craft(g.s, t)) - (strength(g.s, atk, { battle: true }) - strength(g.s, t, { battle: true }));
+    const psychic = (yield* g.yesNo(atk.seat, `大混战：和 ${t.name} 用哪种方式打？`, '灵能战斗', '战斗', [edge > 0 ? 0.5 : -0.2, 0])) === true;
     let loser: Player | null = null;
     for (let k = 0; k < 20 && !loser; k++) {
       const la = atk.lives;
       const lt = t.lives;
-      yield* characterBattle(g, atk, t, false);
+      yield* characterBattle(g, atk, t, psychic);
       if (!alive(t) || t.lives < lt) loser = t;
       else if (!alive(atk) || atk.lives < la) loser = atk;
     }

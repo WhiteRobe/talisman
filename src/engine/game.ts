@@ -625,6 +625,7 @@ export class Game {
     if (p.toad > 0) p.tStr += n;
     else p.str += n;
     this.log(`${p.name} 获得 ${n} 点力量`, { kind: 'gain', seat: p.seat });
+    for (const h of REG.hooks) h.afterGainStr?.(this, p, n);
   }
 
   /** 失去力量：只移除标记，不会低于印刷值 */
@@ -674,6 +675,7 @@ export class Game {
 
   gainFate(p: Player, n = 1, kind?: 'light' | 'dark') {
     if (p.path === 'ill_fated_path' || p.noFate) return void this.log(`【${p.noFate ? '命运弄人' : '不祥之途'}】：${p.name} 不能获得命运`, { seat: p.seat });
+    if (REG.hooks.some((h) => h.blockFate?.(this, p))) return void this.log(`${p.name} 不能获得命运`, { seat: p.seat });
     const side = this.fateSide(p, kind);
     p.dark = darkFate(p) + (side === 'dark' ? n : 0);
     p.fate += n;
@@ -684,6 +686,7 @@ export class Game {
   /** 恢复命运到命运值 */
   replenishFate(p: Player, max = 99, kind?: 'light' | 'dark'): number {
     if (p.path === 'ill_fated_path' || p.noFate) return 0;
+    if (REG.hooks.some((h) => h.blockFate?.(this, p))) return 0;
     const k = Math.min(max, Math.max(0, fateValue(p) - p.fate));
     if (k > 0) {
       p.dark = darkFate(p) + (this.fateSide(p, kind) === 'dark' ? k : 0);

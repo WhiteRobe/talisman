@@ -17,6 +17,8 @@ export interface EnemyRule {
   value?: (g: Game, p: Player, psychic: boolean) => number;
   /** 敌人多掷一颗骰取高 */
   extraDie?: boolean;
+  /** extraDie 的两颗骰掷出对子时，在战斗结算完之后调用（妖精女巫：变蟾蜍）。result 是最终结果 */
+  afterDoubles?: (g: Game, p: Player, c: CardInst, result: FightResult) => Gen;
   /** 玩家多掷一颗骰取低 */
   hinder?: boolean;
   /** 玩家不能掷攻击骰 */
@@ -35,6 +37,8 @@ export interface EnemyRule {
   magicWeaponsOnly?: boolean;
   /** 不能回避 */
   noEvade?: boolean;
+  /** 按遭遇者判断不能回避（天军：邪恶角色；地狱军团：善良角色） */
+  noEvadeIf?: (g: Game, p: Player) => boolean;
   /** 与它战斗时不能花费命运重掷（缚魂者） */
   noFate?: boolean;
   /** 击败后掷 1 骰，≤n 则再生，算作平手 */
@@ -75,6 +79,8 @@ export interface SpellDef {
   proxy?: boolean;
   /** 战斗法术作用于对手（死亡之指、虚弱术……）：对手是法术对其无效的角色（护身符、咒缚护符）时不能用 */
   target?: boolean;
+  /** 只能在灵能战斗前施放（碎魂术）；对角色也一样 */
+  psychicOnly?: boolean;
   /** 回合开始 / 移动后施放；返回 'land' 表示施法者已移动到新格，'end' 表示回合结束 */
   cast?: (g: Game, p: Player, c: CardInst) => Gen<'land' | 'end' | void>;
   /** 他人回合开始时对 target 施放；返回 true 表示 target 本回合结束 */
@@ -134,8 +140,8 @@ export interface Hooks {
   pvpMenu?: (g: Game, a: Player, b: Player) => Option[];
   /** 处理遭遇角色的选项：true 表示已处理（随后回合结束） */
   pvpAction?: (g: Game, a: Player, b: Player, v: string) => Gen<boolean>;
-  /** 与另一名角色的遭遇结束后 */
-  afterPvp?: (g: Game, a: Player, b: Player) => Gen;
+  /** 与另一名角色的遭遇结束后；why 是结束回合的原因（对方回避时为“对方回避”） */
+  afterPvp?: (g: Game, a: Player, b: Player, why?: string) => Gen;
   /** 获得物品或随从之前：返回 false 表示没能得到（已经另行处理这张牌） */
   beforeGain?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
   /** 抽牌格这次要抽几张（城市街道：已有 3 张就不抽）；null 表示按通常规则补足 */
@@ -205,6 +211,8 @@ export interface Hooks {
   attackDice?: (g: Game, p: Player, dice: number[], psychic: boolean, vs?: Foe | Player) => boolean;
   /** 获得 / 恢复命运之后（天选者） */
   afterGainFate?: (g: Game, p: Player, n: number) => void;
+  /** 角色不能获得或恢复命运（血月黑猫）：返回 true 时 gainFate / replenishFate 不生效 */
+  blockFate?: (g: Game, p: Player) => boolean;
   /** 经 gainGold 获得金币之后（富有者） */
   afterGainGold?: (g: Game, p: Player, n: number) => void;
   /** 抛弃物品或随从之后（高贵者） */
@@ -260,6 +268,8 @@ export interface Hooks {
   beforeDraw?: (g: Game, p: Player, k: number) => Gen<CardInst[]>;
   /** 经由桥、木筏或渡船渡过风暴河时（缠身骚灵） */
   crossRiver?: (g: Game, p: Player) => void;
+  /** 即将经由桥、木筏或渡船渡过风暴河之前（温蒂妮：可以抛出 EndTurn 拦下他） */
+  beforeCross?: (g: Game, p: Player) => Gen;
   /** 攻击骰定下来（含命运重掷）之后（锈火铳）：返回攻击点数的加值；mine / theirs 是此刻双方的攻击点数 */
   afterAttackRoll?: (g: Game, p: Player, mine: number, theirs: number, psychic: boolean, vs: Foe | Player) => Gen<number>;
   /** 被另一名角色遭遇（攻击或使用偷窃、蛊惑等能力）时可以回避的额外选项（伪装术） */
@@ -276,6 +286,8 @@ export interface Hooks {
   noHealing?: (g: Game, p: Player) => boolean;
   /** 获得技巧之后（奥术后裔） */
   afterGainCraft?: (g: Game, p: Player, n: number) => Gen;
+  /** 获得力量之后（丽安南）。gainStr 是同步的，这里不能提问 */
+  afterGainStr?: (g: Game, p: Player, n: number) => void;
   /** 按遭遇编号结算格上的牌之前：返回 true 表示已经另行结算完（飞贼按任意顺序） */
   beforeResolve?: (g: Game, p: Player, ctx: EncCtx) => Gen<boolean>;
   /** 即将失去 n 条生命（死亡契约、守护护符、医疗包）：返回实际还要失去几条。opts 同 saveLife */

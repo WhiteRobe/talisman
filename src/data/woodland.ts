@@ -153,7 +153,8 @@ const WOODLAND_DECK: CardDef[] = [
   enemy('verdandi', '薇儿丹蒂', 'Verdandi', 'norn', 1, 'craft', 6, '编织当下命运的诺伦现身，考验你的天命。与她灵能战斗时，用你的命运代替技巧。若你击败薇儿丹蒂，获得 1 张天命牌，而不是把她作为战利品。她会留在这里，直到被击败。'),
   enemy('woodland_drake', '林地幼龙', 'Woodland Drake', 'dragon', 1, 'craft', 6, `若在树林遭遇这条龙，它的攻击骰 +3。${REMAIN}`),
   // 收割者版按灵体录入；林地卡类目里是动物（⚠ 见文档）
-  reprint('black_unicorn', WL, 1, { sub: 'animal' }),
+  // 林地卡页：It will remain here until defeated（收割者版写的是“直到被杀死”）
+  reprint('black_unicorn', WL, 1, { sub: 'animal', text: '若你在灵能战斗中击败黑独角兽，可以把它作为随从而非战利品保留。黑独角兽作为你的随从时，你的力量 +1，技巧 +1。它会留在这里，直到被击败。' }),
 
   // ---- 陌生人（14） ----
   stranger('archdruid', '大德鲁伊', 'Archdruid', '大德鲁伊在寻找一位促进世界平衡的人。对第一个停在这里的中立角色，他会实现下列愿望之一，然后前往弃牌堆：获得 1 个法术、1 点力量、1 点技巧、1 金币、1 条生命或 1 点命运；或传送到本区域内任意另一格。'),
@@ -248,7 +249,7 @@ const PATH_DECK: CardDef[] = [
   path('mystic_path', '秘法之途', 'Mystic Path', '在你的回合开始时，若你没有法术，可以抽 1 个法术（若技巧允许）。', `${AT_MEETING}在灵能战斗中与玛布女王交战，她的技巧为 6。若你击败她，抽 3 个法术，然后弃到你的法术上限。`),
   path('path_of_burdens', '重负之途', 'Path of Burdens', '你的物品携带上限 -2。', `${AT_MEETING}你可以弃掉 1 件魔法物品，${GAIN_DESTINY}。然后移到外域的任意一格。`, { mods: { capacity: -2 } }),
   path('path_of_folly', '愚行之途', 'Path of Folly', '每当你掷 1 颗或更多骰子，结果 -1（最低为 1）。', `${AT_MEETING}${GAIN_DESTINY}。然后移到外域或中域的任意一格。`),
-  path('path_of_fortune', '财运之途', 'Path of Fortune', '当你移动时掷出 4、5 或 6，可以获得 1 金币。', `${AT_MEETING}你可以支付 5 金币，${GAIN_DESTINY}。`),
+  path('path_of_fortune', '财运之途', 'Path of Fortune', '你掷移动骰掷出 4、5 或 6 时，可以获得 1 金币。', `${AT_MEETING}你可以支付 5 金币，${GAIN_DESTINY}。`),
   path('path_of_glory', '荣耀之途', 'Path of Glory', '每当你在战斗或灵能战斗中获胜，恢复 1 条生命或恢复 1 点命运。', `${AT_MEETING}你可以弃掉 3 张战利品，${GAIN_DESTINY}。`),
   path('path_of_greed', '贪婪之途', 'Path of Greed', '你的物品携带上限 +2。', `${AT_MEETING}从另一名角色那里拿走 1 件物品或他的全部金币。然后移到城市。`, { mods: { capacity: 2 } }),
   path('path_of_respite', '休憩之途', 'Path of Respite', '你可以放弃你的回合，恢复至多 2 条生命。', `${AT_MEETING}失去生命直到只剩 1 条，并${GAIN_DESTINY}。然后移到酒馆。`),

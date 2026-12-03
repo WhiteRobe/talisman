@@ -74,10 +74,17 @@ function flip(g: Game, to?: 'day' | 'night') {
     g.log(`持光者：牌上的命运还剩 ${Math.max(0, left)} 点`, { kind: 'warn' });
     if (left <= 0) throw new GameOver(null, '持光者的命运耗尽，所有人都输了');
   }
-  // 夜行猎手：白昼来临时离开
-  if (target === 'day') for (const st of Object.values(g.s.spaces)) for (const c of st.cards.filter((x) => x.id === 'night_stalker')) {
-    st.cards = st.cards.filter((x) => x !== c);
-    g.discard(c);
+  // 夜行猎手：白昼来临时离开（版图上的和缠上角色、成为随从的都弃掉）
+  if (target === 'day') {
+    for (const st of Object.values(g.s.spaces)) for (const c of st.cards.filter((x) => x.id === 'night_stalker')) {
+      st.cards = st.cards.filter((x) => x !== c);
+      g.discard(c);
+    }
+    for (const q of g.s.players) for (const c of q.followers.filter((x) => x.id === 'night_stalker')) {
+      q.followers = q.followers.filter((x) => x !== c);
+      g.discard(c, q);
+      g.log(`白昼来临，夜行猎手离开了 ${q.name}`, { seat: q.seat });
+    }
   }
 }
 
@@ -119,6 +126,8 @@ function* werewolfChart(g: Game, q: Player, depth = 0): Gen {
     if (fol.length) {
       const f = fol[g.rand(fol.length)];
       if (!(yield* g.killFollower(q, f, '狼人'))) g.log(`狼人叼走了 ${q.name} 的【${cardName(f.id)}】`, { kind: 'loss', seat: q.seat });
+      // 叼走的可能是骡子之类加上限的随从
+      yield* g.fixObjects(q);
     } else yield* g.loseLife(q, 1, '狼人');
     return;
   }
@@ -334,6 +343,8 @@ register({
       id: 'end_blood_moon_werewolf', pack: 'blood_moon', name: '血月狼人', hiddenOnly: true, requires: ['blood_moon'],
       text: '王冠上不是狼化者的角色要和血月狼人（力量 / 技巧 12、4 条生命）连续战斗，夺走它最后一条生命的角色获胜；落败就结束回合，并查狼人表。王冠上的狼化者每回合可以攻击任意一名角色，打赢就杀死他；其他人都死了，他就获胜。',
       *crownArrive(g, p) {
+        // 狼化者到达王冠时不战斗：从下一个回合开始，每回合开始时攻击 1 名角色
+        if (lycan(g, p)) return void g.log(`${p.name} 以狼化者的身份登上了王冠，从下回合起每回合开始时要攻击 1 名角色`, { kind: 'warn', seat: p.seat });
         yield* crownWerewolf(g, p);
       },
       *crownTurn(g, p) {
@@ -446,7 +457,8 @@ register({
     lurking_horror: { noRollIf: (g) => night(g) },
     night_stalker: {
       *replaceLoss(g, p, c) {
-        if (!night(g)) return false;
+        // 战斗中它已经离开了这一格（如午夜狼嚎的狼人表 6 把它弃掉）就不能再缠上你
+        if (!night(g) || !g.s.spaces[p.space].cards.includes(c)) return false;
         removeAt(g, p.space, c);
         p.followers.push(c);
         g.log(`夜行猎手缠上了 ${p.name}：每回合开始失去 1 条生命`, { kind: 'warn', seat: p.seat });
@@ -459,7 +471,9 @@ register({
         const [d] = yield* g.roll(p, 1, '灾火之龙的吐息', { rate: (x) => (x[0] < cr ? 1 : -1) });
         if (d < cr) return;
         const region = regionOf(p.space);
-        for (const [id, st] of Object.entries(g.s.spaces)) if (SPACE[id].region === region) for (const x of st.cards.filter((y) => y !== c && !y.jailed && CARD[y.id]?.deck === 'adventure')) {
+        // 和它同编号、正一起战斗的敌人不烧（否则会一边进弃牌堆、一边被打败留作战利品）
+        const fighting = (sp: string, y: CardInst) => sp === p.space && CARD[y.id]?.type === 'enemy' && CARD[y.id]?.enc === CARD[c.id]?.enc;
+        for (const [id, st] of Object.entries(g.s.spaces)) if (SPACE[id].region === region) for (const x of st.cards.filter((y) => y !== c && !y.jailed && CARD[y.id]?.deck === 'adventure' && !fighting(id, y))) {
           st.cards = st.cards.filter((y) => y !== x);
           g.discard(x);
         }
@@ -509,7 +523,8 @@ register({
     duskwood_wraith: { value: (g) => 2 + (night(g) ? 1 : 0) },
     headless_horseman: {
       *onDefeat(g, p, c) {
-        g.s.ext[`horseman${p.seat}`] = c.uid;
+        // 记下落败的回合：要等到下一回合移动结束时才追来
+        g.s.ext[`horseman${p.seat}`] = { uid: c.uid, turn: g.s.turn };
       },
     },
     mummy_king: {
@@ -597,7 +612,12 @@ register({
         const t = list.find((x) => String(x.uid) === v)!;
         p.trophies = p.trophies.filter((x) => x !== t);
         g.discard(t);
-        if (CARD[t.id].str !== undefined) g.gainStr(p, 1);
+        // 每张换 1 点力量或技巧（自选）
+        const s = yield* g.ask(p.seat, 'choice', '石冢守墓人：换 1 点力量还是 1 点技巧？', [
+          { v: 'str', label: '1 点力量', rate: strength(g.s, p) >= craft(g.s, p) ? 0.5 : 0.4 },
+          { v: 'craft', label: '1 点技巧', rate: craft(g.s, p) > strength(g.s, p) ? 0.5 : 0.4 },
+        ]);
+        if (s === 'str') g.gainStr(p, 1);
         else yield* g.gainCraft(p, 1);
       }
     },
@@ -626,19 +646,24 @@ register({
       else if (d === 5) yield* g.gainCraft(p, 1);
       else {
         discardHere(g, p, c);
+        // 任意点数（最多全部）的力量换成技巧，或反过来
         const v = yield* g.ask(p.seat, 'choice', '疯狂炼金术士：要不要转换属性？', [
           { v: 'none', label: '不换', rate: 0 },
-          ...(p.str ? [{ v: 'toCraft', label: `把 ${p.str} 点力量全换成技巧`, rate: -0.1 }] : []),
-          ...(p.craft ? [{ v: 'toStr', label: `把 ${p.craft} 点技巧全换成力量`, rate: 0.1 }] : []),
+          ...(p.str > 0 ? [{ v: 'toCraft', label: `把力量换成技巧（最多 ${p.str} 点）`, rate: -0.1 }] : []),
+          ...(p.craft > 0 ? [{ v: 'toStr', label: `把技巧换成力量（最多 ${p.craft} 点）`, rate: 0.1 }] : []),
         ]);
+        if (v === 'none') return;
+        const max = v === 'toCraft' ? p.str : p.craft;
+        const n = max === 1 ? 1 : Number(yield* g.ask(p.seat, 'choice', `换几点？（1–${max}）`, Array.from({ length: max }, (_, i) => ({ v: String(max - i), label: `${max - i} 点`, rate: i === 0 ? 0.1 : 0 }))));
         if (v === 'toCraft') {
-          p.craft += p.str;
-          p.str = 0;
-        } else if (v === 'toStr') {
-          p.str += p.craft;
-          p.craft = 0;
+          p.craft += n;
+          p.str -= n;
+        } else {
+          p.str += n;
+          p.craft -= n;
           yield* g.fixSpells(p);
         }
+        g.log(`${p.name} 把 ${n} 点${v === 'toCraft' ? '力量换成了技巧' : '技巧换成了力量'}`, { seat: p.seat });
       }
     },
     *fallen_adventurer(g, p, c) {
@@ -865,10 +890,14 @@ register({
 
   // ---------------- 法术 ----------------
   spell: {
+    // 自己的回合开始时对自己施放；别人的回合开始时对他施放（只在持光者结局下提供：其他时候只会帮对手）
     benediction: {
-      when: ['other'],
-      rate: 0,
-      usable: (g, p, t) => !!t && 'seat' in t && t === p,
+      when: ['start', 'other'],
+      rate: 0.3,
+      usable: (g, p, t) => !t || ('seat' in t && (t === p || lightbearers(g))),
+      *cast(g, p) {
+        g.gainLife(p, night(g) ? 2 : 4);
+      },
       *castOn(g, p, t) {
         g.gainLife(t, night(g) ? 2 : 4);
       },
@@ -893,7 +922,10 @@ register({
       rate: 0.6,
       usable: (g, p, t) => !!t && !('seat' in t) && !(t as Foe).inner,
       *battle(g, p, c, foe) {
-        g.heal(p, (foe as Foe).value);
+        // 弃掉敌人（不是杀死：不留作战利品）
+        const f = foe as Foe;
+        g.heal(p, f.value);
+        if (f.cards?.length) ((g.s.ext.drained ??= []) as number[]).push(...f.cards.map((x) => x.uid));
         return { result: 'win' };
       },
     },
@@ -1073,18 +1105,36 @@ register({
             g.discard(c);
           }
         }
-        // 无头骑士：落败者下一回合移动结束时它会追来
-        const hh = g.s.ext[`horseman${p.seat}`] as number | undefined;
-        if (hh !== undefined) {
-          delete g.s.ext[`horseman${p.seat}`];
-          for (const st of Object.values(g.s.spaces)) {
-            const c = st.cards.find((x) => x.uid === hh);
-            if (c) {
-              st.cards = st.cards.filter((x) => x !== c);
-              g.s.spaces[p.space].cards.push(c);
-              g.log(`无头骑士追上了 ${p.name}`, { kind: 'warn', seat: p.seat });
-            }
-          }
+      },
+      // 无头骑士：落败者下一回合移动结束时（遭遇之前）它会追到他的格子
+      // 吸血鬼猎人：拜访墓地时可以改为抽 1 张冒险牌，不结算格子文字
+      *spaceOverride(g, p) {
+        if (!on(g) || !isChar(p, 'vampire_hunter') || spaceAt(g.s, p.space).kind !== 'graveyard') return false;
+        if (!(yield* g.yesNo(p.seat, '吸血鬼猎人：要不要在墓地改为抽 1 张冒险牌（不结算墓地的文字）？', '抽 1 张', '照常遭遇墓地', [p.align === 'good' ? 0.6 : -0.2, 0], { spaces: [p.space], resp: { src: 'char:vampire_hunter' } }))) return false;
+        g.log(`${p.name} 在墓地搜寻线索，改为抽 1 张冒险牌`, { seat: p.seat });
+        yield* drawCards(g, p, g.s.spaces[p.space].cards.length + 1);
+        yield* resolveCards(g, p, { blocked: false });
+        return true;
+      },
+      // 黑猫：在自己的回合掷出 1（任何掷骰）就可以甩掉它
+      *rolled(g, p, dice) {
+        if (!on(g) || g.s.active !== p.seat || !dice.includes(1)) return;
+        const cat = p.followers.find((f) => f.id === 'black_cat');
+        if (cat && (yield* g.yesNo(p.seat, '掷出了 1：要不要甩掉黑猫？', '甩掉', '留着', [1, -1], { resp: { src: 'black_cat' } }))) yield* g.loseFollower(p, cat, '甩掉黑猫');
+      },
+      // 黑猫：不能恢复或获得命运
+      blockFate: (g, p) => on(g) && hasFol(p, 'black_cat'),
+      *afterMove(g, p) {
+        if (!on(g)) return;
+        const hh = g.s.ext[`horseman${p.seat}`] as { uid: number; turn: number } | undefined;
+        if (!hh || hh.turn >= g.s.turn) return;
+        delete g.s.ext[`horseman${p.seat}`];
+        for (const [sp, st] of Object.entries(g.s.spaces)) {
+          const c = st.cards.find((x) => x.uid === hh.uid);
+          if (!c || sp === p.space) continue;
+          st.cards = st.cards.filter((x) => x !== c);
+          g.s.spaces[p.space].cards.push(c);
+          g.log(`无头骑士追上了 ${p.name}`, { kind: 'warn', seat: p.seat, card: c.id });
         }
       },
       *moveRoll(g, p, steps, first) {
@@ -1094,7 +1144,6 @@ register({
           g.log(`月雾：${p.name} 的另一颗骰是 ${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
           steps = Math.min(steps, d2);
         }
-        if (steps === 1 && p.followers.some((f) => f.id === 'black_cat') && (yield* g.yesNo(p.seat, '掷出了 1：要不要甩掉黑猫？', '甩掉', '留着', [1, -1], { resp: { src: 'black_cat' } }))) yield* g.loseFollower(p, p.followers.find((f) => f.id === 'black_cat')!, '甩掉黑猫');
         if (steps > 1 && (lunarOn(g, 'guiding_light') || (night(g) && hasObj(p, 'witchs_broom')))) {
           steps = Number(yield* g.ask(p.seat, 'choice', `这次走几格？（最多 ${steps}）`, Array.from({ length: steps }, (_, i) => ({ v: String(steps - i), label: `${steps - i} 格` })), { resp: { def: String(steps), src: lunarOn(g, 'guiding_light') ? 'guiding_light' : 'witchs_broom', stakes: 'blind' } }));
         }
@@ -1174,7 +1223,7 @@ register({
         const r = foeRule(vs);
         if (!psychic && !night(g) && hasObj(p, 'hammer_of_light') && !banned(r, 'weapon')) n += 2;
         if (psychic && night(g) && hasObj(p, 'shadow_dagger') && !banned(r, 'weapon')) n += 2;
-        if (hasFol(p, 'wolf_slayer') && !banned(r, 'follower')) n += !psychic && !night(g) ? 2 : psychic && night(g) ? 2 : 0;
+        // 屠狼者的 +2 是常驻属性，算在 stats.ts 的力量 / 技巧里
         return n;
       },
       *fightResult(g, p, result, psychic, vs) {
@@ -1204,14 +1253,25 @@ register({
       },
       *afterVictory(g, p, loser, foe) {
         if (!on(g)) return;
+        // 吸取生命弃掉的敌人不算被杀死
+        const drained = (g.s.ext.drained as number[] | undefined) ?? [];
+        if (!loser && foe?.cards?.length && foe.cards.every((c) => drained.includes(c.uid))) return;
         if (!loser && lunarOn(g, 'vampiric_thirst')) g.gainLife(p, 1);
         if (!loser && lunarOn(g, 'divine_retribution') && g.s.active === p.seat && g.s.ext[`retrib${p.seat}`] !== g.s.round) {
           g.s.ext[`retrib${p.seat}`] = g.s.round;
           g.s.extraTurns++;
         }
+        const dead = (foe?.cards ?? []).filter((c) => CARD[c.id]?.type === 'enemy' && g.s.spaces[p.space].cards.includes(c));
+        // 亡者之书：在灵能战斗中杀死的敌人可以放在书上，不作为战利品（随后由 takeKill 收走）
+        const book = p.objects.find((o) => o.id === 'book_of_the_dead');
+        if (!loser && book && foe?.psychic && dead.length) {
+          for (const c of dead) {
+            if (!(yield* g.yesNo(p.seat, `亡者之书：要不要把【${cardName(c.id)}】放在书上（不作为战利品，以后可以弃掉它为一场灵能战斗加上它的技巧）？`, '放在书上', '留作战利品', [0.3, 0.1], { card: book.id, resp: { src: 'book_of_the_dead' } }))) continue;
+            ((g.s.ext.bookPut ??= []) as number[]).push(c.uid);
+          }
+        }
         // 复活术：对刚杀死的敌人施放，它成为一次性助战的随从（敌人随后由 takeKill 收走）
         const sp = p.spells.find((c) => c.id === 'reanimate');
-        const dead = (foe?.cards ?? []).filter((c) => CARD[c.id]?.type === 'enemy' && g.s.spaces[p.space].cards.includes(c));
         if (loser || !sp || !dead.length || !canCastNow(g, p)) return;
         const v = yield* g.ask(p.seat, 'spell', '要不要施放【复活术】，让刚杀死的敌人成为随从？（能在一场战斗中助战一次）', [
           { v: 'no', label: '不施放', rate: 0 },
@@ -1222,6 +1282,26 @@ register({
         ((g.s.ext.reanim ??= []) as number[]).push(c.uid);
       },
       takeKill(g, p, c) {
+        // 吸取生命：弃掉敌人，不留作战利品
+        const drained = g.s.ext.drained as number[] | undefined;
+        if (drained?.includes(c.uid)) {
+          g.s.ext.drained = drained.filter((x) => x !== c.uid);
+          if (!(g.s.ext.drained as number[]).length) delete g.s.ext.drained;
+          g.discard(c, p);
+          return true;
+        }
+        // 亡者之书：放在书上（复活术优先）
+        const put = g.s.ext.bookPut as number[] | undefined;
+        if (put?.includes(c.uid)) {
+          g.s.ext.bookPut = put.filter((x) => x !== c.uid);
+          if (!(g.s.ext.bookPut as number[]).length) delete g.s.ext.bookPut;
+          const book = p.objects.find((o) => o.id === 'book_of_the_dead');
+          if (book && !(g.s.ext.reanim as number[] | undefined)?.includes(c.uid)) {
+            (book.on ??= []).push(c);
+            g.log(`【${cardName(c.id)}】被收进了 ${p.name} 的亡者之书`, { seat: p.seat, card: c.id });
+            return true;
+          }
+        }
         const list = g.s.ext.reanim as number[] | undefined;
         if (!list?.includes(c.uid)) return false;
         g.s.ext.reanim = list.filter((x) => x !== c.uid);
@@ -1244,7 +1324,10 @@ register({
         }
         // 汲能权杖：拿走对方 1 点力量或技巧
         if (win.objects.some((o) => o.id === 'syphoning_sceptre') && (lose.str > 0 || lose.craft > 0) && (yield* g.yesNo(win.seat, `汲能权杖：要不要拿走 ${lose.name} 的 1 点力量或技巧？（代替获胜奖励）`, '汲取', '照常领奖', [0.6, 0.3], { resp: { src: 'syphoning_sceptre' } }))) {
-          if (lose.str > 0) {
+          const which = lose.str > 0 && lose.craft > 0
+            ? yield* g.ask(win.seat, 'choice', `汲能权杖：拿走 ${lose.name} 的哪一项？`, [{ v: 'str', label: '1 点力量', rate: 0.5 }, { v: 'craft', label: '1 点技巧', rate: 0.4 }])
+            : lose.str > 0 ? 'str' : 'craft';
+          if (which === 'str') {
             g.loseStr(lose, 1);
             g.gainStr(win, 1);
           } else {
@@ -1259,8 +1342,12 @@ register({
         if (!on(g)) return;
         // 晨歌：移动后可以弃掉所在格的冒险牌
         if (lunarOn(g, 'morning_song')) {
-          const list = g.s.spaces[p.space].cards.filter((c) => CARD[c.id]?.deck === 'adventure' && CARD[c.id]?.type === 'enemy' && !c.jailed);
-          for (const c of list) if (yield* g.yesNo(p.seat, `晨歌：要不要弃掉【${cardName(c.id)}】？`, '弃掉', '留着', [0.4, 0], { resp: { src: 'morning_song' } })) discardHere(g, p, c);
+          // 任意张自选的冒险牌（AI 只弃打不过的敌人和坏地点）
+          const list = g.s.spaces[p.space].cards.filter((c) => CARD[c.id]?.deck === 'adventure' && !c.jailed);
+          for (const c of list) {
+            const bad = CARD[c.id].type === 'enemy' ? -drawRate(g, p, c.id) : -0.3;
+            if (yield* g.yesNo(p.seat, `晨歌：要不要弃掉【${cardName(c.id)}】？`, '弃掉', '留着', [bad, 0], { resp: { src: 'morning_song' } })) discardHere(g, p, c);
+          }
         }
         if (kind === 'graveyard' && isChar(p, 'grave_robber')) {
           // 盗墓贼：看冒险牌堆顶 8 张，拿走其中 1 件物品，其余弃掉
@@ -1440,6 +1527,15 @@ register({
         return true;
       },
       // ---- 遭遇角色 ----
+      // 夜幕斗篷：夜里可以回避角色（被攻击时）
+      evadeMenu(g, b) {
+        if (!on(g) || !night(g) || !hasObj(b, 'nightshroud')) return [];
+        return [{ v: 'bm:shroud', label: '裹上夜幕斗篷回避', rate: 0.4 }];
+      },
+      *evadeAction(g, b, a, v) {
+        if (v !== 'bm:shroud') return null;
+        return true;
+      },
       pvpMenu(g, a, b) {
         const opts: Option[] = [];
         if (!on(g)) return opts;
@@ -1478,9 +1574,22 @@ register({
         if (!on(g)) return opts;
         if (night(g) && hasFol(p, 'champion_of_light')) opts.push({ v: 'bm:dawn', label: '弃掉光明勇士，把时间翻到白天', rate: -0.3 });
         if (!night(g) && hasFol(p, 'disciple_of_darkness')) opts.push({ v: 'bm:dusk', label: '弃掉黑暗信徒，把时间翻到夜晚', rate: -0.3 });
+        // 狼毒草：狼化者可以弃掉它来弃掉狼化牌（AI 在暴民还在场或狼化正坑着自己时才用）
+        if (lycan(g, p) && hasObj(p, 'wolfsbane')) {
+          const mob = Object.values(g.s.spaces).some((st) => st.cards.some((c) => c.id === 'peasant_mob'));
+          opts.push({ v: 'bm:cure', label: '弃掉狼毒草，解除狼化', rate: mob || lightbearers(g) ? 0.5 : -0.1 });
+        }
         return opts;
       },
       *turnAction(g, p, v) {
+        if (v === 'bm:cure') {
+          const o = p.objects.find((x) => x.id === 'wolfsbane');
+          if (!o || !lycan(g, p)) return true;
+          dropCard(g, p, o);
+          delete g.s.ext[`lycan${p.seat}`];
+          g.log(`${p.name} 服下狼毒草，狼化诅咒解除了`, { seat: p.seat });
+          return true;
+        }
         if (v !== 'bm:dawn' && v !== 'bm:dusk') return false;
         const f = p.followers.find((x) => x.id === (v === 'bm:dawn' ? 'champion_of_light' : 'disciple_of_darkness'));
         if (f) {
@@ -1515,18 +1624,19 @@ function* drift(g: Game, p: Player, c: CardInst, burn: boolean): Gen {
   if (!ring.length || !g.s.spaces[p.space].cards.includes(c)) return;
   const d = g.d6();
   let sp = p.space;
-  removeAt(g, p.space, c);
+  // 一格一格挪：途中失去生命时可能有人提问，牌要一直在版图上（不悬空）
   for (let i = 0; i < d; i++) {
+    removeAt(g, sp, c);
     sp = ring[(ring.indexOf(sp) + 1) % ring.length];
+    g.s.spaces[sp].cards.push(c);
     if (!burn) continue;
     const st = g.s.spaces[sp];
-    for (const x of st.cards.filter((y) => !y.jailed)) {
+    for (const x of st.cards.filter((y) => y !== c && !y.jailed)) {
       st.cards = st.cards.filter((y) => y !== x);
       g.discard(x);
     }
     for (const q of g.living().filter((y) => y.space === sp)) yield* g.loseLife(q, 1, cardName(c.id));
   }
-  g.s.spaces[sp].cards.push(c);
   g.log(`【${cardName(c.id)}】走到了${spaceName(sp)}`, { dice: [d] });
 }
 

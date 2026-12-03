@@ -364,12 +364,13 @@ export function* pickSpace(g: Game, p: Player, spaces: string[], prompt: string)
 }
 
 /** 渡河之后的扩展效果（咸水镇潜水者） */
-function* afterCross(g: Game, p: Player): Gen {
+export function* afterCross(g: Game, p: Player): Gen {
   for (const h of REG.hooks) if (h.afterCross && alive(p)) yield* h.afterCross(g, p);
 }
 
 /** 渡过风暴河：甩掉骚灵 */
-function* crossRiver(g: Game, p: Player): Gen {
+export function* crossRiver(g: Game, p: Player): Gen {
+  for (const h of REG.hooks) if (h.beforeCross) yield* h.beforeCross(g, p);
   // 芭芭雅嘎的小屋：渡河时离开
   const hut = p.followers.find((f) => f.id === 'baba_yagas_hut');
   if (hut) {

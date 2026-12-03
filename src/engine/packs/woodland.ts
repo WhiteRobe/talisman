@@ -1,22 +1,22 @@
 // 扩展包：林地（The Woodland）。光明 / 黑暗命运的命运之缚、路途与天命、林地格子、5 名角色、3 张结局和全部卡牌效果。
 // 单线路径的移动见 turn.ts 的 PATH_BOARDS；光明 / 黑暗命运的核心规则在 game.ts / combat.ts / stats.ts。
 import {
-  CARD, CROSSROADS, DARKBOUND, FAERIE_RING, LIGHTBOUND, MEETING_WITH_DESTINY, MIDDLE, MYSTIC_GLEN, OUTER, PLAIN, PORTAL, QUEEN_MAB, RAFT_OPPOSITE,
+  CARD, CROSSROADS, DARKBOUND, DUNGEON, DUNGEON_GATE, FAERIE_RING, HIGHLAND, HIGHLAND_GATE, LIGHTBOUND, MEETING_WITH_DESTINY, MIDDLE, MYSTIC_GLEN, OUTER, PLAIN, PORTAL, QUEEN_MAB, RAFT_OPPOSITE,
   SPACE, SPACES, SWAMPLAND, WOODLAND, WOODLAND_GATE, CHARACTER, CHARACTERS,
 } from '../../data';
 import {
   EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, fateRerollGate, lifeStakes, spaceName, takeReflected,
 } from '../game';
 import {
-  alive, bound, canOwn, craft, darkFate, destiniesOf, fateValue, hasFol, hasObj, hasTalisman, isChar, kindOf, lifeValue, lightFate, magicUsable,
-  protectedObj, regionOf, spellImmune, spellLimit, spendDark, spendLight, strength, weaponBonus,
+  alive, bound, canOwn, craft, darkFate, destiniesOf, fateValue, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, lifeValue, lightFate, magicUsable,
+  protectedObj, regionOf, spellImmune, spellLimit, spendDark, spendLight, strength, weaponBonus, weaponPicks,
 } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { REG, register } from '../registry';
 import { banned, enemyValue, fightCreature, foeRule, type Foe } from '../combat';
 import { drawCards, itemValue, keepTrophy, resolveCards } from '../encounter';
 import { missTurn, relocate } from '../effects';
-import { destinations, pickSpace, regionSpaces } from '../turn';
+import { afterCross, crossRiver, destinations, pickSpace, regionSpaces } from '../turn';
 import { castFromMenu } from '../spells';
 
 type Side = 'light' | 'dark';
@@ -37,6 +37,22 @@ const dropCard = (g: Game, p: Player, o: CardInst) => {
   p.followers = p.followers.filter((x) => x !== o);
   g.discard(o, p);
 };
+
+/** 逆时针（单线版图里 = 逆箭头）走 1 格；走出地下城 / 高地 / 林地入口就回到主版图接着逆时针走。内域、城市等原地不动 */
+function ccwStep(sp: string): string {
+  for (const [path, gate] of [[WOODLAND, FOREST], [HIGHLAND, HIGHLAND_GATE], [DUNGEON, DUNGEON_GATE]] as [string[], string][]) {
+    const i = path.indexOf(sp);
+    if (i >= 0) return i === 0 ? gate : path[i - 1];
+  }
+  const ring = sp.startsWith('o') ? OUTER : /^m\d/.test(sp) ? MIDDLE : null;
+  return ring ? ring[(ring.indexOf(sp) - 1 + ring.length) % ring.length] : sp;
+}
+const ccw = (sp: string, n: number) => {
+  for (let i = 0; i < n; i++) sp = ccwStep(sp);
+  return sp;
+};
+/** 幸运币：持有者的回合里，其他角色不能花费黑暗命运 */
+const darkBlocked = (g: Game, q: Player) => g.s.active !== q.seat && !!g.s.players[g.s.active] && hasObj(g.s.players[g.s.active], 'lucky_coin');
 
 // ---------- 命运之缚 ----------
 
@@ -113,7 +129,10 @@ function* setPath(g: Game, p: Player, id: string): Gen {
   // 宿命之途：抽 1 张天命放在路途上
   if (id === 'wyrd_path') {
     const d = g.s.decks.destiny?.pop();
-    if (d) g.s.ext[`wyrdDestiny${p.seat}`] = d;
+    if (d) {
+      p.pathDestiny = d;
+      g.log(`宿命之途上放着天命【${cardName(d)}】`, { seat: p.seat, card: d });
+    }
   }
   yield* g.fixObjects(p);
 }
@@ -122,14 +141,15 @@ function dropPath(g: Game, p: Player, why: string) {
   g.log(`${p.name} 的【${cardName(p.path)}】结束了（${why}）`, { seat: p.seat });
   g.discard(g.inst(p.path));
   p.path = undefined;
-  const wd = g.s.ext[`wyrdDestiny${p.seat}`] as string | undefined;
+  const wd = p.pathDestiny;
   if (wd) {
-    delete g.s.ext[`wyrdDestiny${p.seat}`];
+    p.pathDestiny = undefined;
     g.discard(g.inst(wd));
   }
 }
 const pathRate = (id: string) => (['warriors_path', 'mages_path', 'clear_path', 'path_of_glory', 'path_of_folly', 'path_of_greed'].includes(id) ? 0.6 : ['ill_fated_path', 'vile_path', 'dangerous_path', 'path_of_burdens', 'runebound_path', 'path_of_the_determined'].includes(id) ? 0.1 : 0.4);
-const hasDestiny = (g: Game, p: Player, id: string) => destiniesOf(p).includes(id) || g.s.ext[`wyrdDestiny${p.seat}`] === id;
+/** 拥有某张天命（含利亚法尔之石、宿命之途上的：destiniesOf 已经算进去） */
+const hasDestiny = (_g: Game, p: Player, id: string) => destiniesOf(p).includes(id);
 
 function* gainDestiny(g: Game, p: Player): Gen {
   const id = g.s.decks.destiny?.pop();
@@ -205,8 +225,11 @@ function* meetDestiny(g: Game, p: Player): Gen {
 function* pathDestiny(g: Game, p: Player, id: string): Gen<string | null> {
   const outerMiddle = [...OUTER, ...MIDDLE];
   switch (id) {
-    case 'clear_path':
-      return yield* pickSpace(g, p, outerMiddle, '坦途：移到外域或中域的任意一格');
+    case 'clear_path': {
+      // 林地和内域以外的任意一格（含其他角落版图；城市监狱除外）
+      const spaces = Object.keys(g.s.spaces).filter((x) => !['inner', 'crown', 'woodland'].includes(regionOf(x)) && x !== 'c30');
+      return yield* pickSpace(g, p, spaces, '坦途：移到林地和内域以外的任意一格');
+    }
     case 'dangerous_path':
       if (yield* royalFight(g, p, '玛布女王', 10, 'choose')) yield* gainDestiny(g, p);
       return alive(p) ? spacesOfKind('warlocks_cave')[0] ?? null : null;
@@ -317,10 +340,10 @@ function* pathDestiny(g: Game, p: Player, id: string): Gen<string | null> {
       if (p.lives >= lifeValue(p)) yield* gainDestiny(g, p);
       return spacesOfKind('cursed_glade')[0] ?? null;
     case 'wyrd_path': {
-      const wd = g.s.ext[`wyrdDestiny${p.seat}`] as string | undefined;
+      const wd = p.pathDestiny;
       if (wd && p.fate >= 4 && (yield* g.yesNo(p.seat, `宿命之途：要不要花 4 点命运，获得天命【${cardName(wd)}】？`, '花 4 点命运', '不换', [0.7, 0]))) {
         for (let i = 0; i < 4; i++) spend(p, lightFate(p) > 0 ? 'light' : 'dark');
-        delete g.s.ext[`wyrdDestiny${p.seat}`];
+        p.pathDestiny = undefined;
         (p.destinies ??= []).push(wd);
         g.log(`${p.name} 获得天命【${cardName(wd)}】`, { kind: 'gain', seat: p.seat });
       }
@@ -478,6 +501,13 @@ interface NobleEntry { seat: number; uid: number; space: string }
 /** 高贵者能拿走的随从：真正的随从牌（不含复活 / 魅惑 / 奴役的敌人、自动随从，也不含老妖婆、骚灵这类缠身的牌） */
 const nobleable = (f: CardInst) => CARD[f.id]?.type === 'follower' && !f.raised && !f.charmed && !f.bound && !f.auto && !['cursed_by_a_hag', 'poltergeist', 'haunting_poltergeist'].includes(f.id);
 function* settleReactions(g: Game): Gen {
+  // 丽安南：本回合因获得力量而欠下的生命
+  const lq = (g.s.ext.leananQueue ?? []) as number[];
+  delete g.s.ext.leananQueue;
+  for (const seat of lq) {
+    const t = g.p(seat);
+    if (alive(t)) yield* g.loseLife(t, 1, '丽安南');
+  }
   // 厄运者：让别人这次恢复 / 获得的生命 -1
   const dq = (g.s.ext.doomQueue ?? []) as DoomEntry[];
   delete g.s.ext.doomQueue;
@@ -485,7 +515,7 @@ function* settleReactions(g: Game): Gen {
     const t = g.p(e.seat);
     if (!alive(t) || t.lives <= 1) continue;
     for (const q of holders(g, 'the_doomed')) {
-      if (q === t || spendDark(q) <= 0) continue;
+      if (q === t || spendDark(q) <= 0 || darkBlocked(g, q)) continue;
       if (!(yield* g.yesNo(q.seat, `厄运者：${t.name} 本回合恢复 / 获得了 ${e.n} 条生命，要不要花 1 点黑暗命运让他少得 1 条？`, '花命运', '不理会', [t.lives <= 2 ? 0.5 : 0.2, 0], { resp: { src: 'the_doomed' } }))) continue;
       if (!(yield* payFate(g, q, 'dark'))) continue;
       t.lives--;
@@ -653,7 +683,7 @@ register({
       *before(g, p, c) {
         const s = fbSide(p, c.id);
         if (s === 'light') for (const q of g.living()) g.gainFate(q, 1);
-        else if (s === 'dark') for (const q of g.living()) loseOne(g, q, lightFate(q) > darkFate(q) ? 'light' : 'dark');
+        else if (s === 'dark') for (const q of g.living()) loseOne(g, q, lightFate(q) > 0 ? 'light' : 'dark');
       },
     },
     breeze_sylph: {
@@ -719,7 +749,11 @@ register({
         const s = fbSide(p, c.id);
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
         if (!fol.length || !s) return;
-        const kill = s === 'light' ? fol : [fol[g.rand(fol.length)]];
+        let kill = fol;
+        if (s === 'dark' && fol.length > 1) {
+          const v = yield* g.ask(p.seat, 'drop', '斯鲁亚：哪名随从被带走？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
+          kill = fol.filter((f) => String(f.uid) === v);
+        }
         g.log(`斯鲁亚要带走 ${p.name} 的${kill.map((f) => `【${cardName(f.id)}】`).join('、')}`, { kind: 'loss', seat: p.seat });
         for (const f of kill) yield* g.killFollower(p, f, '斯鲁亚');
         yield* g.fixObjects(p);
@@ -727,8 +761,8 @@ register({
     },
     shaefoal: {
       *onDefeat(g, p) {
-        const i = WOODLAND.indexOf(p.space);
-        const to = i >= 0 ? (i - 4 < 0 ? FOREST : WOODLAND[i - 4]) : p.space;
+        // 逆时针 4 格：林地里逆箭头，走出入口后在外域接着逆时针走；在主版图等其他地方同样逆时针
+        const to = ccw(p.space, 4);
         if (to !== p.space) {
           g.moveTo(p, to, '被妖驹撞退');
           throw new EndTurn('妖驹');
@@ -784,7 +818,15 @@ register({
         else yield* keepTrophy(g, p, c, false);
       },
     },
-    fae_witch: { extraDie: true },
+    fae_witch: {
+      extraDie: true,
+      // 掷出对子：战斗结算完之后变成蟾蜍 3 回合（打输 / 打平回合本来就结束；打赢了先收战利品再结束回合）
+      *afterDoubles(g, p, _c, result) {
+        g.log('妖精女巫掷出了对子', { kind: 'warn', seat: p.seat });
+        if (result === 'win') g.s.ext[`witchToad${p.seat}`] = true;
+        else g.toadify(p);
+      },
+    },
     thieving_piskies: {
       *onKill(g, p, c) {
         const qs = g.living().filter((q) => q !== p);
@@ -925,15 +967,15 @@ register({
       const from = p.space;
       for (const q of g.living().filter((x) => regionOf(x.space) === region)) {
         const [d] = yield* g.roll(q, 1, '神秘迷雾', { rate: (x) => [0, -1, -0.2, 0.5, 0.4, 0.5, 0.2][x[0]] });
-        if (d === 1) {
-          g.toadify(q);
-          if (q === p) throw new EndTurn('变成蟾蜍');
-        } else if (d === 2) g.moveTo(q, FOREST, '被迷雾送');
+        if (d === 1) g.toadify(q);
+        else if (d === 2) g.moveTo(q, FOREST, '被迷雾送');
         else if (d === 3) g.gainLife(q, 1);
         else if (d === 4) g.replenishFate(q);
         else if (d === 5) yield* g.gainSpell(q, 1);
         else g.moveTo(q, MYSTIC_GLEN, '被迷雾送');
       }
+      // 等本区域所有角色都掷完再结束回合
+      if (p.toad > 0) throw new EndTurn('变成蟾蜍');
       if (p.space !== from) throw new EndTurn('迷雾');
     },
     *old_growth(g, p) {
@@ -954,6 +996,9 @@ register({
       if (!top.length) return;
       g.log(`${p.name} 看见了自己的未来（${top.length} 张牌）`, { seat: p.seat });
       g.log(`斯库尔德的幻象（从上到下）：${[...top].reverse().map(cardName).join('、')}`, { to: p.seat });
+      // 先摆成私人牌摞再挑要弃的牌：询问期间牌不悬空（top 就是这摞牌本身）
+      g.s.decks[skuldKey(p)] = top;
+      g.s.ext[skuldFrom(p)] = from;
       let left = p.fate;
       while (left > 0 && top.length) {
         const v = yield* g.ask(p.seat, 'choice', `斯库尔德：弃掉哪张？（还可以弃 ${left} 张，从上到下排列）`, [
@@ -966,12 +1011,14 @@ register({
         g.log(`${p.name} 弃掉了幻象中的【${cardName(id)}】`, { seat: p.seat, card: id });
         left--;
       }
-      if (!top.length) return;
-      g.s.decks[skuldKey(p)] = top;
-      g.s.ext[skuldFrom(p)] = from;
+      if (!top.length) {
+        delete g.s.decks[skuldKey(p)];
+        delete g.s.ext[skuldFrom(p)];
+        return;
+      }
       g.log(`${p.name} 面前放着 ${top.length} 张命中注定的牌`, { seat: p.seat });
     },
-    *tapestry_rewoven(g) {
+    *tapestry_rewoven(g, p) {
       for (const q of g.living()) flipAll(q);
       g.log('所有角色的命运都被翻了面', { kind: 'warn' });
       // 龙的覆盖板定下了胜利条件，不换结局
@@ -981,6 +1028,11 @@ register({
           g.s.ending = pool[g.rand(pool.length)].id;
           g.s.endingRevealed = false;
           g.log('替代结局被换成了一张新的暗置结局', { kind: 'warn' });
+          // 新结局的开局设置（持光者的命运池等）照常做一次
+          const nd = REG_ENDINGS()[g.s.ending];
+          // 偷偷查看新的暗置结局
+          g.log(`你偷看了新的结局：【${nd.name}】`, { to: p.seat });
+          if (nd.setup) yield* nd.setup(g);
         }
       }
     },
@@ -1058,7 +1110,11 @@ register({
         throw new EndTurn('变成蟾蜍');
       } else if (r === 4) {
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
-        if (fol.length) yield* g.killFollower(p, fol[g.rand(fol.length)], '芭芭雅嘎');
+        if (fol.length) {
+          const v = fol.length === 1 ? String(fol[0].uid) : yield* g.ask(p.seat, 'drop', '芭芭雅嘎：哪名随从被杀死？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
+          yield* g.killFollower(p, fol.find((f) => String(f.uid) === v)!, '芭芭雅嘎');
+          yield* g.fixObjects(p);
+        }
       } else if (r === 5) {
         const list = p.objects.filter((o) => !protectedObj(o));
         if (list.length) {
@@ -1069,16 +1125,19 @@ register({
       } else if (r === 6) yield* g.loseLife(p, 1, '芭芭雅嘎');
       else if (r === 7) {
         if (p.spells.length) {
-          const s = p.spells[g.rand(p.spells.length)];
+          const v = p.spells.length === 1 ? String(p.spells[0].uid) : yield* g.ask(p.seat, 'drop', '芭芭雅嘎：失去哪个法术？', p.spells.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: 0 })));
+          const s = p.spells.find((x) => String(x.uid) === v)!;
           p.spells = p.spells.filter((x) => x !== s);
           g.discard(s);
+          g.log(`${p.name} 失去了法术【${cardName(s.id)}】`, { kind: 'loss', seat: p.seat });
         }
       } else loseOne(g, p, lightFate(p) > 0 ? 'light' : 'dark');
     },
     *faerie_godmother(g, p, c) {
+      // “然后前往弃牌堆”是普通文字：无缚时也离开
       const s = fbSide(p, c.id);
-      if (!s) return;
       discardHere(g, p, c);
+      if (!s) return;
       if (s === 'light') {
         yield* g.gainCraft(p, 1);
         g.gainFate(p, 1, 'light');
@@ -1170,15 +1229,24 @@ register({
       }
       g.toadify(p);
       removeAt(g, p.space, c);
-      const i = WOODLAND.indexOf(p.space);
-      const to = i >= 0 ? (i - 3 < 0 ? FOREST : WOODLAND[i - 3]) : p.space;
+      const to = ccw(p.space, 3);
       g.s.spaces[to].cards.push(c);
+      if (to !== p.space) g.log(`蟾蜍王跳到了${spaceName(to)}`, { space: to });
       throw new EndTurn('变成蟾蜍');
     },
     *urdr(g, p, c) {
       const s = fbSide(p, c.id);
-      if (s === 'light') p.lives = Math.max(p.lives, lifeValue(p));
-      else if (s === 'dark') g.replenishFate(p);
+      // “设为”：少了补到上限（照常受污秽之途 / 不祥之途限制），多了降到上限
+      if (s === 'light') {
+        if (p.lives < lifeValue(p)) g.heal(p);
+        else if (p.lives > lifeValue(p)) {
+          p.lives = lifeValue(p);
+          g.log(`${p.name} 的生命被设为 ${p.lives} 条`, { kind: 'loss', seat: p.seat });
+        }
+      } else if (s === 'dark') {
+        if (p.fate < fateValue(p)) g.replenishFate(p);
+        else while (p.fate > fateValue(p)) loseOne(g, p, lightFate(p) > 0 ? 'light' : 'dark');
+      }
       const home = p.char ? CHAR_START(p) : p.space;
       if (home !== p.space) {
         g.moveTo(p, home, '被乌尔德送回');
@@ -1210,17 +1278,19 @@ register({
       const dis = g.s.decks.woodland_discard ?? [];
       const fae = [...new Set(dis.filter((id) => CARD[id]?.sub === 'fae'))];
       if (!fae.length) return;
-      const v = yield* g.ask(p.seat, 'choice', '妖精丘：从林地弃牌堆里找出哪个妖精？', fae.map((id) => ({ v: id, label: cardName(id), rate: 0 })));
+      const v = yield* g.ask(p.seat, 'choice', '妖精丘：从林地弃牌堆里找出哪个妖精？', fae.map((id) => ({ v: id, label: cardName(id), rate: (CARD[id].str ?? CARD[id].craft ?? 0) / 10 })));
+      const s = fbSide(p, 'faerie_mound');
+      // 黑暗面先选好放到哪个牌堆，再把牌从弃牌堆拿出来（询问期间牌不悬空）
+      const wl = s === 'dark' && (yield* g.yesNo(p.seat, `妖精丘：把【${cardName(v)}】放到哪个牌堆顶？`, '林地牌堆', '冒险牌堆', inWoodland(p.space) ? [-0.2, 0.2] : [0.2, -0.2]));
       dis.splice(dis.indexOf(v), 1);
       const c = g.inst(v);
-      const s = fbSide(p, 'faerie_mound');
       if (s === 'light') {
         p.trophies.push(c);
         g.log(`${p.name} 把【${cardName(v)}】收作战利品`, { seat: p.seat });
       } else if (s === 'dark') {
-        const into = inWoodland(p.space) ? (g.s.decks.woodland ??= []) : g.s.adventure;
-        into.push(v);
-        g.log(`【${cardName(v)}】被放回了牌堆顶`);
+        // 放回冒险牌堆或林地牌堆顶，由你选（上面已问过）；AI 放到自己接下来要抽的那个牌堆之外
+        (wl ? (g.s.decks.woodland ??= []) : g.s.adventure).push(v);
+        g.log(`【${cardName(v)}】被放回了${wl ? '林地' : '冒险'}牌堆顶`);
       } else g.s.spaces[p.space].cards.push(c);
     },
     *mabs_gate(g, p) {
@@ -1283,6 +1353,17 @@ register({
       }
     },
     *urdarbrunnr(g, p, c) {
+      // 卡面顺序：先结算命运之缚效果，再问要不要花 5 点命运换天命
+      const s = fbSide(p, c.id);
+      if (s) {
+        const other: Side = s === 'light' ? 'dark' : 'light';
+        const qs = g.living().filter((q) => (other === 'dark' ? darkFate(q) : lightFate(q)) > 0);
+        if (qs.length) {
+          const t = g.p(Number(yield* g.ask(p.seat, 'target', `兀尔德之泉：让谁失去 1 点${ZH[other]}命运？`, qs.map((q) => ({ v: String(q.seat), label: q === p ? '你自己' : q.name, rate: q === p ? -0.5 : 0.5 })))));
+          loseOne(g, t, other);
+        }
+        g.gainFate(p, 1, s);
+      }
       for (const side of ['light', 'dark'] as Side[]) {
         const have = side === 'light' ? spendLight(p) : spendDark(p);
         if (have >= 5 && (yield* g.yesNo(p.seat, `兀尔德之泉：要不要花 5 点${ZH[side]}命运，换 1 张天命？`, '换', '不必', [0.8, 0], { resp: { src: 'urdarbrunnr' } }))) {
@@ -1291,14 +1372,6 @@ register({
           break;
         }
       }
-      const s = fbSide(p, c.id);
-      if (!s) return;
-      const other: Side = s === 'light' ? 'dark' : 'light';
-      const qs = g.others(p).filter((q) => (other === 'dark' ? darkFate(q) : lightFate(q)) > 0);
-      if (!qs.length) return;
-      const t = g.p(Number(yield* g.ask(p.seat, 'target', `兀尔德之泉：让谁失去 1 点${ZH[other]}命运？`, qs.map((q) => ({ v: String(q.seat), label: q.name, rate: 0.5 })))));
-      loseOne(g, t, other);
-      g.gainFate(p, 1, s);
     },
   },
 
@@ -1311,23 +1384,47 @@ register({
       *cast(g, p) {
         g.heal(p);
         g.replenishFate(p);
+        // 然后可以弃掉任意件物品、随从或法术（甩掉受诅咒的物品、老妖婆之类）
+        for (;;) {
+          const list = [...p.objects.filter((o) => !protectedObj(o)), ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag'), ...p.spells];
+          if (!list.length) break;
+          const v = yield* g.ask(p.seat, 'drop', '回春术：还要弃掉什么吗？', [
+            { v: 'done', label: '不弃了', rate: 0 },
+            ...list.map((o) => ({ v: String(o.uid), label: `弃掉【${cardName(o.id)}】`, rate: isCursed(o.id) ? 0.5 : -0.5 - (p.spells.includes(o) ? 0 : itemValue(g, p, o)) })),
+          ], { resp: { def: 'done', src: 'rejuvenation' } });
+          const o = list.find((x) => String(x.uid) === v);
+          if (!o) break;
+          if (p.spells.includes(o)) {
+            p.spells = p.spells.filter((x) => x !== o);
+            g.discard(o);
+            g.log(`${p.name} 弃掉了法术【${cardName(o.id)}】`, { seat: p.seat });
+          } else yield* g.discardOwn(p, o, '回春术');
+          yield* g.fixObjects(p);
+        }
       },
     },
+    // 对任意角色在其回合开始时施放：自己回合开始时对自己（光明面抽天命），别人回合开始时对他（黑暗面弃天命）。
+    // 光明面给别人送天命只会帮对手，不提供（rulings W21）
     forge_destiny: {
-      when: ['other'],
-      usable: (g, p) => (ownSide(p) === 'light' && spendLight(p) >= 2) || (ownSide(p) === 'dark' && spendDark(p) >= 2),
+      when: ['start', 'other'],
+      usable: (g, p, t) => (t && 'seat' in t
+        ? ownSide(p) === 'dark' && spendDark(p) >= 2 && !darkBlocked(g, p) && !!(t as Player).destinies?.length
+        : ownSide(p) === 'light' && spendLight(p) >= 2 && !!g.s.decks.destiny?.length),
       rate: 0,
+      *cast(g, p) {
+        if (ownSide(p) !== 'light' || spendLight(p) < 2) return;
+        spend(p, 'light');
+        spend(p, 'light');
+        yield* gainDestiny(g, p);
+      },
       *castOn(g, p, t) {
-        const s = ownSide(p);
-        if (s === 'light' && spendLight(p) >= 2) {
-          spend(p, 'light');
-          spend(p, 'light');
-          yield* gainDestiny(g, t);
-        } else if (s === 'dark' && spendDark(p) >= 2 && t.destinies?.length) {
-          spend(p, 'dark');
-          spend(p, 'dark');
-          yield* loseDestiny(g, t, p);
-        }
+        // 被反射时引擎按 (原目标, 原施法者) 调用：由能付 2 点黑暗命运的一方付钱，另一方弃天命
+        const payer = ownSide(p) === 'dark' && spendDark(p) >= 2 ? p : ownSide(t) === 'dark' && spendDark(t) >= 2 ? t : null;
+        if (!payer) return;
+        const victim = payer === p ? t : p;
+        spend(payer, 'dark');
+        spend(payer, 'dark');
+        if (victim.destinies?.length) yield* loseDestiny(g, victim, payer);
       },
     },
   },
@@ -1410,6 +1507,7 @@ register({
         // 变形：3 回合后恢复原形（变形当回合也算 1 回合，同蟾蜍）
         const xf = g.s.ext[xformKey(p)] as Xform | undefined;
         if (xf && alive(p) && --xf.left <= 0) yield* revert(g, p);
+        delete g.s.ext[`witchToad${p.seat}`];
         // 蛛网：有角色在上面结束移动就翻成爬蛛
         const webs = g.s.ext.webs as Record<string, string> | undefined;
         if (webs?.[p.space] === 'web') webs[p.space] = 'crawler';
@@ -1464,10 +1562,11 @@ register({
       },
       *moveRoll(g, p, steps, first) {
         if (!on(g) && !hasFol(p, 'baba_yagas_hut')) return steps;
+        const rolled = steps;
         // 流浪者：有人即将掷移动骰时，可以花 1 点黑暗命运替他选定点数（掷骰已经发生，改用选定的点数）
         let chosen = false;
         if (first && on(g) && !hasFol(p, 'baba_yagas_hut')) for (const q of holders(g, 'the_vagabond')) {
-          if (spendDark(q) <= 0) continue;
+          if (spendDark(q) <= 0 || darkBlocked(g, q)) continue;
           // AI：只在拿着护符的对手身上用，定为 1
           const foe = q !== p && hasTalisman(p);
           const v = yield* g.ask(q.seat, 'choice', `流浪者：要不要花 1 点黑暗命运，替${q === p ? '自己' : ` ${p.name} `}定下移动点数？（掷出的是 ${steps}）`, [
@@ -1492,7 +1591,8 @@ register({
           steps += d;
         }
         if (first && isChar(p, 'scout') && (yield* g.yesNo(p.seat, `斥候：要不要把移动点数 ${steps} 加 1？`, '+1', '不用', [0, 0], { resp: { src: 'char:scout', stakes: 'blind' } }))) steps++;
-        if (first && p.path === 'path_of_fortune' && steps >= 4) g.gainGold(p, 1);
+        // 财运之途：看掷出的那颗移动骰（流浪者选定的点数不算掷出；斥候 +1、坦途加骰之前）
+        if (first && p.path === 'path_of_fortune' && !chosen && rolled >= 4) g.gainGold(p, 1);
         return steps;
       },
       *spaceVisit(g, p, kind) {
@@ -1688,7 +1788,10 @@ register({
             const f = p.followers.find((z) => z.id === 'undine');
             if (f) yield* g.loseFollower(p, f, '温蒂妮');
             const to = yield* pickSpace(g, p, RAFT_OPPOSITE[p.space], '渡河到哪一格？');
+            // 如同乘木筏：渡河的连带效果照常（甩掉骚灵、小屋离开、别人的温蒂妮可以拦下）
+            yield* crossRiver(g, p);
             g.moveTo(p, to, '由温蒂妮护送渡河，来');
+            yield* afterCross(g, p);
             return 'land';
           }
         }
@@ -1699,7 +1802,7 @@ register({
         if (!on(g)) return opts;
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         if (hasDestiny(g, p, 'the_champion') && spendLight(p) > 0 && !tags.includes('champion')) opts.push({ v: 'wl:champion', label: '勇者：花 1 点光明命运，多掷 1 颗骰加到攻击上', rate: 0.3 });
-        if (vs && 'seat' in vs && hasDestiny(g, p, 'the_dreaded') && spendDark(p) > 0 && !tags.includes('dreaded')) opts.push({ v: 'wl:dreaded', label: `骇人者：花 1 点黑暗命运，让 ${(vs as Player).name} 先失去 1 条生命`, rate: 0.4 });
+        if (vs && 'seat' in vs && hasDestiny(g, p, 'the_dreaded') && spendDark(p) > 0 && !darkBlocked(g, p) && !tags.includes('dreaded')) opts.push({ v: 'wl:dreaded', label: `骇人者：花 1 点黑暗命运，让 ${(vs as Player).name} 先失去 1 条生命`, rate: 0.4 });
         if (!psychic && isChar(p, 'leywalker') && p.spells.length && !tags.includes('ley')) opts.push({ v: 'wl:ley', label: '弃掉 1 个法术，这场战斗用技巧代替力量', rate: craft(g.s, p) > strength(g.s, p, { battle: true }) ? 0.5 : -0.5 });
         if (isChar(p, 'totem_warrior') && (p.tokens?.totem ?? 0) > 0 && !tags.includes('totem')) opts.push({ v: 'wl:totem', label: `弃掉 1 个图腾之灵，攻击 +1（剩 ${p.tokens!.totem}）`, rate: 0.2 });
         if (foe && !foe.inner && p.path === 'secret_path' && foe.value >= 5) opts.push({ v: 'wl:secret', label: '隐秘之途：回避它', rate: 0.2 });
@@ -1750,10 +1853,13 @@ register({
         }
         return n;
       },
-      *fightResult(g, p, result) {
+      *fightResult(g, p, result, psychic, vs) {
         if (result !== 'lose') return result;
         const lf = g.s.ext.lastFight as { me: number; foe: number } | undefined;
-        if (hasObj(p, 'elven_bow') && lf && lf.foe - lf.me <= 2) {
+        // 精灵弓：只在战斗（不是灵能战斗）中、并且这场确实用上了它（古橡不能用武器，克雷尔等禁用物品 / 武器时也不算）
+        const rule = foeRule(vs);
+        const bowUsed = !psychic && hasObj(p, 'elven_bow') && weaponPicks(g.s, p, { battle: true, noObjects: rule?.noObjects, noWeapons: rule?.noWeapons }).some((w) => w.id === 'elven_bow');
+        if (bowUsed && lf && lf.foe - lf.me <= 2) {
           g.log('精灵弓：差距不大，改为平手', { seat: p.seat });
           return 'tie';
         }
@@ -1892,15 +1998,23 @@ register({
       *followerDiscarded(g, p, f, why) {
         // 高贵者：别人弃掉的随从（不是被杀死的），可以当场花光明命运拿走
         if (!on(g) || !nobleable(f)) return false;
-        for (const q of holders(g, 'the_noble')) {
-          if (q === p || spendLight(q) <= 0 || !canOwn(q, f.id) || hasFol(q, 'cursed_by_a_hag')) continue;
-          if (!(yield* g.yesNo(q.seat, `高贵者：${p.name} 弃掉了【${cardName(f.id)}】（${why}），要不要花 1 点光明命运拿走它？`, '拿走', '不要', [itemValue(g, q, f) > 0.1 ? 0.4 : -0.2, 0], { resp: { src: 'the_noble' } }))) continue;
-          if (!(yield* payFate(g, q, 'light'))) break;
-          g.log(`${q.name} 收留了 ${p.name} 弃掉的【${cardName(f.id)}】`, { seat: q.seat, card: f.id });
-          yield* g.give(q, f);
-          return true;
+        const cands = holders(g, 'the_noble').filter((q) => q !== p && spendLight(q) > 0 && canOwn(q, f.id) && !hasFol(q, 'cursed_by_a_hag'));
+        if (!cands.length) return false;
+        // 核心已把随从从他身上拿下：询问期间先放回去，问完再拿走（不让牌悬空）
+        p.followers.push(f);
+        try {
+          for (const q of cands) {
+            if (!(yield* g.yesNo(q.seat, `高贵者：${p.name} 弃掉了【${cardName(f.id)}】（${why}），要不要花 1 点光明命运拿走它？`, '拿走', '不要', [itemValue(g, q, f) > 0.1 ? 0.4 : -0.2, 0], { resp: { src: 'the_noble' } }))) continue;
+            if (!(yield* payFate(g, q, 'light'))) break;
+            p.followers = p.followers.filter((x) => x !== f);
+            g.log(`${q.name} 收留了 ${p.name} 弃掉的【${cardName(f.id)}】`, { seat: q.seat, card: f.id });
+            yield* g.give(q, f);
+            return true;
+          }
+          return false;
+        } finally {
+          p.followers = p.followers.filter((x) => x !== f);
         }
-        return false;
       },
       mustStop(g, p) {
         // 别人的蛛网、织网蛛：进入就必须停下
@@ -1920,7 +2034,7 @@ register({
         if (side === 'dark' && owner) for (const q of holders(g, 'the_cursed')) if (q !== spender) topUp(g, q, 'dark');
         // 受诅者：有角色花光明命运重掷时，可以花 1 点黑暗命运取消这次重掷（光明命运作废）
         if (side === 'light') for (const q of holders(g, 'the_cursed')) {
-          if (q === spender || spendDark(q) <= 0) continue;
+          if (q === spender || spendDark(q) <= 0 || darkBlocked(g, q)) continue;
           if (!(yield* g.yesNo(q.seat, `受诅者：${spender.name} 花光明命运重掷骰子，要不要花 1 点黑暗命运取消这次重掷？`, '取消重掷', '不理会', [0.3, 0], { resp: { src: 'the_cursed' } }))) continue;
           if (!(yield* payFate(g, q, 'dark'))) continue;
           g.log(`${q.name} 的厄运缠上了 ${spender.name}：这次重掷作废`, { kind: 'warn', seat: q.seat });
@@ -1978,7 +2092,7 @@ register({
           // 与克雷尔交战的本人不能用物品
           if (!q.objects.some((o) => o.id === 'mabs_charm') || (q === p && banned(foe.rule, 'object'))) continue;
           const side: Side = q === p ? 'light' : 'dark';
-          if ((side === 'light' ? spendLight(q) : spendDark(q)) <= 0) continue;
+          if ((side === 'light' ? spendLight(q) : spendDark(q)) <= 0 || (side === 'dark' && darkBlocked(g, q))) continue;
           // AI：自己没赢时重掷高点数；别人赢着时重掷低点数
           const rate = q === p ? (mine <= total ? (roll - 3.5) / 3 - 0.1 : -1) : (mine > total ? (3.5 - roll) / 3 - 0.1 : -1);
           if (!(yield* g.yesNo(q.seat, `玛布的护身符：${p.name} ${mine} 对 ${foe.name} ${total}（攻击骰 ${roll}），要不要花 1 点${ZH[side]}命运，让敌人重掷攻击骰？`, '重掷', '不用', [rate, 0], { resp: { src: 'mabs_charm' } }))) continue;
@@ -2001,7 +2115,7 @@ register({
         // 虚无者：另一名角色施法时，花 1 点黑暗命运使它无效（谕令术除外）
         if (!on(g) || what === '谕令术') return false;
         for (const q of holders(g, 'the_void')) {
-          if (q === caster || spendDark(q) <= 0) continue;
+          if (q === caster || spendDark(q) <= 0 || darkBlocked(g, q)) continue;
           const prompt = `${caster.name} 施放了【${what}】${target ? `，目标是 ${target === q ? '你' : target.name}` : ''}：要不要花 1 点黑暗命运（虚无者）让它无效？`;
           if (!(yield* g.yesNo(q.seat, prompt, '使它无效', '不理会', [target === q ? 0.6 : -0.1, 0], { resp: { src: 'the_void' } }))) continue;
           if (!(yield* payFate(g, q, 'dark'))) continue;
@@ -2010,11 +2124,42 @@ register({
         }
         return false;
       },
+      *afterKill(g, p, killed) {
+        // 妖精女巫掷出对子但被打赢了：收完战利品再变成蟾蜍，回合结束
+        if (!g.s.ext[`witchToad${p.seat}`]) return;
+        delete g.s.ext[`witchToad${p.seat}`];
+        if (!killed.some((c) => c.id === 'fae_witch') || !alive(p)) return;
+        g.toadify(p);
+        if (p.toad > 0 && p.seat === g.s.active) throw new EndTurn('变成蟾蜍');
+      },
+      *beforeCross(g, p) {
+        // 温蒂妮（黑暗面）：别人即将经由桥、木筏或渡船渡过风暴河时，弃掉温蒂妮让他的回合立即结束、不渡河
+        if (!on(g) || !alive(p)) return;
+        for (const q of g.others(p)) {
+          const f = q.followers.find((x) => x.id === 'undine');
+          if (!f || ownSide(q) !== 'dark') continue;
+          // AI：拦下拿着护符往里走的对手
+          const rate = hasTalisman(p) && regionOf(p.space) === 'outer' ? 0.5 : -0.3;
+          if (!(yield* g.yesNo(q.seat, `${p.name} 要渡过风暴河了：要不要弃掉【温蒂妮】拦下他？（他的回合立即结束）`, '拦下', '不理会', [rate, 0], { resp: { src: 'undine' } }))) continue;
+          yield* g.loseFollower(q, f, '温蒂妮');
+          g.log(`温蒂妮掀起河水，${p.name} 没能渡河`, { kind: 'warn', seat: q.seat });
+          throw new EndTurn('温蒂妮');
+        }
+      },
       drawDeck(g, p) {
         // 斯库尔德：本来要抽那个牌堆时，改从私人牌摞抽
         if (skuldBusy || !g.s.decks[skuldKey(p)]?.length) return null;
         const from = g.s.ext[skuldFrom(p)] as AdvDeck;
         return baseDeck(g, p) === from ? `own:${skuldKey(p)}:${from}` : null;
+      },
+    },
+    // 丽安南：获得力量或技巧时（单独一组钩子，不和上面的 adjustRoll 混在同一个对象里）
+    {
+      afterGainStr(g, p) {
+        leanan(g, p);
+      },
+      *afterGainCraft(g, p) {
+        leanan(g, p);
       },
     },
   ],
@@ -2039,6 +2184,16 @@ function* royalGate(g: Game, p: Player, id: string): Gen {
   const self = (id === 'oberons_gate' && s === 'dark') || (id === 'titanias_gate' && s === 'light');
   g.s.ext[`gate${p.seat}`] = `${id}:${self ? 'self' : 'left'}`;
   g.log(`【${cardName(id)}】会在 ${p.name} 的下一回合开启`, { seat: p.seat });
+}
+
+/**
+ * 丽安南：获得力量或技巧时获得 1 点命运并失去 1 条生命。命运当场获得；失去生命在当前回合结束时结算
+ * （获得力量 / 技巧常发生在同步代码或回合末的战利品兑换里，那里阵亡会打断流程，rulings W23）
+ */
+function leanan(g: Game, p: Player) {
+  if (!on(g) || !hasFol(p, 'leanan')) return;
+  g.gainFate(p, 1);
+  ((g.s.ext.leananQueue ??= []) as number[]).push(p.seat);
 }
 
 /** 林地的“挖出一张冒险牌”（科布林瑙、敲矿精） */
