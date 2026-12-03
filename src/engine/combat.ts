@@ -523,7 +523,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   const rule = foe.rule;
   const start: Option[] = [...extraStart];
   const inner = foe.inner || regionOf(p.space) === 'inner';
-  if (!inner && !ctx.noEvade && !rule?.noEvade) {
+  if (!inner && !ctx.noEvade && !rule?.noEvade && !REG.hooks.some((h) => h.noEvade?.(g, p, foe))) {
     const how = canEvadeIn(p);
     if (how) start.push({ v: 'evade', label: `回避（${how}）`, rate: 0.3 });
     if (isChar(p, 'merchant') && p.gold > 0 && foe.cards?.every((c) => CARD[c.id].sub === 'dragon' || CARD[c.id].sub === 'monster')) start.push({ v: 'pay', label: '付 1 金币回避（商人）', rate: 0.35 });
