@@ -655,7 +655,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         g.log(`${p.name} 迷路了，失去下一回合`, { seat: p.seat });
         p.miss++;
       } else if (d === 6) {
-        g.log(`一位野蛮人领 ${p.name} 走出峭壁`);
+        g.log(`一名蛮族战士领 ${p.name} 走出峭壁`);
         g.gainStr(p, 1);
       } else g.log('平安无事');
       return;
@@ -670,7 +670,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         g.log(`${p.name} 迷路了，失去下一回合`, { seat: p.seat });
         p.miss++;
       } else if (d === 6) {
-        g.log(`一位游侠领 ${p.name} 走出森林`);
+        g.log(`一名游侠领 ${p.name} 走出森林`);
         yield* g.gainCraft(p, 1);
       } else g.log('平安无事');
       return;

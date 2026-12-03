@@ -207,7 +207,7 @@ function* placeBoardScale(g: Game, p: Player, sp: string, l: LordId): Gen<boolea
     return false;
   }
   bs[at] = l;
-  g.log(`${spaceName(at)}出现了${LORD[l].name}的龙鳞`, { kind: 'warn', space: at });
+  g.log(`${LORD[l].name}的龙鳞落在了${spaceName(at)}`, { kind: 'warn', space: at });
   return true;
 }
 /** 龙怒：瓦斯拉克斯弃随从、卡多鲁斯弃物品、格里利普斯弃法术，没有就失去 1 条生命；可弃 1 枚匹配的龙鳞抵消 */
