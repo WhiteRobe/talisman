@@ -79,6 +79,20 @@ if alpha:
             for x in range(W):
                 if px[x, y] == KEY:
                     mp[x, y] = 0
+        # 被人物围住、没和边缘连通的白底空隙（胳膊和身体之间、斗篷破洞）：纯白连成一大块的也抠掉，零星高光不动
+        white = rgb.convert('L').point(lambda v: 255 if v >= 247 else 0)
+        wp = white.load()
+        rp = rgb.load()
+        minarea = W * H * 0.0006
+        for y in range(0, H, 3):
+            for x in range(0, W, 3):
+                if wp[x, y] != 255 or mp[x, y] == 0 or min(rp[x, y]) < 245:
+                    continue
+                ImageDraw.floodfill(white, (x, y), 128)
+                n = white.histogram()[128]
+                if n >= minarea:
+                    mask.paste(0, mask=white.point(lambda v: 255 if v == 128 else 0))
+                ImageDraw.floodfill(white, (x, y), 64)
         # 边缘羽化一点，去掉白边
         mask = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
         im.putalpha(ImageChops.multiply(im.getchannel('A'), mask))

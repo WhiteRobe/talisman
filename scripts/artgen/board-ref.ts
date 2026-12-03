@@ -2,13 +2,15 @@
 //   scene-masked.png：经典底图，把 mask 里的英文文字框（连同宝石角花、箭头路牌）涂掉——用四周画面的颜色扩散填进去
 //                     （先在 1/8 分辨率上反复模糊、只写回涂掉的区域，再在原尺寸上抹几遍），免得 Codex 照抄英文；
 //   scene-layout.png：布局示意图，每格涂地形色块（图例在提示词里），土路沿移动路径连起每格中心，特殊格子画地标圆点，没有任何文字。
-// 两张都按 canvas 补黑边到 Codex 的画幅（经典底图放在 canvas.x / y），生成的风景按同一个 canvas 裁回来。
+// 两张都按 canvas 补黑边（经典底图放在 canvas.x / y），再按 boards.<版图>.strip 展开成横条、切成两段
+//   （strip-masked-1/2.png、strip-layout-1/2.png，给 Codex 的就是这四张；几何见 board-strip.ts）。
 // 用法：`npx tsx scripts/artgen/board-ref.ts [--force]`；board-gen.ts 生图前也会自动补齐缺的参考图。
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { BOARD_FILE, type BoardManifest, type BoardSpec } from './board-manifest';
+import { MESH_PY, unrollMesh } from './board-strip';
 
 const REF_PY = String.raw`
 import sys, json
@@ -67,6 +69,13 @@ export function sceneRefs(spec: BoardSpec): void {
   const tmp = join(tmpdir(), `board-ref-${process.pid}.json`);
   writeFileSync(tmp, JSON.stringify(spec));
   execFileSync('python3', ['-I', '-c', REF_PY, tmp, spec.refs.masked, spec.refs.layout], { stdio: 'inherit' });
+  // 展开成横条的两段
+  const st = spec.strip, h = st.padTop + st.t + st.padBot;
+  spec.refs.strip.forEach((dst, k) => {
+    const mesh = join(tmpdir(), `board-strip-${process.pid}-${k}.json`);
+    writeFileSync(mesh, JSON.stringify(unrollMesh(st, k, spec.canvas.x, spec.canvas.y)));
+    for (const [src, out] of [[spec.refs.masked, dst.masked], [spec.refs.layout, dst.layout]]) execFileSync('python3', ['-I', '-c', MESH_PY, src, out, String(st.segW), String(h), mesh], { stdio: 'inherit' });
+  });
 }
 
 /** 补齐缺的参考图，返回新生成了几块版图的 */
@@ -74,7 +83,7 @@ export function cropRefs(m: BoardManifest, force = false, only?: string | null):
   let n = 0;
   for (const [board, spec] of Object.entries(m.boards)) {
     if (only && board !== only) continue;
-    if (!force && existsSync(spec.refs.masked) && existsSync(spec.refs.layout)) continue;
+    if (!force && [spec.refs.masked, spec.refs.layout, ...spec.refs.strip.flatMap((r) => [r.masked, r.layout])].every((f) => existsSync(f))) continue;
     try { sceneRefs(spec); n++; } catch (e) { console.error(`${board} 的参考图没生成：${String(e).slice(0, 160)}`); }
   }
   return n;
@@ -82,5 +91,5 @@ export function cropRefs(m: BoardManifest, force = false, only?: string | null):
 
 if (process.argv[1]?.endsWith('board-ref.ts')) {
   const m = JSON.parse(readFileSync(BOARD_FILE, 'utf8')) as BoardManifest;
-  console.log(`参考图：新生成 ${cropRefs(m, process.argv.includes('--force'))} 块版图 → art-src/board-ref/<版图>/scene-{masked,layout}.png`);
+  console.log(`参考图：新生成 ${cropRefs(m, process.argv.includes('--force'))} 块版图 → art-src/board-ref/<版图>/scene-{masked,layout}.png + strip-{masked,layout}-{1,2}.png`);
 }

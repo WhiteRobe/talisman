@@ -308,6 +308,9 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   // 先画角色（按座位号）再画人偶：人偶在两排时站前排，后画才不会被挡
   const seatsOf = pieces.flatMap((x) => (x.o.seat !== undefined ? [{ ...x, seat: x.o.seat }] : [])).sort((a, b) => a.seat - b.seat);
   const figsOf = pieces.flatMap((x) => (x.o.fig ? [{ ...x, fig: x.o.fig }] : []));
+  // 主版图上要显示的指引徽章；它们占着格子左上角，龙鳞等标记落在同一格时要让开
+  const landmarks = board === 'main' ? LANDMARKS.filter((l) => (!l.pack || view.options.packs.includes(l.pack)) && (!l.ext || !!view.ext[l.ext])) : [];
+  const lmAt = new Set(landmarks.map((l) => l.at));
   return (
     <div class={`map ${camIn ? 'fill' : ''} ${drag.current?.moved ? 'dragging' : ''}`} ref={mapRef} style={camIn ? undefined : { aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
@@ -406,7 +409,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             </g>
           );
         })}
-        {board === 'main' && LANDMARKS.filter((l) => (!l.pack || view.options.packs.includes(l.pack)) && (!l.ext || !!view.ext[l.ext])).map((l) => {
+        {landmarks.map((l) => {
           const r = RECTS[l.at];
           if (!r) return null;
           // 区域入口旁标出在那块版图里的人数
@@ -516,8 +519,9 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
         {Object.entries((view.ext.dscales as Record<string, string> | undefined) ?? {}).map(([id, l]) => {
           const r = RECTS[id];
           if (!r) return null;
+          // 格子左上角有指引徽章（如城市入口）时，挪到徽章圆盘右边，别压住徽章（下方在全景转 180° 时会被城门通缉榜挡住）
           return (
-            <g key={'ds' + id} transform={`translate(${r[0] + 36},${r[1] + 40})`} pointer-events="none">
+            <g key={'ds' + id} transform={lmAt.has(id) ? `translate(${r[0] + 118},${r[1] + 44})` : `translate(${r[0] + 36},${r[1] + 40})`} pointer-events="none">
               <title>{LORD_NAME[l]}的龙鳞</title>
               {view.ext.dragonKing === l && <circle r="30" fill="#fff6" stroke="#fff" stroke-width="3" />}
               <SvgIcon name={`scale_${l}`} size={58} />

@@ -1,6 +1,6 @@
 # 版图重绘计划（Codex）
 
-> 状态：**林地按方案 B 重做，工具链和渲染层已就绪，等生图**（Codex 生图额度 2026-12-03 23:59 重置）。其他版图还没开始。
+> 状态：**林地按方案 B + 展开横条（重力向外辐射）重画中**，其他版图还没开始。
 > 目标：用 Codex 按原版布局重绘全部版图。选项里可以在「经典版图」（原版扫描）和「重绘版图」之间切换，随时能切回去。
 
 ## 0. 方案选择：B（连续风景 + 细格线）
@@ -13,6 +13,19 @@
 
 理由：方案 A 的格子各画各的，拼起来碎、边框和名牌占地方，盖住了画面；方案 B 更像一块真正的版图，素材也少得多（每块版图 2–3 张风景候选就够）。
 方案 A 已生成的 11 张格子插画留在 `public/art/board-redraw/woodland/`，不再使用；清单里列在 `deprecated`。
+
+### 重力向外辐射：展开横条（2026-12-04 改）
+
+第一轮 A/B/C 是“高空俯视、重力一律朝下”，竖臂里的树和经典版图差了 90°。经典版图每格插画的“地面”都朝**版图外缘**：竖臂地面朝右、树冠朝内（左），横带地面朝下，拐角格沿内角斜向外。
+所以改成：
+
+1. 把 L 形绕内角点 P（左上空洞的右下角，林地是 (916, 751)）**展开成一条长横条**：u 沿路走向（横带左端 → 拐角 → 竖臂顶端），v = 离内边的距离（地面 = 外缘在下）。
+   拐角用超椭圆环（4 次范数）绕 P 放射：贴着横带 / 竖臂的地方和它们无缝衔接，对角线方向斜向外。几何在 `scripts/artgen/board-strip.ts`（纯函数，有测试）。
+2. 参考图（去文字框底图、布局示意图）同样展开，切成两段 16:9（林地横条 2191 × 780，每段 1387 宽，重叠 583）。展开后经典竖臂的插画正好立起来。
+3. Codex 按**正常重力**画横条全景（地面在下、树冠在上，三条“道”由土路连起来）。第一段画完，把它的末尾贴到第二段画布左边当续画参考，第二段照着接着画。
+4. 后处理：两段在重叠区中段渐变拼接，再用 Pillow 的网格变形（`Image.MESH`）弯回 L 形，输出成经典底图尺寸，渲染层不用改。
+
+旧的俯视版 A/B/C 备份在 `art-src/board-redraw/woodland/old-topdown/`。
 
 ## 1. 现状
 
@@ -93,7 +106,7 @@ A / B / C 指定候选；「经典占位」用经典底图垫底，只看格线�
 
 ## 6. 林地方案 B：已实现
 
-- 清单：`npx tsx scripts/artgen/board-manifest.ts` → `scripts/artgen/board-assets.json`（4 张：风景候选 `scene-a/b/c` + 名牌 `plate`；`boards.woodland` 里是画布、涂抹区、示意图数据；`deprecated` 是方案 A 的 18 个旧条目）。
+- 清单：`npx tsx scripts/artgen/board-manifest.ts` → `scripts/artgen/board-assets.json`（7 条：风景候选 `scene-a/b/c` 各两段横条 `scene-x-1/2` + 名牌 `plate`；`boards.woodland.strip` 是展开几何；`boards.woodland` 里是画布、涂抹区、示意图数据；`deprecated` 是方案 A 的 18 个旧条目）。
 - 参考图：`npx tsx scripts/artgen/board-ref.ts [--force]` → `art-src/board-ref/woodland/scene-masked.png`、`scene-layout.png`（生图前也会自动补齐）。
 - 生图：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json`（交给 `board-gen.ts`；`--only scene|frame`、`--ids`、`--force`、`--post-only`、`--dry-run`）。
   风景一张一个 Codex 会话（`--batch 1`，各带两张参考图），原图暂存 `art-src/board-redraw/<版图>/<id>.png`，后处理裁回版图尺寸输出 `public/art/board-redraw/<版图>/<id>.webp`，登记 provenance，刷新 `ART_BOARD`。
