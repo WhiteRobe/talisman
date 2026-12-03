@@ -139,6 +139,15 @@ export async function handleApi(req: Request, b: Backend, path: string, ip: stri
     return json(rows);
   }
 
+  // 统计页用：带上选项、结局、开局时间和各座位摘要（旧对局没有 match_stats，这几列为空）
+  if (path === '/api/matches/stats' && method === 'GET') {
+    const rows = await b.db.all(
+      'SELECT r.id, r.room_id, r.players, r.winner_user, r.winner_name, r.winner_character, r.reason, r.rounds, r.options, r.finished_at, s.ending, s.started_at, s.seats FROM match_results r JOIN match_players mp ON mp.match_id = r.id LEFT JOIN match_stats s ON s.match_id = r.id WHERE mp.user_id = ? ORDER BY r.finished_at DESC LIMIT 1000',
+      user.id,
+    );
+    return json(rows);
+  }
+
   const rm = path.match(/^\/api\/replay\/([A-Za-z0-9_-]{4,32})$/);
   if (rm && method === 'GET') {
     const data = await b.replayData(rm[1]);

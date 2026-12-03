@@ -11,7 +11,7 @@ import { turn } from './turn';
 import { rerollDie } from './combat';
 import { returnQuest } from './encounter';
 import { REG, type LoseOpts } from './registry';
-import { noteRegion, noteStats, tallyOf } from './tally';
+import { noteDeath, noteRegion, noteStats, tallyOf } from './tally';
 import './packs';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
@@ -855,7 +855,7 @@ export class Game {
     for (const h of REG.hooks) if (h.onDeath) yield* h.onDeath(this, p);
     const sp = this.s.spaces[p.space];
     this.log(`${p.name} 的${charName(p)}阵亡了（${why}）`, { kind: 'warn', seat: p.seat });
-    tallyOf(this.s, p.seat).deaths++;
+    noteDeath(this.s, p, why);
     for (const o of p.objects) sp.cards.push(o);
     for (const f of p.followers) {
       if (f.raised || f.charmed || f.id === 'cursed_by_a_hag' || f.id === 'poltergeist') this.discard(f);

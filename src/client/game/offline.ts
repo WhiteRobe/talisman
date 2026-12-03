@@ -10,6 +10,7 @@ import { fxTime } from './fx/timing';
 import { queueBusy, turbo, whenIdle } from './fx/core';
 import type { AiPeek, GameSession, OfflineSave, RespAhead } from './session';
 import { sessionTracker } from '../achievements/store';
+import { digestGame } from '../../shared/stats';
 
 const KEY = 'tl.saves.v1';
 
@@ -85,6 +86,15 @@ export function offlineSession(save: OfflineSave): GameSession {
   let lastLog = g.s.log.length;
   // 成就：替这台设备上的真人座位检测（导入的存档不算，免得把别人的进度记到自己头上）
   const ach = save.imported ? null : sessionTracker(`o:${save.id}`);
+  // 游玩时长：每次发布局面累计距上次的时间，挂机的空档最多算 2 分钟；打完以后不再累计
+  let playMs = save.summary.playMs ?? 0;
+  let tick = Date.now();
+  const tickPlay = () => {
+    const now = Date.now();
+    if (!save.summary.over) playMs += Math.min(now - tick, 120_000);
+    tick = now;
+    return Math.round(playMs);
+  };
 
   const publish = () => {
     const pending = g.waiting.filter((_, i) => g.answers[i] === undefined);
@@ -101,7 +111,10 @@ export function offlineSession(save: OfflineSave): GameSession {
       history: g.history,
       auto: [...autoSteps],
       updatedAt: Date.now(),
-      summary: { round: s.round, over: g.over, winner: s.winner != null ? s.players[s.winner].name : null, chars: s.players.map((p) => p.char) },
+      summary: {
+        round: s.round, over: g.over, winner: s.winner != null ? s.players[s.winner].name : null, chars: s.players.map((p) => p.char), playMs: tickPlay(),
+        ...(g.over ? { digest: digestGame(s) } : {}),
+      },
     });
     lookahead();
   };

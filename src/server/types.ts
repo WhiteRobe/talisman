@@ -1,4 +1,5 @@
 /** 服务端公共类型（Cloudflare Worker 和本地 Node 服务共用） */
+import type { SeatDigest } from '../shared/stats';
 
 export interface Identity {
   id: string;
@@ -30,6 +31,10 @@ export interface MatchRecord {
   rounds: number;
   options: unknown;
   finishedAt: number;
+  /** 统计（没有就不写 match_stats）：结局 id、开局时间、按座位的摘要 */
+  ending?: string;
+  startedAt?: number | null;
+  seats?: SeatDigest[];
 }
 
 /** 写战绩（两边共用同一套表结构，见 migrations/） */
@@ -40,4 +45,12 @@ export async function recordMatch(db: AppDb, r: MatchRecord): Promise<void> {
   );
   const users = [...new Set(r.players.map((p) => p.userId).filter((x): x is string => !!x))];
   for (const u of users) await db.run('INSERT OR IGNORE INTO match_players (match_id, user_id) VALUES (?, ?)', lastId, u);
+  if (r.seats) {
+    // 统计表是后加的：线上还没执行迁移时写不进去，不影响战绩本身
+    try {
+      await db.run('INSERT OR REPLACE INTO match_stats (match_id, ending, started_at, seats) VALUES (?, ?, ?, ?)', lastId, r.ending ?? null, r.startedAt ?? null, JSON.stringify(r.seats));
+    } catch (e) {
+      console.error('写对局统计失败', e);
+    }
+  }
 }

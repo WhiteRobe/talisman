@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'preact/hooks';
+import { signal } from '@preact/signals';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
-import { api, type MatchRow } from '../api';
+import { api, type MatchRow, type MatchStatRow } from '../api';
 import { listSaves } from '../game/offline';
 import { buildSaveFile, downloadJson, replayToSave, saveFileName } from '../game/saveio';
 import type { OfflineSave } from '../game/session';
 import { go, me, toast } from '../store';
+import { Seg } from '../ui/controls';
+import { StatsView } from '../stats/StatsView';
+
+/** 当前页签（放在模块里：进复盘再回来还在原来的页签） */
+const tab = signal<'list' | 'stats'>('list');
 
 /** 导出一局的回放文件（别人导入后能看回放） */
 function exportReplay(s: OfflineSave) {
@@ -20,26 +26,41 @@ async function exportOnline(m: MatchRow) {
   }
 }
 
-/** 战绩：在线对局（登录用户）+ 本机已结束的单机对局，都可以复盘 */
+/** 战绩：在线对局（登录用户）+ 本机已结束的单机对局，都可以复盘；“统计”页签汇总胜率、角色、结局、战斗等 */
 export function Stats() {
   const [rows, setRows] = useState<MatchRow[] | null>(null);
+  // 统计用的在线战绩（带统计列）：切到统计页签才拉；未登录为 null
+  const [statRows, setStatRows] = useState<MatchStatRow[] | null | undefined>(undefined);
   useEffect(() => {
     api.me().then((u) => {
       me.value = u;
       if (!u.guest) api.matches().then(setRows).catch(() => setRows([]));
-      else setRows([]);
-    }).catch(() => setRows([]));
+      else {
+        setRows([]);
+        setStatRows(null);
+      }
+    }).catch(() => {
+      setRows([]);
+      setStatRows(null);
+    });
   }, []);
-  const local = listSaves().filter((s) => s.summary.over);
   const mine = me.value && !me.value.guest ? me.value.id : null;
+  useEffect(() => {
+    if (tab.value !== 'stats' || !mine || statRows !== undefined) return;
+    api.matchStats().then(setStatRows).catch(() => setStatRows([]));
+  }, [tab.value, mine]);
+  const saves = useMemo(() => listSaves(), []);
+  const local = saves.filter((s) => s.summary.over);
   const wins = rows?.filter((r) => r.winner_user && r.winner_user === mine).length ?? 0;
   return (
     <div class="page">
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
         <h1>战绩与复盘</h1>
-        <button type="button" class="btn small" onClick={() => go('/achievements')}>🏆 成就</button>
+        <Seg label="战绩页签" value={tab.value} set={(v) => (tab.value = v)} list={[['list', '对局列表'], ['stats', '统计']]} />
+        <button type="button" class="btn small st-ach" onClick={() => go('/achievements')}>🏆 成就</button>
       </header>
+      {tab.value === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
       <div class="home-grid">
         <section class="panel">
           <h2>在线对局</h2>
@@ -82,6 +103,7 @@ export function Stats() {
           </div>
         </section>
       </div>
+      )}
     </div>
   );
 }

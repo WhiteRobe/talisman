@@ -35,6 +35,7 @@ export function noteRegion(s: GameState, p: Player, space: string) {
 export function noteFight(s: GameState, p: Player, me: FightSideInfo, them: FightSideInfo, result: 'win' | 'lose' | 'tie', creature: boolean) {
   const t = tallyOf(s, p.seat);
   t.fights++;
+  t.atk = (t.atk ?? 0) + me.total;
   if (result === 'win') {
     t.wins++;
     if (creature) t.kills++;
@@ -44,6 +45,7 @@ export function noteFight(s: GameState, p: Player, me: FightSideInfo, them: Figh
     if (p.lives === 1) t.clutch++;
     // 以弱胜强：对手的攻击基础值比自己高，靠骰子翻盘
     const gap = them.base - me.base;
+    if (gap > 0) t.upsets = (t.upsets ?? 0) + 1;
     if (gap > 0 && gap > (t.upset?.gap ?? 0)) t.upset = { gap, vs: them.name, round: s.round, me: me.total, them: them.total };
   } else if (result === 'lose') {
     t.losses++;
@@ -51,4 +53,11 @@ export function noteFight(s: GameState, p: Player, me: FightSideInfo, them: Figh
   }
   if (me.total > (t.best?.total ?? -1)) t.best = { total: me.total, vs: them.name, them: them.total, round: s.round, result };
   noteStats(s, p);
+}
+
+/** 记一次阵亡和死因 */
+export function noteDeath(s: GameState, p: Player, why: string) {
+  const t = tallyOf(s, p.seat);
+  t.deaths++;
+  (t.causes ??= []).push(why);
 }

@@ -314,6 +314,12 @@ export interface SeatTally {
   best?: { total: number; vs: string; them: number; round: number; result: 'win' | 'lose' | 'tie' };
   /** 以弱胜强：赢下时对手攻击基础值比自己高出最多的一战 */
   upset?: { gap: number; vs: string; round: number; me: number; them: number };
+  /** 各场战斗自己一方攻击点数之和（算平均攻击点数；旧状态没有） */
+  atk?: number;
+  /** 以弱胜强的场数（对手攻击基础值比自己高还赢了；旧状态没有） */
+  upsets?: number;
+  /** 每次阵亡的死因（日志“阵亡了（…）”括号里的文字，按顺序；旧状态没有） */
+  causes?: string[];
 }
 
 export interface GameState {

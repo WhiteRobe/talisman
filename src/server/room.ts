@@ -5,6 +5,7 @@ import { PACKS } from '../data';
 import { viewFor } from '../engine/view';
 import { defaultResponse, isResponse } from '../shared/decision-kind';
 import type { ClientMsg, RoomConfig, RoomInfo, RoomSummary, Seat, ServerMsg, TurnWait } from '../shared/protocol';
+import { digestGame } from '../shared/stats';
 import type { Identity, MatchRecord } from './types';
 
 /**
@@ -33,6 +34,8 @@ export interface Meta {
   kicked?: string[];
   recorded?: boolean;
   createdAt: number;
+  /** 开局时间（战绩统计算时长；旧对局没有） */
+  startedAt?: number;
 }
 
 /** 运行时计时（持久化，DO 休眠唤醒后倒计时不重来） */
@@ -324,6 +327,7 @@ export class RoomCore {
     m.seed = crypto.getRandomValues(new Uint32Array(1))[0] | 0;
     m.v = ENGINE_VERSION;
     m.status = 'playing';
+    m.startedAt = Date.now();
     m.config.seats = m.seats.length;
     m.players = (m.seats as Occupant[]).map((o) => ({ name: o.name, ai: o.kind === 'ai' }));
     this.saveMeta();
@@ -521,9 +525,11 @@ export class RoomCore {
         return { userId: o?.kind === 'human' && !o.guest ? o.id : null, name: p.name, character: p.char ?? p.used.at(-1) ?? null, ai: setup[i]?.ai ?? o?.kind === 'ai' };
       });
       const w = s.winner != null ? players[s.winner] : null;
+      const dg = digestGame(s);
       this.host.record({
         roomId: m.id, players, winner: w ? { userId: w.userId, name: w.name, character: w.character } : null,
         reason: s.winReason ?? '', rounds: s.round, options: m.config.options, finishedAt: Date.now(),
+        ending: dg.ending, startedAt: m.startedAt ?? null, seats: dg.seats,
       });
     }
   }

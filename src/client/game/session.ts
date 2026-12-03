@@ -29,6 +29,8 @@ export interface GameSession {
   close(): void;
 }
 
+import type { GameDigest } from '../../shared/stats';
+
 export interface OfflineSave {
   id: string;
   seed: number;
@@ -43,7 +45,13 @@ export interface OfflineSave {
   updatedAt: number;
   /** 从文件导入的存档：导入时间（这种存档不计成就） */
   imported?: number;
-  summary: { round: number; over: boolean; winner?: string | null; chars: (string | null)[] };
+  summary: {
+    round: number; over: boolean; winner?: string | null; chars: (string | null)[];
+    /** 实际游玩时长（毫秒，挂机超过 2 分钟的空档不计；旧存档没有） */
+    playMs?: number;
+    /** 对局结束时写下的统计摘要（旧存档没有，战绩统计页重放补算） */
+    digest?: GameDigest;
+  };
 }
 
 export interface AiPeek {

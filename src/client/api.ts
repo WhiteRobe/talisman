@@ -34,6 +34,14 @@ export interface MatchRow {
   finished_at: number;
 }
 
+/** /api/matches/stats 的一行：比 MatchRow 多出选项和统计（旧对局的统计列为空） */
+export interface MatchStatRow extends MatchRow {
+  options: string;
+  ending: string | null;
+  started_at: number | null;
+  seats: string | null;
+}
+
 export const api = {
   me: () => call<Me>('GET', '/api/me'),
   login: (username: string, password: string) => call<Me>('POST', '/api/login', { username, password }),
@@ -43,6 +51,7 @@ export const api = {
   createRoom: (name: string, config: RoomConfig, isPrivate: boolean) => call<{ id: string; code: string }>('POST', '/api/rooms', { name, config, private: isPrivate }),
   joinByCode: (code: string) => call<{ id: string }>('POST', '/api/rooms/join', { code }),
   matches: () => call<MatchRow[]>('GET', '/api/matches'),
+  matchStats: () => call<MatchStatRow[]>('GET', '/api/matches/stats'),
   achievements: () => call<AchMine>('GET', '/api/achievements'),
   reportAchievements: (r: AchReport) => call<AchMine>('POST', '/api/achievements', r),
   achievementRates: () => call<{ players: number; counts: Record<string, number> }>('GET', '/api/achievements/rates'),
