@@ -23,6 +23,22 @@
   "by": "codex",
   "at": "2026-12-03T04:03:29.842Z"
  },
+ "board-redraw/woodland/plate": {
+  "by": "codex",
+  "at": "2026-12-03T16:13:14.200Z"
+ },
+ "board-redraw/woodland/scene-a": {
+  "by": "codex",
+  "at": "2026-12-03T16:13:10.618Z"
+ },
+ "board-redraw/woodland/scene-b": {
+  "by": "codex",
+  "at": "2026-12-03T16:13:11.050Z"
+ },
+ "board-redraw/woodland/scene-c": {
+  "by": "codex",
+  "at": "2026-12-03T16:13:11.508Z"
+ },
  "board-redraw/woodland/swampland": {
   "by": "codex",
   "at": "2026-12-03T04:03:28.712Z"
@@ -5891,6 +5907,10 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.776Z"
  },
+ "characters/assassin_night": {
+  "by": "codex",
+  "at": "2026-12-03T16:17:52.441Z"
+ },
  "characters/barbarian": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.778Z"
@@ -5966,6 +5986,10 @@
  "characters/elf": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.782Z"
+ },
+ "characters/elf_night": {
+  "by": "codex",
+  "at": "2026-12-03T16:18:03.740Z"
  },
  "characters/fire_wizard": {
   "by": "codex",
@@ -6059,6 +6083,10 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.788Z"
  },
+ "characters/prophetess_gold": {
+  "by": "codex",
+  "at": "2026-12-03T16:17:52.141Z"
+ },
  "characters/rogue": {
   "by": "codex",
   "at": "2026-12-01T18:35:11.662Z"
@@ -6103,6 +6131,10 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.790Z"
  },
+ "characters/thief_gold": {
+  "by": "codex",
+  "at": "2026-12-03T16:17:52.815Z"
+ },
  "characters/tinkerer": {
   "by": "codex",
   "at": "2026-12-01T17:24:55.676Z"
@@ -6114,6 +6146,10 @@
  "characters/troll": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.791Z"
+ },
+ "characters/troll_scarred": {
+  "by": "codex",
+  "at": "2026-12-03T16:17:51.551Z"
  },
  "characters/valkyrie": {
   "by": "codex",
@@ -6139,9 +6175,21 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.792Z"
  },
+ "characters/warrior_gold": {
+  "by": "codex",
+  "at": "2026-12-03T16:18:03.151Z"
+ },
+ "characters/warrior_scarred": {
+  "by": "codex",
+  "at": "2026-12-03T16:18:02.810Z"
+ },
  "characters/wizard": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.793Z"
+ },
+ "characters/wizard_night": {
+  "by": "codex",
+  "at": "2026-12-03T16:18:03.445Z"
  },
  "ui/backs/adventure": {
   "by": "codex",
@@ -6214,6 +6262,58 @@
  "ui/backs/woodland": {
   "by": "codex",
   "at": "2026-12-02T16:39:15.642Z"
+ },
+ "ui/badges/frame_crown": {
+  "by": "codex",
+  "at": "2026-12-03T16:22:10.087Z"
+ },
+ "ui/badges/title_adventurer": {
+  "by": "codex",
+  "at": "2026-12-03T16:21:50.341Z"
+ },
+ "ui/badges/title_chronicler": {
+  "by": "codex",
+  "at": "2026-12-03T16:21:58.630Z"
+ },
+ "ui/badges/title_collector": {
+  "by": "codex",
+  "at": "2026-12-03T16:22:00.311Z"
+ },
+ "ui/badges/title_dragonslayer": {
+  "by": "codex",
+  "at": "2026-12-03T16:21:52.005Z"
+ },
+ "ui/badges/title_giant_slayer": {
+  "by": "codex",
+  "at": "2026-12-03T16:21:53.638Z"
+ },
+ "ui/badges/title_legend": {
+  "by": "codex",
+  "at": "2026-12-03T16:22:08.325Z"
+ },
+ "ui/badges/title_thousand_faces": {
+  "by": "codex",
+  "at": "2026-12-03T16:21:57.016Z"
+ },
+ "ui/badges/title_toad_king": {
+  "by": "codex",
+  "at": "2026-12-03T16:22:02.085Z"
+ },
+ "ui/badges/title_undying": {
+  "by": "codex",
+  "at": "2026-12-03T16:22:03.579Z"
+ },
+ "ui/badges/title_unstoppable": {
+  "by": "codex",
+  "at": "2026-12-03T16:21:55.384Z"
+ },
+ "ui/badges/title_veteran": {
+  "by": "codex",
+  "at": "2026-12-03T16:22:06.789Z"
+ },
+ "ui/badges/title_wanderer": {
+  "by": "codex",
+  "at": "2026-12-03T16:22:05.126Z"
  },
  "ui/icons/ai": {
   "by": "codex",
@@ -6517,11 +6617,11 @@
  },
  "ui/standees/cleric": {
   "by": "codex",
-  "at": "2026-12-02T16:41:40.927Z"
+  "at": "2026-12-03T16:09:56.527Z"
  },
  "ui/standees/conjurer": {
   "by": "codex",
-  "at": "2026-12-02T16:42:34.142Z"
+  "at": "2026-12-03T16:09:59.543Z"
  },
  "ui/standees/dark_cultist": {
   "by": "codex",
@@ -6567,6 +6667,18 @@
   "by": "codex",
   "at": "2026-12-02T16:39:29.599Z"
  },
+ "ui/standees/fig_harbinger": {
+  "by": "codex",
+  "at": "2026-12-03T16:30:08.402Z"
+ },
+ "ui/standees/fig_reaper": {
+  "by": "codex",
+  "at": "2026-12-03T16:29:57.231Z"
+ },
+ "ui/standees/fig_werewolf": {
+  "by": "codex",
+  "at": "2026-12-03T16:30:02.884Z"
+ },
  "ui/standees/fire_wizard": {
   "by": "codex",
   "at": "2026-12-02T16:42:27.823Z"
@@ -6597,7 +6709,7 @@
  },
  "ui/standees/knight": {
   "by": "codex",
-  "at": "2026-12-02T16:40:07.098Z"
+  "at": "2026-12-03T16:09:39.757Z"
  },
  "ui/standees/leprechaun": {
   "by": "codex",
@@ -6605,7 +6717,7 @@
  },
  "ui/standees/leywalker": {
   "by": "codex",
-  "at": "2026-12-02T16:41:25.217Z"
+  "at": "2026-12-03T16:09:46.631Z"
  },
  "ui/standees/magus": {
   "by": "codex",
@@ -6629,7 +6741,7 @@
  },
  "ui/standees/mutant": {
   "by": "codex",
-  "at": "2026-12-02T16:42:54.436Z"
+  "at": "2026-12-03T16:10:03.379Z"
  },
  "ui/standees/necromancer": {
   "by": "codex",
@@ -6669,11 +6781,11 @@
  },
  "ui/standees/scavenger": {
   "by": "codex",
-  "at": "2026-12-02T16:42:57.723Z"
+  "at": "2026-12-03T16:10:06.850Z"
  },
  "ui/standees/scout": {
   "by": "codex",
-  "at": "2026-12-02T16:41:27.964Z"
+  "at": "2026-12-03T16:09:50.361Z"
  },
  "ui/standees/sorceress": {
   "by": "codex",
@@ -6681,11 +6793,11 @@
  },
  "ui/standees/spider_queen": {
   "by": "codex",
-  "at": "2026-12-02T16:41:30.917Z"
+  "at": "2026-12-03T16:09:53.384Z"
  },
  "ui/standees/sprite": {
   "by": "codex",
-  "at": "2026-12-02T16:41:12.317Z"
+  "at": "2026-12-03T16:09:43.401Z"
  },
  "ui/standees/spy": {
   "by": "codex",
@@ -6742,6 +6854,38 @@
  "ui/standees/wizard": {
   "by": "codex",
   "at": "2026-12-02T16:40:00.630Z"
+ },
+ "ui/textures/back_bloodmoon": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:05.852Z"
+ },
+ "ui/textures/back_celestial": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:07.019Z"
+ },
+ "ui/textures/back_dragon": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:06.374Z"
+ },
+ "ui/textures/back_frost": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:06.096Z"
+ },
+ "ui/textures/back_gilded": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:05.626Z"
+ },
+ "ui/textures/back_nether": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:06.695Z"
+ },
+ "ui/textures/back_royal": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:07.305Z"
+ },
+ "ui/textures/base_dragon": {
+  "by": "codex",
+  "at": "2026-12-03T16:26:05.354Z"
  },
  "ui/tokens/die1": {
   "by": "codex",
