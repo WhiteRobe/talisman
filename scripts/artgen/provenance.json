@@ -1,4 +1,40 @@
 {
+ "board-redraw/city/scene-a": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:35.455Z"
+ },
+ "board-redraw/city/scene-b": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:36.486Z"
+ },
+ "board-redraw/city/scene-c": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:37.441Z"
+ },
+ "board-redraw/dungeon/scene-a": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:40.030Z"
+ },
+ "board-redraw/dungeon/scene-b": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:41.030Z"
+ },
+ "board-redraw/dungeon/scene-c": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:42.044Z"
+ },
+ "board-redraw/highland/scene-a": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:44.288Z"
+ },
+ "board-redraw/highland/scene-b": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:45.105Z"
+ },
+ "board-redraw/highland/scene-c": {
+  "by": "codex",
+  "at": "2026-12-03T18:32:45.899Z"
+ },
  "board-redraw/woodland/blasted_heath": {
   "by": "codex",
   "at": "2026-12-03T04:03:29.319Z"
