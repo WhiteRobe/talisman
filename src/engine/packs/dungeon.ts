@@ -1,12 +1,12 @@
 // 扩展包：地下城（The Dungeon）。地牢格子效果、黑暗领主、宝藏室出口。卡牌效果见文件后半部分。
-import { CARD, DUNGEON, TREASURE_EXIT } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
-import { alive, craft, lifeValue, strength } from '../stats';
+import { CARD, CHARACTER, DUNGEON, TREASURE_EXIT } from '../../data';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
+import { alive, craft, fateValue, lifeValue, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
 import { INNER as INNER_R, MIDDLE as MIDDLE_R, OUTER as OUTER_R, SPACE } from '../../data';
 import { isChar as isChar2, kindOf as kindOf2, magicUsable, spellLimit, timerSeat } from '../stats';
-import { fightCreature } from '../combat';
+import { type Foe, fightCreature } from '../combat';
 import { drawCards, keepTrophy, resolveCards } from '../encounter';
 import { arrangeTop, cardAppeal } from '../effects';
 
@@ -27,6 +27,8 @@ function* lordOfDarkness(g: Game, p: Player): Gen {
     { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 12) / 6 },
     { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 12) / 6 },
   ])) === 'craft';
+  // 上一场战斗的点数不能带进来（不经攻击就分出结果时按 0 查表）
+  delete g.s.ext.lastFight;
   const r = yield* fightCreature(g, p, { name: '黑暗领主', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
   if (!alive(p)) return;
   const lf = g.s.ext.lastFight as { me: number; foe: number } | undefined;
@@ -60,6 +62,40 @@ function nearestEnemies(g: Game, from: string): { space: string; c: CardInst; di
   });
   const min = Math.min(...all.map((x) => x.dist));
   return all.filter((x) => x.dist === min);
+}
+
+/** 怪物坑：掷骰决定补足到几张 */
+function* monsterPitDraw(g: Game, p: Player): Gen {
+  const [d] = yield* g.roll(p, 1, '怪物坑', { rate: (x) => (4 - x[0]) / 4 });
+  let n = [0, 1, 2, 2, 3, 3, 0][d];
+  if (d === 6) n = Number(yield* g.ask(p.seat, 'choice', '怪物坑：抽几张？', [1, 2, 3].map((k) => ({ v: String(k), label: `${k} 张`, rate: (2 - k) / 2 }))));
+  yield* drawCards(g, p, n);
+}
+
+/** 召唤法阵：把地牢里最近的敌人挪到这一格；没有敌人就抽 1 张 */
+function* summonEnemy(g: Game, p: Player): Gen {
+  const near = nearestEnemies(g, p.space);
+  if (!near.length) {
+    yield* drawCards(g, p, 1);
+    return;
+  }
+  let pick = near[0];
+  if (near.length > 1) {
+    const v = yield* g.ask(p.seat, 'target', '召唤哪个敌人？', near.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的【${cardName(x.c.id)}】`, rate: -enemyValueOf(x.c) / 10 || 0 })));
+    pick = near.find((x) => String(x.c.uid) === v)!;
+  }
+  g.s.spaces[pick.space].cards = g.s.spaces[pick.space].cards.filter((x) => x !== pick.c);
+  g.s.spaces[p.space].cards.push(pick.c);
+  g.log(`【${cardName(pick.c.id)}】被召唤到了这里`, { kind: 'warn', card: pick.c.id });
+}
+const enemyValueOf = (c: CardInst) => CARD[c.id]?.str ?? CARD[c.id]?.craft ?? 0;
+
+/** 格子文字已在 spaceVisit 里先结算过（怪物坑、召唤法阵）：消耗标记 */
+function preSpace(g: Game, p: Player): boolean {
+  const k = `dgPre${p.seat}`;
+  if (g.s.ext[k] !== p.space) return false;
+  delete g.s.ext[k];
+  return true;
 }
 
 register({
@@ -141,27 +177,15 @@ register({
       p.next = 'darkness';
       g.log(`黑暗吞没了 ${p.name}：下回合只能在黑暗中摸索前进`, { seat: p.seat });
     },
+    // 怪物坑、召唤法阵：先按格子文字抽牌 / 召唤（在 spaceVisit 里、遭遇格上的牌之前做完），再一起遭遇
     *monster_pit(g, p) {
-      const [d] = yield* g.roll(p, 1, '怪物坑', { rate: (x) => (4 - x[0]) / 4 });
-      let n = [0, 1, 2, 2, 3, 3, 0][d];
-      if (d === 6) n = Number(yield* g.ask(p.seat, 'choice', '怪物坑：抽几张？', [1, 2, 3].map((k) => ({ v: String(k), label: `${k} 张`, rate: (2 - k) / 2 }))));
-      yield* drawCards(g, p, n);
+      if (preSpace(g, p)) return;
+      yield* monsterPitDraw(g, p);
       yield* resolveCards(g, p, { blocked: false });
     },
     *summoning_circle(g, p) {
-      const near = nearestEnemies(g, p.space);
-      if (!near.length) {
-        yield* drawCards(g, p, 1);
-      } else {
-        let pick = near[0];
-        if (near.length > 1) {
-          const v = yield* g.ask(p.seat, 'target', '召唤哪个敌人？', near.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.space)}的【${cardName(x.c.id)}】` })));
-          pick = near.find((x) => String(x.c.uid) === v)!;
-        }
-        g.s.spaces[pick.space].cards = g.s.spaces[pick.space].cards.filter((x) => x !== pick.c);
-        g.s.spaces[p.space].cards.push(pick.c);
-        g.log(`【${cardName(pick.c.id)}】被召唤到了这里`, { kind: 'warn', card: pick.c.id });
-      }
+      if (preSpace(g, p)) return;
+      yield* summonEnemy(g, p);
       yield* resolveCards(g, p, { blocked: false });
     },
     *treasure_chamber(g, p) {
@@ -196,7 +220,8 @@ register({
 // 地下城的卡牌
 // =====================================================================
 
-const isGoblin = (id: string) => /goblin/.test(id);
+/** 标题含“哥布林”或“大地精”（Goblin / Hobgoblin）的牌 */
+const isGoblin = (id: string) => /goblin/i.test(CARD[id]?.en ?? id);
 const enemiesOnBoard = (g: Game, f: (id: string) => boolean) => {
   let n = 0;
   for (const st of Object.values(g.s.spaces)) for (const c of st.cards) if (CARD[c.id]?.type === 'enemy' && f(c.id)) n++;
@@ -219,8 +244,11 @@ function* loseRandomFollower(g: Game, p: Player, why: string): Gen {
 }
 /** 掷骰后在地牢中前进 / 后退 */
 function* dungeonMove(g: Game, p: Player, n: number, how: string): Gen {
-  if (!inDungeon(p.space) || !n) return;
-  g.moveTo(p, dungeonStep(p.space, n), how);
+  if (!n) return;
+  // 地牢外（黑暗住民期间抽到）：前进 = 顺时针、后退 = 逆时针
+  const to = stepAround(p.space, n);
+  if (to === p.space) return;
+  g.moveTo(p, to, how);
   throw new Moved(true);
 }
 /** 从购买牌堆免费拿一件指定种类的物品 */
@@ -238,7 +266,21 @@ const spaceOfKind = (g: Game, kind: string) => Object.keys(g.s.spaces).find((id)
 function stepAround(space: string, n: number): string {
   if (inDungeon(space)) return dungeonStep(space, n);
   const ring = [OUTER_R, MIDDLE_R, INNER_R].find((r) => r.includes(space));
-  return ring ? ring[(ring.indexOf(space) + n) % ring.length] : space;
+  return ring ? ring[(((ring.indexOf(space) + n) % ring.length) + ring.length) % ring.length] : space;
+}
+
+/** 屠哥布林者：对哥布林 / 大地精时武器加成改为 +3（与其他武器一起按最优挑选） */
+function goblinSlayerBonus(g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined): number {
+  if (psychic || !vs || 'seat' in vs || !vs.cards?.some((c) => isGoblin(c.id))) return 0;
+  if (vs.rule?.noObjects || vs.rule?.noWeapons || !magicUsable(g.s)) return 0;
+  if (isChar2(p, 'monk') || isChar2(p, 'priest') || isChar2(p, 'ancient_oak')) return 0;
+  const gs = p.objects.find((o) => o.id === 'goblin_slayer');
+  if (!gs) return 0;
+  const val = (o: CardInst) => (CARD[o.id].mods?.battle ?? 0) + (o.enchanted ? 1 : 0);
+  const others = p.objects.filter((o) => o !== gs && CARD[o.id]?.sub === 'weapon' && (CARD[o.id].type !== 'magic' || magicUsable(g.s))).map(val).filter((n) => n > 0);
+  const k = isChar2(p, 'warrior') || isChar2(p, 'dervish') ? 2 : 1;
+  const top = (list: number[]) => [...list].sort((a, b) => b - a).slice(0, k).reduce((a, b) => a + b, 0);
+  return top([val(gs) + 2, ...others]) - top([val(gs), ...others]);
 }
 /** 本场战斗用上的武器（自动挑加成最高的；战士两件；饮魂剑掷骰时总会用上） */
 function usedWeapons(g: Game, p: Player): CardInst[] {
@@ -283,17 +325,18 @@ function expireNextTurn(g: Game, key: string) {
 register({
   event: {
     *cave_in(g) {
+      // 地牢里的每个角色都要掷骰；当前角色掷出 3–4 时等所有人掷完再结束回合
+      let end = false;
       for (const q of g.living().filter((x) => inDungeon(x.space))) {
         const [d] = yield* g.roll(q, 1, '塌方', { rate: (x) => (x[0] <= 2 ? -1 : x[0] <= 4 ? -0.5 : 0.5) });
         if (d <= 2) yield* g.loseLife(q, 1, '塌方');
         else if (d <= 4) {
-          if (q.seat === g.s.active) {
-            q.miss++;
-            throw new EndTurn('塌方');
-          }
           q.miss++;
+          g.log(`${q.name} 被困在碎石里，会失去下一回合`, { seat: q.seat });
+          if (q.seat === g.s.active) end = true;
         }
       }
+      if (end) throw new EndTurn('塌方');
     },
     *fire(g, p) {
       const [d] = yield* g.roll(p, 1, '火灾', {});
@@ -534,7 +577,9 @@ register({
       },
     },
     living_statue: {
-      winCheck: (g, p) => p.objects.some((o) => CARD[o.id].type === 'magic' && CARD[o.id].sub === 'weapon') || p.objects.some((o) => o.enchanted),
+      // 要用属于魔法物品的武器击败它（魔法物品不能用时不算；武僧、牧师不用武器）
+      winCheck: (g, p) => !isChar2(p, 'monk') && !isChar2(p, 'priest')
+        && ((magicUsable(g.s) && p.objects.some((o) => CARD[o.id].type === 'magic' && CARD[o.id].sub === 'weapon')) || p.objects.some((o) => o.enchanted)),
     },
     goblin_ambusher: {
       *onDefeat(g, p) {
@@ -700,6 +745,8 @@ register({
     finger_of_death: {
       when: ['battle'],
       target: true,
+      // 原文是“即将与之战斗”：灵能战斗不能用
+      usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic,
       rate: 0.5,
       *battle(g, p, c, foe) {
         if ('seat' in foe) {
@@ -710,36 +757,47 @@ register({
         return { result: 'win' };
       },
     },
-    weakness: { when: ['battle'], target: true, usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic, rate: 0.3, *battle() { return { extra: 3 }; } },
+    // 角色的力量不能因此低于印刷的力量值
+    weakness: {
+      when: ['battle'],
+      target: true,
+      usable: (g, p, f) => !(f as { psychic?: boolean })?.psychic && !(f && 'seat' in f && strength(g.s, f) <= (CHARACTER[f.char ?? '']?.str ?? 0)),
+      rate: 0.3,
+      *battle(g, p, c, foe) {
+        if ('seat' in foe) return { extra: Math.max(0, Math.min(3, strength(g.s, foe) - (CHARACTER[foe.char ?? '']?.str ?? 0))) };
+        return { extra: 3 };
+      },
+    },
   },
   hooks: [
     {
       *moveRoll(g, p, steps, first) {
-        if (!first) return steps;
-        // 灌铅骰：直接选点数
-        const wd = p.objects.find((o) => o.id === 'weighted_dice');
-        if (wd && (yield* g.yesNo(p.seat, `移动骰掷出 ${steps}。要不要用灌铅骰改成想要的点数？`, '用灌铅骰', '不用', [-0.1, 0], { resp: { src: 'weighted_dice', stakes: 'blind' } }))) {
-          p.objects = p.objects.filter((o) => o !== wd);
-          g.discard(wd);
-          steps = Number(yield* g.ask(p.seat, 'choice', '走几格？', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: String(d) }))));
+        const magic = magicUsable(g.s);
+        // 羽衣：花命运重掷移动骰后可以补回 1 点命运
+        if (!first && magic && p.objects.some((o) => o.id === 'cloak_of_feathers') && p.fate < fateValue(p)) {
+          g.log(`【羽衣】：${p.name} 可以补回 1 点命运`, { seat: p.seat });
+          g.replenishFate(p, 1);
         }
+        // 灌铅骰已经直接选了点数：不再掷第二颗
+        const weighted = g.s.ext[`weighted${p.seat}`] === g.s.turn;
+        delete g.s.ext[`weighted${p.seat}`];
         // 亚马逊：掷两颗选一颗；火把在地牢里同理
-        if (isChar2(p, 'amazon') || (inDungeon(p.space) && p.objects.some((o) => o.id === 'torch'))) {
+        if (first && !weighted && (isChar2(p, 'amazon') || (inDungeon(p.space) && p.objects.some((o) => o.id === 'torch')))) {
           const d2 = g.d6();
           g.log(`再掷 1 颗：${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
           if (d2 !== steps) steps = Number(yield* g.ask(p.seat, 'choice', '用哪个点数移动？', [{ v: String(steps), label: `${steps} 格` }, { v: String(d2), label: `${d2} 格` }]));
         }
-        // 迅捷护符
-        if (steps === 1 && p.objects.some((o) => o.id === 'amulet_of_speed') && (yield* g.yesNo(p.seat, '迅捷护符：掷出了 1，要不要重掷？', '重掷', '不用', [0.5, 0], { resp: { src: 'amulet_of_speed' } }))) {
+        // 迅捷护符：每次移动骰掷出 1 都可以重掷（含花命运重掷出的 1）
+        if (steps === 1 && !weighted && magic && p.objects.some((o) => o.id === 'amulet_of_speed') && (yield* g.yesNo(p.seat, '迅捷护符：掷出了 1，要不要重掷？', '重掷', '不用', [0.5, 0], { resp: { src: 'amulet_of_speed' } }))) {
           steps = g.d6();
           g.log(`迅捷护符：重掷 ${steps}`, { kind: 'roll', dice: [steps], seat: p.seat });
         }
         const amu = p.objects.find((o) => o.id === 'amulet_of_speed');
-        if (steps === 6 && amu && (yield* g.yesNo(p.seat, '迅捷护符：掷出了 6，要不要弃掉护符，传送到本区域任意一格？', '传送', '照常移动', [0, 0.1], { resp: { src: 'amulet_of_speed', stakes: 'blind' } }))) {
+        if (steps === 6 && amu && !weighted && magic && (yield* g.yesNo(p.seat, '迅捷护符：掷出了 6，要不要弃掉护符，传送到本区域任意一格？', '传送', '照常移动', [0, 0.1], { resp: { src: 'amulet_of_speed', stakes: 'blind' } }))) {
           p.objects = p.objects.filter((o) => o !== amu);
           g.discard(amu);
-          const ring = p.space.startsWith('d') ? DUNGEON : p.space.startsWith('o') ? OUTER_R : MIDDLE_R;
-          const v = yield* g.ask(p.seat, 'target', '传送到哪一格？', ring.filter((x) => x !== p.space).map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
+          const ring = sameRegion(g, p);
+          const v = yield* g.ask(p.seat, 'target', '传送到哪一格？', ring.map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
           g.moveTo(p, v, '传送');
           return 'land';
         }
@@ -754,11 +812,11 @@ register({
         for (const o of p.objects) {
           if (o.id === 'chest') opts.push({ v: 'dg:use:' + o.uid, label: '打开箱子', hint: `掷骰不超过技巧 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
           if (o.id === 'blood_stone' && magic && p.lives >= 2 && g.s.ext[`bstone${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用血石：失去 1 条生命，掷骰看结果', rate: -0.3 });
-          if (kindOf2(o.id) === 'elixir_of_rage' || kindOf2(o.id) === 'elixir_of_wrath') opts.push({ v: 'dg:use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: -0.3 });
-          if (o.id === 'cloak_of_feathers') opts.push({ v: 'dg:use:' + o.uid, label: '弃掉【羽衣】，传送到本区域任意一格', rate: -0.3 });
+          if ((kindOf2(o.id) === 'elixir_of_rage' || kindOf2(o.id) === 'elixir_of_wrath') && magic) opts.push({ v: 'dg:use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: -0.3 });
+          if (o.id === 'cloak_of_feathers' && magic) opts.push({ v: 'dg:use:' + o.uid, label: '弃掉【羽衣】，传送到本区域任意一格（代替移动）', rate: -0.3 });
           if (o.id === 'book_of_diablerie' && magic && p.followers.length && p.spells.length < spellLimitOf(g, p) && g.s.ext[`diab${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用魔道之书：弃掉 1 名随从，换 1 个法术', rate: -0.2 });
-          if (o.id === 'totem_staff' && p.trophies.length && p.lives < lifeValue(p) && g.s.ext[`totem${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用图腾杖：弃掉 1 张战利品，治疗 2 条生命', rate: 0.3 });
-          if (o.id === 'gold_seeker' && p.space === 'o20') opts.push({ v: 'dg:use:' + o.uid, label: '弃掉【寻金器】，换 3 金币', rate: 0.2 });
+          if (o.id === 'totem_staff' && magic && p.trophies.length && p.lives < lifeValue(p) && g.s.ext[`totem${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用图腾杖：弃掉 1 张战利品，治疗 2 条生命', rate: 0.3 });
+          if (o.id === 'gold_seeker' && magic && SPACE_KIND(p.space) === 'ruins') opts.push({ v: 'dg:use:' + o.uid, label: '弃掉【寻金器】，换 3 金币', rate: 0.2 });
         }
         return opts;
       },
@@ -822,23 +880,25 @@ register({
             g.log(`${p.name} 本回合技巧 +3`, { seat: p.seat });
           }
         } else if (o.id === 'cloak_of_feathers') {
-          const ring = p.space.startsWith('d') ? DUNGEON : p.space.startsWith('o') ? OUTER_R : p.space.startsWith('m') ? MIDDLE_R : [];
+          const ring = sameRegion(g, p);
           if (!ring.length) return true;
           drop();
-          const to = yield* g.ask(p.seat, 'target', '传送到哪一格？', ring.filter((x) => x !== p.space).map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
+          const to = yield* g.ask(p.seat, 'target', '传送到哪一格？', ring.map((x) => ({ v: x, label: spaceName(x) })), { spaces: ring });
           g.moveTo(p, to, '乘羽衣飞');
           return 'land';
         } else if (o.id === 'book_of_diablerie') {
           g.s.ext[`diab${p.seat}`] = g.s.turn;
           const fol = p.followers;
-          const pickF = yield* g.ask(p.seat, 'drop', '弃掉哪名随从？', fol.map((x) => ({ v: String(x.uid), label: cardName(x.id) })));
-          yield* g.loseFollower(p, fol.find((x) => String(x.uid) === pickF)!, '恶魔学之书');
+          const pickF = yield* g.ask(p.seat, 'drop', '弃掉哪名随从？', fol.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: CARD[x.id]?.mods ? -0.5 : 0 })));
+          yield* g.loseFollower(p, fol.find((x) => String(x.uid) === pickF)!, '魔道之书');
           yield* g.fixObjects(p);
           yield* g.gainSpell(p, 1);
         } else if (o.id === 'totem_staff') {
           g.s.ext[`totem${p.seat}`] = g.s.turn;
-          const t = p.trophies[0];
-          p.trophies = p.trophies.slice(1);
+          const tv = (c: CardInst) => CARD[c.id]?.str ?? CARD[c.id]?.craft ?? 0;
+          const pick = p.trophies.length === 1 ? String(p.trophies[0].uid) : yield* g.ask(p.seat, 'drop', '图腾杖：弃掉哪张战利品？', p.trophies.map((x) => ({ v: String(x.uid), label: `${cardName(x.id)}（${tv(x)}）`, rate: -tv(x) / 10 || 0 })));
+          const t = p.trophies.find((x) => String(x.uid) === pick)!;
+          p.trophies = p.trophies.filter((x) => x !== t);
           g.discard(t);
           g.heal(p, 2);
         } else if (o.id === 'gold_seeker') {
@@ -849,7 +909,7 @@ register({
       },
       *turnStart(g, p) {
         // 学识之书：回合开始可以补 1 个法术
-        if (p.objects.some((o) => o.id === 'book_of_lore') && p.spells.length < spellLimitOf(g, p)) yield* g.gainSpell(p, 1);
+        if (p.objects.some((o) => o.id === 'book_of_lore') && magicUsable(g.s) && p.spells.length < spellLimitOf(g, p)) yield* g.gainSpell(p, 1);
         // 地牢之门、哥布林掘洞者的机会只到下一回合
         expireNextTurn(g, `door${p.seat}`);
         expireNextTurn(g, `tunnel${p.seat}`);
@@ -866,11 +926,74 @@ register({
           g.log('驼背人留在了地牢里', { seat: p.seat });
           yield* g.loseFollower(p, f, '驼背人留在地牢');
         }
-        // 剑客：在田野可以多抽一张
-        void kind;
+        // 剑客：停在田野时可以多抽 1 张（两张都要遭遇）
+        delete g.s.ext[`swash${p.seat}`];
+        if (kind === 'fields' && isChar2(p, 'swashbuckler')
+          && (yield* g.yesNo(p.seat, '剑客：要不要在田野多抽 1 张冒险牌？（抽到的都要遭遇）', '多抽 1 张', '照常', [p.lives >= 3 ? 0.2 : -0.3, 0], { resp: { src: 'char:swashbuckler' } }))) g.s.ext[`swash${p.seat}`] = true;
+        // 怪物坑、召唤法阵：先抽牌 / 召唤敌人，再和格上原有的牌一起按遭遇编号结算
+        if (inDungeon(p.space) && (kind === 'monster_pit' || kind === 'summoning_circle')) {
+          if (kind === 'monster_pit') yield* monsterPitDraw(g, p);
+          else yield* summonEnemy(g, p);
+          g.s.ext[`dgPre${p.seat}`] = p.space;
+        }
       },
       extraDraw(g, p) {
-        return isChar2(p, 'swashbuckler') && SPACE_KIND(p.space) === 'fields' ? 1 : 0;
+        if (!g.s.ext[`swash${p.seat}`]) return 0;
+        delete g.s.ext[`swash${p.seat}`];
+        return 1;
+      },
+      // 灌铅骰：在掷移动骰之前决定，直接选点数
+      *beforeRoll(g, p, n, why) {
+        if (why !== '移动' || p.seat !== g.s.active) return;
+        const wd = p.objects.find((o) => o.id === 'weighted_dice');
+        if (!wd || !(yield* g.yesNo(p.seat, '要掷移动骰了：要不要用【灌铅骰】，直接选点数？（用后弃掉）', '用灌铅骰', '照常掷骰', [-0.3, 0], { resp: { src: 'weighted_dice', stakes: 'blind' } }))) return;
+        p.objects = p.objects.filter((o) => o !== wd);
+        g.discard(wd, p);
+        g.s.ext[`weighted${p.seat}`] = g.s.turn;
+        return Number(yield* g.ask(p.seat, 'choice', '【灌铅骰】：移动骰要几点？', [1, 2, 3, 4, 5, 6].map((d) => ({ v: String(d), label: `${d} 点`, rate: d === 4 ? 0.1 : 0 }))));
+      },
+      // 灌铅骰：攻击骰直接取 6；屠哥布林者
+      fightMenu(g, p, psychic, vs, tags) {
+        const opts: Option[] = [];
+        if (vs && !tags.includes('weighted') && p.objects.some((o) => o.id === 'weighted_dice')) opts.push({ v: 'dg:weighted', label: '用【灌铅骰】：攻击骰直接取 6（用后弃掉）', rate: 0.1, uses: 'object' });
+        return opts;
+      },
+      *fightAction(g, p, v, psychic, vs, tags) {
+        if (v !== 'dg:weighted') return null;
+        tags.push('weighted');
+        const wd = p.objects.find((o) => o.id === 'weighted_dice');
+        if (!wd) return null;
+        p.objects = p.objects.filter((o) => o !== wd);
+        g.discard(wd, p);
+        g.log(`${p.name} 用灌铅骰把攻击骰定为 6`, { seat: p.seat });
+        return { fixedRoll: 6 };
+      },
+      fightBonus(g, p, psychic, vs) {
+        return goblinSlayerBonus(g, p, psychic, vs);
+      },
+      // 复原：也能防止自己的随从被杀死
+      *followerKilled(g, p, f) {
+        const sp = p.spells.find((c) => c.id === 'restoration');
+        if (!sp || !canCastNow(g, p) || !p.followers.includes(f) || f.raised || f.charmed || f.id === 'cursed_by_a_hag' || f.id === 'poltergeist') return false;
+        const worth = !!CARD[f.id]?.mods || ['maiden', 'unicorn', 'prince', 'princess', 'mule', 'gnome', 'guide'].includes(kindOf2(f.id));
+        if (!(yield* g.yesNo(p.seat, `${cardName(f.id)}就要被杀死了，要不要施放【复原】保住它？`, '施放', '不施放', [worth ? 0.4 : -0.2, 0], { resp: { src: 'restoration' } }))) return false;
+        if (!(yield* castSpell(g, p, sp))) return false;
+        g.log(`【复原】保住了${cardName(f.id)}`, { seat: p.seat });
+        return true;
+      },
+      // 时间漩涡：要失去回合时可以施放，抵消这次损失
+      *skipTurn(g, p) {
+        const sp = p.spells.find((c) => c.id === 'temporal_vortex');
+        if (!sp || !canCastNow(g, p)) return false;
+        if (!(yield* g.yesNo(p.seat, '你要失去这一回合了：要不要施放【时间漩涡】抵消这次损失？', '施放', '失去回合', [0.6, 0], { resp: { src: 'temporal_vortex' } }))) return false;
+        if (!(yield* castSpell(g, p, sp))) return false;
+        g.log('【时间漩涡】：失去的回合被抵消了', { seat: p.seat });
+        return true;
+      },
+      // 亚马逊：和角色战斗落败或打平时也可以重打一次（和生物的战斗在核心里处理）
+      *refight(g, p, result, psychic, vs) {
+        if (psychic || !isChar2(p, 'amazon') || !('seat' in vs)) return false;
+        return yield* g.yesNo(p.seat, `${result === 'lose' ? '输了' : '打平了'}：亚马逊可以不算这次，再打一次（第二次的结果必须接受）`, '重打', '接受', [0.6, 0], { resp: { src: 'char:amazon' } });
       },
     },
   ],
@@ -885,4 +1008,6 @@ function* trapDoor(g: Game, p: Player): Gen {
 }
 
 const SPACE_KIND = (id: string) => SPACE[id]?.kind;
+/** 同一区域里的其他格子（迅捷护符、羽衣） */
+const sameRegion = (g: Game, p: Player) => Object.keys(g.s.spaces).filter((id) => id !== p.space && SPACE[id] && SPACE[id].region === SPACE[p.space]?.region);
 const spellLimitOf = (g: Game, p: Player) => spellLimit(g.s, p);
