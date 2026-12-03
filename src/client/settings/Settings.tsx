@@ -99,16 +99,17 @@ export function Settings() {
               <h2>{name}</h2>
               <small>{page.brief}</small>
             </div>
-            <div class="set-presets" title="一键预设：只改动画与特效">
+            {/* 预设只改动画与特效：只在这两页显示，免得在别的页以为它会改这一页的设置 */}
+            {(tab === 'anim' || tab === 'vfx') && <div class="set-presets" title="一键预设：只改动画与特效">
               <span>预设</span>
               {PRESETS.map(([id, label, hint]) => (
                 <button type="button" class={`set-preset p-${id} ${cur === id ? 'on' : ''}`} title={hint} onClick={() => applyFxPreset(id)}>{label}</button>
               ))}
-            </div>
+            </div>}
           </header>
           <div class="set-body"><Body /></div>
           <footer class="set-foot">
-            <button type="button" class="st-btn" onClick={page.reset}>↺ 恢复本页默认</button>
+            <button type="button" class="st-btn" onClick={() => confirm(`把“${name}”这一页的设置都恢复成默认？`) && page.reset()}>↺ 恢复本页默认</button>
             <span>改动即时生效 · Esc 关闭</span>
           </footer>
         </div>

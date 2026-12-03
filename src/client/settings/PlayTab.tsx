@@ -23,8 +23,8 @@ export function PlayTab() {
         <Row label="悔棋前二次确认" hint="点“悔一步”后要再点一次才撤回，防止误触">
           <Toggle label="悔棋前二次确认" on={!!p.undoConfirm} set={(v) => setPrefs({ undoConfirm: v })} />
         </Row>
-        <Row label="新手引导" hint="对局中按局面弹出提示，也会介绍已开启扩展的新机制">
-          <Toggle label="新手引导" on={p.tutorial !== false} set={(v) => setPrefs({ tutorial: v })} />
+        <Row label="新手引导" hint="对局中按局面弹出提示，也会介绍已开启扩展的新机制。重新打开时，看过的提示会从头再出现">
+          <Toggle label="新手引导" on={p.tutorial !== false} set={(v) => { if (v) resetTips(); setPrefs({ tutorial: v }); }} />
           <button type="button" class="st-btn" title="已经看过、点过“知道了”的提示会重新出现" onClick={() => { resetTips(); toast('已重置：看过的提示会重新出现'); }}>重置已看过的提示</button>
         </Row>
       </Sec>

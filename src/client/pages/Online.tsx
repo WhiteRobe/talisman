@@ -20,7 +20,7 @@ export function Online() {
         {u && (
           <div class="who">
             {u.name}{u.guest && '（游客）'}
-            <button type="button" class="btn small" onClick={() => api.logout().then(() => (me.value = null))}>退出</button>
+            <button type="button" class="btn small" onClick={() => api.logout().then(() => (me.value = null))}>退出登录</button>
           </div>
         )}
       </header>
@@ -46,7 +46,7 @@ export function Login() {
   return (
     <div class="panel login">
       <h2>登录</h2>
-      <input class="input" placeholder="用户名（2–16 位）" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+      <input class="input" placeholder="用户名（2–16 位）" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === 'Enter' && pw && run(() => api.login(name, pw))} />
       <input class="input" type="password" placeholder="密码（6 位以上）" value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} onKeyDown={(e) => e.key === 'Enter' && run(() => api.login(name, pw))} />
       <div class="row">
         <button type="button" class="btn primary" disabled={busy} onClick={() => run(() => api.login(name, pw))}>登录</button>

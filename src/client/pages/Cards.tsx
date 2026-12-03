@@ -1,7 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { CARDS, CHARACTERS, PACKS } from '../../data';
 import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
+import { PACK_ORDER } from './Options';
 
 const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'follower', 'place', 'spell'] as const;
 /** 图鉴里不单独列出的牌堆（购买牌、护符、任务、结局、阵营标记） */
@@ -13,6 +14,19 @@ export function Cards() {
   const [open, setOpen] = useState<string | null>(null);
   const [openChar, setOpenChar] = useState<string | null>(null);
   const [pack, setPack] = useState('base');
+  // 卡牌大图：Esc 关掉（和对局里一样）
+  useEffect(() => {
+    if (!open && !openChar) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(null);
+      setOpenChar(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, openChar]);
+  // 扩展的顺序和首页选扩展时一样
+  const packs = [...PACKS].sort((a, b) => PACK_ORDER.indexOf(a.id) - PACK_ORDER.indexOf(b.id));
   const list = CARDS.filter((c) => c.pack === pack && !HIDDEN_DECKS.includes(c.deck) && c.type === tab && !/_(r|d|f|t|c|h|w|s|b|x|v|g|n|e|u|k|adv)$/.test(c.id));
   return (
     <div class="page">
@@ -21,7 +35,7 @@ export function Cards() {
         <h1>卡牌图鉴</h1>
       </header>
       <div class="seg wrap">
-        {PACKS.map((p) => <button type="button" class={pack === p.id ? 'on' : ''} onClick={() => setPack(p.id)}>{p.name}</button>)}
+        {packs.map((p) => <button type="button" class={pack === p.id ? 'on' : ''} onClick={() => setPack(p.id)}>{p.name}</button>)}
       </div>
       <div class="seg wrap">
         {TABS.map((t) => <button type="button" class={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'character' ? '角色' : TYPE_ZH[t]}</button>)}
@@ -35,8 +49,8 @@ export function Cards() {
             </div>
           ))}
       </div>
-      {open && <div class="modal" onClick={() => setOpen(null)}><div class="modal-card"><CardView id={open} size="lg" /></div></div>}
-      {openChar && <div class="modal" onClick={() => setOpenChar(null)}><div class="modal-card"><CharacterCard id={openChar} /></div></div>}
+      {open && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpen(null)}><div class="modal-card"><CardView id={open} size="lg" /></div></div>}
+      {openChar && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpenChar(null)}><div class="modal-card"><CharacterCard id={openChar} /></div></div>}
     </div>
   );
 }

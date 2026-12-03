@@ -26,6 +26,8 @@ const SHORT: Record<string, string> = {
   deep_realms: '城市和地下城底下的深渊',
   promo: '两张特别的牌和两个新结局',
 };
+/** 扩展的展示顺序（基础版在前，其余按上面的分组）：卡牌图鉴的扩展标签也按这个排 */
+export const PACK_ORDER = ['base', ...GROUPS.flatMap((g) => g.ids)];
 /** 依赖：开启前必须先开的扩展 */
 const NEEDS: Record<string, string[]> = { deep_realms: ['city', 'dungeon'] };
 const RECOMMENDED = ['reaper', 'dungeon', 'city', 'highland', 'woodland'];
@@ -86,7 +88,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
           <h3>扩展 <span class="muted">已选 {n} / {all.length}</span></h3>
           <div class="chips">
             <button type="button" class={`chip ${n === 0 ? 'on' : ''}`} onClick={() => setPacks([])}>只玩基础版</button>
-            <button type="button" class="chip" onClick={() => setPacks(RECOMMENDED)}>推荐组合</button>
+            <button type="button" class={`chip ${n === RECOMMENDED.length && RECOMMENDED.every(has) ? 'on' : ''}`} title={`${RECOMMENDED.map((x) => NAME[x]).join('、')}`} onClick={() => setPacks(RECOMMENDED)}>推荐组合</button>
             <button type="button" class={`chip ${n === all.length ? 'on' : ''}`} onClick={() => setPacks(all)}>全部扩展</button>
           </div>
         </div>

@@ -9,7 +9,7 @@ import '../achievements/achievements.css';
 import { go, prefs, setPrefs } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
 import { audioPrefs, setAudioPrefs, setMusicTrack } from '../audio';
-import { openSettings } from '../settings/state';
+import { openSettings, resetTips } from '../settings/state';
 import { HeroBanner, SaveAvatars } from './HomeBanner';
 
 const AI_NAMES = ['阿尔德', '贝琳', '卡斯帕', '黛芙妮', '埃德蒙', '菲奥娜'];
@@ -67,6 +67,10 @@ export function Home() {
   const [saves, setSaves] = useState(listSaves());
   const [io, setIo] = useState<IoMsg | null>(null);
   const [dragging, setDragging] = useState(false);
+  // 存档多时先列最近的 12 份，其余点“显示全部”再展开
+  const [allSaves, setAllSaves] = useState(false);
+  // 最近一局没打完的：横幅上放一个“继续上一局”，不用往下翻
+  const last = saves.find((s) => !s.summary.over);
   const fileRef = useRef<HTMLInputElement>(null);
   const doImport = (files: { name: string; text: string }[]) => {
     if (!files.length) return;
@@ -110,9 +114,15 @@ export function Home() {
         <div class="hero-title">
           <h1>圣符国度</h1>
           <p>Talisman · 修订第四版</p>
+          {last && (
+            <button type="button" class="btn primary hero-continue" onClick={() => go(`/offline/${last.id}`)}>
+              ▶ 继续上一局
+              <small>第 {last.summary.round} 轮 · {last.summary.chars.map((c, i) => (c ? CHARACTER[c]?.name : null) ?? last.seats[i]?.name).join('、')}</small>
+            </button>
+          )}
         </div>
         <div class="hero-audio">
-          <button type="button" class="btn ghost" title={snd ? '静音（音量在“设置 → 声音”里调）' : '打开声音'} onClick={() => setAudioPrefs({ music: !snd, sfx: !snd, ambient: !snd })}>{snd ? '🔊' : '🔇'}</button>
+          <button type="button" class="btn ghost" title={snd ? '静音（音量在“设置 → 声音”里调）' : '打开声音'} aria-label={snd ? '静音' : '打开声音'} aria-pressed={!snd} onClick={() => setAudioPrefs({ music: !snd, sfx: !snd, ambient: !snd })}>{snd ? '🔊' : '🔇'}</button>
           <button type="button" class="btn ghost home-gear" title="设置：游戏性、动画、特效、画面、声音、界面" onClick={() => openSettings()}>⚙ 设置</button>
         </div>
       </HeroBanner>
@@ -153,10 +163,10 @@ export function Home() {
               <b>{n} 人</b>（{humans.slice(0, n).filter(Boolean).length || 1} 名真人）
               <span class="muted"> · {optionsSummary(opts)}</span>
             </div>
-            <button type="button" class={`chip tut-chip ${prefs.value.tutorial !== false ? 'on' : ''}`} title="对局中按局面弹出提示，也会介绍已开启扩展的新机制" onClick={() => {
+            <button type="button" class={`chip tut-chip ${prefs.value.tutorial !== false ? 'on' : ''}`} title="对局中按局面弹出提示，也会介绍已开启扩展的新机制。也可以在 ⚙ 设置 → 游戏性 里开关" onClick={() => {
               const on = prefs.value.tutorial === false;
-              // 重新打开引导时，之前看过的提示也重新出现
-              if (on) localStorage.removeItem('tl.tips.v1');
+              // 重新打开引导时，之前看过的提示也重新出现（和设置 → 游戏性里的开关一样）
+              if (on) resetTips();
               setPrefs({ tutorial: on });
             }}>💡 新手引导{prefs.value.tutorial !== false ? '：开' : '：关'}</button>
             <button type="button" class="btn primary start-btn" onClick={start}>开始冒险</button>
@@ -194,7 +204,7 @@ export function Home() {
             )}
             {!saves.length && <div class="empty-hint">还没有存档。开一局吧！</div>}
             <div class="saves">
-              {saves.slice(0, 12).map((s) => (
+              {(allSaves ? saves : saves.slice(0, 12)).map((s) => (
                 <div class="save2">
                   <button type="button" class="save-main" onClick={() => go(s.summary.over ? `/replay/local:${s.id}` : `/offline/${s.id}`)}>
                     <span class="sv-top">
@@ -211,10 +221,13 @@ export function Home() {
                     <small>{s.summary.over ? '点开看回放' : '点击继续'} · {new Date(s.updatedAt).toLocaleString()}</small>
                   </button>
                   <button type="button" class="save-exp" title={s.summary.over ? '导出回放文件' : '导出存档文件'} onClick={() => exportOne(s)}>⤓</button>
-                  <button type="button" class="save-del" title="删除存档" onClick={() => { if (confirm('删除这个存档？')) { deleteSave(s.id); setSaves(listSaves()); } }}>✕</button>
+                  <button type="button" class="save-del" title="删除存档" onClick={() => { if (confirm('删除这个存档？删了就找不回来了。')) { deleteSave(s.id); setSaves(listSaves()); } }}>✕</button>
                 </div>
               ))}
             </div>
+            {saves.length > 12 && (
+              <button type="button" class="btn small ghost saves-more" onClick={() => setAllSaves(!allSaves)}>{allSaves ? '只看最近 12 份' : `显示全部 ${saves.length} 份存档`}</button>
+            )}
           </section>
           <p class="note">非商业的爱好者复刻，仅供自娱。Talisman 的名称、规则与版图美术版权归 Games Workshop 及其授权方所有。</p>
         </aside>

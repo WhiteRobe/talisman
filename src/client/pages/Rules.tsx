@@ -7,7 +7,7 @@ export function Rules() {
     <div class="page rules">
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
-        <h1>规则速查</h1>
+        <h1>规则说明</h1>
       </header>
       <section class="panel">
         <h2>目标</h2>
