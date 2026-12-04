@@ -47,6 +47,8 @@ export interface RedrawCell {
   /** 主矩形与拐角格伸出去的附加区（格线描它们的并集轮廓） */
   rect: Rect; extra: Rect[];
   name: string; summary: string;
+  /** 名牌往右让出的距离（格子左上角有指引徽章时，名牌挪到徽章右边，别被盖住） */
+  indent: number;
 }
 /** 叠在风景上的覆盖风景（龙之国度 / 大灾变，见 board-overlay.ts）：带透明羽化边的图，贴在 rect */
 export interface RedrawOverlay { id: string; href: string; rect: Rect }
@@ -67,6 +69,8 @@ export interface RedrawOpts {
   space?: (id: string) => SpaceDef | undefined;
   summary?: (id: string) => string | undefined;
   overlays?: string[];
+  /** 名牌往右让出的距离（版图图片坐标）：主版图上有指引徽章的格子 */
+  indent?: (id: string) => number;
 }
 
 /** 规则摘要（放大后名牌第二行）：完整规则文字悬停格子时看 */
@@ -133,7 +137,7 @@ export function redrawPlan(board: string, has: (key: string) => boolean = hasArt
   if (!sceneId) return null;
   const cells = Object.entries(opts.rects ?? lay.rects).map(([id, rect]): RedrawCell => {
     const sp = opts.space ? opts.space(id) : SPACE[id];
-    return { id, rect, extra: lay.extra[id] ?? [], name: sp?.name ?? id, summary: opts.summary?.(id) ?? (sp ? ruleSummary(sp) : '') };
+    return { id, rect, extra: lay.extra[id] ?? [], name: sp?.name ?? id, summary: opts.summary?.(id) ?? (sp ? ruleSummary(sp) : ''), indent: opts.indent?.(id) ?? 0 };
   });
   // 覆盖风景跟着风景的画风走（scene-b → <spot>-b）；占位时不贴
   const overlays = sceneId === SCENE_PLACEHOLDER ? [] : (opts.overlays ?? []).flatMap((spot): RedrawOverlay[] => {
@@ -179,15 +183,17 @@ export const textWidth = (s: string, size: number) => [...s].reduce((w, ch) => w
  * 名牌的位置：转正后的格子左上角（转正 = 绕格子中心转 -up 度，所以版图怎么转名牌都在屏幕上这格的左上角、文字朝上）。
  * 坐标都在“转正坐标系”里（BoardArt 外面套 rotate(-up, cx, cy)）。detail：多一行规则摘要；名牌不超过格子宽度。
  */
-export function plateBox(r: Rect, up: number, name: string, summary: string, detail: boolean) {
+export function plateBox(r: Rect, up: number, name: string, summary: string, detail: boolean, indent = 0) {
   const b = uprightBox(r, up);
-  const maxW = b.w - PLATE_INSET * 2;
+  // 让出左上角的指引徽章（格子太窄时最多让到只剩一半宽）
+  const ind = Math.max(0, Math.min(indent, b.w / 2 - PLATE_INSET));
+  const maxW = b.w - PLATE_INSET * 2 - ind;
   const showSum = detail && !!summary;
   const nameSize = Math.min(PLATE_FONT.name, (maxW - PLATE_PAD * 2) / Math.max(1, textWidth(name, 1)));
   const sumSize = showSum ? Math.min(PLATE_FONT.sum, (maxW - PLATE_PAD * 2) / Math.max(1, textWidth(summary, 1))) : 0;
   const w = Math.min(maxW, Math.max(textWidth(name, nameSize), showSum ? textWidth(summary, sumSize) : 0) + PLATE_PAD * 2);
   const h = nameSize * 1.45 + (showSum ? sumSize * 1.35 : 0) + 4;
-  const x = b.cx - b.w / 2 + PLATE_INSET, y = b.cy - b.h / 2 + PLATE_INSET;
+  const x = b.cx - b.w / 2 + PLATE_INSET + ind, y = b.cy - b.h / 2 + PLATE_INSET;
   return {
     cx: b.cx, cy: b.cy, x, y, w, h, nameSize, sumSize,
     nameY: y + 2 + nameSize * 0.75, sumY: y + 2 + nameSize * 1.45 + sumSize * 0.68,

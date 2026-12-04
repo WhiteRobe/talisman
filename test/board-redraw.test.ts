@@ -194,6 +194,19 @@ describe('名牌几何', () => {
     expect(c.y).toBeCloseTo(u.cy - u.h / 2 + 9);
     expect(c.sumSize).toBe(0);
   });
+  it('格子左上角有指引徽章：名牌往右让出徽章，仍不超出格子；redrawPlan 带上让位', () => {
+    const r: Rect = [100, 200, 300, 416];
+    const a = plateBox(r, 0, '威能之门', '', false);
+    const b = plateBox(r, 0, '威能之门', '', false, 82);
+    expect(b.x - a.x).toBeCloseTo(82);
+    expect(b.x + b.w).toBeLessThanOrEqual(300 - 9 + 0.01);
+    // 窄格最多让到一半
+    const n = plateBox([0, 0, 120, 200], 0, '威能之门', '', false, 82);
+    expect(n.x).toBeLessThanOrEqual(60);
+    const plan = redrawPlan('main', () => true, 'scene-b', { indent: (id) => (id === 'm0' ? 82 : 0) })!;
+    expect(plan.cells.find((c) => c.id === 'm0')!.indent).toBe(82);
+    expect(plan.cells.find((c) => c.id === 'm1')!.indent).toBe(0);
+  });
   it('长摘要缩小字号，不超出格子', () => {
     const r: Rect = [0, 0, 120, 200];
     const p = plateBox(r, 0, '天命之约', '掷 2 骰 · 抽差值张抽差值张', true);

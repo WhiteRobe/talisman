@@ -51,7 +51,8 @@ export function Play() {
                 {humans[i] ? (
                   <input class="input seat-name" value={names[i]} maxLength={8} aria-label={`座位 ${i + 1} 名字`} onInput={(e) => setNames(names.map((x, j) => (j === i ? (e.target as HTMLInputElement).value : x)))} />
                 ) : <>
-                  <span class="seat-name ai-name">AI·{AI_NAMES[i]}</span>
+                  {/* 座位卡窄：名字省掉“AI·”前缀（旁边的难度胶囊和 AI 开关已经说明是 AI），完整名字悬停看 */}
+                  <span class="seat-name ai-name" title={`AI·${AI_NAMES[i]}`}>{AI_NAMES[i]}</span>
                   <AiLevelPick value={levels[i]} set={(v) => setLevels(levels.map((x, j) => (j === i ? v : x)))} />
                 </>}
                 <button type="button" class="seat-toggle" title="切换真人 / AI" onClick={() => setHumans(humans.map((h, j) => (j === i ? !h : h)))}>{humans[i] ? '真人' : 'AI'}</button>
