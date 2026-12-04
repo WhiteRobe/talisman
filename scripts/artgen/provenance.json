@@ -6311,6 +6311,10 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.782Z"
  },
+ "characters/elf_gold": {
+  "by": "codex",
+  "at": "2026-12-04T11:35:26.646Z"
+ },
  "characters/elf_night": {
   "by": "codex",
   "at": "2026-12-03T16:18:03.740Z"
@@ -6322,6 +6326,10 @@
  "characters/ghoul": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.783Z"
+ },
+ "characters/ghoul_night": {
+  "by": "codex",
+  "at": "2026-12-04T11:35:26.329Z"
  },
  "characters/gladiator": {
   "by": "codex",
@@ -6371,9 +6379,17 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.784Z"
  },
+ "characters/minstrel_royal": {
+  "by": "codex",
+  "at": "2026-12-04T11:35:25.468Z"
+ },
  "characters/monk": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.785Z"
+ },
+ "characters/monk_frost": {
+  "by": "codex",
+  "at": "2026-12-04T11:35:25.985Z"
  },
  "characters/mutant": {
   "by": "codex",
@@ -6439,6 +6455,10 @@
   "by": "codex",
   "at": "2026-12-04T09:56:09.131Z"
  },
+ "characters/sorceress_royal": {
+  "by": "codex",
+  "at": "2026-12-04T11:34:21.366Z"
+ },
  "characters/spider_queen": {
   "by": "codex",
   "at": "2026-12-01T18:56:40.351Z"
@@ -6467,6 +6487,10 @@
   "by": "codex",
   "at": "2026-12-03T16:17:52.815Z"
  },
+ "characters/thief_night": {
+  "by": "codex",
+  "at": "2026-12-04T11:34:21.958Z"
+ },
  "characters/tinkerer": {
   "by": "codex",
   "at": "2026-12-01T17:24:55.676Z"
@@ -6478,6 +6502,10 @@
  "characters/troll": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.791Z"
+ },
+ "characters/troll_frost": {
+  "by": "codex",
+  "at": "2026-12-04T11:34:21.662Z"
  },
  "characters/troll_scarred": {
   "by": "codex",
@@ -6518,6 +6546,10 @@
  "characters/wizard": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.793Z"
+ },
+ "characters/wizard_frost": {
+  "by": "codex",
+  "at": "2026-12-04T11:34:20.576Z"
  },
  "characters/wizard_night": {
   "by": "codex",
@@ -6778,6 +6810,10 @@
  "ui/icons/crown": {
   "by": "codex",
   "at": "2026-12-02T16:38:50.197Z"
+ },
+ "ui/icons/crown_coin": {
+  "by": "codex",
+  "at": "2026-12-04T11:36:31.098Z"
  },
  "ui/icons/denizen": {
   "by": "codex",
