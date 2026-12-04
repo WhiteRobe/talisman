@@ -142,5 +142,5 @@ function Player({ setup, history, onExport }: { setup: GameSetup; history: Histo
     </span>
     </div>
   );
-  return <Board session={session} extra={controls} leave={{ to: '/stats', label: '回战绩', hint: '回到战绩与成就' }} />;
+  return <Board session={session} extra={controls} leave={{ to: '/stats', label: '回战绩', hint: '回到我的战绩' }} />;
 }

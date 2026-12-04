@@ -9,6 +9,7 @@ import { achievementRates, applyReport, myAchievements } from './achievements';
 import { myCosmetics, saveCosmetics } from './cosmetics';
 import { sanitizeConfig } from './room';
 import { buyItem, ledgerOf, settledOf, settleOffline, shopState } from './shop';
+import { ADMIN_ID, ADMIN_NAME, debugOp } from './debug';
 import type { AppDb, Identity } from './types';
 
 /**
@@ -24,6 +25,8 @@ export interface Backend {
   createRoom(o: { name: string; host: Identity; private: boolean; config: RoomConfig }): Promise<{ id: string; code: string }>;
   lookup(code: string): Promise<{ id: string } | null>;
   replayData(roomId: string): Promise<{ setup: GameSetup; history: HistoryEntry[] } | null>;
+  /** 本地部署：开调试账号 admin / admin（随意解锁、清除成就和外观）。线上 Worker 不设 */
+  debug?: boolean;
   /** 部署信息（本地模式会带上局域网地址，客户端据此生成邀请链接） */
   info(): Record<string, unknown>;
 }
@@ -33,7 +36,8 @@ const json = (data: unknown, status = 200, headers: Record<string, string> = {})
 
 export const fail = (msg: string, status = 400) => json({ error: msg }, status);
 
-const me = (u: Identity): Me => ({ id: u.id, name: u.name, guest: u.guest });
+const isAdmin = (b: Backend, u: Identity) => !!b.debug && u.id === ADMIN_ID;
+const me = (u: Identity, b?: Backend): Me => ({ id: u.id, name: u.name, guest: u.guest, ...(b && isAdmin(b, u) ? { admin: true } : {}) });
 
 const isHttps = (req: Request) => new URL(req.url).protocol === 'https:';
 
@@ -53,7 +57,7 @@ export async function currentUser(req: Request, secret: string): Promise<Identit
 
 async function login(req: Request, b: Backend, user: Identity): Promise<Response> {
   const token = await signSession(user, b.secret);
-  return json(me(user), 200, { 'Set-Cookie': sessionCookie(token, isHttps(req)) });
+  return json(me(user, b), 200, { 'Set-Cookie': sessionCookie(token, isHttps(req)) });
 }
 
 /** ip：限流用的客户端地址 */
@@ -66,7 +70,7 @@ export async function handleApi(req: Request, b: Backend, path: string, ip: stri
 
   if (path === '/api/me' && method === 'GET') {
     const u = await currentUser(req, b.secret);
-    return u ? json(me(u)) : fail('未登录', 401);
+    return u ? json(me(u, b)) : fail('未登录', 401);
   }
 
   if (path === '/api/logout' && method === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie(isHttps(req)) });
@@ -74,6 +78,12 @@ export async function handleApi(req: Request, b: Backend, path: string, ip: stri
   if ((path === '/api/register' || path === '/api/login') && method === 'POST') {
     if (!(await b.rateLimit('auth:' + ip, 20))) return fail('操作太频繁，请稍后再试', 429);
     const { username, password } = await readBody(req);
+    // 本地部署的调试账号：admin / admin 直接登录（第一次登录时建号）
+    if (b.debug && path === '/api/login' && typeof username === 'string' && username.toLowerCase() === ADMIN_NAME && password === 'admin') {
+      await b.db.run('INSERT OR IGNORE INTO users (id, username, pass_hash, created_at) VALUES (?, ?, ?, ?)', ADMIN_ID, ADMIN_NAME, await hashPassword('admin', b.pbkdf2Iterations), Date.now());
+      return login(req, b, { id: ADMIN_ID, name: ADMIN_NAME, guest: false });
+    }
+    if (b.debug && path === '/api/register' && typeof username === 'string' && username.toLowerCase() === ADMIN_NAME) return fail('这个名字留给本地调试账号');
     const bad = validateCredentials(username, password);
     if (bad) return fail(bad);
     const name = username as string;
@@ -126,6 +136,14 @@ export async function handleApi(req: Request, b: Backend, path: string, ip: stri
       const r = await saveCosmetics(b.db, user.id, await readBody(req));
       return typeof r === 'string' ? fail(r, r.startsWith('还没解锁') ? 403 : 400) : json(r);
     }
+  }
+
+  // 本地调试：随意解锁、清除成就和外观，加金冠币（只有本地部署的 admin 账号）
+  const dm = path.match(/^\/api\/debug\/([a-z-]+)$/);
+  if (dm && method === 'POST') {
+    if (!isAdmin(b, user)) return fail('接口不存在', 404);
+    const r = await debugOp(b.db, user.id, dm[1], await readBody(req));
+    return r === null ? fail('接口不存在', 404) : r ? fail(r) : json({ ok: true });
   }
 
   // 金冠币与商店：只有正式账号有（和成就一样）

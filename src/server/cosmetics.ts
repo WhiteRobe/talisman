@@ -1,7 +1,7 @@
-import { pointsOf } from '../shared/achievements';
-import { applyEquip, normalizeEquip, publicLook, unlockedRewards, type CosmeticsMine, type EquipCtx, type SeatLook } from '../shared/rewards';
+import { ACH, pointsOf } from '../shared/achievements';
+import { POINT_TIERS, REWARDS, applyEquip, normalizeEquip, publicLook, unlockedRewards, type CosmeticsMine, type EquipCtx, type SeatLook } from '../shared/rewards';
 import type { AppDb } from './types';
-import { ownedItems } from './shop';
+import { grantedItems } from './debug';
 
 /**
  * 成就奖励（外观）的装备存储（D1 和本地 node:sqlite 共用，见 migrations/0004_cosmetics.sql）。
@@ -12,26 +12,59 @@ import { ownedItems } from './shop';
 interface Ctx extends EquipCtx {
   points: number;
   charWins: Record<string, number>;
+  since: Record<string, number>;
+}
+
+/** 买下的商品和买下的时间（表还没建时当作没买过） */
+async function boughtItems(db: AppDb, user: string): Promise<{ id: string; at: number }[]> {
+  try {
+    const rows = await db.all<{ ref: string; at: number }>("SELECT ref, at FROM coin_ledger WHERE user_id = ? AND kind = 'buy'", user);
+    return rows.map((r) => ({ id: r.ref.slice(4), at: Number(r.at) }));
+  } catch {
+    return [];
+  }
 }
 
 async function ctxOf(db: AppDb, user: string): Promise<Ctx> {
-  const ids = (await db.all<{ ach_id: string }>('SELECT ach_id FROM achievement_unlocks WHERE user_id = ?', user)).map((r) => r.ach_id);
-  const rows = await db.all<{ counter: string; event: string; amount: number }>(
-    "SELECT counter, event, amount FROM achievement_progress WHERE user_id = ? AND (counter = 'chars' OR counter LIKE 'charwin:%')", user,
+  const achRows = (await db.all<{ ach_id: string; unlocked_at: number }>('SELECT ach_id, unlocked_at FROM achievement_unlocks WHERE user_id = ?', user))
+    .filter((r) => ACH[r.ach_id]).sort((a, b) => Number(a.unlocked_at) - Number(b.unlocked_at));
+  const ids = achRows.map((r) => r.ach_id);
+  const rows = await db.all<{ counter: string; event: string; amount: number; updated_at: number }>(
+    "SELECT counter, event, amount, updated_at FROM achievement_progress WHERE user_id = ? AND (counter = 'chars' OR counter LIKE 'charwin:%') ORDER BY updated_at", user,
   );
   const played = new Set<string>();
   const totals: Record<string, number> = {};
   const charWins: Record<string, number> = {};
+  // 解锁时间：成就款 = 成就解锁时间；点数档 = 点数够数的那一刻；角色胜场款 = 赢够局数的那一刻；商店款 = 买下的时间
+  const since: Record<string, number> = {};
+  const first = (id: string, at: number) => { if (!(id in since) || at < since[id]) since[id] = at; };
+  const winsAt: Record<string, number[]> = {};
   for (const r of rows) {
     if (r.counter === 'chars') played.add(r.event);
     else {
       totals[r.counter] = (totals[r.counter] ?? 0) + Number(r.amount);
       const c = r.counter.slice('charwin:'.length);
       charWins[c] = (charWins[c] ?? 0) + Number(r.amount);
+      (winsAt[c] ??= []).push(...Array<number>(Number(r.amount)).fill(Number(r.updated_at)));
     }
   }
-  // 商店里买下的（钱包表是后加的，读不到当作没买过）
-  return { unlocked: unlockedRewards(ids, totals, await ownedItems(db, user)), played, points: pointsOf(ids), charWins };
+  let pts = 0;
+  for (const r of achRows) {
+    const at = Number(r.unlocked_at);
+    for (const rw of ACH[r.ach_id].reward ?? []) first(rw, at);
+    const before = pts;
+    pts = pointsOf(ids.slice(0, ids.indexOf(r.ach_id) + 1));
+    for (const t of POINT_TIERS) if (before < t.points && pts >= t.points) for (const rw of t.rewards) first(rw, at);
+  }
+  for (const x of REWARDS) if (x.char && !x.shop && x.wins && winsAt[x.char]?.[x.wins - 1] !== undefined) first(x.id, winsAt[x.char][x.wins - 1]);
+  const bought = await boughtItems(db, user);
+  const granted = await grantedItems(db, user);
+  for (const x of [...bought, ...granted]) first(x.id, x.at);
+  const unlocked = unlockedRewards(ids, totals, bought.map((x) => x.id));
+  // 本地调试账号授予的（任何一件都行）
+  for (const x of granted) unlocked.add(x.id);
+  for (const id of Object.keys(since)) if (!unlocked.has(id)) delete since[id];
+  return { unlocked, played, points: pointsOf(ids), charWins, since };
 }
 
 async function storedEquip(db: AppDb, user: string): Promise<unknown> {
@@ -45,7 +78,7 @@ async function storedEquip(db: AppDb, user: string): Promise<unknown> {
 }
 
 const mineOf = (c: Ctx, equip: CosmeticsMine['equip']): CosmeticsMine =>
-  ({ equip, unlocked: [...c.unlocked].sort(), points: c.points, played: [...c.played].sort(), charWins: c.charWins });
+  ({ equip, unlocked: [...c.unlocked].sort(), points: c.points, played: [...c.played].sort(), charWins: c.charWins, since: c.since });
 
 /** 某个账号的装备、已解锁的奖励、成就点数、玩过的角色 */
 export async function myCosmetics(db: AppDb, user: string): Promise<CosmeticsMine> {

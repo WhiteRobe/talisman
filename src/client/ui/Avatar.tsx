@@ -1,4 +1,4 @@
-// 账号头像：登录正式账号后按宝库里装备的头像、头像框显示（cosmetics/ui 的 AccAvatar）；
+// 账号头像：登录正式账号后按设置 → 装扮里选的头像、头像框显示（cosmetics/ui 的 AccAvatar）；
 // 游客显示名字首字，没登录时显示默认的兜帽剪影。
 import type { Me } from '../../shared/protocol';
 import { publicLook } from '../../shared/rewards';

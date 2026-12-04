@@ -7,9 +7,11 @@ import { StaticDie } from '../game/fx/Dice';
 import { NameText, TitleTag } from '../cosmetics/ui';
 import { api } from '../api';
 import { achAccount, achMine, achSync, syncAch } from '../achievements/store';
-import { go, me } from '../store';
+import { me } from '../store';
 import { Login } from './Online';
 import { Seg } from '../ui/controls';
+import { debugDo, debugMode } from '../debug';
+import { DebugToggle } from './Vault';
 import '../achievements/achievements.css';
 
 const CATS = Object.keys(CATEGORY_ZH) as AchCategory[];
@@ -29,7 +31,7 @@ export function AchLoginGuide({ what = '成就', note }: { what?: string; note?:
   );
 }
 
-/** 成就：总进度和点数、按分类的网格；没登录正式账号时显示登录引导。放在“战绩与成就”页的“成就”页签里（#/achievements 直接打开这一页签） */
+/** 成就：总进度和点数、按分类的网格；没登录正式账号时显示登录引导。放在“我的”页的“成就”页签里（#/achievements 直接打开这一页签） */
 export function AchievementsView() {
   const account = achAccount.value;
   const d = account ? achMine.value : null;
@@ -62,14 +64,13 @@ export function AchievementsView() {
             <span class="ach-medals">
               {(Object.keys(RARITY) as Rarity[]).map((r) => <span class={`r-${r}`}><i />{RARITY[r].name} {medal(r)}</span>)}
             </span>
-            <span class="muted">铜 {RARITY.bronze.points} 点，银 {RARITY.silver.points} 点，金 {RARITY.gold.points} 点。隐藏成就达成后才揭晓。点数和部分成就能换外观奖励，见“💎 宝库”。</span>
+            <span class="muted">铜 {RARITY.bronze.points} 点，银 {RARITY.silver.points} 点，金 {RARITY.gold.points} 点。隐藏成就达成后才揭晓。点数和部分成就送外观奖励。</span>
           </div>
           <div class="ach-sync">
             <span>记在账号 <b>{account.name}</b> 上</span>
             <span class="note">{sync.state === 'busy' ? '正在同步…' : sync.state === 'error' ? `同步失败：${sync.msg ?? ''}` : '和服务器一致'}</span>
             <span class="ach-sync-btns">
               <button type="button" class="btn small" disabled={sync.state === 'busy'} onClick={() => void syncAch()}>刷新</button>
-              <button type="button" class="btn small primary" onClick={() => go('/vault')}>💎 宝库</button>
             </span>
           </div>
         </section>
@@ -144,13 +145,14 @@ function AchCard({ a, at, n, rate, totals }: { a: AchievementDef; at?: number; n
           </>
         )}
         {a.counter === 'wonchars_base' && <Stamps totals={totals} />}
-        {a.reward && !secret && <div class="ach-reward" title="解锁后得到的外观奖励（在“💎 宝库”里装备）">🎁 {a.reward.map((id) => <RewardChip id={id} />)}</div>}
+        {a.reward && !secret && <div class="ach-reward" title="解锁后得到的外观奖励（在 设置 → 装扮 里换上）">🎁 {a.reward.map((id) => <RewardChip id={id} />)}</div>}
         <div class="ach-meta">
           <span class="ach-rar">{RARITY[a.rarity].name} · {RARITY[a.rarity].points} 点</span>
           {done && <span>{new Date(at).toLocaleDateString()} 解锁</span>}
           {rateText && <span class="ach-rate">{rateText}</span>}
         </div>
       </div>
+      {debugMode.value && <DebugToggle on={done} label={a.name} flip={() => debugDo('ach', { id: a.id, on: !done })} />}
     </div>
   );
 }

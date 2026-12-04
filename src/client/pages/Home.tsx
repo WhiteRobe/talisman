@@ -1,4 +1,4 @@
-// 首页 = 标题画面：全屏角色立绘做底，左上 Logo，左侧一列主菜单（玩法入口），右下“资料与记录”，右上账号和设置。
+// 首页 = 标题画面：全屏角色立绘做底，左上 Logo，左侧一列主菜单（玩法入口），右下“资料”（图鉴、规则手册），右上账号（点开进“我的”）和设置。
 // 不放表单：单机开局在 #/play，在线在 #/online；存档在“继续冒险”展开的侧栏里管理
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { listSaves } from '../game/saves';
@@ -140,13 +140,11 @@ export function Home() {
           )}
         </nav>
 
-        {/* 资料与记录：次一级，右下一排小卡片 */}
-        <nav class="t-res" aria-label="资料与记录">
+        {/* 资料：在线离线都能看的图鉴和规则手册（战绩、成就、宝库、商店都在右上角的账号里） */}
+        <nav class="t-res" aria-label="资料">
           {([
             ['spell', '图鉴', '所有的牌和角色', '/cards'],
             ['book', '规则手册', '不会玩？从这里看起', '/rules'],
-            ['trophy', '战绩与成就', '回放、统计和成就', '/stats'],
-            ['crown_coin', '商店', '用金冠币换外观', '/shop'],
           ] as const).map(([icon, label, hint, path], i) => (
             <button type="button" class="res-card" style={{ '--i': String(items.length + 1 + i) } as Record<string, string>} onClick={() => go(path)}>
               <span class="res-ic" aria-hidden="true"><Icon name={icon} /></span>

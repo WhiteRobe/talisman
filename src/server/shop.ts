@@ -47,8 +47,9 @@ async function earnedOn(db: AppDb, user: string, day: string): Promise<number> {
 /** 买下的商品 id（cosmetics 也用它判断解锁）。表还没建时当作没买过 */
 export async function ownedItems(db: AppDb, user: string): Promise<string[]> {
   try {
-    const rows = await db.all<{ ref: string }>("SELECT ref FROM coin_ledger WHERE user_id = ? AND kind = 'buy'", user);
-    return rows.map((r) => r.ref.slice(4)).filter((id) => REWARD[id]?.shop);
+    // grant：本地调试账号直接授予的（server/debug.ts）
+    const rows = await db.all<{ ref: string }>("SELECT ref FROM coin_ledger WHERE user_id = ? AND kind IN ('buy', 'grant')", user);
+    return rows.map((r) => r.ref.slice(r.ref.indexOf(':') + 1)).filter((id) => REWARD[id]?.shop);
   } catch {
     return [];
   }
@@ -62,9 +63,11 @@ export async function shopState(db: AppDb, user: string, now = Date.now()): Prom
 
 export async function ledgerOf(db: AppDb, user: string, limit = 60): Promise<LedgerRow[]> {
   const rows = await db.all<{ ref: string; kind: 'earn' | 'buy'; amount: number; at: number; detail: string | null }>(
-    'SELECT ref, kind, amount, at, detail FROM coin_ledger WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?', user, limit,
+    "SELECT ref, kind, amount, at, detail FROM coin_ledger WHERE user_id = ? AND kind != 'grant' ORDER BY at DESC, id DESC LIMIT ?", user, limit,
   );
   return rows.map((r) => {
+    // 本地调试账号加的币：当作一笔结算显示
+    if ((r.kind as string) === 'debug') return { ref: r.ref, kind: 'earn' as const, amount: Number(r.amount), at: Number(r.at), total: Number(r.amount) };
     const out: LedgerRow = { ref: r.ref, kind: r.kind, amount: Number(r.amount), at: Number(r.at) };
     if (r.kind === 'buy') out.item = r.ref.slice(4);
     else {

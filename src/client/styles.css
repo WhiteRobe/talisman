@@ -2884,3 +2884,42 @@ html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { tra
 .g-left .pcard { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .g-players { align-self: stretch; min-width: 0; max-width: 100%; box-sizing: border-box; }
 .toggle-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* 首页右上角账号：点一下进“我的”；金冠币余额跟在名字后面 */
+.acct-coins { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; padding: 1px 8px 1px 4px; border-radius: 999px; font: 700 12px var(--sans); color: #ffe08a; background: #0006; border: 1px solid #a8701a; }
+.acct-local { display: block; margin: 10px auto 0; font-size: 12.5px; }
+
+/* “我的”：账号头 + 四个大页签（战绩 / 成就 / 宝库 / 商店），没登录时后三个带锁 */
+.me-top { flex-wrap: wrap; }
+.me-top .acc-chip { gap: 10px; }
+.me-coins { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 10px 2px 5px; border-radius: 999px; font: 700 14px var(--sans); color: #ffe08a; background: #1b130c; border: 1px solid #a8701a; }
+.me-tools { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.me-tabs { display: flex; gap: 8px; margin: 4px 0 12px; border-bottom: 1px solid #4a3420; }
+.me-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px 11px; margin-bottom: -1px; cursor: pointer; font: 700 16px var(--serif); letter-spacing: 1px;
+  color: var(--parch2); background: none; border: 1px solid transparent; border-radius: 12px 12px 0 0; transition: color .15s, background .15s; }
+.me-tab i { font-style: normal; font-size: 19px; transition: transform .2s; }
+.me-tab:hover { color: var(--parch); background: #2a1d12; }
+.me-tab:hover i { transform: translateY(-2px) scale(1.08); }
+.me-tab.on { color: var(--gold); background: linear-gradient(#3a2818, #22170e); border-color: #6a4a22 #6a4a22 transparent; }
+.me-tab.on::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -1px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #ffd860, transparent); box-shadow: 0 0 10px #e8b830; }
+.me-tab.locked { opacity: .55; }
+.me-tab.locked i { filter: grayscale(1); }
+.me-tab em { position: absolute; top: 3px; right: 4px; font-style: normal; font-size: 11px; }
+.me-sub { margin: 0 0 10px; }
+
+/* 调试条（本地 admin） */
+.dbg-bar { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px; border-radius: 999px; border: 1px dashed #6a4a22; }
+.dbg-bar.on { border-color: #e06a3a; background: #3a1a1088; }
+.dbg-switch { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border: 0; border-radius: 999px; cursor: pointer; font: 600 13px var(--sans); color: var(--parch2); background: none; }
+.dbg-switch i { font-style: normal; }
+.dbg-knob { position: relative; width: 30px; height: 16px; border-radius: 8px; background: #3a2818; transition: background .2s; }
+.dbg-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #c8a870; transition: transform .2s; }
+.dbg-bar.on .dbg-switch { color: #ffb08a; }
+.dbg-bar.on .dbg-knob { background: #e06a3a; }
+.dbg-bar.on .dbg-knob::after { transform: translateX(14px); background: #fff; }
+.btn.danger { border-color: #a03a2a; color: #ffb0a0; }
+.dbg-flip { position: absolute; right: 6px; top: 6px; z-index: 2; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer; font-size: 13px;
+  background: #3a1a10; border: 1px dashed #e06a3a; filter: none; transition: transform .15s; }
+.dbg-flip:hover { transform: scale(1.15); }
+.dbg-flip.on { background: #1e3a14; border-color: #7ab858; }
+.vault-card.on .dbg-flip { top: 28px; }

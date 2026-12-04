@@ -80,7 +80,7 @@
 <td><img src="docs/screenshots/settings.webp" alt="设置"><br><sub><b>设置</b>：动画、特效逐项调强度，一键性能 / 标准 / 华丽预设</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/vault.webp" alt="宝库"><br><sub><b>宝库</b>：成就换来的外观，点一下就装备</sub></td>
+<td><img src="docs/screenshots/vault.webp" alt="宝库"><br><sub><b>宝库</b>：所有外观奖励，拿到的写明什么时候、从哪来，没拿到的写怎么拿</sub></td>
 <td><img src="docs/screenshots/achievements.webp" alt="成就"><br><sub><b>成就</b>：分类、稀有度、进度和奖励预览</sub></td>
 </tr>
 </table>
@@ -197,6 +197,8 @@ npm run local                     # 构建前端并启动，默认监听 0.0.0.0
 ```
 
 启动后终端会打印本机和局域网地址（例如 `http://192.168.1.23:8787`）。房间页有邀请链接和二维码，本机用 localhost 打开时会自动换成局域网地址。
+
+本地部署自带调试账号：用户名 `admin`、密码 `admin` 登录后，「我的」页右上角有 🛠 调试开关，可以一键或逐件解锁 / 清除成就和外观、加金冠币、清空账号。局域网里的人也能登这个账号，不想要就用 `TALISMAN_DEBUG=0 npm run local` 启动；线上 Cloudflare 部署没有这个账号。
 
 | 参数 | 作用 |
 |---|---|

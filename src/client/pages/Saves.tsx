@@ -1,5 +1,5 @@
 // 首页“继续冒险”展开的存档侧栏：列出没打完的存档（继续 / 导出为文件 / 删除），顶部导入存档、导出全部。
-// 打完的局不在这里，去“战绩与成就”看回放。拖放导入由首页整页接住，结果也显示在这里
+// 打完的局不在这里，去“我的 → 战绩”看回放。拖放导入由首页整页接住，结果也显示在这里
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data/chars';
 import { deleteSave, getSave, listSaves, putSave } from '../game/saves';
@@ -186,7 +186,7 @@ export function SavesDrawer({ saves, refresh, io, setIo, onClose }: {
           ))}
         </div>
         <footer class="sd-foot">
-          <button type="button" class="link-btn" onClick={() => go('/stats')}>{overN ? `打完的 ${overN} 局` : '打完的局'}在“战绩与成就”里看回放 →</button>
+          <button type="button" class="link-btn" onClick={() => go('/stats')}>{overN ? `打完的 ${overN} 局` : '打完的局'}在“我的 → 战绩”里看回放 →</button>
         </footer>
       </div>
     </div>

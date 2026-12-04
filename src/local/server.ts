@@ -139,6 +139,8 @@ const backend: Backend = {
   },
   lookup: async (code) => lobby.lookup(code),
   replayData: async (id) => getRoom(id)?.core.replayData() ?? null,
+  // 调试账号 admin / admin：局域网里的人也能登，不想要就用 TALISMAN_DEBUG=0 启动
+  debug: process.env.TALISMAN_DEBUG !== '0',
   info: () => ({ local: true, urls: lanUrls() }),
 };
 

@@ -49,6 +49,8 @@ export const api = {
   login: (username: string, password: string) => call<Me>('POST', '/api/login', { username, password }),
   register: (username: string, password: string) => call<Me>('POST', '/api/register', { username, password }),
   guest: () => call<Me>('POST', '/api/guest', {}),
+  /** 本地部署的调试账号：ach / ach-all / reward / reward-all / coins / reset */
+  debug: (op: string, body: Record<string, unknown> = {}) => call<{ ok: true }>('POST', `/api/debug/${op}`, body),
   logout: () => call<unknown>('POST', '/api/logout', {}),
   createRoom: (name: string, config: RoomConfig, isPrivate: boolean) => call<{ id: string; code: string }>('POST', '/api/rooms', { name, config, private: isPrivate }),
   joinByCode: (code: string) => call<{ id: string }>('POST', '/api/rooms/join', { code }),

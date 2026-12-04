@@ -1,5 +1,5 @@
-// 商店：用金冠币买商店专属外观（成就奖励仍然只挂成就）。放在“战绩与成就”页里，和宝库并列（#/shop 直接打开）。
-// 顶部是余额和今天的进度；首屏“今日精选”每天换几件、打折；下面按类别列全部商品。点商品看大图 / 试一试，买前确认，买下自动进宝库、可以一键装备。
+// 商店：用金冠币买商店专属外观（成就奖励仍然只挂成就）。放在“我的”页里，和宝库并列（#/shop 直接打开）。
+// 顶部是余额和今天的进度；首屏“今日精选”每天换几件、打折；下面按类别列全部商品。点商品看大图 / 试一试，买前确认，买下自动进宝库，详情里可以当场换上（平时换装在设置 → 装扮）。
 // 价格、余额、能不能买全以服务端为准；只有登录正式账号能进。
 import { useEffect, useState } from 'preact/hooks';
 import { COIN_NAME, TIER_ZH, type LedgerRow } from '../../shared/coins';
@@ -8,11 +8,11 @@ import { charArtV, hasCharArt, hasVariantArt, hideOnError } from '../art';
 import { achAccount } from '../achievements/store';
 import { cosMine, equipReward, loadCosmetics, myBoardStyle } from '../cosmetics/store';
 import { Icon } from '../icons';
-import { go, me } from '../store';
+import { me } from '../store';
 import { Seg } from '../ui/controls';
 import { buy, ledgerText, loadLedger, loadShop, shopState } from '../shop/store';
 import { AchLoginGuide } from './Achievements';
-import { DemoLayer, Show, demoOf, type Demo } from './Vault';
+import { DemoLayer, Show, demoOf, type Demo } from '../cosmetics/Show';
 import '../shop/shop.css';
 
 const KIND_ORDER = [...new Set(SHOP_ITEMS.map((x) => x.kind))];
@@ -90,7 +90,6 @@ export function ShopView() {
           <div class="shop-track"><i style={{ width: `${pct}%` }} /></div>
         </div>
         <button type="button" class={`btn small ${showLedger ? 'on' : ''}`} onClick={() => setShowLedger(!showLedger)} title="收支记录">📜 记录</button>
-        <button type="button" class="btn small ghost" onClick={() => go('/vault')} title="已买下的在宝库里装备">💎 宝库</button>
       </section>
 
       {showLedger && (

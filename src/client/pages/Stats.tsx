@@ -12,6 +12,11 @@ import { AchievementsView } from './Achievements';
 import { VaultView } from './Vault';
 import { ShopView } from './Shop';
 import { myEquip } from '../cosmetics/store';
+import { achAccount } from '../achievements/store';
+import { loadShop, shopState } from '../shop/store';
+import { Icon } from '../icons';
+import { DebugBar } from './DebugBar';
+import { isAdmin } from '../debug';
 import { AccAvatar, NameText, TitleTag } from '../cosmetics/ui';
 import { publicLook } from '../../shared/rewards';
 import '../achievements/achievements.css';
@@ -33,8 +38,16 @@ async function exportOnline(m: MatchRow) {
   }
 }
 
-/** 战绩与成就：在线对局（登录用户）+ 本机已结束的单机对局，都可以复盘；“统计”页签汇总胜率、角色、结局、战斗等；
- *  “成就”页签就是原来的成就页（从 #/achievements 打开）；“宝库”是成就奖励的外观（从 #/vault 打开） */
+/** 主页签：战绩（#/stats）、成就（#/achievements）、宝库（#/vault）、商店（#/shop） */
+const MAIN: { id: 'rec' | 'ach' | 'vault' | 'shop'; name: string; icon: string; path: string; online?: boolean }[] = [
+  { id: 'rec', name: '战绩', icon: '📜', path: '/stats' },
+  { id: 'ach', name: '成就', icon: '🏆', path: '/achievements', online: true },
+  { id: 'vault', name: '宝库', icon: '💎', path: '/vault', online: true },
+  { id: 'shop', name: '商店', icon: '🛒', path: '/shop', online: true },
+];
+
+/** “我的”：账号相关的唯一入口（首页右上角点头像进来）。
+ *  战绩 = 在线对局（登录用户）+ 本机已结束的单机对局，都能复盘，另有“统计”；成就、宝库、商店要登录正式账号（没登录时是登录引导 + 预览） */
 export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' }) {
   const [rows, setRows] = useState<MatchRow[] | null>(null);
   // 统计用的在线战绩（带统计列）：切到统计页签才拉；未登录为 null
@@ -59,32 +72,46 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' }) {
   }, [tab.value, mine]);
   const [saves, setSaves] = useState(listSaves);
   const local = saves.filter((s) => s.summary.over);
+  const main = routeTab ?? 'rec';
   const cur = routeTab ?? tab.value;
   const wins = rows?.filter((r) => r.winner_user && r.winner_user === mine).length ?? 0;
+  const acc = achAccount.value;
+  useEffect(() => { if (acc) void loadShop(); }, [acc?.id]);
+  const coins = acc ? shopState.value?.balance : undefined;
   return (
     <div class="page">
-      <header class="page-top">
+      <header class="page-top me-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
-        <h1>战绩与成就</h1>
-        {mine && me.value && (
-          <span class="acc-chip" title="头像、头像框、名字颜色和称号在“💎 宝库”里换">
-            <AccAvatar look={publicLook(myEquip.value)} name={me.value.name} size={34} />
+        {me.value ? (
+          <span class="acc-chip">
+            <AccAvatar look={publicLook(myEquip.value)} name={me.value.name} size={40} />
             <span class="acc-txt"><NameText look={publicLook(myEquip.value)} name={me.value.name} /><TitleTag k={myEquip.value.title} /></span>
+            {coins !== undefined && <span class="me-coins" title="金冠币"><Icon name="crown_coin" size={18} /><b>{coins}</b></span>}
           </span>
-        )}
-        <Seg label="战绩页签" value={cur} set={(v) => {
-          if (v === 'ach') return go('/achievements');
-          if (v === 'vault') return go('/vault');
-          if (v === 'shop') return go('/shop');
-          tab.value = v;
-          if (routeTab) go('/stats');
-        }} list={[['list', '对局列表'], ['stats', '统计'], ['ach', '🏆 成就'], ['vault', '💎 宝库'], ['shop', '🛒 商店']]} />
+        ) : <h1>我的</h1>}
+        <span class="me-tools">
+          {isAdmin.value && <DebugBar />}
+          {me.value && <button type="button" class="btn small ghost" title="退出登录" onClick={() => api.logout().finally(() => { me.value = null; go('/'); })}>🚪 退出</button>}
+        </span>
       </header>
+      <nav class="me-tabs" role="tablist" aria-label="我的">
+        {MAIN.map((t) => (
+          <button type="button" role="tab" aria-selected={t.id === main} class={`me-tab ${t.id === main ? 'on' : ''} ${t.online && !acc ? 'locked' : ''}`}
+            title={t.online && !acc ? '登录正式账号后开启' : undefined} onClick={() => go(t.path)}>
+            <i>{t.icon}</i><span>{t.name}</span>{t.online && !acc && <em aria-hidden="true">🔒</em>}
+          </button>
+        ))}
+      </nav>
+      {main === 'rec' && (
+        <div class="me-sub">
+          <Seg label="战绩" value={cur} set={(v) => (tab.value = v as 'list' | 'stats')} list={[['list', '对局列表'], ['stats', '统计']]} />
+        </div>
+      )}
       {cur === 'ach' ? <AchievementsView /> : cur === 'vault' ? <VaultView /> : cur === 'shop' ? <ShopView /> : cur === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
       <div class="home-grid">
         <section class="panel">
           <h2>在线对局</h2>
-          {rows === null ? <div class="empty-hint">加载中……</div> : !mine ? <div class="empty-hint">登录后可以查看在线战绩<br /><button type="button" class="btn small" style={{ marginTop: '10px' }} onClick={() => go('/online')}>去登录</button></div> : (
+          {rows === null ? <div class="empty-hint">加载中……</div> : !mine ? <div class="empty-hint">登录后可以查看在线战绩<br /><button type="button" class="btn small" style={{ marginTop: '10px' }} onClick={() => go('/online')}>🔑 去登录</button></div> : (
             <>
               <p class="muted">共 {rows.length} 局，胜 {wins} 局</p>
               {!rows.length && <div class="empty-hint">还没有在线对局记录</div>}

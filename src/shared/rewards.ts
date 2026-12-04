@@ -511,4 +511,6 @@ export interface CosmeticsMine {
   played: string[];
   /** 按角色的胜场（角色替换立绘的进度） */
   charWins: Record<string, number>;
+  /** 解锁时间（奖励 id → 毫秒时间戳）；默认外观、算不出时间的没有 */
+  since?: Record<string, number>;
 }

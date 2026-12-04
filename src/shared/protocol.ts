@@ -7,6 +7,8 @@ export interface Me {
   id: string;
   name: string;
   guest: boolean;
+  /** 本地部署的调试账号（能用调试模式） */
+  admin?: boolean;
 }
 
 export interface RoomConfig {

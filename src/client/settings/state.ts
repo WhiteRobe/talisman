@@ -2,12 +2,13 @@
 import { signal } from '@preact/signals';
 import { prefs, setPrefs } from '../store';
 
-export type SettingsTab = 'play' | 'anim' | 'vfx' | 'view' | 'sound' | 'ui';
+export type SettingsTab = 'play' | 'anim' | 'vfx' | 'view' | 'look' | 'sound' | 'ui';
 export const TABS: [SettingsTab, string, string][] = [
   ['play', '游戏性', '♞'],
   ['anim', '动画', '⟳'],
   ['vfx', '特效', '✦'],
   ['view', '画面', '◈'],
+  ['look', '装扮', '♛'],
   ['sound', '声音', '♪'],
   ['ui', '界面', '☰'],
 ];
