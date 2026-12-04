@@ -187,8 +187,9 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (v === 'evade' || v.startsWith('evade:')) {
       if (v === 'evade:invis' || v === 'evade:immob' || v === 'evade:cloak') {
         const id = v === 'evade:invis' ? 'invisibility' : v === 'evade:cloak' ? 'cloak_of_shadows' : 'immobility';
-        const c = p.spells.find((x) => x.id === id)!;
-        if (!(yield* castSpell(g, p, c))) {
+        // 法术可能已经被战前别的行动弃掉了（地脉行者弃法术改用技巧）：选项作废
+        const c = p.spells.find((x) => x.id === id);
+        if (!c || !(yield* castSpell(g, p, c))) {
           options.splice(options.findIndex((o) => o.v === v), 1);
           continue;
         }

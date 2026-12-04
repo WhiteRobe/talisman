@@ -36,20 +36,30 @@ export interface GameDigest {
   v: number;
   /** 结局 id（'command' 为标准谕令术） */
   ending: string;
+  /** 开着龙扩展覆盖板时，ending 一律是 dragon_overlay（龙王）；这里记原本抽到 / 指定的结局（v2 起，旧摘要没有） */
+  baseEnding?: string;
   rounds: number;
   winner: number | null;
   seats: SeatDigest[];
 }
 
-export const DIGEST_VERSION = 1;
+/** 2：加了 baseEnding（龙王覆盖时原本的结局） */
+export const DIGEST_VERSION = 2;
 
 const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+
+/** 龙王覆盖时原本的结局（引擎在龙扩展开局时记在 ext.baseEnding）；没有覆盖时为 null */
+export function baseEndingOf(s: Pick<GameState, 'ending' | 'ext'>): string | null {
+  const b = s.ext?.baseEnding;
+  return s.ending === 'dragon_overlay' && typeof b === 'string' && /^[a-z_]{1,40}$/.test(b) && !['dragon_overlay', 'random', 'hidden'].includes(b) ? b : null;
+}
 
 /** 从局面抽摘要（不改动局面） */
 export function digestGame(s: GameState): GameDigest {
   return {
     v: DIGEST_VERSION,
     ending: s.ending || 'command',
+    ...(baseEndingOf(s) ? { baseEnding: baseEndingOf(s)! } : {}),
     rounds: s.round,
     winner: s.winner ?? null,
     seats: s.players.map((p) => {
