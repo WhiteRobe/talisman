@@ -1,7 +1,7 @@
 // AI 评测：新 AI 对基线（scripts/ai-baseline.ts，优化前的原样拷贝）对打，统计胜率和“犯傻”指标。
 //
 //   npx tsx scripts/ai-bench.ts [--games=200] [--seed=1] [--seats=4] [--packs=base,dungeon] [--variants=reaper,quests]
-//        [--ending=command] [--a=adventurer] [--b=baseline] [--jobs=6] [--steps=20000] [--suite | --only=城市,龙] [--trace=种子] [--off=fight,move] [--set=goInner=11]
+//        [--ending=command] [--a=adventurer] [--b=baseline] [--jobs=1] [--steps=20000] [--suite | --only=城市,龙] [--trace=种子] [--off=fight,move] [--set=goInner=11]
 //
 // 每个种子打两局：A 坐偶数座位一局、坐奇数座位一局（同一种子的角色候选、牌序开局一样），消除先手和座位偏差。
 // --games 是总局数（取偶数）。--suite 依次跑一组常用扩展组合（--only=城市,龙 只跑其中几组）。--trace=种子 只打一局并打印 A 方的每个决策。
@@ -374,7 +374,7 @@ async function main() {
     return;
   }
   const cfg = baseCfg();
-  const jobs = Number(arg('jobs', '6'));
+  const jobs = Number(arg('jobs', '1'));
   const trace = arg('trace', '');
   if (trace) {
     const r = playOne(cfg, Number(trace), flag('swap'), true);

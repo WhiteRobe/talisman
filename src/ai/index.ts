@@ -3,7 +3,7 @@
 // 战斗、重掷、遭遇角色按真实胜率（engine/odds.ts）算期望收益；移动看落点的期望价值和离长期目标的距离。
 // 评测见 scripts/ai-bench.ts 和 docs/AI.md。
 import { REG } from '../engine/registry';
-import { CARD, MIDDLE, OUTER, SPACE } from '../data';
+import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
 import { capacity, craft, craftValue, hasObj, hasTalisman, isCursed, kindOf, lifeValue, mayNotRoll, objectLoad, strength } from '../engine/stats';
 import { itemValue } from '../engine/encounter';
@@ -70,8 +70,23 @@ function pickBest(options: Option[], score: (o: Option, i: number) => number): C
 
 const rates = (d: Decision) => d.options.map((o) => o.rate ?? 0);
 
+/**
+ * 一次估值内的缓存：同一个询问里状态不变，长期目标、哨兵胜率、格上敌人的胜率反复用到（一步前瞻会对几十个格子估值），
+ * 算一次就够。每次 scoreAll 开始时清空
+ */
+let memo: Map<string, unknown> = new Map();
+function cached<T>(key: string, f: () => T): T {
+  if (memo.has(key)) return memo.get(key) as T;
+  const v = f();
+  memo.set(key, v);
+  return v;
+}
+
 function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
+  memo = new Map();
   const p = g.p(d.seat);
+  // 只有一个选项：不用估
+  if (d.options.length === 1) return [0];
   switch (d.tag) {
     case 'move':
       return d.options.map((o) => moveValue(g, p, o));
@@ -135,12 +150,14 @@ function takeScores(g: Game, p: Player, d: Decision): number[] {
 const CHAR_PREF_OLD: Record<string, number> = { troll: 0.5, warrior: 0.5, wizard: 0.4, dwarf: 0.4, elf: 0.3, assassin: 0.3, priest: 0.3, sorceress: 0.3, monk: 0.2, ghoul: 0.3, druid: 0.2, thief: 0.2, prophetess: 0.2, minstrel: 0.1 };
 /**
  * 基础版角色的实测胜率（4 人、随机发角色、AI 自对弈 3000 局，见 docs/AI.md）。
- * 扩展角色没有实测，和以前一样不排先后（候选里只有扩展角色时随便挑）
+ * 扩展角色没有逐个实测，按属性估：力量最要紧（战斗多、哨兵和地穴看力量），其次生命
  */
 const CHAR_WIN: Record<string, number> = { troll: 0.51, assassin: 0.44, warrior: 0.37, monk: 0.3, dwarf: 0.24, druid: 0.23, thief: 0.22, wizard: 0.2, elf: 0.2, sorceress: 0.2, ghoul: 0.18, minstrel: 0.175, prophetess: 0.14, priest: 0.11 };
 function charPref(id: string): number {
   if (!on('chars')) return CHAR_PREF_OLD[id] ?? 0;
-  return CHAR_WIN[id] ?? 0;
+  if (CHAR_WIN[id] !== undefined) return CHAR_WIN[id];
+  const c = CHARACTER[id];
+  return c ? 0.1 + 0.035 * c.str + 0.01 * c.craft + 0.02 * c.life : 0.2;
 }
 
 // =====================================================================
@@ -270,6 +287,10 @@ function innerReady(g: Game, p: Player): boolean {
 
 /** 当前的长期目标格 */
 function goal(g: Game, p: Player): string | null {
+  return cached(`goal${p.seat}`, () => goalOf(g, p));
+}
+
+function goalOf(g: Game, p: Player): string | null {
   // 结局指定的目标（诅咒教团：去拦邪教徒）；只剩 1 条命时先回血
   const eg = endGoal(g, p);
   if (eg && p.lives >= 2) return eg;
@@ -319,13 +340,18 @@ const endGoal = (g: Game, p: Player) => REG.ending[g.s.ending]?.aiGoal?.(g, p) ?
 /** 格上看得见的敌人：按真实胜率算期望（不会主动攻击的不算） */
 function enemiesEV(g: Game, p: Player, id: string): number | null {
   if (!on('move')) return null;
-  let groups;
-  try {
-    groups = foesAt(g.s, p.seat, id);
-  } catch {
-    return null;
-  }
-  if (!groups.length) return null;
+  return cached(`foes${p.seat}:${id}`, () => {
+    let groups;
+    try {
+      groups = foesAt(g.s, p.seat, id);
+    } catch {
+      return null;
+    }
+    return groups.length ? groupsEV(g, p, groups) : null;
+  });
+}
+
+function groupsEV(g: Game, p: Player, groups: ReturnType<typeof foesAt>): number {
   let v = 0;
   for (const f of groups) {
     if (f.passive) continue;
@@ -340,6 +366,10 @@ function enemiesEV(g: Game, p: Player, id: string): number | null {
 }
 
 function spaceValue(g: Game, p: Player, id: string): number {
+  return cached(`sv${p.seat}:${id}`, () => spaceValueOf(g, p, id));
+}
+
+function spaceValueOf(g: Game, p: Player, id: string): number {
   const sp = SPACE[id];
   const st = g.s.spaces[id];
   const pw = power(g, p);
@@ -347,7 +377,8 @@ function spaceValue(g: Game, p: Player, id: string): number {
   // 深渊国度：进去就停下，之后要连闯桥牌、隧道牌和统治者；够强、生命够多才下去
   if (sp.region === 'rat_lair' || sp.region === 'wraith_domain') {
     const tough = strength(g.s, p, { battle: true }) + craft(g.s, p);
-    return p.lives >= 3 && tough >= 12 && !rivalOnCrown(g, p) ? 0.3 + Math.min(0.6, (tough - 12) * 0.1) : -0.8;
+    // （和抽牌格同一把尺子：里面要连着遭遇好几张牌，强角色期望为正）
+    return p.lives >= 3 && tough >= 12 && !rivalOnCrown(g, p) ? 0.3 + Math.min(0.6, (tough - 12) * 0.1) + (on('move') ? 0.15 + Math.max(0, drawEV(g.s, p)) : 0) : -0.8;
   }
   // 火焰之地：别在着火的格子停下
   let v = (g.s.ext.fire as Record<string, number> | undefined)?.[id] ? -0.8 : 0;
@@ -355,7 +386,7 @@ function spaceValue(g: Game, p: Player, id: string): number {
     const known = enemiesEV(g, p, id);
     const smart = on('move') && known !== null;
     // 要抽的牌按牌堆构成估期望，格上看得见的敌人按真实胜率
-    if (on('move')) v = 0.15 + Math.max(0, sp.draw - st.cards.length) * (0.12 + drawEV(g.s, p, sp.region)) + (known ?? 0);
+    if (on('move')) v = 0.15 + Math.max(0, sp.draw - st.cards.length) * (0.12 + cached(`draw${p.seat}:${sp.region}`, () => drawEV(g.s, p, sp.region))) + (known ?? 0);
     else v = 0.25 + (sp.draw - 1) * 0.1;
     // 沙漠：没带水先失去 1 条生命
     if (sp.kind === 'desert' && on('desert') && !desertSafe(p)) v -= 0.1 + lifeCost(p);
@@ -401,7 +432,7 @@ function spaceValue(g: Game, p: Player, id: string): number {
   // 其他角色：打得过就加分（接了夺命任务更要去）
   for (const q of g.others(p)) if (q.space === id) {
     // 按真实胜率：打得过、对方又领先（带着护符、离王冠近）时值得去找他
-    const o = on('hunt') && SPACE[id]?.region !== 'inner' ? fightOdds(g.s, p.seat, q, false) : null;
+    const o = on('hunt') && SPACE[id]?.region !== 'inner' ? cached(`pvp${p.seat}:${q.seat}`, () => fightOdds(g.s, p.seat, q, false)) : null;
     if (o) {
       v += Math.max(0, fightEV(p, o, pvpWinValue(g, p, q))) * 0.6;
       continue;
@@ -448,6 +479,10 @@ function crossOK(g: Game, p: Player): boolean {
 }
 
 function sentinelOdds(g: Game, p: Player) {
+  return cached(`sentinel${p.seat}`, () => sentinelOddsOf(g, p));
+}
+
+function sentinelOddsOf(g: Game, p: Player) {
   const cx = g.s.options.packs.includes('cataclysm');
   const psychic = cx && craft(g.s, p, { psychic: true }) > strength(g.s, p, { battle: true });
   return fightOdds(g.s, p.seat, { name: '哨兵', value: cx ? 8 : 9, psychic }, psychic);
@@ -458,9 +493,7 @@ const desertSafe = (p: Player) => hasObj(p, 'water_bottle') || p.followers.some(
 
 /** 和哨兵（力量 9；大灾变 8，可选力量或技巧）打一场的期望：输了停在桥头、失去 1 条生命 */
 function sentinelEV(g: Game, p: Player): number {
-  const cx = g.s.options.packs.includes('cataclysm');
-  const psychic = cx && craft(g.s, p, { psychic: true }) > strength(g.s, p, { battle: true });
-  const o = fightOdds(g.s, p.seat, { name: '哨兵', value: cx ? 8 : 9, psychic }, psychic);
+  const o = sentinelOdds(g, p);
   if (!o) return -0.5;
   return fightEV(p, o, 0.3);
 }
@@ -544,9 +577,9 @@ function lookahead(g: Game, p: Player, from: string): number {
   let stops: Set<string>;
   let one: boolean;
   try {
-    blocked = barriers(g);
-    stops = mustStop(g, p);
-    one = oneStep(g, p);
+    blocked = cached('barriers', () => barriers(g));
+    stops = cached(`stops${p.seat}`, () => mustStop(g, p));
+    one = cached(`one${p.seat}`, () => oneStep(g, p));
   } catch {
     return 0;
   }

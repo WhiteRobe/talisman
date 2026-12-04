@@ -1,13 +1,16 @@
 // 林地逐张核对（第二轮）：实现与卡面不一致处的修正测试
 import { describe, expect, it } from 'vitest';
 import { EndTurn, Game, ENGINE_VERSION, type Gen } from '../src/engine/game';
-import { aiChoose } from '../src/ai';
+import { aiChoose, aiTuning } from '../src/ai';
 import { DEFAULT_OPTIONS, type Decision, type Player } from '../src/engine/types';
 import { REG } from '../src/engine/registry';
 import { CARDS, OUTER, WOODLAND, WOODLAND_GATE } from '../src/data';
 import { darkFate, destiniesOf, fateValue, lifeValue, lightFate } from '../src/engine/stats';
 import { fightGroup } from '../src/engine/encounter';
 import { crossRiver } from '../src/engine/turn';
+
+// 开局角色由 AI 挑：这里沿用旧的选角偏好，让各座位的角色和写这些测试时一样（新偏好会挑到能力互相干扰的扩展角色）
+aiTuning.off.add('chars');
 
 const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
 const newGame = (seed = 5, packs = ['base', 'woodland']) => new Game({ seed, options: { ...DEFAULT_OPTIONS, packs }, seats: seats(3), v: ENGINE_VERSION });
