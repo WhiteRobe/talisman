@@ -5,7 +5,7 @@
 import { REG } from '../engine/registry';
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
-import { craft, craftValue, hasObj, hasTalisman, kindOf, lifeValue, mayNotRoll, strength } from '../engine/stats';
+import { capacity, craft, craftValue, hasObj, hasTalisman, isCursed, kindOf, lifeValue, mayNotRoll, objectLoad, strength } from '../engine/stats';
 import { itemValue } from '../engine/encounter';
 import { barriers, destinations, mustStop, oneStep, regionSpaces } from '../engine/turn';
 import { fightOdds, foesAt } from '../engine/odds';
@@ -94,6 +94,9 @@ function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
       if (d.options.every((o) => all.some((c) => String(c.uid) === o.v))) return d.options.map((o) => -itemValue(g, p, all.find((x) => String(x.uid) === o.v)!));
       break;
     }
+    case 'take':
+      if (on('take')) return takeScores(g, p, d);
+      break;
     case 'turnMenu':
       return turnMenuScores(g, p, d);
     case 'buy':
@@ -106,6 +109,22 @@ function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
   }
   void level;
   return rates(d);
+}
+
+/**
+ * 拿格上的东西：背包满了的话拿了就得丢一件，所以按“比身上最没用的那件好多少”算
+ * （引擎的估值一律减 0.4，背包里揣着没用的东西时会错过更好的）
+ */
+function takeScores(g: Game, p: Player, d: Decision): number[] {
+  const here = g.s.spaces[p.space]?.cards ?? [];
+  const carried = p.objects.filter((o) => !isCursed(o.id) && kindOf(o.id) !== 'talisman');
+  const full = objectLoad(p) >= capacity(p);
+  const worst = carried.length ? Math.min(...carried.map((o) => itemValue(g, p, o))) : 0;
+  return d.options.map((o) => {
+    const c = here.find((x) => String(x.uid) === o.v);
+    if (!c || !full || CARD[c.id]?.type === 'follower' || !o.label.startsWith('拿走')) return o.rate ?? 0;
+    return itemValue(g, p, c) - worst - 0.05;
+  });
 }
 
 // =====================================================================
