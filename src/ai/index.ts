@@ -3,7 +3,7 @@
 // 战斗、重掷、遭遇角色按真实胜率（engine/odds.ts）算期望收益；移动看落点的期望价值和离长期目标的距离。
 // 评测见 scripts/ai-bench.ts 和 docs/AI.md。
 import { REG } from '../engine/registry';
-import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../data';
+import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
 import { capacity, craft, craftValue, hasObj, hasTalisman, isCursed, kindOf, lifeValue, mayNotRoll, objectLoad, strength } from '../engine/stats';
 import { itemValue } from '../engine/encounter';
@@ -135,14 +135,12 @@ function takeScores(g: Game, p: Player, d: Decision): number[] {
 const CHAR_PREF_OLD: Record<string, number> = { troll: 0.5, warrior: 0.5, wizard: 0.4, dwarf: 0.4, elf: 0.3, assassin: 0.3, priest: 0.3, sorceress: 0.3, monk: 0.2, ghoul: 0.3, druid: 0.2, thief: 0.2, prophetess: 0.2, minstrel: 0.1 };
 /**
  * 基础版角色的实测胜率（4 人、随机发角色、AI 自对弈 3000 局，见 docs/AI.md）。
- * 扩展角色没有逐个实测，按属性估：力量最要紧（战斗多、哨兵和地穴看力量），其次生命
+ * 扩展角色没有实测，和以前一样不排先后（候选里只有扩展角色时随便挑）
  */
 const CHAR_WIN: Record<string, number> = { troll: 0.51, assassin: 0.44, warrior: 0.37, monk: 0.3, dwarf: 0.24, druid: 0.23, thief: 0.22, wizard: 0.2, elf: 0.2, sorceress: 0.2, ghoul: 0.18, minstrel: 0.175, prophetess: 0.14, priest: 0.11 };
 function charPref(id: string): number {
   if (!on('chars')) return CHAR_PREF_OLD[id] ?? 0;
-  if (CHAR_WIN[id] !== undefined) return CHAR_WIN[id];
-  const c = CHARACTER[id];
-  return c ? 0.1 + 0.035 * c.str + 0.01 * c.craft + 0.02 * c.life : 0.2;
+  return CHAR_WIN[id] ?? 0;
 }
 
 // =====================================================================
