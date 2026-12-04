@@ -1,8 +1,9 @@
 // 宝库：成就奖励（外观）一览与装备。放在“战绩与成就”页里，和“成就”并列（#/vault 直接打开）。
 // 按类别分组列出全部奖励：已解锁的点一下就装备，并当场示范（骰子掷一次、击杀 / 受击打一场、胜利特效放一遍）；
 // 未解锁的显示锁和获得条件。没登录正式账号时全部是默认外观，只能看。
+import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { CHARACTER } from '../../data';
+import { CHARACTER, CHARACTERS, PACKS } from '../../data';
 import type { FightInfo } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { ACH, TOTAL_POINTS, pointsOf } from '../../shared/achievements';
@@ -22,6 +23,8 @@ import { Finale, DragonShadow } from '../game/lux/Finale';
 import { fightTier } from '../fxlevel';
 import { go, me, prefs, toast } from '../store';
 import { AchLoginGuide } from './Achievements';
+import { Icon } from '../icons';
+import { packLook } from '../pack-look';
 import '../cosmetics/cosmetics.css';
 
 /** 示范：骰子掷一次 / 打一场 / 结局过场 */
@@ -137,6 +140,13 @@ const VAULT_TABS: { id: string; name: string; icon: string; kinds: RewardKind[] 
   { id: 'board', name: '版图', icon: '🗺', kinds: ['board'] },
 ];
 const TAB_KEY = 'tl.vault.tab';
+const PACK_KEY = 'tl.vault.pack';
+/** 只有自己看得到的几类（其余在线时别人也看得到） */
+const SELF_ONLY = new Set<RewardKind>(['dice', 'board', 'back', 'kill', 'hit', 'finale']);
+/** 有角色的扩展，按图鉴顺序 */
+const CHAR_PACKS = PACKS.filter((p) => CHARACTERS.some((c) => c.pack === p.id));
+/** 每个角色至少排两套替换立绘，没画好的位置先占着 */
+const PLANNED = 2;
 /** 宝库里列出来的奖励（商店里还在绘制中、也没买的替换立绘先不列） */
 const listed = (k: RewardKind, unlocked: Set<string>) => REWARDS.filter((x) => x.kind === k && !(x.art && !unlocked.has(x.id) && !hasVariantArt(x.char!, x.variant)));
 
@@ -235,8 +245,8 @@ export function VaultView() {
             </button>
           );
         })}
+        <span class="vault-tabs-note" title="外观奖励不改变任何规则和数值">🎭 只换样子，不影响输赢</span>
       </nav>
-      <p class="muted vault-note">只改外观，不影响规则。骰子、版图画风、卡背、击杀 / 受击和胜利特效只影响你自己看到的画面；称号、边框、底座、立绘、头像、名字颜色、落地特效和行动光环在线时别人也看得到。</p>
 
       {cur.id === 'look' && account && mine && (
         <section class="vault-sec">
@@ -332,38 +342,11 @@ function KindSec({ k, eq, unlocked, name, pick, achUnlocked, charWins }: { k: Re
       </button>
     );
   };
-  // 替换立绘按角色分组：每组先放「默认立绘」，再放这个角色的各套变体
-  if (k === 'portrait') {
-    const chars = [...new Set(list.map((r) => r.char!))].sort((a, b) => (CHARACTER[a]?.name ?? a).localeCompare(CHARACTER[b]?.name ?? b, 'zh'));
-    return (
-      <section class="vault-sec">
-        <h2>{KIND_ZH[k].icon} {KIND_ZH[k].name} <small>{got} / {list.length} · 每个角色单独选，点已解锁的立绘换上，点「默认」换回原画</small></h2>
-        <div class="vault-chars">
-        {chars.map((c) => {
-          const rs = list.filter((r) => r.char === c);
-          const def = !eq.art[c];
-          return (
-            <div class="vault-char" key={c}>
-              <h3>{hasCharArt(c) && <img class="vault-char-ava" decoding="async" src={charArtV(c, undefined, true)} alt="" onError={hideOnError} />}{CHARACTER[c]?.name ?? c}<small>{rs.filter((r) => unlocked.has(r.id)).length} / {rs.length}</small></h3>
-              <div class="vault-grid">
-                <button type="button" class={`vault-card ${def ? 'on' : ''}`} title="原版立绘" onClick={() => { if (!def) void equipReward('portrait', `${c}_`); }}>
-                  <div class="vault-show"><span class="vault-portrait">{hasCharArt(c) && <img decoding="async" src={charArtV(c, undefined, true)} alt="" onError={hideOnError} />}</span></div>
-                  <b>默认</b>
-                  <p>原版立绘</p>
-                  <span class="vault-cond">始终可选</span>
-                </button>
-                {rs.map(card)}
-              </div>
-            </div>
-          );
-        })}
-        </div>
-      </section>
-    );
-  }
+  // 替换立绘：先按扩展分页，再按角色分组；每组先放「默认」原画，再放各套变体，没画好的位置显示「绘制中」
+  if (k === 'portrait') return <PortraitSec list={list} got={got} eq={eq} unlocked={unlocked} card={card} />;
   return (
     <section class="vault-sec">
-      <h2>{KIND_ZH[k].icon} {KIND_ZH[k].name} <small>{got} / {list.length} · {KIND_ZH[k].hint}</small></h2>
+      <h2>{KIND_ZH[k].icon} {KIND_ZH[k].name} <Vis k={k} /> <small>{got} / {list.length} · {KIND_ZH[k].hint}</small></h2>
       <div class="vault-grid">
         {k === 'title' && (
           <button type="button" class={`vault-card ${!eq.title ? 'on' : ''}`} onClick={() => void equipReward('title', '')}>
@@ -386,3 +369,59 @@ function KindSec({ k, eq, unlocked, name, pick, achUnlocked, charWins }: { k: Re
   );
 }
 
+
+/** 这类外观谁看得到：👁 只有自己 / 👥 在线时大家 */
+function Vis({ k }: { k: RewardKind }) {
+  const self = SELF_ONLY.has(k);
+  return <i class={`vault-vis ${self ? 'self' : 'all'}`} title={self ? '只有你自己看得到' : '在线对局里其他玩家也看得到'}>{self ? '👁 自己看' : '👥 大家看'}</i>;
+}
+
+function PortraitSec({ list, got, eq, unlocked, card }: { list: RewardDef[]; got: number; eq: Equip; unlocked: Set<string>; card: (r: RewardDef) => JSX.Element }) {
+  const [pack, setPackRaw] = useState(() => { const p = localStorage.getItem(PACK_KEY); return CHAR_PACKS.some((x) => x.id === p) ? p! : 'base'; });
+  const setPack = (p: string) => { setPackRaw(p); localStorage.setItem(PACK_KEY, p); };
+  const chars = CHARACTERS.filter((c) => c.pack === pack);
+  return (
+    <section class="vault-sec">
+      <h2>{KIND_ZH.portrait.icon} {KIND_ZH.portrait.name} <Vis k="portrait" /> <small>{got} / {list.length} · 每个角色单独换，点「默认」换回原画</small></h2>
+      <div class="vault-packs" role="tablist" aria-label="扩展">
+        {CHAR_PACKS.map((p) => {
+          const [ic, col] = packLook(p.id);
+          const rs = list.filter((r) => CHARACTER[r.char!]?.pack === p.id);
+          const n = CHARACTERS.filter((c) => c.pack === p.id).length;
+          return (
+            <button type="button" role="tab" aria-selected={p.id === pack} class={`vault-pack ${p.id === pack ? 'on' : ''}`} style={{ '--pk': col } as Record<string, string>}
+              title={`${p.name}：${n} 名角色`} onClick={() => setPack(p.id)}>
+              <i><Icon name={ic} /></i><span>{p.id === 'base' ? '基础' : p.name}</span>
+              <em>{rs.length ? `${rs.filter((r) => unlocked.has(r.id)).length}/${rs.length}` : '🎨'}</em>
+            </button>
+          );
+        })}
+      </div>
+      <div class="vault-chars">
+        {chars.map(({ id: c, name }) => {
+          const rs = list.filter((r) => r.char === c);
+          const def = !eq.art[c];
+          return (
+            <div class="vault-char" key={c}>
+              <h3>{hasCharArt(c) && <img class="vault-char-ava" decoding="async" src={charArtV(c, undefined, true)} alt="" onError={hideOnError} />}{name}<small>{rs.length ? `${rs.filter((r) => unlocked.has(r.id)).length} / ${rs.length}` : ''}</small></h3>
+              <div class="vault-grid">
+                <button type="button" class={`vault-card ${def ? 'on' : ''}`} title="原版立绘" onClick={() => { if (!def) void equipReward('portrait', `${c}_`); }}>
+                  <div class="vault-show"><span class="vault-portrait">{hasCharArt(c) && <img decoding="async" src={charArtV(c, undefined, true)} alt="" onError={hideOnError} />}</span></div>
+                  <b>默认</b>
+                  <span class="vault-cond">始终可选</span>
+                </button>
+                {rs.map(card)}
+                {Array.from({ length: Math.max(0, PLANNED - rs.length) }, () => (
+                  <div class="vault-card vault-wip" aria-label="绘制中">
+                    <div class="vault-show"><span class="vault-portrait"><i>🎨</i></span></div>
+                    <b>绘制中</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

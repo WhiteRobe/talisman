@@ -4,19 +4,13 @@ import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
 import { GROUPS, SHORT } from './Options';
 import { Icon, TYPE_ICON_NAME } from '../icons';
+import { PACK_LOOK } from '../pack-look';
 
 const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'follower', 'place', 'spell'] as const;
 /** 图鉴里不单独列出的牌堆（购买牌、护符、任务、结局、阵营标记） */
 const HIDDEN_DECKS = ['purchase', 'talisman', 'quest', 'ending', 'alignment', 'time', 'lycanthrope'];
 const DECK_ZH: Record<string, string> = { dungeon: '地下城牌', treasure: '宝藏', city: '城市牌', highland: '高地牌', relic: '圣物', woodland: '林地牌', path: '路途', destiny: '天命', reward: '任务奖励', terrain: '地形牌', harbinger: '先驱者牌', omen: '预兆', varthrax: '瓦斯拉克斯牌', cadorus: '卡多鲁斯牌', grilipus: '格里利普斯牌', draconic: '龙主', nether: '冥界牌', bridge: '桥牌', tunnel: '隧道牌', remnant: '遗物', denizen: '居民', armoury: '军械库', pet: '宠物', emporium: '魔法商行', potion: '药水', stables: '马厩', wanted: '通缉令' };
 
-/** 扩展的徽记和主色（卡背同一套配色，一眼认出是哪个扩展） */
-const PACK_LOOK: Record<string, [string, string]> = {
-  base: ['talisman', '#c89a3a'], dungeon: ['key', '#a86a38'], city: ['castle', '#c0462e'], highland: ['mountain', '#7a98c0'], woodland: ['tree', '#6a9a3a'],
-  dragon: ['dragon', '#c0302a'], cataclysm: ['fire', '#d06a20'], deep_realms: ['gate', '#7a80d0'], reaper: ['reaper', '#8a8a96'], frostmarch: ['scale', '#8ac8e8'],
-  sacred_pool: ['heal', '#58b0c0'], blood_moon: ['werewolf', '#b0283a'], firelands: ['fire', '#e8762a'], harbinger: ['harbinger', '#a050c8'],
-  nether_realm: ['hex', '#40b088'], promo: ['reward', '#e0b040'],
-};
 const PACK_SECTIONS = [{ title: '基础', ids: ['base'] }, ...GROUPS.map((g) => ({ title: g.title, ids: g.ids }))];
 /** 去掉扩展里重复收录的同名牌（_d / _h / _adv 这类后缀） */
 const isDup = (id: string) => /_(r|d|f|t|c|h|w|s|b|x|v|g|n|e|u|k|adv)$/.test(id);

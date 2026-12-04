@@ -746,3 +746,21 @@
 .vault-chars .vault-char { margin: 0; padding: 10px 12px 12px; border-radius: 12px; background: #1d140b; border: 1px solid #4a3420; }
 .vault-chars .vault-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
 .vault-chars .vault-card p { display: none; }
+.vault-tabs-note { margin-left: auto; align-self: center; font: 500 12px var(--sans); color: var(--muted); }
+.vault-vis { align-self: center; padding: 1px 8px; border-radius: 999px; font: 600 11px/18px var(--sans); font-style: normal; white-space: nowrap; cursor: help; }
+.vault-vis.self { color: #c8b48a; background: #2a1e12; border: 1px solid #5a4024; }
+.vault-vis.all { color: #2a1a08; background: linear-gradient(#bfe6a0, #7ab858); border: 1px solid #d8f4c0; }
+.vault-packs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.vault-pack { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 5px; border-radius: 999px; cursor: pointer; font: 600 13px var(--serif); color: var(--parch);
+  background: #22170e; border: 1px solid color-mix(in srgb, var(--pk) 45%, #3a2818); transition: transform .15s, background .15s, box-shadow .15s; }
+.vault-pack > i { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 13px; color: #fff;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pk) 60%, #fff), var(--pk) 70%); }
+.vault-pack em { font: 600 10.5px var(--sans); font-style: normal; color: var(--muted); }
+.vault-pack:hover { transform: translateY(-1px); }
+.vault-pack.on { background: color-mix(in srgb, var(--pk) 30%, #22170e); border-color: var(--pk); box-shadow: 0 0 10px color-mix(in srgb, var(--pk) 50%, transparent); }
+.vault-pack.on em { color: var(--parch); }
+.vault-wip { cursor: default; border-style: dashed; border-color: #4a3420; background: #1a120b; box-shadow: none; opacity: .7; }
+.vault-wip .vault-portrait { display: grid; place-items: center; }
+.vault-wip .vault-portrait i { font-style: normal; font-size: 24px; animation: vault-wip 2.4s ease-in-out infinite; }
+.vault-wip b { color: var(--muted); font-size: 13px; }
+@keyframes vault-wip { 50% { transform: rotate(-12deg) scale(1.08); } }
