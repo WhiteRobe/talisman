@@ -163,7 +163,7 @@ const ACH_LIST: AchievementDef[] = [
   once('fun', 'toad_win', '呱呱凯旋', '这局变过蟾蜍，最后还赢了', '🐸', 'gold', true),
   once('fun', 'reaper_3', '与死神周旋', '一局里被死神找上 3 次，还活着', '💀', 'gold', true),
   once('fun', 'die_3', '屡败屡战', '一局里阵亡 3 次', '⚰️', 'bronze', true),
-  once('fun', 'regions_5', '四方游历', '一局里走过 5 个不同的区域', '🧭', 'silver', true),
+  once('fun', 'regions_5', '四方游历', '一局里走过 5 个不同的区域', '🧭', 'silver'),
 
   // ---------- 长期 ----------
   count('long', 'games_10', '常客', '打完 10 局', '🍺', 'bronze', 'games', 10),

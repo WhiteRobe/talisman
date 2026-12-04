@@ -80,7 +80,7 @@ describe('版图风格的选择（客户端）', () => {
     cos.cosMine.value = mine(['end_woodland']);
     expect(cos.boardStyleOpen('autumn')).toBe(true);
     expect(cos.boardStyleOpen('warm')).toBe(false);
-    expect(cos.boardStyleLock('warm')).toBe('解锁一个隐藏成就');
+    expect(cos.boardStyleLock('warm')).toBe('解锁【四方游历】');
     store.setPrefs({ boardStyle: 'classic' });
     expect(await cos.pickBoardStyle('autumn')).toBe(true);
     expect(puts).toEqual([{ board: 'autumn' }]);

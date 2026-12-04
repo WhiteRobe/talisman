@@ -147,12 +147,12 @@ describe('版图画风（重绘版图的三张风景）', () => {
     for (const id of Object.values(BOARD_SCENE)) expect(SCENE_IDS as readonly string[]).toContain(id);
     expect(ACH.regions_5.reward).toEqual(['title:wanderer', 'board:warm']);
     expect(ACH.end_woodland.reward).toEqual(['board:autumn']);
-    // 两个都是银牌（难度中等）；四方游历是隐藏成就，没解锁前不透露名字
+    // 两个都是银牌（难度中等），都不是隐藏成就：没解锁时锁定提示直接写出成就名
     expect([ACH.regions_5.rarity, ACH.end_woodland.rarity]).toEqual(['silver', 'silver']);
     expect(sourceText('board:mist')).toBe('默认外观');
     expect(sourceText('board:autumn')).toBe('解锁【林地的终章】');
-    expect(sourceText('board:warm')).toBe('解锁一个隐藏成就');
-    expect(sourceText('board:warm', (id) => id === 'regions_5')).toBe('解锁【四方游历】');
+    expect(sourceText('board:warm')).toBe('解锁【四方游历】');
+    expect(ACH.regions_5.hidden).toBeFalsy();
   });
 
   it('解锁与装备：没解锁的装不上，解锁后能装；读出来没解锁的退回晨雾', () => {
