@@ -46,7 +46,7 @@ describe('立牌与卡面', () => {
   });
   it('替换立绘以原角色卡面为参考，保持人物身份', () => {
     const vs = prompts.items.filter((x) => x.kind === 'characters' && /_(scarred|gold|night)$/.test(x.id));
-    expect(vs.length).toBe(8);
+    expect(vs.length).toBe(12);
     for (const v of vs) {
       const base = v.id.replace(/_(scarred|gold|night)$/, '');
       expect(v.ref, v.id).toBe(`art-src/characters/${base}.trim.png`);

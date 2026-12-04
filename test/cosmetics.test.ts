@@ -58,8 +58,8 @@ describe('奖励定义', () => {
 
   it('点数档位：递增、都在总分之内', () => {
     const pts = POINT_TIERS.map((t) => t.points);
-    expect(pts).toEqual([100, 300, 600, 1000]);
-    expect(TOTAL_POINTS).toBe(1260);
+    expect(pts).toEqual([100, 300, 600, 1000, 1600, 2200]);
+    expect(TOTAL_POINTS).toBe(2525);
     expect(Math.max(...pts)).toBeLessThan(TOTAL_POINTS);
   });
 });
@@ -348,7 +348,7 @@ describe('成就只在登录正式账号后开启（客户端）', () => {
 
   const view = (wins: number) => ({
     phase: 'play', players: [{ seat: 0, name: '甲', char: 'warrior', used: ['warrior'], space: 'o0', out: false, toad: 0, objects: [], followers: [] }],
-    tally: [{ ...blankTally(), wins }], log: [],
+    tally: [{ ...blankTally(), wins, hurt: 1 }], log: [],
   }) as unknown as GameView;
 
   it('游客：不检测、不上报、不弹提示、不写本地；旧的本地记录被清掉', async () => {

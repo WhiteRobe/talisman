@@ -74,17 +74,30 @@ function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards =
         <div class="ff-redflash" />
         {kx === 'ash' && <div class="ff-burn" />}
         {kx === 'ice' && <div class="ff-freeze" />}
+        {kx === 'gold' && <div class="ff-gilt" />}
+        {hx === 'frost' && <div class="ff-frosthit" />}
       </div>
       {/* 受击特效：血雾 / 金光（默认的火花就是上面的红光） */}
       {hx === 'blood' && <div class="ff-blood">{Array.from({ length: 7 }, (_, i) => <i style={{ '--a': `${i * 51 + 10}deg`, '--d': `${30 + (i * 23) % 40}px` } as Record<string, string>} />)}</div>}
       {hx === 'gold' && <div class="ff-goldhit">{Array.from({ length: 10 }, (_, i) => <i style={{ '--a': `${i * 36}deg`, '--d': `${50 + (i * 29) % 50}px` } as Record<string, string>} />)}</div>}
+      {/* 受击：霜冻（冰屑）/ 暗影（爪痕）/ 电光（电弧） */}
+      {hx === 'frost' && <div class="ff-burst-fx ff-icechip">{Array.from({ length: 9 }, (_, i) => <i style={{ '--a': `${i * 40 + 8}deg`, '--d': `${40 + (i * 31) % 50}px` } as Record<string, string>} />)}</div>}
+      {hx === 'shadow' && <div class="ff-burst-fx ff-claw"><i /><i /><i /></div>}
+      {(hx === 'thunder' || kx === 'thunder') && <div class={`ff-burst-fx ff-zap ${kx === 'thunder' ? 'kill' : ''}`}>
+        <svg viewBox="0 0 100 160" aria-hidden="true"><path d="M58 0 L30 70 L52 70 L36 160 L76 56 L52 56 L70 0 Z" /></svg>
+      </div>}
+      {/* 虚空吞噬：一个漩涡把敌人吸进去（不碎） */}
+      {kx === 'void' && <div class="ff-void">
+        <div class="ff-void-hole" />
+        <div class="ff-void-body"><div class="ff-fallback">{s.name.slice(0, 1)}</div>{art && <img src={art} alt="" onError={hideOnError} />}</div>
+      </div>}
       {/* 灵魂升天：不碎，魂魄化作光升起 */}
       {kx === 'soul' && <div class="ff-soul">
         <div class="ff-soul-beam" />
         <div class="ff-soul-ghost"><div class="ff-fallback">{s.name.slice(0, 1)}</div>{art && <img src={art} alt="" onError={hideOnError} />}</div>
       </div>}
       {/* 击杀：立绘碎成几块、带着火星飞散（焚成灰烬、冰冻碎裂换碎片和火星的样子） */}
-      {kill && shards && kx !== 'soul' && <div class="ff-shards">
+      {kill && shards && kx !== 'soul' && kx !== 'void' && <div class="ff-shards">
         {SHARDS.map(([poly, dx, dy, r]) => (
           <div class="ff-shard" style={{ clipPath: `polygon(${poly})`, '--dx': `${dx}%`, '--dy': `${dy}%`, '--r': `${r}deg` } as Record<string, string>}>
             <div class="ff-fallback">{s.name.slice(0, 1)}</div>

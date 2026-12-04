@@ -12,6 +12,7 @@ import { prefs } from '../../store';
 import type { Cam } from '../camera';
 import { sprite } from '../vfx/Ambient';
 import { luxFight, luxPar, lv, onLux, onPar, onVisible, setPar, svgBox, type LuxEvent, watchOnScreen } from './core';
+import { lookOf } from '../../cosmetics/store';
 
 type Rect = [number, number, number, number];
 type Pt = [number, number];
@@ -22,9 +23,23 @@ const CAP = { snowHeavy: 150, snowLight: 55, mist: 9, trail: 110, dust: 60 };
 interface Flake { x: number; y: number; vx: number; vy: number; r: number; a: number; ph: number }
 interface Puff { x: number; y: number; r: number; vx: number; a: number; ph: number }
 /** 版图坐标的粒子（拖尾、扬尘） */
-interface Mote { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; dust: boolean }
+interface Mote { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; dust: boolean; c?: string; glow?: boolean }
 interface Move { seat: number; frames: { p: Pt; o: number }[]; ease: boolean; t0: number; dur: number; sc: number; landed: boolean; acc: number }
-interface Ring { x: number; y: number; t0: number; life: number; sc: number }
+interface Ring { x: number; y: number; t0: number; life: number; sc: number; c?: string; glow?: boolean }
+
+/**
+ * 落地特效（成就奖励，按座位外观；默认扬尘）：落格时扬起的粒子颜色、数量倍率、往上飘还是往外散，以及地上那圈涟漪的颜色。
+ * 粒子数仍受“棋子移动与落地”强度和上限约束。
+ */
+const LAND: Record<string, { c: string; ring: string; n: number; up?: boolean; glow?: boolean }> = {
+  gold: { c: 'rgba(255,215,90,1)', ring: 'rgba(255,200,60,1)', n: 1.3, glow: true },
+  frost: { c: 'rgba(214,242,255,1)', ring: 'rgba(230,250,255,1)', n: 1.2, glow: true },
+  feather: { c: 'rgba(244,236,218,1)', ring: 'rgba(200,180,140,1)', n: 0.6, up: true },
+  petals: { c: 'rgba(255,168,196,1)', ring: 'rgba(255,190,210,1)', n: 1, up: true },
+  void: { c: 'rgba(150,90,255,1)', ring: 'rgba(110,40,220,1)', n: 1, glow: true },
+  flame: { c: 'rgba(255,140,40,1)', ring: 'rgba(80,26,8,1)', n: 1.3, glow: true, up: true },
+  thunder: { c: 'rgba(170,210,255,1)', ring: 'rgba(210,235,255,1)', n: 1.1, glow: true },
+};
 interface Glow { seat: number; color: string; big: boolean; t0: number; life: number }
 
 interface S {
@@ -308,13 +323,17 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
         if (!m.landed && tk) {
           m.landed = true;
           const [x, y] = m.frames[m.frames.length - 1].p;
-          const n = Math.round(CAP.dust * 0.25 * tk);
+          const L = LAND[lookOf(m.seat).land ?? ''];
+          const n = Math.round(CAP.dust * 0.25 * tk * (L?.n ?? 1));
           for (let j = 0; j < n && S.motes.length < CAP.trail + CAP.dust; j++) {
             const a = (j / n) * Math.PI * 2 + Math.random() * 0.4;
             const v = (110 + Math.random() * 110) * m.sc;
-            S.motes.push({ x: x + Math.cos(a) * 58 * m.sc, y: y + 8 * m.sc + Math.sin(a) * 16 * m.sc, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.3, age: 0, life: 0.45 + Math.random() * 0.3, size: (9 + Math.random() * 10) * m.sc, dust: true });
+            S.motes.push({
+              x: x + Math.cos(a) * 58 * m.sc, y: y + 8 * m.sc + Math.sin(a) * 16 * m.sc, vx: Math.cos(a) * v * (L?.up ? 0.5 : 1), vy: L?.up ? -40 - Math.random() * 70 : Math.sin(a) * v * 0.3,
+              age: 0, life: (L?.up ? 0.9 : 0.45) + Math.random() * 0.3, size: (9 + Math.random() * 10) * m.sc * (L ? 0.75 : 1), dust: true, c: L?.c, glow: L?.glow,
+            });
           }
-          S.rings.push({ x, y, t0: now, life: 520 * (prefs.value.speed || 1), sc: m.sc });
+          S.rings.push({ x, y, t0: now, life: 520 * (prefs.value.speed || 1), sc: m.sc, c: L?.ring, glow: L?.glow });
         }
         S.moves.splice(i--, 1);
         continue;
@@ -342,10 +361,10 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
         p.vx *= drag;
         p.vy *= drag;
         const q = p.age / p.life;
-        g.globalCompositeOperation = p.dust ? 'source-over' : 'lighter';
-        g.globalAlpha = (p.dust ? 0.38 : 0.8) * (1 - q) * Math.min(1, p.age * 10);
+        g.globalCompositeOperation = p.dust && !p.glow ? 'source-over' : 'lighter';
+        g.globalAlpha = (p.dust && !p.c ? 0.38 : 0.8) * (1 - q) * Math.min(1, p.age * 10);
         const sz = p.size * (p.dust ? 1 + q * 0.9 : 1 - q * 0.5);
-        g.drawImage(p.dust ? dust : gold, p.x - sz, p.y - sz, sz * 2, sz * 2);
+        g.drawImage(p.c ? sprite(p.c, 0.3) : p.dust ? dust : gold, p.x - sz, p.y - sz, sz * 2, sz * 2);
       }
       g.globalCompositeOperation = 'source-over';
     }
@@ -353,8 +372,9 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
       const r = S.rings[i];
       const p = (now - r.t0) / r.life;
       if (p >= 1) { S.rings.splice(i--, 1); continue; }
-      g.globalAlpha = 0.45 * (1 - p) * tk;
-      g.strokeStyle = 'rgba(120,90,50,1)';
+      g.globalAlpha = (r.glow ? 0.7 : 0.45) * (1 - p) * tk;
+      g.globalCompositeOperation = r.glow ? 'lighter' : 'source-over';
+      g.strokeStyle = r.c ?? 'rgba(120,90,50,1)';
       g.lineWidth = 6 * r.sc * (1 - p) + 1;
       g.beginPath();
       g.ellipse(r.x, r.y, (30 + 90 * p) * r.sc, (10 + 28 * p) * r.sc, 0, 0, Math.PI * 2);

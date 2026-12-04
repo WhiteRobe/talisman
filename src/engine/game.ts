@@ -11,7 +11,7 @@ import { turn } from './turn';
 import { rerollDie } from './combat';
 import { returnQuest } from './encounter';
 import { REG, type LoseOpts } from './registry';
-import { noteDeath, noteRegion, noteStats, tallyOf } from './tally';
+import { noteAdd, noteDeath, noteGold, noteRegion, noteStats, tallyOf } from './tally';
 import './packs';
 
 export type Gen<T = void> = Generator<Decision[], T, Choice[]>;
@@ -656,6 +656,7 @@ export class Game {
 
   gainGold(p: Player, n = 1) {
     p.gold += n;
+    noteGold(this.s, p);
     this.log(`${p.name} 获得 ${n} 金币`, { kind: 'gain', seat: p.seat });
     if (n > 0) for (const h of REG.hooks) h.afterGainGold?.(this, p, n);
   }
@@ -854,6 +855,7 @@ export class Game {
       }
       p.lives--;
       lost++;
+      noteAdd(this.s, p, 'hurt');
       this.log(`${p.name} 失去 1 条生命（${why}）`, { kind: 'loss', seat: p.seat });
       // 生命药剂：失去生命时可以喝
       const elixir = noObj ? undefined : p.objects.find((o) => o.id === 'elixir_of_life');
@@ -864,6 +866,7 @@ export class Game {
           this.discard(elixir, p);
         } else if (d === 2) {
           p.lives--;
+          noteAdd(this.s, p, 'hurt');
           this.log(`${p.name} 又失去 1 条生命（生命药剂）`, { kind: 'loss', seat: p.seat });
         } else if (d >= 4) this.heal(p, d === 6 ? 2 : 1);
       }
@@ -1314,6 +1317,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
   for (const h of REG.hooks) if (h.beforeCast) yield* h.beforeCast(g, p, c);
   p.spells = p.spells.filter((x) => x !== c);
   p.cast++;
+  noteAdd(g.s, p, 'casts');
   // 抄写员：有 2 个以上法术时，施放后可以留下这个法术，改为弃掉另一个
   const scribe = !keep && p.spells.length ? p.followers.find((f) => f.id === 'scribe') : undefined;
   let kept = false;

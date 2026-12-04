@@ -10,6 +10,7 @@ import { brief, fightOddsIn } from './odds';
 import { druidShift, encountered, hermitVisit, pileMarks, resolveEvent, resolvePlace, resolveStranger, relocate } from './effects';
 import { REG, type EnemyRule } from './registry';
 import { pickSpace, sellObjects } from './turn';
+import { noteAdd } from './tally';
 
 /** 每次遭遇的上下文 */
 export interface EncCtx extends FightCtx {
@@ -934,7 +935,10 @@ export function* shop(g: Game, p: Player, list: [string, number][], who: string,
     const c = g.takePurchase(id);
     if (!c) continue;
     if (free) freebie = false;
-    else p.gold -= list.find((x) => x[0] === id)![1];
+    else {
+      p.gold -= list.find((x) => x[0] === id)![1];
+      noteAdd(g.s, p, 'bought');
+    }
     yield* g.give(p, c);
   }
 }
@@ -1175,6 +1179,7 @@ export function* questCheck(g: Game, p: Player): Gen {
     if (p.quest === q) p.quest = p.moreQuests?.shift() ?? null;
     else p.moreQuests = (p.moreQuests ?? []).filter((x) => x !== q);
     g.log(`${p.name} 完成了任务：${questText(q.id)}`, { kind: 'warn', seat: p.seat });
+    noteAdd(g.s, p, 'quests');
     if (multi) {
       // “术士任务”结局：任务面朝下留着计数，第 4 个才有奖励
       p.questsDone = (p.questsDone ?? 0) + 1;

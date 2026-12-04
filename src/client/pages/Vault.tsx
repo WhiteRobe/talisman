@@ -46,6 +46,20 @@ function BoardThumb({ k }: { k: string }) {
   return <div class={`vault-board vb-${k}`}>{src && <img decoding="async" src={src} alt="" loading="lazy" onError={hideOnError} />}</div>;
 }
 
+/** 落地特效的粒子颜色（和 lux/LuxBoard.tsx 的 LAND 对应；预览用 CSS 画） */
+const LAND_COLOR: Record<string, string> = { dust: '#a88a5a', gold: '#ffd860', frost: '#d8f4ff', feather: '#f4ecda', petals: '#ffa8c4', void: '#9a5aff', flame: '#ff8a2a', thunder: '#aad2ff' };
+
+/** 落地特效的预览：一颗小棋子反复落下，扬起这一档的粒子 */
+function LandThumb({ k }: { k: string }) {
+  return (
+    <div class={`vault-land vl-${k}`} style={{ '--lc': LAND_COLOR[k] ?? '#a88a5a', '--seat': SEAT_COLORS[0] } as Record<string, string>}>
+      <i class="vl-ring" />
+      {Array.from({ length: 8 }, (_, i) => <i class="vl-p" style={{ '--a': `${180 + i * 25.7}deg`, '--d': `${30 + (i * 13) % 22}px` } as Record<string, string>} />)}
+      <i class="vl-tok" />
+    </div>
+  );
+}
+
 /** 奖励的样子（卡片上方的预览） */
 function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
   const look = publicLook(eq);
@@ -86,15 +100,25 @@ function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
         </div>
       );
     }
-    case 'kill': return <div class={`vault-fxs k-${r.key}`}><i>{({ shatter: '💥', ash: '🔥', ice: '❄️', soul: '👻' } as Record<string, string>)[r.key]}</i></div>;
-    case 'hit': return <div class={`vault-fxs h-${r.key}`}><i>{({ sparks: '✴', blood: '🩸', gold: '🌟' } as Record<string, string>)[r.key]}</i></div>;
+    case 'kill': return <div class={`vault-fxs k-${r.key}`}><i>{({ shatter: '💥', ash: '🔥', ice: '❄️', soul: '👻', thunder: '⚡', gold: '🪙', void: '🌀' } as Record<string, string>)[r.key]}</i></div>;
+    case 'hit': return <div class={`vault-fxs h-${r.key}`}><i>{({ sparks: '✴', blood: '🩸', gold: '🌟', frost: '❄️', shadow: '🦇', thunder: '⚡' } as Record<string, string>)[r.key]}</i></div>;
     case 'finale': return (
       <div class={`vault-fin f-${r.key}`}>
         {r.key === 'dragon' && <DragonShadow />}
-        {Array.from({ length: 9 }, (_, i) => <i style={{ left: `${8 + i * 10.5}%`, top: r.key === 'stars' ? `${10 + ((i * 37) % 70)}%` : r.key === 'dragon' ? '0' : '82%', animationDelay: `${(i * 0.27) % 2}s` }} />)}
+        {Array.from({ length: 9 }, (_, i) => <i style={{ left: `${8 + i * 10.5}%`, top: r.key === 'stars' ? `${10 + ((i * 37) % 70)}%` : r.key === 'dragon' || r.key === 'petals' ? '0' : '82%', animationDelay: `${(i * 0.27) % 2}s` }} />)}
       </div>
     );
     case 'avframe': return <AccAvatar look={{ ...look, avframe: r.key }} name={name} size={46} />;
+    case 'land': return <LandThumb k={r.key} />;
+    case 'aura': return (
+      <svg viewBox="-100 -100 200 200" class="vault-aura" aria-hidden="true">
+        <circle class={`tok-glow ${r.key !== 'seat' ? `aura-${r.key}` : ''}`} r="80" fill="none" stroke={SEAT_COLORS[0]} stroke-width="8" />
+        <circle r="66" fill={SEAT_COLORS[0]} />
+        <DiscRim kind={eq.base} />
+        <circle r="57" fill="#1b130c" />
+        <text y="18" text-anchor="middle" font-size="52" font-weight="700" fill="#ffd98a" font-family="serif">{name.slice(0, 1)}</text>
+      </svg>
+    );
     case 'name': return (
       <span class="vault-names">
         <span class="vn-dark"><NameText look={{ name: r.key }} name={name} /></span>
@@ -194,7 +218,7 @@ export function VaultView() {
           </div>
         </section>
       )}
-      <p class="muted vault-note">只改外观，不影响规则。骰子、版图画风、卡背、击杀 / 受击和胜利特效只影响你自己看到的画面；称号、边框、底座、立绘、头像和名字颜色在线时别人也看得到。</p>
+      <p class="muted vault-note">只改外观，不影响规则。骰子、版图画风、卡背、击杀 / 受击和胜利特效只影响你自己看到的画面；称号、边框、底座、立绘、头像、名字颜色、落地特效和行动光环在线时别人也看得到。</p>
 
       {account && mine && (
         <section class="vault-sec">

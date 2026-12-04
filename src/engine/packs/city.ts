@@ -16,6 +16,7 @@ import { missTurn, resolveEvent, resolvePlace, resolveStranger } from '../effect
 import { destinations, pickSpace, regionSpaces } from '../turn';
 import { nullifyEffect, randomEffect } from '../spells';
 import { shuffle } from '../rng';
+import { noteAdd } from '../tally';
 
 // =====================================================================
 // 通用
@@ -105,7 +106,10 @@ function* takeFromAnyShop(g: Game, p: Player, why: string, pay: boolean): Gen<Ca
   const v = yield* g.ask(p.seat, 'buy', why, opts);
   if (v === 'none') return null;
   const [deck, id] = v.split(':');
-  if (pay) g.loseGold(p, price(g, p, id ? (CITY_PRICES[id] ?? 1) : deck === 'pet' ? 2 + p.followers.filter(isPet).length : 1));
+  if (pay) {
+    g.loseGold(p, price(g, p, id ? (CITY_PRICES[id] ?? 1) : deck === 'pet' ? 2 + p.followers.filter(isPet).length : 1));
+    noteAdd(g.s, p, 'bought');
+  }
   return deck === 'purchase' ? g.takePurchase(id) : g.takeShop(deck, id || undefined);
 }
 
@@ -166,6 +170,7 @@ function* buyAny(g: Game, p: Player, deck: string): Gen {
       continue;
     }
     g.loseGold(p, price(g, p, CITY_PRICES[x] ?? 1));
+    noteAdd(g.s, p, 'bought');
     const c = g.takeShop(deck, x);
     if (c) yield* g.give(p, c);
   }
@@ -479,6 +484,7 @@ register({
         const c = g.inst(id);
         if (act === 'buy') {
           g.loseGold(p, price(g, p, 1));
+          noteAdd(g.s, p, 'bought');
           yield* g.give(p, c);
         } else yield* claimEnemyBounty(g, p, c);
       }
@@ -521,6 +527,7 @@ register({
       if (p.gold < cost) return void g.log(`珍兽馆：买一只宠物要 ${cost} 金币，${p.name} 的钱不够`, { seat: p.seat });
       if (!(yield* g.yesNo(p.seat, `珍兽馆：要不要花 ${cost} 金币买一只宠物？`, '买', '不买', [0.5 - cost * 0.08, 0]))) return;
       g.loseGold(p, cost);
+      noteAdd(g.s, p, 'bought');
       yield* takeTop(g, p, 'pet', 1);
     },
     *apothecary(g, p) {
@@ -571,6 +578,7 @@ register({
         while (p.spells.length < spellLimit(g.s, p) && p.gold >= price(g, p, 2)) {
           if (!(yield* g.yesNo(p.seat, `要不要花 ${price(g, p, 2)} 金币买 1 个法术？`, '买', '不买了', [0.4, 0]))) return;
           g.loseGold(p, price(g, p, 2));
+          noteAdd(g.s, p, 'bought');
           yield* g.gainSpell(p, 1);
         }
       }
@@ -1138,6 +1146,7 @@ register({
       const v = yield* g.ask(p.seat, 'buy', `商人区：花 ${pr} 金币买一件购买牌，买哪件？`, [{ v: 'none', label: '不买', rate: 0 }, ...ids.map((x) => ({ v: x, label: cardName(x), rate: itemValue(g, p, { uid: 0, id: x }) - 0.15 }))]);
       if (v === 'none') return;
       g.loseGold(p, pr);
+      noteAdd(g.s, p, 'bought');
       discardHere(g, p, c);
       const it = g.takePurchase(v);
       if (it) yield* g.give(p, it);

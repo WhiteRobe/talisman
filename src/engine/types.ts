@@ -392,6 +392,13 @@ export interface SeatTally {
   upsets?: number;
   /** 每次阵亡的死因（日志“阵亡了（…）”括号里的文字，按顺序；旧状态没有） */
   causes?: string[];
+  /** 以下只给成就检测用（旧状态没有，读时按 0）：赢下的灵能战斗、施放的法术、失去的生命、身上最多的金币、在商店买下的东西、完成的任务 */
+  psyWins?: number;
+  casts?: number;
+  hurt?: number;
+  maxGold?: number;
+  bought?: number;
+  quests?: number;
 }
 
 export interface GameState {

@@ -47,7 +47,7 @@ const bitmapId = (deck: string) => (BACKS[deck] ? deck : ALIAS[deck]?.[0] ?? 'ad
  * 卡背主题（成就奖励）：换底色、暗纹、边框颜色，再加一层主题装饰；各牌堆的徽记和名字保留，牌堆照样认得出。
  * 主题纹理位图（textures/back_<主题>）画好后垫在底下，SVG 只画徽记、边框和名签。
  */
-type Deco = 'foil' | 'moon' | 'frost' | 'glow' | 'orbit' | 'crown' | null;
+type Deco = 'foil' | 'moon' | 'frost' | 'glow' | 'orbit' | 'crown' | 'sun' | 'vine' | 'vortex' | 'fire' | 'eye' | null;
 export const BACK_THEMES: Record<string, { c1: string; c2: string; frame: string; pattern: Pattern; deco: Deco }> = {
   gilded: { c1: '#6a1a14', c2: '#2a0806', frame: '#ffd860', pattern: 'diamond', deco: 'foil' },
   bloodmoon: { c1: '#5a0a14', c2: '#120206', frame: '#ffa898', pattern: 'stars', deco: 'moon' },
@@ -56,6 +56,11 @@ export const BACK_THEMES: Record<string, { c1: string; c2: string; frame: string
   nether: { c1: '#0e2a20', c2: '#020806', frame: '#80f0b0', pattern: 'waves', deco: 'glow' },
   celestial: { c1: '#1a2a6a', c2: '#04081e', frame: '#ffe8a0', pattern: 'stars', deco: 'orbit' },
   royal: { c1: '#5a1a4a', c2: '#1a0614', frame: '#ffd860', pattern: 'dots', deco: 'crown' },
+  sun: { c1: '#c86a1a', c2: '#4a1a06', frame: '#fff0a0', pattern: 'rays', deco: 'sun' },
+  sylvan: { c1: '#3a5a24', c2: '#0e1e08', frame: '#d8e890', pattern: 'leaves', deco: 'vine' },
+  abyss: { c1: '#2e1a4a', c2: '#04020a', frame: '#b8a0ff', pattern: 'waves', deco: 'vortex' },
+  flame: { c1: '#8a2a0a', c2: '#1a0402', frame: '#ffc860', pattern: 'diamond', deco: 'fire' },
+  doom: { c1: '#4a4458', c2: '#0e0a14', frame: '#d8b0ff', pattern: 'rays', deco: 'eye' },
 };
 
 const W = 120, H = 168;
@@ -73,6 +78,12 @@ function decoSvg(deco: Deco, c: string): string {
 <rect x="5" y="5" width="${W - 10}" height="${H - 10}" rx="7" fill="none" stroke="${c}" stroke-width="5" stroke-opacity=".18"/>`;
     case 'orbit': return `<ellipse cx="60" cy="76" rx="52" ry="18" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="1" transform="rotate(-24 60 76)"/><ellipse cx="60" cy="76" rx="50" ry="14" fill="none" stroke="${c}" stroke-opacity=".4" stroke-width=".8" transform="rotate(30 60 76)"/>
 <circle cx="18" cy="62" r="2.4" fill="${c}"/><circle cx="104" cy="96" r="1.8" fill="${c}"/><circle cx="96" cy="40" r="1.4" fill="#fff"/>`;
+    case 'sun': return `<circle cx="60" cy="76" r="48" fill="url(#th-sun)"/>${Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8; const r1 = 40, r2 = i % 2 ? 50 : 56; return `<path d="M${(60 + Math.cos(a - 0.08) * r1).toFixed(1)} ${(76 + Math.sin(a - 0.08) * r1).toFixed(1)} L${(60 + Math.cos(a) * r2).toFixed(1)} ${(76 + Math.sin(a) * r2).toFixed(1)} L${(60 + Math.cos(a + 0.08) * r1).toFixed(1)} ${(76 + Math.sin(a + 0.08) * r1).toFixed(1)} Z" fill="${c}" fill-opacity=".55"/>`; }).join('')}`;
+    case 'vine': return [[14, 14, 0], [106, 14, 90], [106, 154, 180], [14, 154, 270]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})" fill="none" stroke="${c}" stroke-opacity=".75" stroke-width="1.2"><path d="M2 2 C14 4 18 14 30 16 M2 2 C4 14 14 18 16 30"/><path d="M14 6 q5 -5 9 0 q-4 5 -9 0Z M6 14 q-5 5 0 9 q5 -4 0 -9Z M24 13 q4 -4 7 0 q-3 4 -7 0Z" fill="${c}" fill-opacity=".45"/></g>`).join('');
+    case 'vortex': return `${[46, 36, 26, 16].map((r, i) => `<path d="M${60 + r} 76 A${r} ${r * 0.9} 0 1 1 ${60 - r * 0.6} ${76 - r * 0.7}" fill="none" stroke="${c}" stroke-opacity="${(0.2 + i * 0.12).toFixed(2)}" stroke-width="${1.6 - i * 0.2}" transform="rotate(${i * 40} 60 76)"/>`).join('')}<circle cx="60" cy="76" r="40" fill="url(#th-abyss)"/>`;
+    case 'fire': return `<path d="M1 168 V120 C10 132 14 110 22 118 C30 100 34 124 42 108 C50 92 52 122 60 104 C68 88 72 120 78 106 C86 92 90 120 98 110 C106 100 110 124 119 116 V168 Z" fill="url(#th-fire)"/><path d="M1 1 V26 C14 18 20 30 32 20 C44 10 50 26 60 16 C70 6 76 24 88 16 C100 8 108 22 119 18 V1Z" fill="url(#th-fire2)" fill-opacity=".55"/>`;
+    case 'eye': return `<path d="M8 40 L30 46 L20 60 L40 58 L34 76 M112 40 L92 48 L100 62 L80 58 L88 78 M10 130 L32 120 L26 108 M110 130 L88 122 L96 108" fill="none" stroke="${c}" stroke-opacity=".5" stroke-width="1.2"/>
+<path d="M22 76 Q60 36 98 76 Q60 116 22 76Z" fill="#000" fill-opacity=".35" stroke="${c}" stroke-opacity=".6" stroke-width="1.4"/>`;
     case 'crown': return [[22, 24], [98, 24], [22, 146], [98, 146]].map(([x, y]) => `<path transform="translate(${x - 8} ${y - 6})" d="M1 11 L2 3 L5.5 7 L8 1 L10.5 7 L14 3 L15 11 Z" fill="${c}" stroke="#1a0e04" stroke-width=".8"/>`).join('');
     default: return '';
   }
@@ -116,7 +127,11 @@ ${corner(12, 12)}${corner(W - 12, 12)}${corner(12, H - 12)}${corner(W - 12, H - 
 
 const THEME_DEFS = `<linearGradient id="th-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff6c0" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <radialGradient id="th-moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff5a4a" stop-opacity=".9"/><stop offset=".7" stop-color="#a0101a" stop-opacity=".7"/><stop offset="1" stop-color="#a0101a" stop-opacity="0"/></radialGradient>
-<radialGradient id="th-frost" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity=".55"/></radialGradient>`;
+<radialGradient id="th-frost" cx=".5" cy=".5" r=".72"><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity=".55"/></radialGradient>
+<radialGradient id="th-sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c0" stop-opacity=".9"/><stop offset=".6" stop-color="#ffb040" stop-opacity=".5"/><stop offset="1" stop-color="#ff8a20" stop-opacity="0"/></radialGradient>
+<radialGradient id="th-abyss" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".95"/><stop offset=".7" stop-color="#1a0a3a" stop-opacity=".5"/><stop offset="1" stop-color="#1a0a3a" stop-opacity="0"/></radialGradient>
+<linearGradient id="th-fire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe080" stop-opacity=".95"/><stop offset=".4" stop-color="#ff7a1a" stop-opacity=".8"/><stop offset="1" stop-color="#a0200a" stop-opacity=".2"/></linearGradient>
+<linearGradient id="th-fire2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a0200a" stop-opacity="0"/></linearGradient>`;
 
 const cache = new Map<string, string>();
 /** 卡背的 CSS background-image（可能是两层）：theme 是卡背主题（经典 = 不换）；主题纹理位图画好后垫在 SVG 底下 */

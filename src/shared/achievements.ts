@@ -4,11 +4,11 @@
 //   累计类：带 counter + goal，客户端上报计数，进度够了两边各自判定解锁（服务端以自己算的为准）。
 import { CHARACTERS } from '../data/chars';
 
-export type AchCategory = 'intro' | 'combat' | 'character' | 'expansion' | 'collect' | 'fun' | 'long';
+export type AchCategory = 'intro' | 'combat' | 'skill' | 'character' | 'expansion' | 'collect' | 'fun' | 'long';
 export type Rarity = 'bronze' | 'silver' | 'gold';
 
 export const CATEGORY_ZH: Record<AchCategory, string> = {
-  intro: '入门', combat: '战斗', character: '角色', expansion: '扩展结局', collect: '收集', fun: '趣味', long: '长期',
+  intro: '入门', combat: '战斗', skill: '技巧', character: '角色', expansion: '扩展', collect: '收集', fun: '趣味', long: '长期',
 };
 
 export const RARITY: Record<Rarity, { name: string; points: number }> = {
@@ -22,6 +22,8 @@ export const RARITY: Record<Rarity, { name: string; points: number }> = {
  *   games / wins：事件 = 一局（每局最多 1）
  *   kills：事件 = 一局里的一个座位（数值是这局击败的敌人数，随对局变大）
  *   chars / chars_base / endings：事件 = 角色 id / 结局 id（每个最多 1，等于“集齐了几个”）
+ *   wonchars / wonchars_base：事件 = 赢过的角色 id（每个最多 1，集章）
+ *   casts / psywins / pvp / quests / talismans：事件 = 一局里的一个座位（数值是这局的次数，随对局变大，同 kills）
  */
 export const COUNTERS = {
   games: '打完的局数',
@@ -30,7 +32,16 @@ export const COUNTERS = {
   chars: '玩过的角色',
   chars_base: '玩过的基础版角色',
   endings: '赢过的结局',
+  wonchars: '赢过的角色',
+  wonchars_base: '赢过的基础版角色',
+  casts: '施放的法术',
+  psywins: '赢下的灵能战斗',
+  pvp: '击败其他角色',
+  quests: '完成的术士任务',
+  talismans: '拿到的护符',
 } as const;
+/** 按局累计的计数器（事件 = 一局里的一个座位）和单局数值上限：再离谱的一局也到不了 */
+export const PER_GAME_MAX: Partial<Record<CounterKey, number>> = { kills: 500, casts: 300, psywins: 300, pvp: 200, quests: 40, talismans: 40 };
 export type CounterKey = keyof typeof COUNTERS;
 /**
  * 按角色的胜场：charwin:<角色 id>，事件 = 一局（每局最多 1）。不对应成就，只给角色替换立绘这类奖励算解锁（shared/rewards.ts）。
@@ -78,6 +89,8 @@ export const ALL_ENDINGS = new Set<string>(['command', 'end_crown_of_command', '
 const BASE_CHAR_IDS = new Set(CHARACTERS.filter((c) => c.pack === 'base').map((c) => c.id));
 const ALL_CHAR_IDS = new Set(CHARACTERS.map((c) => c.id));
 export const isBaseChar = (id: string) => BASE_CHAR_IDS.has(id);
+/** 基础版角色（集章用，按图鉴顺序） */
+export const BASE_CHARS = [...BASE_CHAR_IDS];
 
 const once = (cat: AchCategory, id: string, name: string, desc: string, icon: string, rarity: Rarity, hidden = false): AchievementDef =>
   ({ id, name, desc, icon, rarity, cat, ...(hidden ? { hidden } : {}) });
@@ -121,6 +134,55 @@ const ACH_REWARDS: Record<string, string[]> = {
   wins_10: ['frame:crown'],
   kills_25: ['kill:ash'],
   kills_100: ['title:veteran'],
+  // ---------- 第二批 ----------
+  first_spell: ['name:violet'],
+  first_buy: ['base:bronze'],
+  first_quest: ['dice:rune'],
+  pvp_3: ['title:duelist'],
+  big_hit_20: ['kill:thunder'],
+  psy_win_5: ['dice:amethyst'],
+  no_hurt_crown: ['title:flawless', 'aura:gold', 'back:sun'],
+  quick_crown: ['title:swift', 'hit:thunder'],
+  psy_only_win: ['title:mindlord', 'finale:aurora'],
+  fate_free_win: ['title:fatebreaker', 'finale:petals'],
+  casts_10: ['hit:frost'],
+  fate_10: ['dice:starlight'],
+  spells_4: ['land:frost'],
+  str_craft_10: ['frame:verdant'],
+  shop_5: ['name:silver'],
+  gold_15: ['title:tycoon', 'kill:gold'],
+  wonchars_4: ['base:rune'],
+  wonchars_base: ['title:hero_of_all', 'avframe:rune'],
+  slay_dark_lord: ['title:delver', 'base:obsidian'],
+  bounty_3: ['title:bounty_hunter'],
+  slay_eagle_king: ['title:eagle_bane', 'land:feather'],
+  destiny_3: ['back:sylvan', 'land:petals'],
+  deep_ruler: ['back:abyss'],
+  deep_both: ['title:realm_ruler'],
+  scales_3: ['name:jade', 'base:jade'],
+  dragon_tower: ['aura:flame', 'name:ember'],
+  one_talisman: ['dice:obsidian'],
+  magic_lamp: ['back:flame'],
+  werewolf: ['title:moonhowler', 'finale:bloodmoon'],
+  nether_hunt: ['land:void'],
+  pandora: ['hit:shadow'],
+  ice_queen_hit: ['base:frost', 'aura:frost'],
+  demon_lord_hit: ['aura:void'],
+  endings_10: ['title:epic', 'back:doom'],
+  extra_turn: ['title:time_thief', 'land:gold'],
+  petrified: ['title:statue'],
+  poor_win: ['title:ascetic'],
+  light_win: ['title:minimalist', 'avframe:thorn'],
+  align_3: ['title:weathervane'],
+  long_game: ['avframe:moon'],
+  games_200: ['title:dynasty', 'frame:frost'],
+  wins_50: ['aura:rune', 'frame:flame'],
+  kills_500: ['kill:void'],
+  casts_50: ['dice:jade'],
+  casts_200: ['title:archmage', 'avframe:frost'],
+  pvp_25: ['title:arena_king'],
+  quests_10: ['title:warlock_hand'],
+  talismans_20: ['avframe:dragon'],
 };
 
 const ACH_LIST: AchievementDef[] = [
@@ -171,6 +233,69 @@ const ACH_LIST: AchievementDef[] = [
   count('long', 'wins_10', '十冠王', '赢下 10 局', '👑', 'gold', 'wins', 10),
   count('long', 'kills_25', '猎手', '累计击败 25 个敌人', '🏹', 'bronze', 'kills', 25),
   count('long', 'kills_100', '百战之魂', '累计击败 100 个敌人', '🛡️', 'gold', 'kills', 100),
+
+  // =================== 第二批 ===================
+  // ---------- 入门 ----------
+  once('intro', 'first_spell', '初识魔法', '第一次施放法术', '🪄', 'bronze'),
+  once('intro', 'first_buy', '开张大吉', '第一次在商店花金币买下东西', '🛒', 'bronze'),
+  once('intro', 'first_quest', '术士的差事', '第一次完成术士任务', '📜', 'bronze'),
+
+  // ---------- 战斗 ----------
+  once('combat', 'pvp_3', '江湖恩怨', '一局里在战斗中击败其他角色 3 次', '🤺', 'silver'),
+  once('combat', 'big_hit_20', '雷霆一击', '一场战斗的攻击点数达到 20', '⚡', 'silver'),
+  once('combat', 'psy_win_5', '心灵之刃', '一局里赢下 5 场灵能战斗', '🧠', 'silver'),
+
+  // ---------- 技巧 ----------
+  once('skill', 'no_hurt_crown', '毫发无伤', '一条生命都没失去过，就登上了谕令王冠', '🛡', 'gold'),
+  once('skill', 'quick_crown', '疾风登顶', '在自己的前 15 个回合里登上谕令王冠', '💨', 'gold'),
+  once('skill', 'psy_only_win', '以心御力', '赢下一局，这局赢下的战斗至少 3 场、而且全是灵能战斗', '🔮', 'gold'),
+  once('skill', 'fate_free_win', '不信天命', '一点命运都没花，就赢下了一局', '🎲', 'silver'),
+  once('skill', 'casts_10', '法术狂潮', '一局里施放 10 个法术', '✨', 'silver'),
+  once('skill', 'fate_10', '逆天改命', '一局里花掉 10 点命运', '🔁', 'silver'),
+  once('skill', 'spells_4', '法术满怀', '同时握着 4 个法术', '📚', 'silver'),
+  once('skill', 'str_craft_10', '文武双全', '一局里力量和技巧都练到 10', '☯️', 'silver'),
+  once('skill', 'shop_5', '老主顾', '一局里在商店买下 5 样东西', '💰', 'bronze'),
+  once('collect', 'gold_15', '富可敌国', '同时带着 15 金币', '🪙', 'silver'),
+
+  // ---------- 角色（集章） ----------
+  count('character', 'wonchars_4', '四海为家', '用 4 个不同的角色各赢 1 局', '🎖️', 'silver', 'wonchars', 4),
+  count('character', 'wonchars_base', '群英集章', `用基础版的 ${BASE_CHAR_IDS.size} 个角色各赢 1 局`, '📮', 'gold', 'wonchars_base', BASE_CHAR_IDS.size),
+
+  // ---------- 扩展 ----------
+  once('expansion', 'slay_dark_lord', '地下城到底', '一路打到地下城最深处，击败黑暗领主', '🗝️', 'silver'),
+  once('expansion', 'bounty_3', '赏金收割', '在城市里领取 3 张通缉令的赏金', '📃', 'silver'),
+  once('expansion', 'slay_eagle_king', '鹰王坠落', '在鹰王之巢击败鹰王', '🦅', 'silver'),
+  once('expansion', 'destiny_3', '天命所归', '同时持有 3 张天命', '🍀', 'silver'),
+  once('expansion', 'deep_ruler', '深渊之主', '在深渊国度击败鼠后或亡灵领主', '🕳️', 'silver'),
+  once('expansion', 'deep_both', '两界统治者', '一局里鼠后和亡灵领主都被你击败', '👑', 'gold', true),
+  once('expansion', 'scales_3', '龙鳞猎人', '同时持有 3 枚龙鳞', '🐲', 'silver'),
+  once('expansion', 'dragon_tower', '塔顶之人', '登上龙之塔顶的谕令王冠', '🗼', 'silver'),
+  once('expansion', 'one_talisman', '唯一之主', '在【唯一护符】结局里把唯一护符握在手里', '💍', 'silver'),
+  once('expansion', 'magic_lamp', '灯神听令', '拿到【神灯】', '🪔', 'bronze'),
+  once('expansion', 'werewolf', '月下长嚎', '变成狼化者', '🐺', 'bronze', true),
+  once('expansion', 'nether_hunt', '冥界猎手', '冥界猎物攒到 4 只', '🎯', 'silver'),
+  once('expansion', 'pandora', '潘多拉之手', '打开潘多拉魔盒', '📦', 'bronze', true),
+  once('expansion', 'ice_queen_hit', '破冰者', '让冰雪女王失去生命', '❄️', 'bronze'),
+  once('expansion', 'demon_lord_hit', '撼动魔王', '让恶魔领主失去生命', '👹', 'bronze'),
+  count('expansion', 'endings_10', '史诗编年', '在 10 种不同的结局下各赢 1 局', '🏛️', 'gold', 'endings', 10),
+
+  // ---------- 趣味 ----------
+  once('fun', 'extra_turn', '时间窃贼', '一局里多拿到一个回合', '⏳', 'bronze'),
+  once('fun', 'petrified', '一动不动', '被美杜莎石化', '🗿', 'bronze', true),
+  once('fun', 'poor_win', '两袖清风', '赢下一局时，身上一个金币都没有', '🍃', 'silver', true),
+  once('fun', 'light_win', '轻装上阵', '赢下一局时，身上最多 1 件物品、没有随从', '🪶', 'gold', true),
+  once('fun', 'align_3', '墙头草', '一局里善良、中立、邪恶三种阵营都当过', '🌾', 'bronze', true),
+  once('fun', 'long_game', '持久战', '一局里自己进行了 60 个回合', '🕰️', 'bronze'),
+
+  // ---------- 长期（多级） ----------
+  count('long', 'games_200', '冒险世家', '打完 200 局', '🏯', 'gold', 'games', 200),
+  count('long', 'wins_50', '王冠收藏家', '赢下 50 局', '💎', 'gold', 'wins', 50),
+  count('long', 'kills_500', '万夫莫敌', '累计击败 500 个敌人', '☠️', 'gold', 'kills', 500),
+  count('long', 'casts_50', '魔导学徒', '累计施放 50 个法术', '📖', 'bronze', 'casts', 50),
+  count('long', 'casts_200', '大法师', '累计施放 200 个法术', '🧙', 'gold', 'casts', 200),
+  count('long', 'pvp_25', '竞技场之王', '累计在战斗中击败其他角色 25 次', '🏟️', 'silver', 'pvp', 25),
+  count('long', 'quests_10', '术士的左右手', '累计完成 10 个术士任务', '🧾', 'silver', 'quests', 10),
+  count('long', 'talismans_20', '护符行家', '累计拿到 20 张护符', '🧿', 'silver', 'talismans', 20),
 ];
 
 export const ACHIEVEMENTS: AchievementDef[] = ACH_LIST.map((a) => (ACH_REWARDS[a.id]?.length ? { ...a, reward: ACH_REWARDS[a.id] } : a));
@@ -208,13 +333,14 @@ export const REPORT_MAX = 300;
 
 /** 单个事件的数值上限：一局击败的敌人再多也到不了这么多；集合类的每个事件只能是 1 */
 function maxAmount(c: ProgressKey): number {
-  return c === 'kills' ? 500 : 1;
+  return PER_GAME_MAX[c as CounterKey] ?? 1;
 }
 
 /** 这个事件对这个计数器是否有效 */
 function eventOk(c: ProgressKey, ev: string): boolean {
   if (c === 'chars') return ALL_CHAR_IDS.has(ev);
-  if (c === 'chars_base') return BASE_CHAR_IDS.has(ev);
+  if (c === 'chars_base' || c === 'wonchars_base') return BASE_CHAR_IDS.has(ev);
+  if (c === 'wonchars') return ALL_CHAR_IDS.has(ev);
   if (c === 'endings') return ALL_ENDINGS.has(ev);
   return /^[A-Za-z0-9:_-]{1,64}$/.test(ev);
 }
