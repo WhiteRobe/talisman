@@ -111,25 +111,27 @@ export interface Herald {
   sub?: string;
   tone: 'gold' | 'dark' | 'green' | 'red';
   seat?: number;
+  /** 哪一种关键事件（亮出时配的短乐句） */
+  kind?: 'talisman' | 'death' | 'out' | 'toad' | 'reveal' | 'crown';
 }
 
 export function heraldFor(e: LogEntry, names: string[]): Herald | null {
   const who = e.seat !== undefined ? names[e.seat] : '';
   const t = e.t;
   if (e.kind === 'gain' && e.card && (kindOf(e.card) === 'talisman' || CARD[e.card]?.deck === 'talisman') && e.card !== 'false_talisman') {
-    return { icon: '✦', title: `${who} 获得了护符`, sub: `【${CARD[e.card]?.name ?? '护符'}】可以穿过烈焰谷，前往谕令王冠`, tone: 'gold', seat: e.seat };
+    return { icon: '✦', title: `${who} 获得了护符`, sub: `【${CARD[e.card]?.name ?? '护符'}】可以穿过烈焰谷，前往谕令王冠`, tone: 'gold', seat: e.seat, kind: 'talisman' };
   }
   if (e.kind === 'warn' && t.includes('阵亡了')) {
     const m = t.match(/阵亡了（(.+)）$/);
-    return { icon: '☠', title: t.replace(/（.+）$/, ''), sub: m ? `死因：${m[1]}` : undefined, tone: 'red', seat: e.seat };
+    return { icon: '☠', title: t.replace(/（.+）$/, ''), sub: m ? `死因：${m[1]}` : undefined, tone: 'red', seat: e.seat, kind: 'death' };
   }
-  if (e.kind === 'warn' && /出局$/.test(t)) return { icon: '⚰', title: t, sub: '有人登上了王冠，阵亡就不能再换角色', tone: 'dark', seat: e.seat };
-  if (e.kind === 'warn' && t.includes('变成了蟾蜍')) return { icon: '🐸', title: t.replace(/（.+）$/, ''), sub: '力量、技巧都变成 1，不能用物品和法术', tone: 'green', seat: e.seat };
+  if (e.kind === 'warn' && /出局$/.test(t)) return { icon: '⚰', title: t, sub: '有人登上了王冠，阵亡就不能再换角色', tone: 'dark', seat: e.seat, kind: 'out' };
+  if (e.kind === 'warn' && t.includes('变成了蟾蜍')) return { icon: '🐸', title: t.replace(/（.+）$/, ''), sub: '力量、技巧都变成 1，不能用物品和法术', tone: 'green', seat: e.seat, kind: 'toad' };
   if (e.kind === 'warn' && t.startsWith('结局揭晓')) {
     const m = t.match(/【(.+?)】——?(.*)$/);
-    return { icon: '📜', title: `结局揭晓：${m?.[1] ?? ''}`, sub: m?.[2]?.slice(0, 60), tone: 'gold' };
+    return { icon: '📜', title: `结局揭晓：${m?.[1] ?? ''}`, sub: m?.[2]?.slice(0, 60), tone: 'gold', kind: 'reveal' };
   }
-  if (e.kind === 'move' && e.space === 'crown') return { icon: '♛', title: `${who} 登上了谕令王冠`, sub: '从现在起，任何人阵亡都直接出局', tone: 'gold', seat: e.seat };
+  if (e.kind === 'move' && e.space === 'crown') return { icon: '♛', title: `${who} 登上了谕令王冠`, sub: '从现在起，任何人阵亡都直接出局', tone: 'gold', seat: e.seat, kind: 'crown' };
   return null;
 }
 

@@ -16,6 +16,7 @@ import './settings/apply';
 import { installLux } from './game/lux/global';
 import { TermHost } from './ui/Terms';
 import { lazy, whenIdle } from './lazy';
+import { benchOpen } from './sound/bench-state';
 
 installLux();
 initAch();
@@ -33,6 +34,9 @@ const Stats = lazy(() => import('./pages/Stats').then((m) => m.Stats), Loading);
 const TutorialGame = lazy(() => import('./tutorial-script/TutorialGame').then((m) => m.TutorialGame), Loading);
 const ManualModal = lazy(() => import('./game/Manual').then((m) => m.ManualModal));
 const Settings = lazy(() => import('./settings/Settings').then((m) => m.Settings));
+// 声音试听台：只在开发模式里有（生产构建里整段被去掉）
+const AudioBench = import.meta.env.DEV ? lazy(() => import('./sound/Bench').then((m) => m.AudioBench)) : null;
+if (import.meta.env.DEV && location.hash.includes('dev/audio')) benchOpen.value = true;
 
 // 首页空闲下来后，按“下一步最可能用到”的顺序逐个预取其余页面（每块等浏览器再空闲才取下一块）。
 // 取过的块由 Service Worker 缓存，所以第一次打开后断网也能开本机对局、翻图鉴（和拆分前整包缓存一样）。
@@ -82,6 +86,7 @@ function App() {
       {/* 设置面板第一次打开时才加载；加载过就一直挂着（和原来一样自己管开合动画） */}
       {(settingsTab.value || Settings.ready()) && <Settings />}
       <AchPopup />
+      {AudioBench && benchOpen.value && <AudioBench />}
       {/* 术语悬停解释的浮层；点术语时没有打开着的手册 / 对局接手，就在这里摊开手册 */}
       <TermHost />
       {toastMsg.value && <div class="toast">{toastMsg.value}</div>}

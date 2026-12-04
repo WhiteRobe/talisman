@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks';
 import { ACH, RARITY } from '../../shared/achievements';
-import { sfx } from '../audio';
+import { stinger } from '../audio';
 import { fxLevel } from '../fxlevel';
 import { go, route } from '../store';
 import { achPopups } from './store';
@@ -11,7 +11,7 @@ export function AchPopup() {
   const cur = achPopups.value[0];
   useEffect(() => {
     if (!cur) return;
-    sfx('chime');
+    stinger('achievement');
     const t = setTimeout(() => (achPopups.value = achPopups.value.slice(1)), achPopups.value.length > 1 ? 3200 : 4600);
     return () => clearTimeout(t);
   }, [cur?.key]);

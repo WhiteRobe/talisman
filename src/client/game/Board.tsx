@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { CARD, CHARACTER, DRACONIC_LORDS, SPACE, TOWER_TOP } from '../../data';
+import { CARD, CHARACTER, DRACONIC_LORDS } from '../../data';
 import type { LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { alive } from '../../engine/stats';
@@ -20,9 +20,10 @@ import { fxHold, setQueueBusy, turbo } from './fx/core';
 import { CARD_MS, fightTimes, planFx, type Fx } from './fx/timing';
 import { HOLD_DEADLINE_MS, holdMode, holdPoint, holdsFx, holdsHerald, type HoldMine } from './fx/hold';
 import type { GameSession } from './session';
-import { setAmbience, setMusicTrack, sfx, type Sfx, type Track } from '../audio';
+import { musicCombat, musicMood, setAmbience, setMusicTrack, sfx, stinger } from '../audio';
+import { fightKind, moodFor, soundsFor, stingsFor, trackFor } from './soundcues';
 import { audioPrefs, setAudioPrefs } from '../audio';
-import { fxLevel } from '../fxlevel';
+import { fightTier, fxLevel } from '../fxlevel';
 import { SPEEDS, TIPS_KEY, nextSpeed, openSettings, setSpeed, speedHint, speedIdx, speedLabel, tipsEpoch } from '../settings/state';
 import { REG } from '../../engine/registry';
 import { ManualModal } from './Manual';
@@ -40,58 +41,6 @@ import { LuxRoot, afterFinale } from './lux/LuxRoot';
 import { useLinger } from './lux/paper';
 import { Seg } from '../ui/controls';
 import { useManualHandler } from '../ui/Terms';
-
-/** 背景音乐跟着镜头：正在行动的角色在哪个区域就放哪首（他阵亡时跟着你）；血月的夜里外域换成夜曲 */
-function trackFor(v: GameView): Track {
-  if (v.phase === 'over') return 'menu';
-  const act = v.players[v.active];
-  const me = v.me !== null ? v.players[v.me] : null;
-  const p = act && alive(act) ? act : me && alive(me) ? me : null;
-  if (!p) return 'outer';
-  const region = SPACE[p.space]?.region;
-  if (p.space === 'crown' || p.space === 'i4' || p.space === TOWER_TOP) return 'crown';
-  if (region === 'inner' || region === 'crown') return 'inner';
-  if (region === 'rat_lair' || region === 'wraith_domain') return 'deep';
-  if (region === 'dungeon') return 'dungeon';
-  if (region === 'city') return 'city';
-  if (region === 'highland') return 'highland';
-  if (region === 'woodland') return 'woodland';
-  if (v.ext.night) return 'night';
-  if (region === 'middle') return 'middle';
-  return 'outer';
-}
-
-/** 日志 → 音效（同一批里每种只响一次） */
-function soundsFor(entries: LogEntry[], me: number | null): Sfx[] {
-  const out = new Set<Sfx>();
-  for (const e of entries) {
-    const t = e.t;
-    const c = e.card ? CARD[e.card] : undefined;
-    if (e.fight) out.add('clash');
-    else if (e.kind === 'card' && t.includes('施放')) out.add('spell');
-    else if (t.includes('变成了蟾蜍')) out.add('toad');
-    else if (t.includes('阵亡')) out.add('death');
-    else if (t.includes('穿过威能之门') || t.includes('传送')) out.add('portal');
-    else if (t.includes('施放谕令术')) out.add('thunder');
-    else if (/龙怒|龙袭|龙王|巨龙/.test(t) || (c?.type === 'enemy' && c.sub === 'dragon')) out.add('roar');
-    else if (t.includes('狼人') || t.includes('狼化')) out.add('howl');
-    else if (/着火|起火|焚毁|火域|熔岩/.test(t)) out.add('fire');
-    else if (t.includes('预兆')) out.add('bell');
-    else if (/诅咒|受诅咒/.test(t)) out.add('curse');
-    else if (c?.type === 'enemy') out.add('growl');
-    else if (c?.type === 'event' || /回避|躲开|逃离/.test(t)) out.add('whoosh');
-    else if (e.kind === 'loss' && t.includes('生命')) out.add('hit');
-    else if (e.kind === 'loss' && /力量|技巧|命运/.test(t)) out.add('curse');
-    else if (e.kind === 'gain' && t.includes('金币')) out.add('coin');
-    else if (e.kind === 'gain' && (t.includes('生命') || t.includes('治疗'))) out.add('heal');
-    else if (e.kind === 'gain' && /力量|技巧/.test(t)) out.add('chime');
-    else if (e.kind === 'gain') out.add('gain');
-    else if (e.kind === 'card') out.add('card');
-    else if (e.kind === 'move') out.add('step');
-    else if (e.kind === 'end') out.add(e.seat === me || me === null ? 'victory' : 'defeat');
-  }
-  return [...out].slice(0, 3);
-}
 
 /** 右栏改成抽屉的宽度范围：约 1100 宽以下（760 以下是手机竖排布局，右栏排在版图下面，不用抽屉） */
 const DRAWER_MQ = '(max-width: 1100px) and (min-width: 761px)';
@@ -254,8 +203,12 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     const skip = turbo() && session.aiDriven ? (e: LogEntry) => e.kind !== 'end' && session.aiDriven!(e) : undefined;
     const fresh = skip ? all.filter((e) => !skip(e)) : all;
     pushVfx(fresh);
-    for (const s of soundsFor(fresh, view?.me ?? null)) sfx(s);
     const names = view?.players.map((p) => p.name) ?? [];
+    for (const [s, o] of soundsFor(fresh, view?.me ?? null)) sfx(s, o);
+    const st = stingsFor(fresh, view?.me ?? null, fxLevel('herald') > 0, names);
+    if (st) stinger(st);
+    // 动态音乐：没有战斗动画（动画关着）时，有战斗日志就推一下战斗层
+    if ((!prefs.value.speed || fightTier() === 'off') && fresh.some((e) => e.fight)) musicCombat(0);
     // 设置 → 动画 → 关键事件缎带：关掉时不排提示
     if (fxLevel('herald')) for (const e of fresh) {
       const h = heraldFor(e, names);
@@ -346,16 +299,20 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     fxBusy.current = !!f;
     setQueueBusy(!!f);
     if (!f) return;
-    if (f.kind === 'dice') sfx('dice');
-    else if (f.kind === 'card') sfx('card');
     const sp = prefs.value.speed;
+    if (f.kind === 'dice') sfx('dice', { n: f.e.dice?.length, sp });
+    else if (f.kind === 'card') sfx('card', { sp });
     if (f.kind === 'fight') {
       const T = fightTimes(!!f.pre, f.tier);
-      setTimeout(() => sfx('impact'), T.clash * sp);
-      setTimeout(() => sfx('dice'), T.dice * sp);
-      if (f.pre) setTimeout(() => sfx('dice'), (T.dice + T.rr) * sp);
+      const kind = fightKind(f.e);
+      const n = f.e.fight!.a.roll.length || 1;
+      // 动态音乐：战斗层从入场一直推到分出胜负之后，打完回落
+      musicCombat((T.end * sp) / 1000);
+      setTimeout(() => sfx('impact', { kind }), T.clash * sp);
+      setTimeout(() => sfx('dice', { n, sp }), T.dice * sp);
+      if (f.pre) setTimeout(() => sfx('dice', { n, sp }), (T.dice + T.rr) * sp);
       setTimeout(() => sfx(f.e.fight!.result === 'win' ? 'win' : f.e.fight!.result === 'tie' ? 'tie' : 'hit'), T.result * sp);
-    } else if (f.kind === 'dice' && f.prev) setTimeout(() => sfx('dice'), 1000 * sp);
+    } else if (f.kind === 'dice' && f.prev) setTimeout(() => sfx('dice', { n: f.e.dice?.length, sp }), 1000 * sp);
     // 与你有关的结算：播到结果帧停住（fx/hold），其余照常播完自动消失
     const names = session.view.peek()?.players.map((p) => p.name) ?? [];
     if (canHold() && holdsFx(f, names, mineSeat)) {
@@ -387,6 +344,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     // 你自己的关键事件（获得护符、阵亡……）：和自己的结算一样停住；动画排着时先放动画
     if (h && !queue.current.length && canHold() && holdsHerald(h, mineSeat)) {
       setHerald(h);
+      if (h.kind) stinger(h.kind);
       enterHold([], undefined, true);
       // 入场放完、停在亮着的那一刻（缎带和黑边的 CSS 动画按倍速播，16%–85% 之间是静止的）
       const sp = prefs.value.speed || 1;
@@ -406,6 +364,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
       return release();
     }
     setHerald(h);
+    if (h?.kind) stinger(h.kind);
     release();
     // 后面还排着别的提示时放快一点，免得拖
     if (h) heraldTimer.current = setTimeout(nextHerald, heralds.current.length ? 1800 : 2800);
@@ -420,6 +379,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     setQueueBusy(false);
     setMusicTrack('menu');
     setAmbience(null);
+    musicMood({ tension: false, low: false });
   }, []);
 
   const over = view?.phase === 'over';
@@ -436,6 +396,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     setMusicTrack(track);
     setAmbience(track);
   }, [track]);
+  const mood = view ? moodFor(view) : { tension: false, low: false };
+  useEffect(() => musicMood(mood), [mood.tension, mood.low]);
 
   const myTurn = !!view?.decision;
   // 轮到的角色在哪块版图、或要选的格子在哪块版图，就切到哪块
