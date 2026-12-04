@@ -3,49 +3,97 @@
   "by": "codex",
   "at": "2026-12-04T03:48:29.397Z"
  },
+ "board-redraw/city/scene-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:30.706Z"
+ },
  "board-redraw/city/scene-b": {
   "by": "codex",
   "at": "2026-12-04T03:48:30.873Z"
+ },
+ "board-redraw/city/scene-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:30.759Z"
  },
  "board-redraw/city/scene-c": {
   "by": "codex",
   "at": "2026-12-04T03:48:32.318Z"
  },
+ "board-redraw/city/scene-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:30.814Z"
+ },
  "board-redraw/dungeon/scene-a": {
   "by": "codex",
   "at": "2026-12-04T03:48:36.778Z"
+ },
+ "board-redraw/dungeon/scene-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:30.865Z"
  },
  "board-redraw/dungeon/scene-b": {
   "by": "codex",
   "at": "2026-12-04T03:48:38.088Z"
  },
+ "board-redraw/dungeon/scene-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:30.916Z"
+ },
  "board-redraw/dungeon/scene-c": {
   "by": "codex",
   "at": "2026-12-04T03:48:39.397Z"
+ },
+ "board-redraw/dungeon/scene-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:30.965Z"
  },
  "board-redraw/highland/scene-a": {
   "by": "codex",
   "at": "2026-12-04T03:48:43.798Z"
  },
+ "board-redraw/highland/scene-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.019Z"
+ },
  "board-redraw/highland/scene-b": {
   "by": "codex",
   "at": "2026-12-04T03:48:45.138Z"
+ },
+ "board-redraw/highland/scene-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.070Z"
  },
  "board-redraw/highland/scene-c": {
   "by": "codex",
   "at": "2026-12-04T03:48:46.652Z"
  },
+ "board-redraw/highland/scene-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.123Z"
+ },
  "board-redraw/main/cataclysm-center-a": {
   "by": "codex",
   "at": "2026-12-04T03:48:05.237Z"
+ },
+ "board-redraw/main/cataclysm-center-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.186Z"
  },
  "board-redraw/main/cataclysm-center-b": {
   "by": "codex",
   "at": "2026-12-04T03:48:08.655Z"
  },
+ "board-redraw/main/cataclysm-center-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.250Z"
+ },
  "board-redraw/main/cataclysm-center-c": {
   "by": "codex",
   "at": "2026-12-04T03:48:13.284Z"
+ },
+ "board-redraw/main/cataclysm-center-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.317Z"
  },
  "board-redraw/main/cataclysm-left-a": {
   "by": "codex",
@@ -87,37 +135,73 @@
   "by": "codex",
   "at": "2026-12-04T03:48:17.296Z"
  },
+ "board-redraw/main/realm-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.389Z"
+ },
  "board-redraw/main/realm-b": {
   "by": "codex",
   "at": "2026-12-04T03:48:21.026Z"
+ },
+ "board-redraw/main/realm-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.454Z"
  },
  "board-redraw/main/realm-c": {
   "by": "codex",
   "at": "2026-12-04T03:48:24.797Z"
  },
+ "board-redraw/main/realm-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.525Z"
+ },
  "board-redraw/main/scene-a": {
   "by": "codex",
   "at": "2026-12-04T03:47:17.123Z"
+ },
+ "board-redraw/main/scene-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.652Z"
  },
  "board-redraw/main/scene-b": {
   "by": "codex",
   "at": "2026-12-04T03:47:21.712Z"
  },
+ "board-redraw/main/scene-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.778Z"
+ },
  "board-redraw/main/scene-c": {
   "by": "codex",
   "at": "2026-12-04T03:47:26.143Z"
+ },
+ "board-redraw/main/scene-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.920Z"
  },
  "board-redraw/tower/scene-a": {
   "by": "codex",
   "at": "2026-12-04T02:56:49.646Z"
  },
+ "board-redraw/tower/scene-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:31.972Z"
+ },
  "board-redraw/tower/scene-b": {
   "by": "codex",
   "at": "2026-12-04T02:56:50.365Z"
  },
+ "board-redraw/tower/scene-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:32.019Z"
+ },
  "board-redraw/tower/scene-c": {
   "by": "codex",
   "at": "2026-12-04T02:56:51.000Z"
+ },
+ "board-redraw/tower/scene-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:32.071Z"
  },
  "board-redraw/woodland/blasted_heath": {
   "by": "codex",
@@ -151,13 +235,25 @@
   "by": "codex",
   "at": "2026-12-04T03:48:50.303Z"
  },
+ "board-redraw/woodland/scene-a.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:32.130Z"
+ },
  "board-redraw/woodland/scene-b": {
   "by": "codex",
   "at": "2026-12-04T03:48:51.544Z"
  },
+ "board-redraw/woodland/scene-b.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:32.187Z"
+ },
  "board-redraw/woodland/scene-c": {
   "by": "codex",
   "at": "2026-12-04T03:48:52.972Z"
+ },
+ "board-redraw/woodland/scene-c.s": {
+  "by": "codex",
+  "at": "2026-12-04T07:15:32.246Z"
  },
  "board-redraw/woodland/swampland": {
   "by": "codex",
@@ -6195,9 +6291,17 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.780Z"
  },
+ "characters/druid_night": {
+  "by": "codex",
+  "at": "2026-12-04T09:56:09.445Z"
+ },
  "characters/dwarf": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.781Z"
+ },
+ "characters/dwarf_scarred": {
+  "by": "codex",
+  "at": "2026-12-04T09:56:08.810Z"
  },
  "characters/elementalist": {
   "by": "codex",
@@ -6299,6 +6403,10 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.787Z"
  },
+ "characters/priest_gold": {
+  "by": "codex",
+  "at": "2026-12-04T09:56:07.995Z"
+ },
  "characters/prophetess": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.788Z"
@@ -6326,6 +6434,10 @@
  "characters/sorceress": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.789Z"
+ },
+ "characters/sorceress_night": {
+  "by": "codex",
+  "at": "2026-12-04T09:56:09.131Z"
  },
  "characters/spider_queen": {
   "by": "codex",
@@ -6491,6 +6603,22 @@
   "by": "codex",
   "at": "2026-12-03T16:21:50.341Z"
  },
+ "ui/badges/title_archmage": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:42.356Z"
+ },
+ "ui/badges/title_arena_king": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:43.847Z"
+ },
+ "ui/badges/title_ascetic": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:36.092Z"
+ },
+ "ui/badges/title_bounty_hunter": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:24.819Z"
+ },
  "ui/badges/title_chronicler": {
   "by": "codex",
   "at": "2026-12-03T16:21:58.630Z"
@@ -6499,25 +6627,93 @@
   "by": "codex",
   "at": "2026-12-03T16:22:00.311Z"
  },
+ "ui/badges/title_delver": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:23.189Z"
+ },
  "ui/badges/title_dragonslayer": {
   "by": "codex",
   "at": "2026-12-03T16:21:52.005Z"
+ },
+ "ui/badges/title_duelist": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:09.522Z"
+ },
+ "ui/badges/title_dynasty": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:40.836Z"
+ },
+ "ui/badges/title_eagle_bane": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:26.475Z"
+ },
+ "ui/badges/title_epic": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:31.458Z"
+ },
+ "ui/badges/title_fatebreaker": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:17.947Z"
+ },
+ "ui/badges/title_flawless": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:11.701Z"
  },
  "ui/badges/title_giant_slayer": {
   "by": "codex",
   "at": "2026-12-03T16:21:53.638Z"
  },
+ "ui/badges/title_hero_of_all": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:21.341Z"
+ },
  "ui/badges/title_legend": {
   "by": "codex",
   "at": "2026-12-03T16:22:08.325Z"
+ },
+ "ui/badges/title_mindlord": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:16.280Z"
+ },
+ "ui/badges/title_minimalist": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:37.718Z"
+ },
+ "ui/badges/title_moonhowler": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:30.098Z"
+ },
+ "ui/badges/title_mythic": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:47.252Z"
+ },
+ "ui/badges/title_realm_ruler": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:28.399Z"
+ },
+ "ui/badges/title_statue": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:34.621Z"
+ },
+ "ui/badges/title_swift": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:14.006Z"
  },
  "ui/badges/title_thousand_faces": {
   "by": "codex",
   "at": "2026-12-03T16:21:57.016Z"
  },
+ "ui/badges/title_time_thief": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:33.226Z"
+ },
  "ui/badges/title_toad_king": {
   "by": "codex",
   "at": "2026-12-03T16:22:02.085Z"
+ },
+ "ui/badges/title_tycoon": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:19.811Z"
  },
  "ui/badges/title_undying": {
   "by": "codex",
@@ -6534,6 +6730,14 @@
  "ui/badges/title_wanderer": {
   "by": "codex",
   "at": "2026-12-03T16:22:05.126Z"
+ },
+ "ui/badges/title_warlock_hand": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:45.569Z"
+ },
+ "ui/badges/title_weathervane": {
+  "by": "codex",
+  "at": "2026-12-04T10:05:39.351Z"
  },
  "ui/icons/ai": {
   "by": "codex",
@@ -7075,6 +7279,10 @@
   "by": "codex",
   "at": "2026-12-02T16:40:00.630Z"
  },
+ "ui/textures/back_abyss": {
+  "by": "codex",
+  "at": "2026-12-04T10:40:00.206Z"
+ },
  "ui/textures/back_bloodmoon": {
   "by": "codex",
   "at": "2026-12-03T16:26:05.852Z"
@@ -7083,9 +7291,17 @@
   "by": "codex",
   "at": "2026-12-03T16:26:07.019Z"
  },
+ "ui/textures/back_doom": {
+  "by": "codex",
+  "at": "2026-12-04T10:40:00.589Z"
+ },
  "ui/textures/back_dragon": {
   "by": "codex",
   "at": "2026-12-03T16:26:06.374Z"
+ },
+ "ui/textures/back_flame": {
+  "by": "codex",
+  "at": "2026-12-04T10:40:00.395Z"
  },
  "ui/textures/back_frost": {
   "by": "codex",
@@ -7102,6 +7318,14 @@
  "ui/textures/back_royal": {
   "by": "codex",
   "at": "2026-12-03T16:26:07.305Z"
+ },
+ "ui/textures/back_sun": {
+  "by": "codex",
+  "at": "2026-12-04T10:39:59.788Z"
+ },
+ "ui/textures/back_sylvan": {
+  "by": "codex",
+  "at": "2026-12-04T10:39:59.992Z"
  },
  "ui/textures/base_dragon": {
   "by": "codex",
