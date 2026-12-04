@@ -15,14 +15,14 @@ import '../achievements/achievements.css';
 const CATS = Object.keys(CATEGORY_ZH) as AchCategory[];
 
 /** 成就只在登录正式账号后开启：没登录 / 游客时的引导（带登录框），下面照样列出全部成就当预览 */
-export function AchLoginGuide({ what = '成就' }: { what?: string }) {
+export function AchLoginGuide({ what = '成就', note }: { what?: string; note?: string }) {
   const u = me.value;
   return (
     <section class="panel ach-guide">
       <i class="ach-guide-ic">🏆</i>
       <div class="ach-guide-text">
         <b>登录后开启{what}</b>
-        <span class="note">{u?.guest ? '游客没有成就。' : ''}注册或登录正式账号后，单机和在线对局里达成的成就都记在账号上，换设备也不丢；解锁的成就还能换来骰子、底座、边框、称号等外观奖励。</span>
+        <span class="note">{u?.guest ? `游客没有${what}。` : ''}{note ?? '注册或登录正式账号后，单机和在线对局里达成的成就都记在账号上，换设备也不丢；解锁的成就还能换来骰子、底座、边框、称号等外观奖励。'}</span>
       </div>
       <div class="ach-login"><Login /></div>
     </section>

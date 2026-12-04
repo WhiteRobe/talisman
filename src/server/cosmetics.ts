@@ -1,11 +1,12 @@
 import { pointsOf } from '../shared/achievements';
 import { applyEquip, normalizeEquip, publicLook, unlockedRewards, type CosmeticsMine, type EquipCtx, type SeatLook } from '../shared/rewards';
 import type { AppDb } from './types';
+import { ownedItems } from './shop';
 
 /**
  * 成就奖励（外观）的装备存储（D1 和本地 node:sqlite 共用，见 migrations/0004_cosmetics.sql）。
  * 哪些奖励已解锁由服务端按账号的成就和计数现算（shared/rewards.ts 的 unlockedRewards），只能装备已解锁的；
- * 头像能选的角色立绘 = 账号上记过的“玩过的角色”。
+ * 头像能选的角色立绘 = 账号上记过的“玩过的角色”；商店里买下的商品也算已解锁（server/shop.ts）。
  */
 
 interface Ctx extends EquipCtx {
@@ -29,7 +30,8 @@ async function ctxOf(db: AppDb, user: string): Promise<Ctx> {
       charWins[c] = (charWins[c] ?? 0) + Number(r.amount);
     }
   }
-  return { unlocked: unlockedRewards(ids, totals), played, points: pointsOf(ids), charWins };
+  // 商店里买下的（钱包表是后加的，读不到当作没买过）
+  return { unlocked: unlockedRewards(ids, totals, await ownedItems(db, user)), played, points: pointsOf(ids), charWins };
 }
 
 async function storedEquip(db: AppDb, user: string): Promise<unknown> {

@@ -3,6 +3,7 @@ import type { HistoryEntry } from '../engine/game';
 import type { Me, RoomConfig } from '../shared/protocol';
 import type { AchMine, AchReport } from '../shared/achievements';
 import type { CosmeticsMine, Equip } from '../shared/rewards';
+import type { CoinSettle, LedgerRow, ShopState } from '../shared/coins';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -58,5 +59,10 @@ export const api = {
   achievementRates: () => call<{ players: number; counts: Record<string, number> }>('GET', '/api/achievements/rates'),
   cosmetics: () => call<CosmeticsMine>('GET', '/api/cosmetics'),
   saveCosmetics: (e: Partial<Equip>) => call<CosmeticsMine>('PUT', '/api/cosmetics', e),
+  shop: () => call<ShopState>('GET', '/api/shop'),
+  ledger: () => call<LedgerRow[]>('GET', '/api/shop/ledger'),
+  buy: (id: string, price: number) => call<{ ok: true; state: ShopState; item: string; price: number }>('POST', '/api/shop/buy', { id, price }),
+  settleOffline: (setup: GameSetup, history: HistoryEntry[]) => call<CoinSettle>('POST', '/api/shop/settle', { setup, history }),
+  settleOnline: (roomId: string) => call<CoinSettle>('GET', `/api/shop/settle?room=${encodeURIComponent(roomId)}`),
   replay: (roomId: string) => call<{ setup: GameSetup; history: HistoryEntry[] }>('GET', `/api/replay/${roomId}`),
 };

@@ -28,10 +28,13 @@ export interface GameSession {
   replay?(): void;
   /** 对局结束后：用同样的座位和设置再开一局（单机有） */
   rematch?(): void;
+  /** 对局结束后：金冠币结算（只有登录正式账号时调用；单机交给服务端回放后结算，在线取服务端已经算好的）。导入的存档、教学关没有 */
+  settle?(): Promise<CoinSettle>;
   close(): void;
 }
 
 import type { GameDigest } from '../../shared/stats';
+import type { CoinSettle } from '../../shared/coins';
 
 export interface OfflineSave {
   id: string;

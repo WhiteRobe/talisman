@@ -10,12 +10,13 @@ import { Seg } from '../ui/controls';
 import { StatsView } from '../stats/StatsView';
 import { AchievementsView } from './Achievements';
 import { VaultView } from './Vault';
+import { ShopView } from './Shop';
 import { myEquip } from '../cosmetics/store';
 import { AccAvatar, NameText, TitleTag } from '../cosmetics/ui';
 import { publicLook } from '../../shared/rewards';
 import '../achievements/achievements.css';
 
-/** 当前页签（放在模块里：进复盘再回来还在原来的页签）。成就、宝库页签走路由 #/achievements、#/vault，不放在这里 */
+/** 当前页签（放在模块里：进复盘再回来还在原来的页签）。成就、宝库、商店页签走路由 #/achievements、#/vault、#/shop，不放在这里 */
 const tab = signal<'list' | 'stats'>('list');
 
 /** 导出一局的回放文件（别人导入后能看回放） */
@@ -34,7 +35,7 @@ async function exportOnline(m: MatchRow) {
 
 /** 战绩与成就：在线对局（登录用户）+ 本机已结束的单机对局，都可以复盘；“统计”页签汇总胜率、角色、结局、战斗等；
  *  “成就”页签就是原来的成就页（从 #/achievements 打开）；“宝库”是成就奖励的外观（从 #/vault 打开） */
-export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' }) {
+export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' }) {
   const [rows, setRows] = useState<MatchRow[] | null>(null);
   // 统计用的在线战绩（带统计列）：切到统计页签才拉；未登录为 null
   const [statRows, setStatRows] = useState<MatchStatRow[] | null | undefined>(undefined);
@@ -74,11 +75,12 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' }) {
         <Seg label="战绩页签" value={cur} set={(v) => {
           if (v === 'ach') return go('/achievements');
           if (v === 'vault') return go('/vault');
+          if (v === 'shop') return go('/shop');
           tab.value = v;
           if (routeTab) go('/stats');
-        }} list={[['list', '对局列表'], ['stats', '统计'], ['ach', '🏆 成就'], ['vault', '💎 宝库']]} />
+        }} list={[['list', '对局列表'], ['stats', '统计'], ['ach', '🏆 成就'], ['vault', '💎 宝库'], ['shop', '🛒 商店']]} />
       </header>
-      {cur === 'ach' ? <AchievementsView /> : cur === 'vault' ? <VaultView /> : cur === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
+      {cur === 'ach' ? <AchievementsView /> : cur === 'vault' ? <VaultView /> : cur === 'shop' ? <ShopView /> : cur === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
       <div class="home-grid">
         <section class="panel">
           <h2>在线对局</h2>

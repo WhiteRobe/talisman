@@ -14,6 +14,11 @@ const METALS: Record<string, [string, string, string, string]> = {
   obsidian: ['#7a6a74', '#1e1820', '#020102', '#a0201a'],
   frost: ['#ffffff', '#a8dcf4', '#2a6a98', '#e8f8ff'],
   rune: ['#c8d0cc', '#6a7470', '#22282a', '#5affd0'],
+  // 商店专属
+  marble: ['#ffffff', '#e4e2dc', '#8a8a92', '#f4f2ee'],
+  sapphire: ['#d8e8ff', '#3a7ae8', '#061a52', '#9ac0ff'],
+  rosegold: ['#fff0ea', '#e8a890', '#8a4a3a', '#ffd8c8'],
+  pearl: ['#ffffff', '#efe8f0', '#a89ab8', '#ffe8f4'],
 };
 
 /** 符文石底座上的一圈符文 */
@@ -81,8 +86,10 @@ export function StandeeRim({ kind }: { kind?: string }) {
         <ellipse cx="0" cy="46" rx="54" ry="15" fill="none" stroke="#6aff9a" stroke-width="2.5" filter="url(#cos-glow)" class="cos-nether-glow" />
         {[-46, -28, -9, 11, 30, 47].map((x, i) => flame(x, 48 + Math.sqrt(Math.max(0, 1 - (x / 54) ** 2)) * 13, 0.9 + (i % 2) * 0.25, i))}
       </>}
-      {(kind === 'gold' || kind === 'silver' || kind === 'jade' || kind === 'frost') && <path d="M-40 52 a54 15 0 0 0 30 9" fill="none" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round" />}
+      {(kind === 'gold' || kind === 'silver' || kind === 'jade' || kind === 'frost' || kind === 'rosegold' || kind === 'pearl' || kind === 'sapphire') && <path d="M-40 52 a54 15 0 0 0 30 9" fill="none" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round" />}
       {kind === 'obsidian' && <path class="cos-nether-glow" d="M-44 52 l8 5 l-3 4 M-6 58 l5 3 l4 -2 l3 4 M26 56 l6 4 l-4 3" fill="none" stroke="#ff5a2a" stroke-width="1.6" filter="url(#cos-glow)" />}
+      {kind === 'sapphire' && [-30, 0, 30].map((x) => <path d={`M${x} ${x ? 55 : 57} l4 4 l-4 4 l-4 -4 Z`} fill="#9ac0ff" stroke="#061a52" stroke-width="1" />)}
+      {kind === 'pearl' && [-44, -30, -15, 0, 15, 30, 44].map((x) => <circle cx={x} cy={46 + Math.sqrt(Math.max(0, 1 - (x / 54) ** 2)) * 15 + 6} r="2.6" fill="#fffaf4" stroke="#a89ab8" stroke-width=".7" />)}
       {kind === 'frost' && [-38, -10, 18, 42].map((x, i) => flake(x, 55 + (i % 2) * 3, 0.9))}
       {kind === 'rune' && <text class="cos-nether-glow" x="0" y="61" text-anchor="middle" font-size="9" fill="#5affd0" filter="url(#cos-glow)" letter-spacing="3">{RUNES.slice(0, 8)}</text>}
     </g>
@@ -98,8 +105,10 @@ export function DiscRim({ kind }: { kind?: string }) {
       <circle r="71.5" fill="none" stroke="#1b130c" stroke-width="2" />
       <circle r="60.5" fill="none" stroke="#1b130c" stroke-width="1.5" opacity=".7" />
       {kind === 'dragon' && <circle r="66" fill="none" stroke="#c8a040" stroke-width="1.4" stroke-dasharray="3 9" />}
-      {(kind === 'gold' || kind === 'silver' || kind === 'brass' || kind === 'jade' || kind === 'frost') && <path d="M-50 -38 A62 62 0 0 1 -12 -64" fill="none" stroke="#fff" stroke-width="3" opacity=".75" stroke-linecap="round" />}
+      {(kind === 'gold' || kind === 'silver' || kind === 'brass' || kind === 'jade' || kind === 'frost' || kind === 'rosegold' || kind === 'pearl' || kind === 'sapphire' || kind === 'marble') && <path d="M-50 -38 A62 62 0 0 1 -12 -64" fill="none" stroke="#fff" stroke-width="3" opacity=".75" stroke-linecap="round" />}
       {kind === 'obsidian' && <circle class="cos-nether-glow" r="66" fill="none" stroke="#ff5a2a" stroke-width="1.6" stroke-dasharray="6 22 3 30" filter="url(#cos-glow)" />}
+      {kind === 'sapphire' && [0, 1, 2, 3].map((i) => { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; return <path d="M0 -6 L5 0 L0 6 L-5 0 Z" transform={`translate(${(Math.cos(a) * 66).toFixed(1)} ${(Math.sin(a) * 66).toFixed(1)})`} fill="#9ac0ff" stroke="#061a52" stroke-width="1.2" />; })}
+      {kind === 'pearl' && Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return <circle cx={Math.cos(a) * 66} cy={Math.sin(a) * 66} r="3.2" fill="#fffaf4" stroke="#a89ab8" stroke-width=".8" />; })}
       {kind === 'frost' && Array.from({ length: 6 }, (_, i) => flake(Math.cos((i / 6) * Math.PI * 2) * 66, Math.sin((i / 6) * Math.PI * 2) * 66, 1.1))}
       {kind === 'rune' && RUNES.split('').map((ch, i) => {
         const a = (i / RUNES.length) * Math.PI * 2;

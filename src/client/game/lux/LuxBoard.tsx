@@ -39,6 +39,10 @@ const LAND: Record<string, { c: string; ring: string; n: number; up?: boolean; g
   void: { c: 'rgba(150,90,255,1)', ring: 'rgba(110,40,220,1)', n: 1, glow: true },
   flame: { c: 'rgba(255,140,40,1)', ring: 'rgba(80,26,8,1)', n: 1.3, glow: true, up: true },
   thunder: { c: 'rgba(170,210,255,1)', ring: 'rgba(210,235,255,1)', n: 1.1, glow: true },
+  // 商店专属
+  snow: { c: 'rgba(255,255,255,1)', ring: 'rgba(225,240,255,1)', n: 0.8, up: true },
+  sapphire: { c: 'rgba(110,165,255,1)', ring: 'rgba(60,120,240,1)', n: 1.2, glow: true },
+  rosegold: { c: 'rgba(246,192,168,1)', ring: 'rgba(220,150,130,1)', n: 1.1, glow: true },
 };
 interface Glow { seat: number; color: string; big: boolean; t0: number; life: number }
 

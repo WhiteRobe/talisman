@@ -8,6 +8,7 @@ import { sanitizeReport } from '../shared/achievements';
 import { achievementRates, applyReport, myAchievements } from './achievements';
 import { myCosmetics, saveCosmetics } from './cosmetics';
 import { sanitizeConfig } from './room';
+import { buyItem, ledgerOf, settledOf, settleOffline, shopState } from './shop';
 import type { AppDb, Identity } from './types';
 
 /**
@@ -124,6 +125,34 @@ export async function handleApi(req: Request, b: Backend, path: string, ip: stri
       if (!(await b.rateLimit('cos:' + user.id, 120))) return fail('操作太频繁，请稍后再试', 429);
       const r = await saveCosmetics(b.db, user.id, await readBody(req));
       return typeof r === 'string' ? fail(r, r.startsWith('还没解锁') ? 403 : 400) : json(r);
+    }
+  }
+
+  // 金冠币与商店：只有正式账号有（和成就一样）
+  if (path.startsWith('/api/shop')) {
+    if (user.guest) return fail('游客没有金冠币，注册或登录正式账号后才能结算和购买', 403);
+    if (path === '/api/shop' && method === 'GET') return json(await shopState(b.db, user.id));
+    if (path === '/api/shop/ledger' && method === 'GET') return json(await ledgerOf(b.db, user.id));
+    if (path === '/api/shop/buy' && method === 'POST') {
+      if (!(await b.rateLimit('buy:' + user.id, 60))) return fail('操作太频繁，请稍后再试', 429);
+      const r = await buyItem(b.db, user.id, await readBody(req));
+      return r.ok ? json(r) : json({ error: r.error, ...(r.price !== undefined ? { price: r.price } : {}) }, r.status);
+    }
+    if (path === '/api/shop/settle') {
+      // 在线对局：房间结束时服务端已经结算好，这里只是取结果（还没写进去时 404，客户端稍后再取）
+      if (method === 'GET') {
+        const room = new URL(req.url).searchParams.get('room') ?? '';
+        if (!/^[A-Za-z0-9_-]{4,32}$/.test(room)) return fail('房间不对');
+        const r = await settledOf(b.db, user.id, `r:${room}`);
+        return r ? json(r) : fail('还没结算', 404);
+      }
+      // 单机对局：交上开局设置和选择序列，服务端回放后结算
+      if (method === 'POST') {
+        if (!(await b.rateLimit('settle:' + user.id, 60))) return fail('操作太频繁，请稍后再试', 429);
+        if (Number(req.headers.get('content-length') ?? 0) > 3_000_000) return fail('对局数据太大', 413);
+        const r = await settleOffline(b.db, user.id, await readBody(req));
+        return typeof r === 'string' ? fail(r, 422) : json(r);
+      }
     }
   }
 

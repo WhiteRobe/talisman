@@ -81,7 +81,8 @@ describe('奖励解锁计算', () => {
 
   it('全部成就：所有成就 / 点数奖励都解锁；替换立绘看按角色的胜场', () => {
     const all = unlockedRewards(ACHIEVEMENTS.map((a) => a.id));
-    for (const r of REWARDS.filter((x) => x.kind !== 'portrait')) expect(all.has(r.id), r.id).toBe(true);
+    // 商店专属款只能用金冠币买，成就解锁不了（见 test/shop.test.ts）
+    for (const r of REWARDS.filter((x) => x.kind !== 'portrait' && !x.shop)) expect(all.has(r.id), r.id).toBe(true);
     expect(all.has('portrait:warrior_scarred')).toBe(false);
     const w = unlockedRewards([], { 'charwin:warrior': 3 });
     expect(w.has('portrait:warrior_scarred')).toBe(true);

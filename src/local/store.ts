@@ -38,7 +38,10 @@ export class LocalDb {
   readonly app: AppDb = {
     all: async <T>(q: string, ...a: SqlValue[]) => this.stmt(q).all(...a) as T[],
     first: async <T>(q: string, ...a: SqlValue[]) => (this.stmt(q).get(...a) as T | undefined) ?? null,
-    run: async (q: string, ...a: SqlValue[]) => ({ lastId: Number(this.stmt(q).run(...a).lastInsertRowid) }),
+    run: async (q: string, ...a: SqlValue[]) => {
+      const r = this.stmt(q).run(...a);
+      return { lastId: Number(r.lastInsertRowid), changes: Number(r.changes) };
+    },
   };
 
   getKv(k: string): string | null {

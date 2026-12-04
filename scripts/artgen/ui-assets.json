@@ -358,6 +358,11 @@
   },
   {
    "kind": "icons",
+   "id": "crown_coin",
+   "prompt": "a thick round gold coin stamped with a small three-pointed crown and a tiny ruby, the shop currency (Crown Coin); slightly tilted so the milled edge shows."
+  },
+  {
+   "kind": "icons",
    "id": "hex",
    "prompt": "a dark violet disc with a pale glowing pentagram, symbol of a curse."
   },
@@ -1220,6 +1225,41 @@
    "kind": "textures",
    "id": "back_doom",
    "prompt": "cracked ashen-violet sky splitting open around a single ominous glowing eye, for the back of a playing card."
+  },
+  {
+   "kind": "badges",
+   "id": "title_connoisseur",
+   "prompt": "a magnifying lens over a small gemstone, for the shop title \"Connoisseur\"."
+  },
+  {
+   "kind": "badges",
+   "id": "title_patron",
+   "prompt": "an open purse spilling gold coins under a small banner, for the shop title \"Patron of the Realm\"."
+  },
+  {
+   "kind": "badges",
+   "id": "title_magnate",
+   "prompt": "a tall stack of crown-stamped gold coins topped by a tiny crown, for the shop title \"Crown Magnate\"."
+  },
+  {
+   "kind": "textures",
+   "id": "back_tide",
+   "prompt": "teal and sea-green rolling ocean waves with white foam crests and a soft watery shimmer, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_harvest",
+   "prompt": "golden wheat sheaves and amber autumn leaves woven on warm ochre linen, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_twilight",
+   "prompt": "deep violet-blue twilight sky with two thin golden star trails and scattered faint stars, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_ivory",
+   "prompt": "carved ivory relief panel with gilded floral corner ornaments, creamy white with soft gold, for the back of a playing card."
   }
  ]
 }

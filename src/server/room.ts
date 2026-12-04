@@ -6,6 +6,7 @@ import { viewFor } from '../engine/view';
 import { defaultResponse, isResponse } from '../shared/decision-kind';
 import type { ClientMsg, RoomConfig, RoomInfo, RoomSummary, Seat, ServerMsg, TurnWait } from '../shared/protocol';
 import { digestGame } from '../shared/stats';
+import { earnInputOf } from '../shared/coins';
 import type { SeatLook } from '../shared/rewards';
 import type { Identity, MatchRecord } from './types';
 
@@ -543,10 +544,14 @@ export class RoomCore {
       });
       const w = s.winner != null ? players[s.winner] : null;
       const dg = digestGame(s);
+      // 金冠币：每个正式账号座位（开局时是真人、现在还是本人）按服务端局面结算；真人对手数按开局名单算
+      const humanSeats = setup.map((x, i) => (x && !x.ai ? i : -1)).filter((i) => i >= 0);
+      const coins = players.flatMap((p, i) => (p.userId ? [{ userId: p.userId, input: earnInputOf(s, i, { humans: humanSeats.filter((j) => j !== i).length }) }] : []));
       this.host.record({
         roomId: m.id, players, winner: w ? { userId: w.userId, name: w.name, character: w.character } : null,
         reason: s.winReason ?? '', rounds: s.round, options: m.config.options, finishedAt: Date.now(),
         ending: dg.ending, startedAt: m.startedAt ?? null, seats: dg.seats,
+        ...(coins.length ? { coins } : {}),
       });
     }
   }

@@ -1,3 +1,4 @@
+import { api } from '../api';
 import { signal, type Signal } from '@preact/signals';
 import type { Choice, LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
@@ -94,6 +95,17 @@ export function onlineSession(roomId: string): OnlineRoom {
     deadline: (seat: number) => {
       const w = turn.value.find((x) => x.seat === seat);
       return w?.deadline ? w.deadline - clockSkew.value : null;
+    },
+    // 金冠币：房间结束时服务端已经结算，写库稍有延迟，取不到就隔一会再取几次
+    settle: async () => {
+      for (let i = 0; ; i++) {
+        try {
+          return await api.settleOnline(roomId);
+        } catch (e) {
+          if (i >= 5 || !String((e as Error).message).includes('还没结算')) throw e;
+          await new Promise((r) => setTimeout(r, 1200 + i * 600));
+        }
+      }
     },
     send: (m) => conn.send(m),
     choose: (v: Choice) => conn.send({ type: 'choose', seq: view.value?.seq ?? 0, v }),

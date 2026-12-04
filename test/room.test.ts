@@ -332,6 +332,9 @@ describe('房间：掉线托管、超时、重连', () => {
     if (g.over) {
       expect(t.core.meta!.status).toBe('ended');
       expect(t.records.length).toBe(1);
+      // 金冠币：只给还坐着的正式账号结算（被 AI 接管的鲍勃没有）；开局时的真人对手照算
+      expect(t.records[0].coins?.map((c) => c.userId)).toEqual([ALICE.id]);
+      expect(t.records[0].coins![0].input).toMatchObject({ humans: 1, opponents: 1, won: g.s.winner === 0 });
       expect(t.core.replayData()!.history.length).toBe(g.history.length);
     }
     expect(t.reload().game!.history.length).toBe(g.history.length);

@@ -11,6 +11,8 @@ import { achAccount } from '../achievements/store';
 import { go } from '../store';
 import { REGION_ZH } from './explain';
 import { hoverTipProps } from './Panels';
+import type { CoinSettle } from '../../shared/coins';
+import { CoinSettleBar } from '../shop/CoinSettle';
 
 /** 旧状态没有 tally 时，从日志里尽量推出来（只有战斗、阵亡、护符这几项） */
 function tallyFromLog(log: LogEntry[], view: GameView): SeatTally[] {
@@ -67,13 +69,15 @@ function moments(view: GameView, tally: SeatTally[]): Moment[] {
   return out.slice(0, 4);
 }
 
-export function Summary({ view, log, onClose, onReplay, onRematch, onHome }: {
+export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settle }: {
   view: GameView;
   log: LogEntry[];
   onClose: () => void;
   onReplay?: () => void;
   onRematch?: () => void;
   onHome: () => void;
+  /** 金冠币结算（登录正式账号、自己有座位时才有） */
+  settle?: () => Promise<CoinSettle>;
 }) {
   const tally = view.tally?.length ? view.players.map((_, i) => view.tally![i] ?? blankTally()) : tallyFromLog(log, view);
   const w = view.winner != null ? view.players[view.winner] : null;
@@ -141,8 +145,10 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome }: {
             </div>
           </div>
         )}
-        {/* 没登录正式账号：轻轻提一句（成就只记在账号上） */}
-        {!achAccount.value && <p class="sum-ach-hint">登录正式账号后可以记录成就、解锁外观奖励 · <a onClick={() => go('/achievements')}>去登录</a></p>}
+        {/* 金冠币：结算明细（服务端算） */}
+        {settle && achAccount.value && <CoinSettleBar settle={settle} />}
+        {/* 没登录正式账号：轻轻提一句（成就、金冠币只记在账号上） */}
+        {!achAccount.value && <p class="sum-ach-hint">登录正式账号后可以记录成就、赚金冠币、解锁外观 · <a onClick={() => go('/achievements')}>去登录</a></p>}
         <div class="sum-btns">
           {onReplay && <button class="btn" onClick={onReplay}>📜 查看回放</button>}
           {onRematch && <button class="btn primary" onClick={onRematch}>⟳ 再来一局（同样设置）</button>}

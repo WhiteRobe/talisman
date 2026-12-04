@@ -19,5 +19,9 @@ npx tsx scripts/artgen/codex-gen.ts --ids priest_gold,dwarf_scarred,sorceress_ni
 # 称号徽章（第二批新增 23 枚）、纹理（第二批新增 5 张卡背主题纹理）：已有的自动跳过
 npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only badges
 npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only textures
+# 商店：8 张商店专属替换立绘（以原角色卡面为参考；画好才上架，没画好商店里显示“绘制中”）、金冠币图标。
+# 商店称号徽章（3 枚）、商店卡背纹理（4 张）由上面的 --only badges / --only textures 一起补
+npx tsx scripts/artgen/codex-gen.ts --ids minstrel_royal,monk_frost,ghoul_night,elf_gold,wizard_frost,sorceress_royal,troll_frost,thief_night --batch 4
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only icons --ids crown_coin
 # 立牌：补画还没有的（3 个人偶立牌，以对应卡牌插画为参考）
 npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees

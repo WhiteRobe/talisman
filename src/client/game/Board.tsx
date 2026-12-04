@@ -711,7 +711,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
       {/* 对局总结放在卡牌预览、手册、悬停卡片之前，让它们能叠在总结上面 */}
       {view.phase === 'over' && sumOpen && !tutorial && (
         <Summary view={view} log={log} onClose={() => setSumOpen(false)} onHome={() => go('/')}
-          onReplay={session.replay ? () => session.replay!() : undefined} onRematch={session.rematch ? () => session.rematch!() : undefined} />
+          onReplay={session.replay ? () => session.replay!() : undefined} onRematch={session.rematch ? () => session.rematch!() : undefined} settle={view.me != null ? session.settle : undefined} />
       )}
       {view.phase === 'over' && !sumOpen && !tutorial && (
         <button class="sum-reopen" onClick={() => setSumOpen(true)}>♛ {winner ? `${winner.name} 获胜` : '对局结束'} · 查看总结</button>

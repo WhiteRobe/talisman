@@ -576,3 +576,154 @@
 .vault-land.vl-void .vl-ring { border-width: 5px; filter: blur(1px); }
 .fx-noglow .vault-land .vl-p, .fx-noglow .vault-land .vl-ring { animation: none; }
 .vault-aura svg { height: 80px; }
+
+/* =================== 商店专属外观（金冠币购买；四套材质：蓝宝石 / 玫瑰金 / 珍珠 / 大理石） =================== */
+
+/* ---------- 骰子 ---------- */
+/* 大理石：白底灰纹，黑点 */
+.tdie.skin-marble .tdie-face {
+  background: linear-gradient(118deg, transparent 30%, #8a8a9244 31%, transparent 34%), linear-gradient(62deg, transparent 55%, #6a6a7433 56%, transparent 60%), linear-gradient(160deg, transparent 70%, #9a9aa244 71%, transparent 73%), radial-gradient(circle at 30% 25%, #ffffff, #ecebe6 50%, #b8b6b0 96%);
+  box-shadow: inset 0 0 0 1px #fff8, inset 0 -5px 9px #5a5a6a66, inset 0 3px 4px #fff; }
+.tdie.skin-marble .tdie-core { background: #d8d6d0; }
+.tdie.skin-marble .tdie-face span.pip::after { background: radial-gradient(circle at 40% 35%, #4a4a52, #0a0a0e 75%); box-shadow: inset 0 1px 2px #000, 0 1px 0 #fff8; }
+/* 蓝宝石：深海蓝切面，银点闪光 */
+.tdie.skin-sapphire .tdie-face { opacity: .95;
+  background: linear-gradient(135deg, #d8e8ff88 0%, transparent 26%, transparent 72%, #4a8aff44 100%), conic-gradient(from 25deg at 60% 58%, #0a2a7a, #3a7ae8, #061a52, #2a5ad0, #0a2260, #5a9af8, #0a2a7a);
+  box-shadow: inset 0 0 0 1.5px #b8d4ffaa, inset 0 0 10px #4a8affaa, inset 0 -5px 9px #020a2acc; }
+.tdie.skin-sapphire .tdie-core { background: #0a2260; }
+.tdie.skin-sapphire .tdie-face span.pip::after { background: radial-gradient(circle at 40% 35%, #fff, #e0e8f8 55%, #9aa8c8 90%); box-shadow: 0 0 6px #fff, 0 0 2px #cfe0ff; }
+/* 玫瑰金：粉金金属，酒红点 */
+.tdie.skin-rosegold .tdie-face { overflow: hidden;
+  background: linear-gradient(135deg, #fff0ea 0%, #f0b8a0 24%, #c07a68 50%, #f6c8b4 70%, #9a5848 100%);
+  box-shadow: inset 0 0 0 1.5px #ffe4d8, inset 0 -5px 9px #6a2a20aa, inset 0 3px 5px #fff4ee; }
+.tdie.skin-rosegold .tdie-core { background: #c07a68; }
+.tdie.skin-rosegold .tdie-face span.pip::after { background: radial-gradient(circle at 38% 34%, #b8304a, #5a0818 75%); box-shadow: inset 0 1px 2px #000a, 0 1px 0 #ffe4d8; }
+/* 珍珠母贝：虹彩流转，金点 */
+.tdie.skin-pearl .tdie-face {
+  background: linear-gradient(120deg, #ffe0f066, #d0f0ff66 35%, #fff4d066 65%, #e0d0ff66), radial-gradient(circle at 30% 25%, #ffffff, #f2eee8 50%, #c8c0d0 96%);
+  background-size: 220% 220%, 100% 100%; animation: pearl-sheen 5s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 0 1.5px #fff, inset 0 0 8px #e8d8ff88, inset 0 -5px 9px #7a6a8a66; }
+.tdie.skin-pearl .tdie-core { background: #e8e2ea; }
+.tdie.skin-pearl .tdie-face span.pip::after { background: radial-gradient(circle at 36% 32%, #fff6c0, #f0b830 45%, #8a5a08 90%); box-shadow: 0 0 0 1px #6a4404, 0 0 4px #ffd86088; }
+@keyframes pearl-sheen { from { background-position: 0% 0%, 0 0; } to { background-position: 100% 100%, 0 0; } }
+.fx-noglow .tdie.skin-pearl .tdie-face { animation: none; }
+
+/* ---------- 玩家卡片边框：蓝宝石 / 玫瑰金 / 珍珠 ---------- */
+.pmini.pf-sapphire, .pcard.pf-sapphire { border-color: #5a9af8; background: linear-gradient(160deg, #142450, #0c1630 60%, #070c1c); }
+.pmini.pf-sapphire { box-shadow: inset 4px 0 0 var(--seat), inset 0 0 0 1px #b8d4ff44, inset 0 0 14px #3a7ae833, 0 0 10px #3a7ae855, 0 3px 8px #0008; }
+.pcard.pf-sapphire { box-shadow: inset 0 0 0 1px #b8d4ff44, inset 0 0 16px #3a7ae833, 0 0 12px #3a7ae855, 0 4px 12px #0008; }
+.pf-sapphire > .pf-deco::before, .pf-sapphire > .pf-deco::after { content: ''; position: absolute; width: 9px; height: 9px; transform: rotate(45deg); pointer-events: none;
+  background: linear-gradient(135deg, #d8e8ff, #3a7ae8 50%, #0a2260); border: 1px solid #c8d8f0; box-shadow: 0 0 6px #5a9af8; }
+.pf-sapphire > .pf-deco::before { left: -4px; top: -4px; }
+.pf-sapphire > .pf-deco::after { right: -4px; bottom: -4px; }
+.pmini.pf-rosegold, .pcard.pf-rosegold { border-color: #f0b8a0; background: linear-gradient(115deg, #ffd8c814 0%, transparent 30%, transparent 70%, #ffd8c810 100%), linear-gradient(160deg, #3e2620, #241410); }
+.pmini.pf-rosegold { box-shadow: inset 4px 0 0 var(--seat), inset 0 0 0 2px #1b130c, inset 0 0 0 3px #f0b8a088, 0 0 10px #e0907a40, 0 3px 8px #0008; }
+.pcard.pf-rosegold { box-shadow: inset 0 0 0 2px #1b130c, inset 0 0 0 3px #f0b8a088, 0 0 12px #e0907a40, 0 4px 12px #0008; }
+.pmini.pf-pearl, .pcard.pf-pearl { border-color: #f4eef8; background: linear-gradient(160deg, #3a3640, #24202a 60%, #16141a); }
+.pmini.pf-pearl { box-shadow: inset 4px 0 0 var(--seat), inset 0 0 0 1px #ffffff55, inset 0 0 14px #e8d8ff22, 0 0 10px #f0e8ff44, 0 3px 8px #0008; }
+.pcard.pf-pearl { box-shadow: inset 0 0 0 1px #ffffff55, inset 0 0 16px #e8d8ff22, 0 0 12px #f0e8ff44, 0 4px 12px #0008; }
+.pf-pearl > .pf-deco { overflow: hidden; }
+.pf-pearl > .pf-deco::after { content: ''; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .5;
+  background: linear-gradient(105deg, transparent 35%, #ffe0f055 45%, #d0f0ff66 50%, #fff4d055 55%, transparent 65%) 0 0 / 300% 100%; animation: pf-pearl 6s linear infinite; }
+@keyframes pf-pearl { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+.fx-noglow .pf-pearl > .pf-deco::after { animation: none; }
+.sum-table tr.pf-sapphire td.sum-who { box-shadow: inset 3px 0 0 #5a9af8, inset 0 1px 0 #5a9af866, inset 0 -1px 0 #5a9af866; background-image: linear-gradient(90deg, #3a7ae822, transparent); }
+.sum-table tr.pf-rosegold td.sum-who { box-shadow: inset 3px 0 0 #f0b8a0, inset 0 1px 0 #f0b8a066, inset 0 -1px 0 #f0b8a066; background-image: linear-gradient(90deg, #f0b8a01c, transparent); }
+.sum-table tr.pf-pearl td.sum-who { box-shadow: inset 3px 0 0 #f4eef8, inset 0 1px 0 #f4eef866, inset 0 -1px 0 #f4eef866; background-image: linear-gradient(90deg, #e8d8ff1c, transparent); }
+.seat-row.pf-sapphire { box-shadow: inset 0 0 0 1px #5a9af899, 0 0 8px #3a7ae844; }
+.seat-row.pf-rosegold { box-shadow: inset 0 0 0 1px #f0b8a099, 0 0 8px #e0907a33; }
+.seat-row.pf-pearl { box-shadow: inset 0 0 0 1px #f4eef899, 0 0 8px #f0e8ff33; }
+
+/* ---------- 头像框：玫瑰金环 / 蓝宝石环 / 珍珠串 / 日冕 ---------- */
+.af-rosegold .acc-ava-in { box-shadow: 0 0 0 2px #f6c8b4, 0 0 0 3.5px #9a5848, 0 0 8px #f0b8a066, 0 2px 6px #000a; }
+.af-sapphire .acc-ava-in { box-shadow: 0 0 0 2.5px #dfe6f0, 0 0 0 4px #5a6270, 0 0 10px #5a9af877, 0 2px 6px #000a; }
+.af-sapphire { margin: 2px; }
+.af-sapphire .af-gem-n, .af-sapphire .af-gem-e, .af-sapphire .af-gem-s, .af-sapphire .af-gem-w { background: linear-gradient(135deg, #d8e8ff, #3a7ae8 50%, #0a2260); color: #5a9af8; }
+.af-pearl::before { content: ''; position: absolute; inset: -15%; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, #fffaf4 0 9deg, #c8c0d0 9deg 10deg, transparent 10deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%, #000 72%, transparent 74%); mask: radial-gradient(circle, transparent 60%, #000 62%, #000 72%, transparent 74%);
+  filter: drop-shadow(0 1px 1px #0008) drop-shadow(0 0 3px #f0e8ff); }
+.af-pearl .acc-ava-in { box-shadow: 0 0 0 2px #f4eef8, 0 2px 6px #000a; }
+.af-sun::before { content: ''; position: absolute; inset: -26%; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, #ffe680 0 4deg, transparent 4deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 52%, #000 55%, #000 66%, transparent 74%); mask: radial-gradient(circle, transparent 52%, #000 55%, #000 66%, transparent 74%);
+  filter: drop-shadow(0 0 4px #ffb020); animation: af-flame 16s linear infinite; }
+.af-sun .acc-ava-in { box-shadow: 0 0 0 2.5px #ffd860, 0 0 0 4px #8a5a08, 0 0 14px #ffc030aa, 0 2px 6px #000a; }
+.fx-noglow .af-sun::before { animation: none; }
+
+/* ---------- 名字颜色：玫瑰金 / 蓝宝石 / 珠光 / 晚霞 ---------- */
+.nc-rosegold { background-image: linear-gradient(#fff0ea, #f0a890 50%, #a85a48); }
+.nc-sapphire { background-image: linear-gradient(#d8e8ff, #4a8aff 50%, #0a2a9a); }
+.nc-pearl { background-image: linear-gradient(100deg, #ffffff, #ffe0f0 30%, #d8f0ff 55%, #fff4d0 80%, #ffffff); }
+.nc-sunset { background-image: linear-gradient(90deg, #ffd860, #ff8a4a, #ff6aa0, #a070ff, #ffd860); background-size: 200% 100%; animation: nc-aurora 5s linear infinite; }
+.fx-noglow .nc-sunset { animation: none; }
+.nc-log.nc-l-rosegold { --nc1: #ffd8c8; --nc2: #a85a48; --nc-glow: #f0a89066; }
+.nc-log.nc-l-sapphire { --nc1: #b8d4ff; --nc2: #0a2a9a; --nc-glow: #4a8aff66; }
+.nc-log.nc-l-pearl { --nc1: #ffffff; --nc2: #d8c8f0; --nc-glow: #f0e8ff66; }
+.nc-log.nc-l-sunset { --nc1: #ffb040; --nc2: #a070ff; --nc-glow: #ff8a6a66; }
+
+/* ---------- 击杀特效：落英缤纷 / 墨散 / 虹光碎裂 ---------- */
+.kfx-petals .ff-shard { animation-name: ff-petal-shard; animation-duration: 1.2s; }
+.kfx-petals .ff-shard img { filter: sepia(.4) saturate(1.6) hue-rotate(-30deg) brightness(1.15); }
+@keyframes ff-petal-shard { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(calc(var(--dx) * 1.2), calc(var(--dy) * .6 + 25%)) rotate(calc(var(--r) * 2)) scale(.4); filter: brightness(1.6) saturate(.4); } }
+.kfx-petals .ff-ember { width: 10px; height: 8px; border-radius: 80% 0 80% 0; background: linear-gradient(135deg, #fff0f4, #ffa8c0 50%, #e06a8a); box-shadow: none; animation-duration: 1.6s; }
+.kfx-ink .ff-shard { animation-name: ff-ink-shard; animation-duration: 1.3s; }
+@keyframes ff-ink-shard { 0% { opacity: 1; transform: none; filter: grayscale(1) contrast(1.6); } 40% { filter: grayscale(1) brightness(.35) blur(1px); } 100% { opacity: 0; transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5)) scale(1.3); filter: grayscale(1) brightness(.1) blur(6px); } }
+.kfx-ink .ff-ember { width: 14px; height: 14px; background: radial-gradient(circle, #0a0a0e 0 40%, #1a1a2266 60%, transparent 72%); box-shadow: none; filter: blur(1px); }
+.kfx-prism .ff-shard { animation-name: ff-prism-shard; }
+@keyframes ff-prism-shard { 0% { opacity: 1; transform: none; filter: brightness(1.5) hue-rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(.8); filter: brightness(2) hue-rotate(300deg) saturate(2); } }
+.kfx-prism .ff-ember { width: 8px; height: 8px; border-radius: 1px; background: conic-gradient(#ff6a6a, #ffd860, #5affb0, #6aa8ff, #d07aff, #ff6a6a); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); box-shadow: none; filter: drop-shadow(0 0 3px #fff); }
+
+/* ---------- 受击特效：墨痕 / 花瓣 / 虹光 ---------- */
+.hfx-ink .ff-slash { height: 10px; background: linear-gradient(90deg, transparent, #0a0a0e 15%, #2a2a34 50%, #0a0a0e 85%, transparent); filter: blur(.5px); }
+.hfx-ink .ff-redflash { background: radial-gradient(circle, #00000000 30%, #0a0a12cc 100%); }
+.hfx-petals .ff-slash { background: linear-gradient(90deg, transparent, #fff 20%, #ff8aac 50%, #fff 80%, transparent); }
+.hfx-petals .ff-redflash { background: radial-gradient(circle, #ffa8c000 30%, #ff8aaccc 100%); }
+.hfx-prism .ff-slash { background: linear-gradient(90deg, transparent, #ff6a6a 15%, #ffd860 32%, #5affb0 50%, #6aa8ff 68%, #d07aff 85%, transparent); }
+.hfx-prism .ff-redflash { background: radial-gradient(circle, transparent 35%, #ff6a6a88 55%, #5affb088 70%, #6aa8ffaa 85%, #d07affcc 100%); }
+
+/* ---------- 胜利特效：蓝宝石 / 瑞雪 / 玫瑰金雨 ---------- */
+.lf-fx-sapphire .lf-shade { background: radial-gradient(ellipse at 50% 42%, #0a1a3acc, #02040cf4 72%); }
+.lf-fx-sapphire .lf-rays { background: repeating-conic-gradient(from 0deg, #5a9af822 0 4deg, transparent 4deg 15deg); }
+.lf-fx-sapphire .lf-motes i { background: radial-gradient(circle, #ffffff 0, #8ab8ff 45%, transparent 72%); }
+.lf-fx-sapphire .lf-portrait { border-color: #5a9af8; box-shadow: 0 0 0 2px #0a1a3a, 0 0 0 6px #5a9af833, 0 0 50px #3a7ae888, 0 24px 60px #000d; }
+.lf-fx-sapphire .lf-title h2 { text-shadow: 0 0 18px #5a9af8b0, 0 2px 0 #000; }
+.lf-fx-snow .lf-shade { background: radial-gradient(ellipse at 50% 42%, #1a2430cc, #06080cf2 72%); }
+.lf-fx-snow .lf-rays { background: repeating-conic-gradient(from 0deg, #ffffff18 0 4deg, transparent 4deg 15deg); }
+.lf-fx-snow .lf-motes i { bottom: auto; top: -14px; background: radial-gradient(circle, #ffffff 0 35%, #e8f4ff88 55%, transparent 72%); animation-name: lf-snow; animation-duration: calc(4.2s * var(--m)); animation-timing-function: linear; }
+@keyframes lf-snow { 0% { opacity: 0; transform: translate(0, 0); } 10% { opacity: 1; } 50% { transform: translate(calc(var(--dx) * .5), 42vh); } 100% { opacity: 0; transform: translate(calc(var(--dx) * -.3), 86vh); } }
+.lf-fx-snow .lf-portrait { border-color: #e8f4ff; box-shadow: 0 0 0 2px #1a2430, 0 0 0 6px #ffffff33, 0 0 50px #cfe8ff88, 0 24px 60px #000d; }
+.lf-fx-snow .lf-title h2 { text-shadow: 0 0 18px #e8f4ffb0, 0 2px 0 #000; }
+.lf-fx-rosegold .lf-shade { background: radial-gradient(ellipse at 50% 42%, #3a2020cc, #0a0404f2 72%); }
+.lf-fx-rosegold .lf-rays { background: repeating-conic-gradient(from 0deg, #f0b8a030 0 5deg, transparent 5deg 15deg); }
+.lf-fx-rosegold .lf-motes i { bottom: auto; top: -14px; width: calc(5px * var(--s)); height: calc(9px * var(--s)); border-radius: 2px;
+  background: linear-gradient(#fff0ea, #f0a890 50%, #a85a48); animation-name: lf-snow; animation-duration: calc(3s * var(--m)); animation-timing-function: ease-in; }
+.lf-fx-rosegold .lf-portrait { border-color: #f0b8a0; box-shadow: 0 0 0 2px #3a2020, 0 0 0 6px #f0b8a033, 0 0 50px #f0a89088, 0 24px 60px #000d; }
+.lf-fx-rosegold .lf-title h2 { text-shadow: 0 0 18px #f0b8a0b0, 0 2px 0 #000; }
+
+/* ---------- 行动光环：潮汐 / 玫瑰金 / 蓝宝石 ---------- */
+.tok-glow.aura-tide, .std-glow.aura-tide { stroke: #3ad8c0; filter: drop-shadow(0 0 8px #1aa89a); }
+.tok-glow.aura-tide { animation: pulse 2.2s ease-in-out infinite alternate; }
+.std-glow.aura-tide { animation: std-pulse 2.2s ease-in-out infinite alternate; }
+.tok-glow.aura-rosegold, .std-glow.aura-rosegold { stroke: #f6c0a8; filter: drop-shadow(0 0 8px #e0907a); }
+.tok-glow.aura-sapphire, .std-glow.aura-sapphire { stroke: #4a8aff; stroke-dasharray: 36 4 2 4; filter: drop-shadow(0 0 8px #2a5ad0) drop-shadow(0 0 2px #fff); }
+.tok-glow.aura-sapphire { animation: pulse 1.1s ease-in-out infinite alternate, aura-spin 9s linear infinite; }
+.std-glow.aura-sapphire { animation: std-pulse 1.1s ease-in-out infinite alternate, aura-spin 9s linear infinite; }
+.fx-noglow .tok-glow.aura-sapphire { animation: pulse 1.1s ease-in-out infinite alternate; }
+.fx-noglow .std-glow.aura-sapphire { animation: std-pulse 1.1s ease-in-out infinite alternate; }
+
+/* ---------- 宝库 / 商店里的预览 ---------- */
+.vault-fxs.k-petals { background: radial-gradient(circle, #fff0f4, #ff8aac 60%, #3a1020); }
+.vault-fxs.k-ink { background: radial-gradient(circle, #f4f0e8 10%, #2a2a34 55%, #0a0a0e); }
+.vault-fxs.k-prism { background: conic-gradient(from 30deg, #ff6a6a, #ffd860, #5affb0, #6aa8ff, #d07aff, #ff6a6a); }
+.vault-fxs.h-ink { background: radial-gradient(circle, #6a6a74, #1a1a22 60%, #050508); }
+.vault-fxs.h-petals { background: radial-gradient(circle, #ffd0dc, #e06a8a 60%, #2a0a14); }
+.vault-fxs.h-prism { background: radial-gradient(circle, #fff 10%, #ffd860 25%, #5affb0 45%, #6aa8ff 65%, #3a1a5a); }
+.vault-fin.f-sapphire { background: radial-gradient(ellipse at 50% 50%, #0a2a6a, #02040c); }
+.vault-fin.f-sapphire i { width: 5px; height: 5px; background: radial-gradient(circle, #fff, #8ab8ff 50%, transparent 72%); animation: vf-up 2.4s linear infinite; }
+.vault-fin.f-snow { background: radial-gradient(ellipse at 50% 50%, #2a3644, #06080c); }
+.vault-fin.f-snow i { width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #fff; animation: vf-petal 3.2s linear infinite; }
+.vault-fin.f-rosegold { background: radial-gradient(ellipse at 50% 50%, #4a2a26, #0a0404); }
+.vault-fin.f-rosegold i { width: 4px; height: 7px; border-radius: 1px; background: linear-gradient(#fff0ea, #f0a890 50%, #a85a48); animation: vf-petal 2.2s linear infinite; }
+.vault-card { position: relative; }
+.vault-shoptag { position: absolute; left: 7px; top: 6px; font-style: normal; font-size: 13px; filter: drop-shadow(0 1px 1px #000); }

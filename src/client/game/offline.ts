@@ -12,6 +12,8 @@ import type { AiPeek, GameSession, OfflineSave, RespAhead } from './session';
 import { sessionTracker } from '../achievements/store';
 import { seatLooks } from '../cosmetics/store';
 import { digestGame } from '../../shared/stats';
+import type { CoinSettle } from '../../shared/coins';
+import { api } from '../api';
 
 export { listSaves, getSave, putSave, deleteSave } from './saves';
 import { putSave } from './saves';
@@ -51,6 +53,7 @@ export function offlineSession(save: OfflineSave): GameSession {
   let me = humans[0] ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
+  let settling: Promise<CoinSettle> | undefined;
   let lastLog = g.s.log.length;
   // 成就：替这台设备上的真人座位检测（导入的存档、教学关不算，免得把别人的进度记到自己头上）
   const ach = save.imported || save.tutorial ? null : sessionTracker(`o:${save.id}`);
@@ -265,6 +268,11 @@ export function offlineSession(save: OfflineSave): GameSession {
       step();
     },
     replay: save.tutorial ? undefined : () => go(`/replay/local:${save.id}`),
+    // 金冠币：服务端拿种子和选择序列回放后结算（同一个种子只结算一次）。导入的、教学关、剧本局不结算
+    settle: save.imported || save.tutorial || save.script ? undefined : () => (settling ??= api.settleOffline(setup, g.history).catch((e) => {
+      settling = undefined;
+      throw e;
+    })),
     rematch: save.tutorial ? undefined : () => go(`/offline/${newSave(save.seats, save.options).id}`),
     close: () => {
       closed = true;

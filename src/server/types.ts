@@ -1,5 +1,7 @@
 /** 服务端公共类型（Cloudflare Worker 和本地 Node 服务共用） */
 import type { SeatDigest } from '../shared/stats';
+import type { EarnInput } from '../shared/coins';
+import { creditEarn } from './shop';
 
 export interface Identity {
   id: string;
@@ -19,7 +21,8 @@ export interface Sql {
 export interface AppDb {
   all<T = Record<string, unknown>>(query: string, ...args: SqlValue[]): Promise<T[]>;
   first<T = Record<string, unknown>>(query: string, ...args: SqlValue[]): Promise<T | null>;
-  run(query: string, ...args: SqlValue[]): Promise<{ lastId: number }>;
+  /** changes：这条语句改动的行数（INSERT OR IGNORE 没插进去时为 0；商店扣款、结算幂等靠它判断） */
+  run(query: string, ...args: SqlValue[]): Promise<{ lastId: number; changes: number }>;
 }
 
 /** 一局结束后写进战绩库的内容 */
@@ -35,6 +38,8 @@ export interface MatchRecord {
   ending?: string;
   startedAt?: number | null;
   seats?: SeatDigest[];
+  /** 金冠币结算：每个正式账号座位的结算数据（服务端在房间里从局面抽出，见 shared/coins.ts） */
+  coins?: { userId: string; input: EarnInput }[];
 }
 
 /** 写战绩（两边共用同一套表结构，见 migrations/） */
@@ -51,6 +56,14 @@ export async function recordMatch(db: AppDb, r: MatchRecord): Promise<void> {
       await db.run('INSERT OR REPLACE INTO match_stats (match_id, ending, started_at, seats) VALUES (?, ?, ?, ?)', lastId, r.ending ?? null, r.startedAt ?? null, JSON.stringify(r.seats));
     } catch (e) {
       console.error('写对局统计失败', e);
+    }
+  }
+  // 金冠币：同一局（房间）每人只结算一次；钱包表是后加的，线上还没执行迁移时不影响战绩
+  for (const c of r.coins ?? []) {
+    try {
+      await creditEarn(db, c.userId, `r:${r.roomId}`, c.input, r.finishedAt);
+    } catch (e) {
+      console.error('金冠币结算失败', e);
     }
   }
 }

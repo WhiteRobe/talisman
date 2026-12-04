@@ -146,6 +146,7 @@ export function Home() {
             ['spell', '图鉴', '所有的牌和角色', '/cards'],
             ['book', '规则手册', '不会玩？从这里看起', '/rules'],
             ['trophy', '战绩与成就', '回放、统计和成就', '/stats'],
+            ['crown_coin', '商店', '用金冠币换外观', '/shop'],
           ] as const).map(([icon, label, hint, path], i) => (
             <button type="button" class="res-card" style={{ '--i': String(items.length + 1 + i) } as Record<string, string>} onClick={() => go(path)}>
               <span class="res-ic" aria-hidden="true"><Icon name={icon} /></span>

@@ -61,6 +61,11 @@ export const BACK_THEMES: Record<string, { c1: string; c2: string; frame: string
   abyss: { c1: '#2e1a4a', c2: '#04020a', frame: '#b8a0ff', pattern: 'waves', deco: 'vortex' },
   flame: { c1: '#8a2a0a', c2: '#1a0402', frame: '#ffc860', pattern: 'diamond', deco: 'fire' },
   doom: { c1: '#4a4458', c2: '#0e0a14', frame: '#d8b0ff', pattern: 'rays', deco: 'eye' },
+  // 商店专属
+  tide: { c1: '#1a7a7a', c2: '#04201e', frame: '#a8fff0', pattern: 'waves', deco: 'glow' },
+  harvest: { c1: '#b8862a', c2: '#3a2408', frame: '#fff0b0', pattern: 'leaves', deco: 'vine' },
+  twilight: { c1: '#3a2a7a', c2: '#0a0620', frame: '#ffd0f0', pattern: 'stars', deco: 'orbit' },
+  ivory: { c1: '#efe6d0', c2: '#a8946a', frame: '#c8900a', pattern: 'diamond', deco: 'foil' },
 };
 
 const W = 120, H = 168;

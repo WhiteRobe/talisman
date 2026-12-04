@@ -75,6 +75,8 @@ function App() {
   else if (r.name === 'achievements') page = <Stats tab="ach" />;
   // 宝库（成就奖励的外观）：战绩页里和成就并列的页签
   else if (r.name === 'vault') page = <Stats tab="vault" />;
+  // 商店（金冠币买商店专属外观）：战绩页里宝库旁边的页签
+  else if (r.name === 'shop') page = <Stats tab="shop" />;
   else if (r.name === 'tutorial') page = <TutorialGame />;
   else if (r.name === 'replay') page = <Replay id={r.id} key={r.id} />;
   else page = <Home />;

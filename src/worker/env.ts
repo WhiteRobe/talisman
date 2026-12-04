@@ -30,7 +30,10 @@ export function d1Db(db: D1Database): AppDb {
   return {
     all: async <T>(q: string, ...a: SqlValue[]) => (await db.prepare(q).bind(...a).all<T>()).results,
     first: <T>(q: string, ...a: SqlValue[]) => db.prepare(q).bind(...a).first<T>(),
-    run: async (q: string, ...a: SqlValue[]) => ({ lastId: (await db.prepare(q).bind(...a).run()).meta.last_row_id }),
+    run: async (q: string, ...a: SqlValue[]) => {
+      const m = (await db.prepare(q).bind(...a).run()).meta;
+      return { lastId: m.last_row_id, changes: m.changes };
+    },
   };
 }
 

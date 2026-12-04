@@ -20,12 +20,12 @@ import { DiceRoll, StaticDie } from '../game/fx/Dice';
 import { DICE_MS, fightTimes } from '../game/fx/timing';
 import { Finale, DragonShadow } from '../game/lux/Finale';
 import { fightTier } from '../fxlevel';
-import { me, prefs, toast } from '../store';
+import { go, me, prefs, toast } from '../store';
 import { AchLoginGuide } from './Achievements';
 import '../cosmetics/cosmetics.css';
 
 /** 示范：骰子掷一次 / 打一场 / 结局过场 */
-type Demo = { kind: 'dice'; skin: string; n: number } | { kind: 'fight'; kfx: string; hfx: string; kill: boolean; n: number } | { kind: 'finale'; fx: string; n: number };
+export type Demo = { kind: 'dice'; skin: string; n: number } | { kind: 'fight'; kfx: string; hfx: string; kill: boolean; n: number } | { kind: 'finale'; fx: string; n: number };
 let demoSeq = 0;
 
 const DEMO_FIGHT_KILL: FightInfo = {
@@ -47,7 +47,7 @@ function BoardThumb({ k }: { k: string }) {
 }
 
 /** 落地特效的粒子颜色（和 lux/LuxBoard.tsx 的 LAND 对应；预览用 CSS 画） */
-const LAND_COLOR: Record<string, string> = { dust: '#a88a5a', gold: '#ffd860', frost: '#d8f4ff', feather: '#f4ecda', petals: '#ffa8c4', void: '#9a5aff', flame: '#ff8a2a', thunder: '#aad2ff' };
+const LAND_COLOR: Record<string, string> = { dust: '#a88a5a', gold: '#ffd860', frost: '#d8f4ff', feather: '#f4ecda', petals: '#ffa8c4', void: '#9a5aff', flame: '#ff8a2a', thunder: '#aad2ff', snow: '#ffffff', sapphire: '#6aa8ff', rosegold: '#f6c0a8' };
 
 /** 落地特效的预览：一颗小棋子反复落下，扬起这一档的粒子 */
 function LandThumb({ k }: { k: string }) {
@@ -60,8 +60,8 @@ function LandThumb({ k }: { k: string }) {
   );
 }
 
-/** 奖励的样子（卡片上方的预览） */
-function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
+/** 奖励的样子（卡片上方的预览；商店也用） */
+export function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
   const look = publicLook(eq);
   switch (r.kind) {
     case 'dice': return <StaticDie skin={r.key} size={44} />;
@@ -100,12 +100,12 @@ function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
         </div>
       );
     }
-    case 'kill': return <div class={`vault-fxs k-${r.key}`}><i>{({ shatter: '💥', ash: '🔥', ice: '❄️', soul: '👻', thunder: '⚡', gold: '🪙', void: '🌀' } as Record<string, string>)[r.key]}</i></div>;
-    case 'hit': return <div class={`vault-fxs h-${r.key}`}><i>{({ sparks: '✴', blood: '🩸', gold: '🌟', frost: '❄️', shadow: '🦇', thunder: '⚡' } as Record<string, string>)[r.key]}</i></div>;
+    case 'kill': return <div class={`vault-fxs k-${r.key}`}><i>{({ shatter: '💥', ash: '🔥', ice: '❄️', soul: '👻', thunder: '⚡', gold: '🪙', void: '🌀', petals: '🌸', ink: '🖋', prism: '🌈' } as Record<string, string>)[r.key]}</i></div>;
+    case 'hit': return <div class={`vault-fxs h-${r.key}`}><i>{({ sparks: '✴', blood: '🩸', gold: '🌟', frost: '❄️', shadow: '🦇', thunder: '⚡', ink: '🖋', petals: '🌸', prism: '🌈' } as Record<string, string>)[r.key]}</i></div>;
     case 'finale': return (
       <div class={`vault-fin f-${r.key}`}>
         {r.key === 'dragon' && <DragonShadow />}
-        {Array.from({ length: 9 }, (_, i) => <i style={{ left: `${8 + i * 10.5}%`, top: r.key === 'stars' ? `${10 + ((i * 37) % 70)}%` : r.key === 'dragon' || r.key === 'petals' ? '0' : '82%', animationDelay: `${(i * 0.27) % 2}s` }} />)}
+        {Array.from({ length: 9 }, (_, i) => <i style={{ left: `${8 + i * 10.5}%`, top: r.key === 'stars' ? `${10 + ((i * 37) % 70)}%` : ['dragon', 'petals', 'snow', 'rosegold'].includes(r.key) ? '0' : '82%', animationDelay: `${(i * 0.27) % 2}s` }} />)}
       </div>
     );
     case 'avframe': return <AccAvatar look={{ ...look, avframe: r.key }} name={name} size={46} />;
@@ -149,14 +149,6 @@ export function VaultView() {
     void loadCosmetics();
     if (!achMine.value) void syncAch();
   }, [account?.id]);
-  // 示范放完自己收起
-  useEffect(() => {
-    if (!demo) return;
-    const sp = prefs.value.speed || 1;
-    const ms = demo.kind === 'dice' ? DICE_MS * sp + 900 : demo.kind === 'fight' ? fightTimes(false, fightTier() === 'standard' ? 'standard' : 'cinema').end * sp + 400 : 5200 * sp;
-    const t = setTimeout(() => setDemo(null), ms);
-    return () => clearTimeout(t);
-  }, [demo?.n]);
 
   const pick = async (r: RewardDef) => {
     // 版图画风：晨雾游客也能用；选了就切到重绘版图
@@ -165,6 +157,8 @@ export function VaultView() {
       return;
     }
     if (!account) return toast('登录正式账号后才能装备');
+    // 商店专属款：没买的点一下去商店
+    if (r.shop && !unlocked.has(r.id)) return go('/shop');
     if (!unlocked.has(r.id)) return toast(`还没解锁：${sourceText(r.id, achUnlocked)}`);
     if (r.kind === 'portrait') {
       // 再点一次已装备的立绘：换回默认
@@ -177,10 +171,8 @@ export function VaultView() {
     }
     const ok = await equipReward(r.kind, r.key);
     if (!ok) return;
-    if (r.kind === 'dice') setDemo({ kind: 'dice', skin: r.key, n: ++demoSeq });
-    if (r.kind === 'kill') setDemo({ kind: 'fight', kfx: r.key, hfx: eq.hit, kill: true, n: ++demoSeq });
-    if (r.kind === 'hit') setDemo({ kind: 'fight', kfx: eq.kill, hfx: r.key, kill: false, n: ++demoSeq });
-    if (r.kind === 'finale') setDemo({ kind: 'finale', fx: r.key, n: ++demoSeq });
+    const d = demoOf(r, eq);
+    if (d) setDemo(d);
   };
 
   const tierMax = POINT_TIERS[POINT_TIERS.length - 1].points;
@@ -239,6 +231,33 @@ export function VaultView() {
 
       {KINDS.map((k) => <KindSec k={k} eq={eq} unlocked={unlocked} name={name} pick={pick} achUnlocked={achUnlocked} charWins={mine?.charWins ?? {}} />)}
 
+      <DemoLayer demo={demo} name={name} onDone={() => setDemo(null)} />
+    </>
+  );
+}
+
+
+/** 这件奖励有没有示范（骰子掷一次、击杀 / 受击打一场、胜利特效放一遍）；没有返回 null */
+export function demoOf(r: RewardDef, eq: Equip): Demo | null {
+  if (r.kind === 'dice') return { kind: 'dice', skin: r.key, n: ++demoSeq };
+  if (r.kind === 'kill') return { kind: 'fight', kfx: r.key, hfx: eq.hit, kill: true, n: ++demoSeq };
+  if (r.kind === 'hit') return { kind: 'fight', kfx: eq.kill, hfx: r.key, kill: false, n: ++demoSeq };
+  if (r.kind === 'finale') return { kind: 'finale', fx: r.key, n: ++demoSeq };
+  return null;
+}
+
+/** 示范的浮层：放完自己收起（宝库、商店共用） */
+export function DemoLayer({ demo, name, onDone }: { demo: Demo | null; name: string; onDone: () => void }) {
+  useEffect(() => {
+    if (!demo) return;
+    const sp = prefs.value.speed || 1;
+    const ms = demo.kind === 'dice' ? DICE_MS * sp + 900 : demo.kind === 'fight' ? fightTimes(false, fightTier() === 'standard' ? 'standard' : 'cinema').end * sp + 400 : 5200 * sp;
+    const t = setTimeout(onDone, ms);
+    return () => clearTimeout(t);
+  }, [demo?.n]);
+  const setDemo = (_: null) => onDone();
+  return (
+    <>
       {demo?.kind === 'dice' && (
         <div class="vault-dice" aria-hidden="true">
           <DiceRoll key={demo.n} dice={[1 + (demo.n * 5) % 6, 1 + (demo.n * 3 + 2) % 6]} from={[10, 90]} color="#ffe08a" label="示范掷骰" amp={1} skin={demo.skin} />
@@ -265,12 +284,14 @@ function condText(r: RewardDef, has: boolean, achUnlocked: (id: string) => boole
   const s = sourceOf(r.id);
   if (!s || s.kind === 'base') return '默认';
   if (s.kind === 'charwins') return has ? `用${CHARACTER[s.char]?.name}赢下 ${s.wins} 局` : `${sourceText(r.id)}（已赢 ${Math.min(charWins[s.char] ?? 0, s.wins)} 局）`;
+  if (s.kind === 'shop') return has ? '🛒 商店购入' : sourceText(r.id);
   if (!has) return sourceText(r.id, achUnlocked);
   return s.kind === 'ach' ? `来自【${ACH[s.ach]?.name}】` : `成就点数 ${s.points} 档`;
 }
 
 function KindSec({ k, eq, unlocked, name, pick, achUnlocked, charWins }: { k: RewardKind; eq: Equip; unlocked: Set<string>; name: string; pick: (r: RewardDef) => void; achUnlocked: (id: string) => boolean; charWins: Record<string, number> }) {
-  const list = REWARDS.filter((x) => x.kind === k);
+  // 商店里还在绘制中、也没买的替换立绘先不列
+  const list = REWARDS.filter((x) => x.kind === k && !(x.art && !unlocked.has(x.id) && !hasVariantArt(x.char!, x.variant)));
   const got = list.filter((x) => unlocked.has(x.id)).length;
   return (
     <section class="vault-sec">
@@ -295,9 +316,10 @@ function KindSec({ k, eq, unlocked, name, pick, achUnlocked, charWins }: { k: Re
           const has = unlocked.has(r.id);
           const on = isOn(r, eq);
           return (
-            <button type="button" class={`vault-card ${has ? '' : 'locked'} ${on ? 'on' : ''}`} title={has ? (r.kind === 'portrait' && on ? '再点一次换回默认立绘' : '点一下装备') : sourceText(r.id, achUnlocked)}
+            <button type="button" class={`vault-card ${has ? '' : 'locked'} ${on ? 'on' : ''} ${r.shop ? `shop t-${r.shop}` : ''}`} title={has ? (r.kind === 'portrait' && on ? '再点一次换回默认立绘' : '点一下装备') : sourceText(r.id, achUnlocked)}
               onClick={() => pick(r)} data-reward={r.id}>
               <div class="vault-show"><Show r={r} eq={eq} name={name} /></div>
+              {r.shop && <i class="vault-shoptag" title="商店专属">🛒</i>}
               <b>{r.name}</b>
               <p>{r.desc}</p>
               <span class="vault-cond">{condText(r, has, achUnlocked, charWins)}</span>

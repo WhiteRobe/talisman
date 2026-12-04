@@ -3,9 +3,11 @@
 // 获得方式：
 //   成就直接解锁：成就定义里的 reward 字段（shared/achievements.ts 的 ACH_REWARDS）；
 //   点数分档：累计成就点数到 POINT_TIERS 的档位；
-//   角色替换立绘：用这个角色赢够几局（计数器 charwin:<角色 id>）。
+//   角色替换立绘：用这个角色赢够几局（计数器 charwin:<角色 id>）；
+//   商店：用金冠币买（shop 字段 = 价格分档，见 shared/coins.ts）。成就奖励只挂成就，商店卖的是另一批商店专属款。
 import { ACH, ACHIEVEMENTS, charWinKey, pointsOf } from './achievements';
 import { CHARACTER } from '../data/chars';
+import { COIN_NAME, TIER_PRICE, type ShopTier } from './coins';
 
 /** 每类只装备一件的外观 */
 export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name' | 'land' | 'aura';
@@ -45,15 +47,24 @@ export interface RewardDef {
   char?: string;
   variant?: string;
   wins?: number;
+  /** 商店专属：价格分档（价格见 shared/coins.ts 的 TIER_PRICE） */
+  shop?: ShopTier;
+  /** 商店里的替换立绘要等位图画好才上架（没画好显示“绘制中”，不卖） */
+  art?: boolean;
 }
 
 const r = (kind: RewardKind, key: string, name: string, desc: string, base = false): RewardDef => ({ id: `${kind}:${key}`, kind, key, name, desc, ...(base ? { base } : {}) });
 
 /** 立绘变体的名字 */
-export const VARIANT_ZH: Record<string, string> = { night: '夜战版', gold: '黄金版', scarred: '伤痕版' };
+export const VARIANT_ZH: Record<string, string> = { night: '夜战版', gold: '黄金版', scarred: '伤痕版', frost: '雪原版', royal: '王庭版' };
 
 const portrait = (char: string, variant: string, wins: number, desc: string): RewardDef =>
   ({ id: `portrait:${char}_${variant}`, kind: 'portrait', key: `${char}_${variant}`, name: `${CHARACTER[char]?.name ?? char}·${VARIANT_ZH[variant]}`, desc, char, variant, wins });
+/** 商店专属的单件外观 */
+const s = (tier: ShopTier, kind: RewardKind, key: string, name: string, desc: string): RewardDef => ({ ...r(kind, key, name, desc), shop: tier });
+/** 商店专属的替换立绘（要等位图画好才上架） */
+const sp = (char: string, variant: string, desc: string): RewardDef =>
+  ({ id: `portrait:${char}_${variant}`, kind: 'portrait', key: `${char}_${variant}`, name: `${CHARACTER[char]?.name ?? char}·${VARIANT_ZH[variant]}`, desc, char, variant, shop: 'legendary', art: true });
 
 export const REWARDS: RewardDef[] = [
   // ---------- 骰子 ----------
@@ -218,6 +229,59 @@ export const REWARDS: RewardDef[] = [
   r('aura', 'frost', '寒霜', '冷白带蓝的光圈'),
   r('aura', 'void', '冥光', '幽紫的光，忽明忽暗'),
   r('aura', 'prism', '虹彩', '七彩光圈缓缓流转'),
+
+  // =================== 商店专属（金冠币购买） ===================
+  // 四套材质贯穿骰子 / 底座 / 边框 / 头像框 / 名字：蓝宝石、玫瑰金、珍珠、大理石
+  s('common', 'dice', 'marble', '大理石', '白底灰纹的大理石，黑点'),
+  s('rare', 'dice', 'sapphire', '蓝宝石', '深海蓝的宝石切面，银点闪光'),
+  s('rare', 'dice', 'rosegold', '玫瑰金', '粉金色的金属，酒红点'),
+  s('legendary', 'dice', 'pearl', '珍珠母贝', '虹彩流转的贝壳光泽，金点'),
+  s('common', 'back', 'tide', '潮汐', '青碧的浪纹，中间一圈水光'),
+  s('common', 'back', 'harvest', '丰收', '麦穗金的底子，四角缠着藤叶'),
+  s('rare', 'back', 'twilight', '暮光', '紫蓝暮色里两道星轨'),
+  s('legendary', 'back', 'ivory', '象牙浮雕', '象牙白的底子，烫金花角'),
+  s('common', 'base', 'marble', '大理石', '白底灰纹的大理石底座'),
+  s('rare', 'base', 'sapphire', '蓝宝石', '深蓝宝石镶的底座'),
+  s('rare', 'base', 'rosegold', '玫瑰金', '粉金色的包边'),
+  s('legendary', 'base', 'pearl', '珍珠', '一圈珍珠贝母，虹光流转'),
+  s('rare', 'frame', 'sapphire', '蓝宝石', '深蓝的边，四角嵌着蓝宝石'),
+  s('rare', 'frame', 'rosegold', '玫瑰金', '粉金双线边框'),
+  s('legendary', 'frame', 'pearl', '珍珠', '珍珠白的边，光泽缓缓流过'),
+  s('common', 'avframe', 'rosegold', '玫瑰金环', '一圈粉金细环'),
+  s('rare', 'avframe', 'sapphire', '蓝宝石环', '四颗蓝宝石托着银环'),
+  s('rare', 'avframe', 'pearl', '珍珠串', '一串珍珠绕成圈'),
+  s('legendary', 'avframe', 'sun', '日冕', '金色光芒一圈圈向外转'),
+  s('common', 'name', 'rosegold', '玫瑰金', '粉金色，深色描边'),
+  s('common', 'name', 'sapphire', '蓝宝石', '亮蓝到深蓝，深色描边'),
+  s('rare', 'name', 'pearl', '珠光', '珍珠白里泛着虹彩'),
+  s('legendary', 'name', 'sunset', '晚霞', '金橙粉紫缓缓流动'),
+  s('common', 'title', 'connoisseur', '鉴赏家', '在商店里挑过好东西的人'),
+  s('rare', 'title', 'patron', '王国赞助人', '慷慨的金冠币大户'),
+  s('legendary', 'title', 'magnate', '金冠巨贾', '金冠币堆成山的人'),
+  s('rare', 'kill', 'petals', '落英缤纷', '敌人化作一阵花瓣飘散'),
+  s('rare', 'kill', 'ink', '墨散', '敌人像泼墨一样晕开、消散'),
+  s('legendary', 'kill', 'prism', '虹光碎裂', '敌人碎成七彩的光片'),
+  s('common', 'hit', 'ink', '墨痕', '一道墨色划痕甩过'),
+  s('rare', 'hit', 'petals', '花瓣', '粉色光晕里花瓣四散'),
+  s('legendary', 'hit', 'prism', '虹光', '七彩光环一圈圈荡开'),
+  s('rare', 'finale', 'sapphire', '蓝宝石', '深蓝夜色里冰蓝光点升起'),
+  s('rare', 'finale', 'snow', '瑞雪', '雪花静静落满画面'),
+  s('legendary', 'finale', 'rosegold', '玫瑰金雨', '粉金色的光屑从天而降'),
+  s('common', 'land', 'snow', '雪片', '几片雪花扬起又落下'),
+  s('rare', 'land', 'sapphire', '蓝晶', '冰蓝的晶屑四溅'),
+  s('rare', 'land', 'rosegold', '玫瑰金屑', '粉金色光屑绕着棋子散开'),
+  s('common', 'aura', 'tide', '潮汐', '青碧色的光，一涨一落'),
+  s('rare', 'aura', 'rosegold', '玫瑰金', '一圈粉金光'),
+  s('legendary', 'aura', 'sapphire', '蓝宝石', '深蓝光圈，边上闪着星点'),
+  // 商店专属替换立绘（位图画好才上架）
+  sp('minstrel', 'royal', '王宫宴会厅里为国王献唱'),
+  sp('monk', 'frost', '雪山之巅的寺院里打坐'),
+  sp('ghoul', 'night', '月黑风高的墓园里刨开新坟'),
+  sp('elf', 'gold', '金秋林间，箭尖映着夕阳'),
+  sp('wizard', 'frost', '冰封的高塔上召唤暴风雪'),
+  sp('sorceress', 'royal', '王座厅里身披紫袍、手握权杖'),
+  sp('troll', 'frost', '冰原上拖着冰柱大棒'),
+  sp('thief', 'night', '月夜里翻过城墙的身影'),
 ];
 
 export const REWARD: Record<string, RewardDef> = Object.fromEntries(REWARDS.map((x) => [x.id, x]));
@@ -252,13 +316,17 @@ export function boardSceneOf(key: string | undefined, unlocked?: { has(id: strin
 }
 
 /** 一件奖励怎么拿：默认 / 某个成就 / 点数档位 / 用某个角色赢几局 */
-export type RewardSource = { kind: 'base' } | { kind: 'ach'; ach: string } | { kind: 'points'; points: number } | { kind: 'charwins'; char: string; wins: number };
+export type RewardSource = { kind: 'base' } | { kind: 'ach'; ach: string } | { kind: 'points'; points: number } | { kind: 'charwins'; char: string; wins: number } | { kind: 'shop'; tier: ShopTier };
 
 const SOURCE: Record<string, RewardSource> = {};
 for (const x of REWARDS) {
   if (x.base) SOURCE[x.id] = { kind: 'base' };
-  if (x.char) SOURCE[x.id] = { kind: 'charwins', char: x.char, wins: x.wins! };
+  if (x.shop) SOURCE[x.id] = { kind: 'shop', tier: x.shop };
+  else if (x.char) SOURCE[x.id] = { kind: 'charwins', char: x.char, wins: x.wins! };
 }
+
+/** 商店里卖的（商店专属款） */
+export const SHOP_ITEMS: RewardDef[] = REWARDS.filter((x) => x.shop);
 for (const a of ACHIEVEMENTS) for (const id of a.reward ?? []) SOURCE[id] ??= { kind: 'ach', ach: a.id };
 for (const t of POINT_TIERS) for (const id of t.rewards) SOURCE[id] ??= { kind: 'points', points: t.points };
 
@@ -271,19 +339,21 @@ export function sourceText(id: string, unlockedAch?: (achId: string) => boolean)
   if (s.kind === 'base') return '默认外观';
   if (s.kind === 'points') return `成就点数达到 ${s.points}`;
   if (s.kind === 'charwins') return `用${CHARACTER[s.char]?.name ?? s.char}赢下 ${s.wins} 局`;
+  if (s.kind === 'shop') return `商店 · ${TIER_PRICE[s.tier]} ${COIN_NAME}`;
   const a = ACH[s.ach];
   if (a?.hidden && !unlockedAch?.(a.id)) return '解锁一个隐藏成就';
   return `解锁【${a?.name ?? s.ach}】`;
 }
 
-/** 按已解锁的成就和计数（charwin:<角色>）算出已解锁的奖励（含默认外观）。服务端以这个为准 */
-export function unlockedRewards(achIds: Iterable<string>, totals: Partial<Record<string, number>> = {}): Set<string> {
+/** 按已解锁的成就、计数（charwin:<角色>）和商店里买下的（owned）算出已解锁的奖励（含默认外观）。服务端以这个为准 */
+export function unlockedRewards(achIds: Iterable<string>, totals: Partial<Record<string, number>> = {}, owned: Iterable<string> = []): Set<string> {
   const ids = [...achIds].filter((id) => ACH[id]);
   const out = new Set<string>(REWARDS.filter((x) => x.base).map((x) => x.id));
   for (const id of ids) for (const rw of ACH[id].reward ?? []) if (REWARD[rw]) out.add(rw);
   const pts = pointsOf(ids);
   for (const t of POINT_TIERS) if (pts >= t.points) for (const rw of t.rewards) out.add(rw);
-  for (const x of REWARDS) if (x.char && (totals[charWinKey(x.char)] ?? 0) >= x.wins!) out.add(x.id);
+  for (const x of REWARDS) if (x.char && !x.shop && (totals[charWinKey(x.char)] ?? 0) >= x.wins!) out.add(x.id);
+  for (const id of owned) if (REWARD[id]?.shop) out.add(id);
   return out;
 }
 

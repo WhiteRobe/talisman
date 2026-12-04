@@ -167,6 +167,9 @@ ${DUO('M10 6v21M22 6v21', '#f0c440', 1.8)}<rect x="13.5" y="11" width="5" height
   crown: ['王冠', `<path d="M4 24L3 9l7 6 6-9 6 9 7-6-1 15z" ${F('gold')} ${O}/><rect x="4" y="23" width="24" height="5" rx="1" ${F('gold')} ${O}/>
 <circle cx="16" cy="25.5" r="1.6" fill="#d8382a" ${O1}/><circle cx="9.5" cy="25.5" r="1.2" fill="#3c84d4" ${O1}/><circle cx="22.5" cy="25.5" r="1.2" fill="#30a060" ${O1}/>
 <circle cx="3" cy="9" r="1.7" ${F('gold')} ${O1}/><circle cx="16" cy="6" r="1.7" ${F('gold')} ${O1}/><circle cx="29" cy="9" r="1.7" ${F('gold')} ${O1}/>`],
+  crown_coin: ['金冠币', `<circle cx="16.6" cy="17" r="13" fill="#5a3a08" opacity=".5"/><circle cx="16" cy="16" r="13" ${F('gold')} ${O}/><circle cx="16" cy="16" r="10" fill="none" stroke="#a06a12" stroke-width="1.1"/>
+<path d="M9 20.5L8.4 11.5l3.8 3.3L16 9.5l3.8 5.3 3.8-3.3-.6 9z" fill="#fff4c0" stroke="#7a4a08" stroke-width="1.1" stroke-linejoin="round"/><path d="M9 20.5h14" stroke="#7a4a08" stroke-width="1.4"/>
+<circle cx="16" cy="9.3" r="1.1" fill="#d8382a"/>${HL('M7.5 11c1.2-2.6 3.4-4.4 6-5', 1.4)}`],
   hex: ['妖咒', `<circle cx="16" cy="16" r="13" ${F('void')} ${O}/><polygon points="${star(16, 16.5, 11, 4.2, 5)}" fill="none" stroke="#e8c8ff" stroke-width="1.3" stroke-linejoin="round"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="#e8c8ff" stroke-opacity=".5" stroke-width=".8"/>`],
   quest: ['任务', `<path d="M4 8h24v18H4z" ${F('parch')} ${O}/><path d="M4 8l12 9 12-9" fill="none" stroke="#24160a" stroke-width="1.2"/><circle cx="16" cy="19.5" r="4.4" ${F('blood')} ${O1}/><polygon points="${star(16, 19.5, 2.4, 1, 5)}" fill="#ffd0a0"/>`],
   web: ['蛛网', `${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i * Math.PI) / 4; return `<path d="M16 16L${(16 + Math.cos(a) * 14).toFixed(1)} ${(16 + Math.sin(a) * 14).toFixed(1)}" stroke="#e8e8f0" stroke-width="1"/>`; }).join('')}
