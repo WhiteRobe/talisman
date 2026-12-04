@@ -36,7 +36,7 @@ export function aiChoose(g: Game, d: Decision, level: AiLevel = 'adventurer'): C
   const p = g.p(d.seat);
   // 对局拖得太久（多半是几个角色卡在互相牵制的循环里）：随机性逐渐加大，把循环打破
   const stall = on('stall') && g.s.round > STALL_ROUND ? Math.min(1.5, (g.s.round - STALL_ROUND) / 100) : 0;
-  const amp = (NOISE[level] ?? 0.08) + stall;
+  const amp = (aiTuning.p[`noise_${level}`] ?? NOISE[level] ?? 0.08) + stall;
   const noise = () => g.aiRandom() * amp;
   if (d.tag === 'pickChar') return pickBest(d.options, (o) => charPref(o.v) + noise());
   const sc = scoreAll(g, d, level);
@@ -243,7 +243,10 @@ const rivalOnCrown = (g: Game, p: Player) => g.s.crownReached && p.space !== 'cr
 function innerReady(g: Game, p: Player): boolean {
   if (!hasTalisman(p)) return false;
   if (rivalOnCrown(g, p)) return true;
-  return power(g, p) >= P('goInner', GO_INNER_DEF) && p.lives >= P('innerLives', 3);
+  // 抢先：有对手已经带着护符进了内域，门槛放低，别等到他登顶
+  const rush = on('race') && g.others(p).some((q) => hasTalisman(q) && (SPACE[q.space]?.region === 'inner' || q.space === 'm0'));
+  const gap = rush ? P('rushGap', 2) : 0;
+  return power(g, p) >= P('goInner', GO_INNER_DEF) - gap && p.lives >= P('innerLives', 3) - (rush ? 1 : 0);
 }
 
 /** 当前的长期目标格 */
@@ -254,7 +257,7 @@ function goal(g: Game, p: Player): string | null {
   const bstr = strength(g.s, p, { battle: true });
   const inMid = p.space.startsWith('m');
   // 有人占着王冠时回血只是拖延（谕令术迟早磨死自己），不再优先回血
-  if (p.lives <= 2 && p.gold >= 1 && !rivalOnCrown(g, p)) return inMid ? 'm15' : p.align === 'good' ? 'o6' : 'o0';
+  if (p.lives <= P('healAt', 2) && p.gold >= 1 && !rivalOnCrown(g, p)) return inMid ? 'm15' : p.align === 'good' ? 'o6' : 'o0';
   // 没有护符：同一区域的格子上躺着护符（阵亡角色留下的）就去捡
   if (!hasTalisman(p)) {
     const ring = p.space.startsWith('o') ? OUTER : p.space.startsWith('m') ? MIDDLE : [];
@@ -264,6 +267,9 @@ function goal(g: Game, p: Player): string | null {
     if (best) return best;
   }
   const rival = rivalOnCrown(g, p);
+  // 术士任务要去某一格：城市（外域）、诅咒林地（中域）
+  const qg = on('quest') ? questGoal(g, p) : null;
+  if (qg) return qg;
   if (inMid) {
     if (innerReady(g, p) && !p.quest) return 'm0';
     if (!hasTalisman(p) && !p.quest) return 'm8';
@@ -273,6 +279,15 @@ function goal(g: Game, p: Player): string | null {
   if (rival) return 'o4';
   if (on('bridge')) return crossOK(g, p) ? 'o4' : null;
   if ((bstr >= 8 && p.lives >= 3) || (power(g, p) >= 8 && hasTalisman(p) && bstr >= 7 && p.lives >= 3)) return 'o4';
+  return null;
+}
+
+/** 任务要去的格子（不在对应区域时先过桥） */
+function questGoal(g: Game, p: Player): string | null {
+  const id = p.quest?.id;
+  const ring = SPACE[p.space]?.region;
+  if (id === 'q_city') return ring === 'outer' ? 'o12' : ring === 'middle' ? 'm3' : null;
+  if (id === 'q_glade') return ring === 'middle' ? 'm4' : ring === 'outer' && crossOK(g, p) ? 'o4' : null;
   return null;
 }
 
@@ -366,6 +381,12 @@ function spaceValue(g: Game, p: Player, id: string): number {
   if (id.startsWith('m')) v += pw >= 8 ? 0.2 : pw <= 5 ? -0.3 : 0;
   // 其他角色：打得过就加分（接了夺命任务更要去）
   for (const q of g.others(p)) if (q.space === id) {
+    // 按真实胜率：打得过、对方又领先（带着护符、离王冠近）时值得去找他
+    const o = on('hunt') && SPACE[id]?.region !== 'inner' ? fightOdds(g.s, p.seat, q, false) : null;
+    if (o) {
+      v += Math.max(0, fightEV(p, o, pvpWinValue(g, p, q))) * 0.6;
+      continue;
+    }
     const diff = strength(g.s, p, { battle: true }) - strength(g.s, q, { battle: true });
     v += diff >= 2 ? 0.25 : diff <= -2 ? -0.1 : 0;
     if (p.quest?.id === 'q_life' && diff >= 0) v += 0.8;
@@ -558,7 +579,13 @@ function pvpWinValue(g: Game, p: Player, q: Player): number {
   const loot = Math.max(q.gold > 0 ? 0.25 : 0, ...q.objects.map((c) => (kindOf(c.id) === 'talisman' && !hasTalisman(p) ? 1.2 : Math.max(0, itemValue(g, p, c)))));
   const harm = q.lives <= 1 ? 1.2 : 0.35;
   const crown = p.space === 'crown' || q.space === 'crown' ? 1.5 : 0;
-  return Math.max(loot, harm) + crown + (p.quest?.id === 'q_life' ? 0.6 : 0);
+  return Math.max(loot, harm) + crown + (p.quest?.id === 'q_life' ? 0.6 : 0) + (on('hunt') ? P('hunt', 0.3) * leaderScore(g, q) : 0);
+}
+
+/** 对手离获胜多近：带着护符、到了中域 / 内域、属性够闯内域（打击领先者的价值） */
+function leaderScore(g: Game, q: Player): number {
+  const r = SPACE[q.space]?.region;
+  return (hasTalisman(q) ? 1 : 0) + (r === 'middle' ? 0.5 : r === 'inner' ? 1.5 : r === 'crown' ? 2 : 0) + Math.max(0, power(g, q) - 6) * 0.15;
 }
 
 function pvpOddsOf(g: Game, p: Player, q: Player, psychic: boolean, o?: Option): Dist3 | null {

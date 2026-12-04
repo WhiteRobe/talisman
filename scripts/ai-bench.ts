@@ -135,7 +135,7 @@ export function playOne(cfg: Cfg, seed: number, swap: boolean, trace = false): G
     const h = hist[p.seat];
     h.push(p.space);
     if (h.length >= 3 && h[h.length - 1] === h[h.length - 3] && h[h.length - 1] !== h[h.length - 2]) st.osc++;
-    if (p.space === turnStart && p.miss === 0) {
+    if (p.space === turnStart && p.miss === 0 && p.space !== 'crown') {
       st.idle++;
       if (trace && sideOf[p.seat] === 'A') console.log(`  （${p.name} 这回合停在原地 ${p.space}）`);
     }
