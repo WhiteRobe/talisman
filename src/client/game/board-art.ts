@@ -14,16 +14,20 @@ import { CITY_EXTRA, CITY_RECTS } from './city-layout';
 import { DUNGEON_EXTRA, DUNGEON_RECTS } from './dungeon-layout';
 import { HIGHLAND_EXTRA, HIGHLAND_RECTS } from './highland-layout';
 import { MAIN_ART_EXTRA, RECTS as MAIN_RECTS } from './layout';
+import { TOWER_RECTS } from './tower-layout';
+import { OVERLAY_SPOT, overlayArtId } from './board-overlay';
 
 type Rect = [number, number, number, number];
-/** 有重绘方案的版图：四块角落版图 + 主版图（龙之塔、深渊国度没有扫描图，不在此列） */
-export type RedrawBoard = 'woodland' | 'city' | 'dungeon' | 'highland' | 'main';
+/** 有重绘方案的版图：四块角落版图 + 主版图 + 龙之塔（没有扫描图，经典画法是 SVG 自绘；重绘是一张塔顶俯视图）。深渊国度已是单格插画，不在此列 */
+export type RedrawBoard = 'woodland' | 'city' | 'dungeon' | 'highland' | 'main' | 'tower';
 const LAYOUT: Record<RedrawBoard, { rects: Record<string, Rect>; extra: Record<string, Rect[]> }> = {
   woodland: { rects: WOODLAND_RECTS, extra: WOODLAND_EXTRA },
   city: { rects: CITY_RECTS, extra: CITY_EXTRA },
   dungeon: { rects: DUNGEON_RECTS, extra: DUNGEON_EXTRA },
   highland: { rects: HIGHLAND_RECTS, extra: HIGHLAND_EXTRA },
   main: { rects: MAIN_RECTS, extra: MAIN_ART_EXTRA },
+  // 覆盖板模式的格子 id（塔底 i0、塔顶 crown）；王冠挑战时 BoardMap 传 CHALLENGE_TOWER_RECTS（同几何，dt0 / dt15）
+  tower: { rects: TOWER_RECTS, extra: {} },
 };
 export const REDRAW_BOARDS = Object.keys(LAYOUT) as RedrawBoard[];
 
@@ -44,6 +48,8 @@ export interface RedrawCell {
   rect: Rect; extra: Rect[];
   name: string; summary: string;
 }
+/** 叠在风景上的覆盖风景（龙之国度 / 大灾变，见 board-overlay.ts）：带透明羽化边的图，贴在 rect */
+export interface RedrawOverlay { id: string; href: string; rect: Rect }
 export interface RedrawPlan {
   board: RedrawBoard;
   /** 连续风景图；null = 占位，用经典底图 */
@@ -52,6 +58,15 @@ export interface RedrawPlan {
   sceneId: string;
   plate: string | null;
   cells: RedrawCell[];
+  /** 覆盖风景（按画的顺序；只有和当前风景同一档画风的那张画好了才贴） */
+  overlays: RedrawOverlay[];
+}
+/** redrawPlan 的可选项：rects 换一套格子（同几何不同 id，龙之塔的王冠挑战）；space 换成覆盖后的格子（名牌的名字和摘要跟着换）；summary 指定摘要；overlays 要贴的覆盖风景 */
+export interface RedrawOpts {
+  rects?: Record<string, Rect>;
+  space?: (id: string) => SpaceDef | undefined;
+  summary?: (id: string) => string | undefined;
+  overlays?: string[];
 }
 
 /** 规则摘要（放大后名牌第二行）：完整规则文字悬停格子时看 */
@@ -78,6 +93,15 @@ const SUMMARY: Record<string, string> = {
   village: '铁匠·治疗师·神秘人', city: '医生·炼金·女魔法师', desert: '失 1 命 · 抽 1 张', sentinel: '抽 1 张 · 守桥',
   portal: '抽 1 张 · 通往内域', cursed_glade: '抽 1 张 · 禁用物品', runes: '抽 1 张 · 敌骰 +2', chasm: '掷骰 · 可能失命',
   warlock: '掷骰接任务', mines: '掷 3 骰 · 传送', crypt: '掷 3 骰 · 传送', valley_of_fire: '持护符才能进入', crown: '施放谕令',
+  // 龙之国度
+  dr_mines: '掷 3 骰 · 传送', dr_vampire: '掷骰 · 被吸走生命', dr_hatchery: '与幼龙逐一战斗', dr_hydra: '与九头蛇龙战斗',
+  dr_covetous: '比骰 · 输了弃金', dr_crypt: '掷 3 骰 · 传送', dr_crown: '与龙王对决',
+  // 大灾变
+  cx_village: '拜访居民', cx_graveyard: '拜访居民', cx_chapel: '拜访居民', cx_city: '拜访居民', cx_tavern: '拜访居民', cx_castle: '拜访居民',
+  cx_sentinel: '抽 1 张 · 守桥', cx_crags: '掷骰 · 可能迷路', cx_forest: '掷骰 · 可能迷路', cx_portal: '抽 1 张 · 通往内域',
+  cx_cursed_glade: '抽 2 张 · 禁用物品', cx_runes: '抽 2 张 · 敌骰 +2', cx_chasm: '弃 1 物品或随从', cx_warlock: '抽术士任务',
+  cx_desert: '失 1 命 · 抽 2 张', cx_oasis: '+1 命 · 抽 1 张', cx_temple: '掷 2 骰祈祷', cx_plain_of_peril: '与在场角色战斗',
+  cx_frozen_spire: '掷骰失命或停留', cx_pits: '与雪兽战斗', cx_mutants_den: '与变异者战斗', cx_lich: '掷骰失命', cx_crown: '结算替代结局',
 };
 
 /** 名牌上的规则摘要：有手写的用手写的，抽牌格写“抽 N 张”，其余取规则第一句（最多 10 个字） */
@@ -100,16 +124,21 @@ function plateOf(board: string, has: (key: string) => boolean): string | null {
 }
 
 /** 某块版图的重绘方案；null = 整块用经典底图。pick = 版图画风对应的风景 id（或 SCENE_PLACEHOLDER） */
-export function redrawPlan(board: string, has: (key: string) => boolean = hasArt, pick?: string): RedrawPlan | null {
+export function redrawPlan(board: string, has: (key: string) => boolean = hasArt, pick?: string, opts: RedrawOpts = {}): RedrawPlan | null {
   const lay = LAYOUT[board as RedrawBoard];
   if (!lay) return null;
   const ready = sceneChoices(board, has);
   const sceneId = pick === SCENE_PLACEHOLDER ? SCENE_PLACEHOLDER
     : [pick, SCENE_PICK[board as RedrawBoard], DEFAULT_SCENE].find((id): id is string => !!id && ready.includes(id)) ?? ready[0];
   if (!sceneId) return null;
-  const cells = Object.entries(lay.rects).map(([id, rect]): RedrawCell => {
-    const sp = SPACE[id];
-    return { id, rect, extra: lay.extra[id] ?? [], name: sp?.name ?? id, summary: sp ? ruleSummary(sp) : '' };
+  const cells = Object.entries(opts.rects ?? lay.rects).map(([id, rect]): RedrawCell => {
+    const sp = opts.space ? opts.space(id) : SPACE[id];
+    return { id, rect, extra: lay.extra[id] ?? [], name: sp?.name ?? id, summary: opts.summary?.(id) ?? (sp ? ruleSummary(sp) : '') };
+  });
+  // 覆盖风景跟着风景的画风走（scene-b → <spot>-b）；占位时不贴
+  const overlays = sceneId === SCENE_PLACEHOLDER ? [] : (opts.overlays ?? []).flatMap((spot): RedrawOverlay[] => {
+    const s = OVERLAY_SPOT[spot], id = overlayArtId(spot, sceneId);
+    return s && has(`${board}/${id}`) ? [{ id, href: boardArtHref(board, id), rect: s.rect }] : [];
   });
   return {
     board: board as RedrawBoard,
@@ -117,6 +146,7 @@ export function redrawPlan(board: string, has: (key: string) => boolean = hasArt
     sceneId,
     plate: plateOf(board, has),
     cells,
+    overlays,
   };
 }
 

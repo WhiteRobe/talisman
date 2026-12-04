@@ -132,10 +132,10 @@ describe('重绘版图的回退与风景选择', () => {
     // 有风景也能强制占位
     expect(redrawPlan('woodland', (k) => all.has(k), SCENE_PLACEHOLDER)!.scene).toBeNull();
   });
-  it('没有重绘方案的版图 → 整块经典', () => {
-    expect(redrawPlan('tower', () => true)).toBeNull();
+  it('没有重绘方案的版图 → 整块经典（深渊国度已是单格插画）；龙之塔没画好也退回经典', () => {
     expect(redrawPlan('deep', () => true, SCENE_PLACEHOLDER)).toBeNull();
-    expect(sceneChoices('tower', () => true)).toEqual([]);
+    expect(sceneChoices('deep', () => true)).toEqual([]);
+    expect(redrawPlan('tower', () => false)).toBeNull();
   });
   it('所有版图都有重绘方案：没画好退回经典，画好 / 占位时格子齐全，名牌共用林地那张', () => {
     const counts: Record<string, [Record<string, unknown>, number]> = { city: [CITY_RECTS, 30], dungeon: [DUNGEON_RECTS, 29], highland: [HIGHLAND_RECTS, 29], main: [MAIN_RECTS, 49] };

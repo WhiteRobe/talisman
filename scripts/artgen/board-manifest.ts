@@ -1,6 +1,7 @@
 // 生成版图重绘的素材清单 scripts/artgen/board-assets.json（计划见 docs/BOARD-REDRAW.md，方案 B：连续风景 + 细格线）。
 // 用法：`npx tsx scripts/artgen/board-manifest.ts`（改了格子数据、地形、地标描述或画风后重跑）
 // 版图：林地、城市、地下城、高地（L 形角落版图）+ 主版图（闭合矩形环 + 中心图）。
+// 另有龙之塔（tower：一张塔顶俯视图，kind = single）和主版图覆盖风景（overlays：龙之国度 / 大灾变，kind = overlay，画在已画好的主版图上），见 docs/BOARD-REDRAW.md 第 8 节。
 // 清单内容（每块版图）：
 //   - 风景候选（scene-a / b / c）：一整张连续风景，最终输出成经典底图的尺寸、摆法，格子坐标天然对齐。
 //     重力向外辐射（同经典版图每格插画的朝向：每格的地面朝版图外缘），所以不直接画原形，
@@ -18,20 +19,22 @@
 // 方案 A（每格一张插画 + 底纹 + 框饰）的条目已删除，列在 deprecated 里；已生成的文件留在 public/art/board-redraw/<版图>/，渲染层不再使用。
 // 生图：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json [--board <版图>]`（交给 board-gen.ts）。
 import { writeFileSync } from 'node:fs';
-import { SPACE, WOODLAND_SPACES, CITY_SPACES, DUNGEON_SPACES, HIGHLAND_SPACES } from '../../src/data';
+import { SPACE, WOODLAND_SPACES, CITY_SPACES, DUNGEON_SPACES, HIGHLAND_SPACES, DRAGON_TOWER_SPACES, DRAGON_CHALLENGE_GRID } from '../../src/data';
 import type { SpaceDef } from '../../src/data/types';
 import { SCENE_IDS } from '../../src/client/game/board-art';
-import { lStrip, ringStrip, stripSpec, pctOnSeg, toStrip, type StripSpec } from './board-strip';
+import { lStrip, ringStrip, stripSpec, pctOnSeg, pctOnWindow, patchWindow, toStrip, type PatchWindow, type StripSpec } from './board-strip';
 import { WOODLAND_CONTENT, WOODLAND_EXTRA, WOODLAND_H, WOODLAND_HOLE, WOODLAND_RECTS, WOODLAND_W } from '../../src/client/game/woodland-layout';
 import { CITY_EXTRA, CITY_H, CITY_RECTS, CITY_W } from '../../src/client/game/city-layout';
 import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from '../../src/client/game/dungeon-layout';
 import { HIGHLAND_EXTRA, HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from '../../src/client/game/highland-layout';
 import { BOARD_H, BOARD_W, MAIN_ART_EXTRA, RECTS as MAIN_RECTS } from '../../src/client/game/layout';
+import { CHALLENGE_TOWER_RECTS, TOWER_GRID_SIZE, TOWER_H, TOWER_W, towerCellRect } from '../../src/client/game/tower-layout';
+import { CENTER_FEATHER, MAIN_CENTER_RECT, MAIN_CONTENT as MAIN_CONTENT_RECT, MAIN_INNER as MAIN_INNER_RECT, OVERLAY_SPOTS, PATCH_BLUR, overlayArtId, overlayCellRects, overlaySpace, type OverlayPack } from '../../src/client/game/board-overlay';
 
 type Rect = [number, number, number, number];
 type Pt = [number, number];
-export type BoardKind = 'seg1' | 'seg2' | 'center' | 'frame';
-export type BoardFit = 'strip' | 'trim';
+export type BoardKind = 'seg1' | 'seg2' | 'center' | 'frame' | 'single' | 'overlay';
+export type BoardFit = 'strip' | 'trim' | 'single' | 'overlay';
 export interface BoardKindSpec { width: number; alpha: boolean; fit: BoardFit; quality: number; style: string }
 /** 参考图 / 生图画布：经典底图（w × h）放在 canvas 里的 (x, y)，四周补黑边凑成 Codex 的画幅 */
 export interface SceneCanvas { w: number; h: number; x: number; y: number; aspect: string }
@@ -66,12 +69,44 @@ export interface BoardItem {
   width?: number; fit?: BoardFit;
   /** 横条分段：属于哪张风景候选、第几段（1 起）；中心图只有 scene */
   scene?: string; seg?: number;
+  /** 覆盖风景（kind = overlay）：画在哪张主版图风景上（scene-a/b/c，要等它画好）、哪个覆盖区（board-overlay.ts 的 OVERLAY_SPOTS） */
+  base?: string; spot?: string;
+}
+/** 龙之塔（单张塔顶俯视图）：画布、参考图、示意图里的格子 */
+export interface TowerSpec {
+  w: number; h: number; canvas: SceneCanvas;
+  /** 参考图：地形色块示意图、高度图（越亮越高） */
+  refs: { layout: string; height: string };
+  /** 格子按螺旋顺序（塔底 → 塔顶）：type 决定颜色，step = 第几格（高度图用） */
+  cells: { id: string; type: 'base' | 'landing' | 'stairway' | 'crown'; rect: Rect; color: string; step: number }[];
+  /** 塔外（网格边上空着的位置和四周）的颜色、螺旋坡道的折线 */
+  ground: string; path: Pt[];
+  /** 塔心：螺旋里面空出来的网格位置（不是格子，画成中央塔楼的楼顶）与颜色 */
+  core: Rect[]; coreColor: string;
+}
+/** 覆盖风景的规格（主版图；位置与蒙版的几何在 board-overlay.ts） */
+export interface OverlaySpec {
+  spot: string; pack: OverlayPack; kind: 'center' | 'patch';
+  /** 贴到主版图上的位置 */
+  rect: Rect;
+  /** 示意图上要涂的格子（center：整个内域按覆盖后的地形；patch：只有换了地点的几格，其余压暗）；changed = 地点换了 */
+  cells: { id: string; kind: string; rects: Rect[]; color: string; changed: boolean; mark: boolean }[];
+  /** 示意图参考（center：裁出中心图那块；patch：展开成横条窗口） */
+  layout: string;
+  /** patch：横条上的窗口、羽化 */
+  window?: PatchWindow; blur?: number;
+  /** 主版图中心图的几何（center 的蒙版；patch 要扣掉的中心图羽化带） */
+  center: { rect: Rect; hole: Rect; feather: number };
 }
 export interface BoardManifest {
   _doc: string; negative: string;
   boards: Record<string, BoardSpec>;
   kinds: Record<BoardKind, BoardKindSpec>;
   items: BoardItem[];
+  /** 龙之塔（不是展开横条，单独一套规格） */
+  tower: TowerSpec;
+  /** 主版图覆盖风景（龙之国度 / 大灾变）：spot → 规格 */
+  overlays: Record<string, OverlaySpec>;
   /** 已弃用的方案 A 素材（"<版图>/<id>"），文件可以保留，渲染层不再使用 */
   deprecated: string[];
 }
@@ -79,6 +114,8 @@ export interface BoardManifest {
 export const BOARD_FILE = 'scripts/artgen/board-assets.json';
 /** 参考图目录（不提交） */
 export const REF_DIR = 'art-src/board-ref';
+/** Codex 原图暂存目录（不提交；覆盖风景拿主版图已画好的原图 / 拼好的横条当参考） */
+export const STAGE_DIR = 'art-src/board-redraw';
 // 风景候选的 id（scene-a / b / c）定义在 board-art.ts 的 SCENE_IDS：渲染层按它的顺序取第一张已画好的，或用设置里选的那张
 export { SCENE_IDS };
 
@@ -165,6 +202,25 @@ export const TERRAIN: Record<string, Terrain> = {
   death: { color: '#101010', name: 'black', label: 'the place where Death waits' },
   crypt: { color: '#5a5a6a', name: 'cold grey', label: 'a sunken stone crypt' },
   crown: { color: '#ffe04a', name: 'bright yellow', label: 'the Crown of Command atop its ancient tower at the very centre' },
+  // ---- 龙之国度覆盖区（内域换成龙的地盘） ----
+  drmines: { color: '#b04a2a', name: 'rust red', label: 'the Dragonstone Mines: mine shafts glittering with red dragonstone' },
+  drvampire: { color: '#7a1a5a', name: 'dark magenta', label: 'the crag of the Vampiric Dragon' },
+  hatchery: { color: '#e8d0a0', name: 'eggshell', label: 'the Dragon Hatchery: a nest of huge dragon eggs in warm ash' },
+  hydra: { color: '#2a6a4a', name: 'deep jade', label: 'the steaming hollow of the Hydra Dragon' },
+  covetous: { color: '#f0a020', name: 'amber gold', label: "the Covetous Dragon's treasure hoard" },
+  drcrypt: { color: '#c8c8d8', name: 'bone white', label: 'the Dragonbone Crypt built from giant dragon bones' },
+  drcrown: { color: '#ff3020', name: 'dragon red', label: 'the Crown of Command tower with the Dragon King coiled around it' },
+  // ---- 大灾变覆盖区（内域换了三格） ----
+  spire: { color: '#a0d8f0', name: 'frost blue', label: 'the Frozen Spire: a jagged spire of ice in a field of frost' },
+  mutant: { color: '#6a8a20', name: 'sickly green', label: "the Mutant's Den: a reeking warped burrow among blighted rocks" },
+  lich: { color: '#3a1a5a', name: 'deep violet', label: 'the Lich: a ruined necropolis under a cold violet glow' },
+  // ---- 龙之塔 ----
+  tbase: { color: '#d08a4a', name: 'burnt orange', label: 'the Plain of Peril: scorched ground at the foot of the tower where the spiral ramp begins' },
+  landing: { color: '#b09a70', name: 'sandstone', label: 'a broad flat stone landing of the spiral ramp' },
+  stairway: { color: '#6a5a8a', name: 'slate violet', label: 'a steep flight of stone stairs climbing to the next landing' },
+  tcrown: { color: '#ffe04a', name: 'bright yellow', label: 'the summit platform with the Crown of Command and the Dragon King' },
+  tcore: { color: '#4a3a30', name: 'dark taupe', label: "the battlemented roof of the tower's central keep beside the summit (not a space)" },
+  tground: { color: '#2a1410', name: 'very dark red-brown', label: 'the volcanic land far below the tower (ash plains and glowing lava rivers)' },
 };
 /** 林地每种格子（SpaceDef.kind）的地形 */
 const WOODLAND_TERRAIN: Record<string, keyof typeof TERRAIN> = {
@@ -429,10 +485,10 @@ export function highlandMask(): Rect[] {
     [565, 5, 632, 120],
   ] as Rect[]).map((r) => padIn(HIGHLAND_CONTENT, r));
 }
-/** 主版图扫描图里有画的范围（同 BoardMap 的 MAIN_FRAME） */
-export const MAIN_CONTENT: Rect = [16, 26, BOARD_W - 28, BOARD_H - 26];
+/** 主版图扫描图里有画的范围（同 BoardMap 的 MAIN_FRAME；定义在 board-overlay.ts，覆盖风景也要用） */
+export const MAIN_CONTENT: Rect = MAIN_CONTENT_RECT;
 /** 主版图的内域（内圈 + 王冠）：横条不展开它，单独画中心图 */
-export const MAIN_INNER: Rect = [515, 510, 1980, 1185];
+export const MAIN_INNER: Rect = MAIN_INNER_RECT;
 /** 主版图：三圈的文字框都在每格的外侧，每一边是一整条（外圈 / 中圈 / 内圈 × 上 / 左 / 下 / 右） */
 export function mainMask(): Rect[] {
   // [上 y0, y1, 左 x0, x1, 下 y0, y1, 右 x0, x1]
@@ -594,13 +650,6 @@ export function highlandSpec(): BoardSpec {
 
 /** 主版图的格子（按 layout.ts 的顺序：外圈 o0–o23、中圈 m0–m15、内圈 i0–i7、王冠） */
 export const MAIN_SPACES: SpaceDef[] = Object.keys(MAIN_RECTS).map((id) => SPACE[id]).filter(Boolean);
-/** 中心图的位置：内域外扩 60 再补成 16:9（中心对齐） */
-function centerRect(inner: Rect, margin = 60): Rect {
-  const w = inner[2] - inner[0] + margin * 2, h = Math.max(inner[3] - inner[1] + margin * 2, Math.round((w * 9) / 16));
-  const W = Math.max(w, Math.round((h * 16) / 9));
-  const cx = (inner[0] + inner[2]) / 2, cy = (inner[1] + inner[3]) / 2;
-  return [Math.round(cx - W / 2), Math.round(cy - h / 2), Math.round(cx - W / 2) + W, Math.round(cy - h / 2) + h];
-}
 /**
  * 主版图：外圈 + 中圈绕内域展开成一条闭合横条（重力向外辐射：四边的格子地面朝版图外缘，扫描图上三圈的文字框都在外侧、上边一排是倒着印的），
  * 四个角用和角落版图一样的超椭圆放射；内域（内圈 + 王冠）单独画一张近乎正俯视的中心图，弯回时羽化贴上去。
@@ -618,7 +667,8 @@ export function mainSpec(): BoardSpec {
   return {
     src: 'public/art/board/board.webp', w: BOARD_W, h: BOARD_H, content: MAIN_CONTENT, hole: MAIN_INNER, canvas: sceneCanvas(BOARD_W, BOARD_H),
     refs: refsOf('main', strip.segs.length), strip, mask: mainMask(), clipContent: true,
-    center: { rect: centerRect(MAIN_INNER), hole: MAIN_INNER, feather: 48, masked: `${REF_DIR}/main/center-masked.png`, layout: `${REF_DIR}/main/center-layout.png` },
+    // 中心图位置：内域外扩 60 再补成 16:9（board-overlay.ts 的 centerRect，覆盖风景的中心图贴在同一个位置）
+    center: { rect: MAIN_CENTER_RECT, hole: MAIN_INNER, feather: CENTER_FEATHER, masked: `${REF_DIR}/main/center-masked.png`, layout: `${REF_DIR}/main/center-layout.png` },
     map: boardMap(MAIN_SPACES, MAIN_RECTS, MAIN_ART_EXTRA, MAIN_TERRAIN, MAIN_LANDMARKS, undefined, {
       order: loop('o', 24),
       lines: [{ kind: 'river', pts: river }, { kind: 'road', pts: pts(loop('m', 16)) }, { kind: 'road', pts: pts(loop('i', 8)) }, { kind: 'road', pts: pts(['i4', 'crown']) }],
@@ -659,10 +709,190 @@ const ringTerrain = () => mainTerrainOf(/^[om]\d/);
 /** 中心图的图例：内域的地形 */
 const innerTerrain = () => mainTerrainOf(/^(i\d|crown)/);
 
+// ======================= 龙之塔：一张塔顶俯视图 =======================
+// 16 格（塔底 + 14 格台阶 + 塔顶）排在 5 × 4 网格上的方形螺旋：塔底危难平原在左上角，沿上边向右 → 右边向下 → 下边向左 → 内圈向上 → 向右 → 向下一格到塔顶；
+// 左列下面三格在塔外，(2, 2) 是螺旋中间空出来的塔心。
+// 不像角落版图那样展开成横条：螺旋越往里圈越小，最里面几格挤成 2 × 2，绕中心放射弯回时最内圈要压成一个点、外圈拉长几倍，格子全变形；
+// 展开后 16 格 × 290 = 4640 长、290 高，要切十来段才能画完。所以画成一张近乎正俯视的塔顶鸟瞰：俯视没有上下，从哪边看都不别扭，
+// “重力”变成高度——外圈最低、一圈比一圈高，塔顶在中间，内圈的墙把影子投向外圈（同主版图中心图的做法）。
+
+/** 龙之塔示意图的格子：螺旋顺序（dt0 塔底 … dt15 塔顶），阶梯 / 塔层按 DRAGON_TOWER_SPACES */
+export function towerSpec(): TowerSpec {
+  const ids = Object.keys(CHALLENGE_TOWER_RECTS);
+  const type = (i: number): TowerSpec['cells'][number]['type'] => (i === 0 ? 'base' : i === ids.length - 1 ? 'crown' : DRAGON_TOWER_SPACES[i]?.stairway ? 'stairway' : 'landing');
+  const color = { base: TERRAIN.tbase.color, landing: TERRAIN.landing.color, stairway: TERRAIN.stairway.color, crown: TERRAIN.tcrown.color };
+  const cells = ids.map((id, i) => ({ id, type: type(i), rect: CHALLENGE_TOWER_RECTS[id], color: color[type(i)], step: i }));
+  // 空着的网格位置：在网格边上的是塔外，在里面的是塔心
+  const used = new Set(Object.values(DRAGON_CHALLENGE_GRID).map(([x, y]) => `${x},${y}`));
+  const [gw, gh] = TOWER_GRID_SIZE;
+  const core: Rect[] = [];
+  for (let x = 1; x < gw - 1; x++) for (let y = 1; y < gh - 1; y++) if (!used.has(`${x},${y}`)) core.push(towerCellRect(x, y));
+  return {
+    w: TOWER_W, h: TOWER_H, canvas: sceneCanvas(TOWER_W, TOWER_H),
+    refs: { layout: `${REF_DIR}/tower/scene-layout.png`, height: `${REF_DIR}/tower/scene-height.png` },
+    cells, ground: TERRAIN.tground.color, path: cells.map((c) => centre(c.rect)), core, coreColor: TERRAIN.tcore.color,
+  };
+}
+const TOWER_MOODS: [typeof SCENE_IDS[number], string][] = [
+  ['scene-a', 'Warm late-afternoon sunlight raking across the stone, long shadows falling outward from the inner laps, golden highlights on the treasure.'],
+  ['scene-b', 'Soft misty morning light, cooler colours, pale blue-grey cloud drifting around the lower laps of the tower while the summit rises clear.'],
+  ['scene-c', 'Early autumn: amber light, ivy on the walls turning red and gold, dry leaves blown across the landings, long soft shadows.'],
+];
+const TOWER_TYPE_TEXT = {
+  landing: 'a broad flat stone landing (scorched flagstones, claw marks, dragon bones, scattered coins, a brazier or a dragon-headed gargoyle)',
+  stairway: 'a steep flight of stone stairs climbing to the next landing',
+} as const;
+/** 龙之塔的提示词：塔顶俯视、方形螺旋坡道、各格按画布百分比点名 */
+export function towerPrompt(spec: TowerSpec, mood: string): string {
+  const cv = spec.canvas;
+  const pct = (r: Rect) => { const [x, y] = centre(r); return `${Math.round(((x + cv.x) / cv.w) * 100)}% from the left, ${Math.round(((y + cv.y) / cv.h) * 100)}% from the top`; };
+  const at = (t: string) => spec.cells.filter((c) => c.type === t).map((c) => `(${pct(c.rect)})`).join(', ');
+  const base = spec.cells[0], top = spec.cells[spec.cells.length - 1];
+  return [
+    'The Dragon Tower from a fantasy board game, painted as a nearly straight-down aerial view from high above its summit (very little perspective, no horizon, no sky), so that it reads correctly from every side.',
+    'A colossal square tower of dark weathered stone built as a stepped square spiral: one broad ramp of alternating flat landings and steep stair flights winds clockwise inward and upward — it starts on the scorched plain at the foot of the tower in the top-left corner, runs along the top of the picture to the right, down the right side, back along the bottom to the left, up the left side of the inner block, right along its top and one step down to the summit platform, right of and just below the centre, exactly as the tan line in the plan; the summit stands beside the battlemented roof of the central keep.',
+    'Each lap of the spiral stands a full storey higher than the lap outside it: sheer buttressed walls with arrow slits and dragon-carved gargoyles drop between the laps, and the higher inner laps cast their shadows outward onto the lower outer ones, so the climb to the summit is obvious at a glance.',
+    'Outside the tower — the empty strip on the left below the start and the edges of the picture — is the volcanic land far below: dark ash plains cut by glowing lava rivers, tiny with distance.',
+    `Places, each painted at its place in the plan: the Plain of Peril — the scorched dusty ground at the foot of the tower where the ramp begins, with a broken gate and dragon skulls (centred about ${pct(base.rect)}); flat landings, each ${TOWER_TYPE_TEXT.landing}, at ${at('landing')}; stair flights, each ${TOWER_TYPE_TEXT.stairway}, at ${at('stairway')}; the summit — a round dais at the top of the tower where the glowing red-gold Crown of Command sits, with the great Dragon King coiled around it, wings spread (centred about ${pct(top.rect)}).`,
+    'Wyverns perch on the battlements and smoke drifts up from scorch marks; the whole tower is one continuous structure, not a patchwork of separate squares.',
+    mood,
+    NO_TEXT,
+  ].join(' ');
+}
+export function towerRefNote(): string {
+  const legend = (['tbase', 'landing', 'stairway', 'tcrown', 'tcore', 'tground'] as const).map((t) => `${TERRAIN[t].name} (${TERRAIN[t].color}) = ${TERRAIN[t].label}`).join('; ');
+  return [
+    `References: {1} is a colour-coded plan of the tower seen from above at exactly the same scale and position: each flat colour block is one board space, the tan line is the spiral ramp from the base (top-left) to the summit and the dots mark the base and the summit. Colour legend: ${legend}.`,
+    '{2} is a height map of the same plan: the brighter a block, the higher that part of the ramp; black is the land far below. Use it for the storeys, walls and shadows.',
+    'Put each landing, stair flight and the summit at exactly its place in the plan so the painting lines up with the board spaces, but paint one continuous tower with no visible block edges. Keep the same framing as the references (4:3, everything in the same place). Never reproduce any colour blocks, lines, dots or grid lines from the references.',
+  ].join(' ');
+}
+export function towerItems(spec: TowerSpec): BoardItem[] {
+  return TOWER_MOODS.map(([scene, mood]) => ({
+    board: 'tower', kind: 'single', id: scene, aspect: spec.canvas.aspect,
+    prompt: towerPrompt(spec, mood), ref: [spec.refs.layout, spec.refs.height], refNote: towerRefNote(),
+  }));
+}
+
+// ======================= 主版图覆盖风景：龙之国度 / 大灾变 =======================
+// 覆盖了哪些格子、贴在哪、怎么羽化见 src/client/game/board-overlay.ts。这里出提示词和示意图数据：
+//   center（龙之国度整个内域、大灾变内域三格）：拿主版图同一档画风已画好的中心图原图当 {1}，按覆盖后的地形示意图 {2} 重画一张中心图；
+//   patch（大灾变中圈四格，两两一个窗口）：拿主版图拼好的横条上那个 16:9 窗口当 {1}，示意图 {2} 只亮出要换的格子（其余压暗），只改这几格。
+// 两种都依赖主版图风景先画好（board-gen.ts 放在最后一批）。
+
+/** 覆盖后地点的地形（示意图颜色）：基础版图的 kind 沿用 MAIN_TERRAIN */
+const OVERLAY_TERRAIN: Record<string, keyof typeof TERRAIN> = {
+  ...MAIN_TERRAIN,
+  dr_mines: 'drmines', dr_vampire: 'drvampire', dr_hatchery: 'hatchery', dr_hydra: 'hydra', dr_covetous: 'covetous', dr_crypt: 'drcrypt', dr_crown: 'drcrown',
+  cx_castle: 'castle', cx_desert: 'desert', cx_frozen_spire: 'spire', cx_mutants_den: 'mutant', cx_lich: 'lich',
+};
+const OVERLAY_LANDMARKS: Record<string, string> = {
+  dr_mines: 'the Dragonstone Mines — mine shafts and spoil heaps glittering with blood-red dragonstone crystals, a huge dragon skull over the main shaft',
+  dr_vampire: 'the Vampiric Dragon — a gaunt black dragon with bat-like wings perched on a crag, a pale ghostly glow being drawn up into its jaws',
+  dr_hatchery: 'the Dragon Hatchery — a great nest of huge speckled dragon eggs in warm ash and embers, a few hatchlings breaking out',
+  dr_hydra: 'the Hydra Dragon — a many-headed green dragon coiled in a steaming rocky hollow',
+  dr_covetous: 'the Covetous Dragon — a golden dragon curled around a glittering hoard of coins, goblets and gems',
+  dr_crypt: 'the Dragonbone Crypt — a sunken crypt built from giant dragon ribs and skulls',
+  dr_crown: 'the Crown of Command — the tall ancient spiral tower of pale stone at the very centre, the great Dragon King coiled around it, the glowing red-gold crown at its top',
+  cx_castle: MAIN_LANDMARKS.castle,
+  cx_desert: MAIN_LANDMARKS.desert,
+  cx_frozen_spire: 'the Frozen Spire — a jagged spire of blue-white ice rising from a field of frost and icicles, freezing mist rolling off it',
+  cx_mutants_den: "the Mutant's Den — a reeking warped burrow among blighted rocks, twisted bones and a hulking misshapen mutant in the shadows",
+  cx_lich: 'the Lich — a ruined necropolis of black stone where a crowned skeletal lich sorcerer stands in a cold violet glow',
+};
+const OVERLAY_TEXT: Record<OverlayPack, string> = {
+  realm: 'The Inner Region has been conquered by dragons: scorched black-and-red volcanic land, cracked lava veins, drifts of ash and huge dragon bones, still ringed by the loop of dusty track that links its eight places, with the great tower of the Crown of Command lying across the middle.',
+  cataclysm: 'The Inner Region after a great cataclysm: the same scorched wasteland, the same loop of track and the same tower of the Crown of Command across the middle.',
+};
+/** 一格覆盖后画什么：地标描述，没有就用地形说明 */
+const placeText = (kind: string) => OVERLAY_LANDMARKS[kind] ?? MAIN_LANDMARKS[kind] ?? TERRAIN[OVERLAY_TERRAIN[kind] ?? 'plains'].label;
+/** 地标名（“—” 前面那段），没有就用地形说明 */
+const placeName = (kind: string) => (OVERLAY_LANDMARKS[kind] ?? MAIN_LANDMARKS[kind])?.split(' — ')[0] ?? TERRAIN[OVERLAY_TERRAIN[kind] ?? 'plains'].label;
+
+const flagOf = (pack: OverlayPack) => (pack === 'realm' ? { realm: true } : { cataclysm: true });
+/** 覆盖区里一格的画面种类：龙之国度整个内域换掉；大灾变只有地点换了的格子用新种类，其余照基础版图 */
+function artKind(pack: OverlayPack, id: string, changed: boolean): string {
+  return changed ? overlaySpace(id, flagOf(pack))!.kind : SPACE[id].kind;
+}
+export const overlayLayoutRef = (spot: string) => `${REF_DIR}/main/${spot}-layout.png`;
+/** 覆盖风景的底图参考：center 是主版图同一档画风的中心图原图；patch 是拼好的横条上那个窗口（board-gen / board-ref 裁出来） */
+export const overlayBaseRef = (spot: string, kind: 'center' | 'patch', scene: string) => (kind === 'center' ? `${STAGE_DIR}/main/${scene}-center.png` : `${REF_DIR}/main/${overlayArtId(spot, scene)}-base.png`);
+
+export function overlaySpecs(main: BoardSpec): Record<string, OverlaySpec> {
+  const inner = MAIN_SPACES.filter((sp) => /^(i\d|crown)$/.test(sp.id)).map((sp) => sp.id);
+  return Object.fromEntries(OVERLAY_SPOTS.map((spot): [string, OverlaySpec] => {
+    const ids = spot.kind === 'center' ? inner : spot.cells;
+    const cells = ids.map((id) => {
+      const changed = spot.cells.includes(id), kind = artKind(spot.pack, id, changed);
+      return { id, kind, rects: overlayCellRects(id), color: TERRAIN[OVERLAY_TERRAIN[kind] ?? 'inner'].color, changed, mark: !!(OVERLAY_LANDMARKS[kind] ?? MAIN_LANDMARKS[kind]) };
+    });
+    return [spot.id, {
+      spot: spot.id, pack: spot.pack, kind: spot.kind, rect: spot.rect, cells, layout: overlayLayoutRef(spot.id),
+      ...(spot.kind === 'patch' ? { window: patchWindow(main.strip, spot.cells.flatMap(overlayCellRects)), blur: PATCH_BLUR } : {}),
+      center: { rect: main.center!.rect, hole: main.center!.hole, feather: main.center!.feather },
+    }];
+  }));
+}
+
+const overlayLegend = (o: OverlaySpec) => [...new Set(o.cells.map((c) => OVERLAY_TERRAIN[c.kind] ?? 'inner'))].map((t) => `${TERRAIN[t].name} (${TERRAIN[t].color}) = ${TERRAIN[t].label}`).join('; ');
+/** 覆盖风景的提示词 */
+export function overlayPrompt(main: BoardSpec, o: OverlaySpec, mood: string): string {
+  if (o.kind === 'center') {
+    const [x0, y0, x1, y1] = o.rect;
+    const pos = (r: Rect) => { const [x, y] = centre(r); return `centred about ${Math.round(((x - x0) / (x1 - x0)) * 100)}% from the left, ${Math.round(((y - y0) / (y1 - y0)) * 100)}% from the top`; };
+    const list = (cs: OverlaySpec['cells']) => cs.filter((c) => c.mark).map((c) => `${placeText(c.kind)} (${pos(c.rects[0])})`).join('; ');
+    const changed = o.cells.filter((c) => c.changed);
+    return [
+      'A new version of the painting in the first reference: the heart of a fantasy board game realm, the Inner Region, painted as the same nearly straight-down aerial view from high above (very little perspective, no horizon, no sky), so that it reads correctly from every side of the board.',
+      'Keep the same framing and composition as that painting: the ground runs right out to all four edges with no plateau, frame or vignette, and around the very edges the wasteland gives way to the rockier, greener ground of the middle region exactly as before — it will be blended into the surrounding board in the same place.',
+      OVERLAY_TEXT[o.pack],
+      changed.length === o.cells.length
+        ? `Landmarks, each painted at its place in the layout: ${list(o.cells)}.`
+        : `Repaint only these ${changed.length} places, each at its place in the layout: ${list(changed)}; every other place (${o.cells.filter((c) => !c.changed && c.mark).map((c) => placeName(c.kind)).join(', ')}) stays exactly as in the first reference.`,
+      mood,
+      NO_TEXT,
+    ].join(' ');
+  }
+  const st = main.strip, win = o.window!;
+  const areas = o.cells.map((c) => {
+    const at = pctOnWindow(st, win, ...centre(c.rects[0]))!;
+    const was = SPACE[c.id].kind;
+    return `the area centred about ${at[0]}% from the left, ${at[1]}% from the top (now ${placeName(was)}) becomes ${placeText(c.kind)}`;
+  });
+  return [
+    'A repaint of part of one section of a long painted panorama of a fantasy kingdom — the same painting as the first reference, at the same scale and position.',
+    'Viewpoint exactly as in that painting: a high three-quarter view, the nearest ground along the bottom edge and the land receding upward; every tree, building, rock and figure stands upright — gravity points straight down everywhere in the picture.',
+    `Repaint only these places, each inside its bright area in the map: ${areas.join('; ')}.`,
+    'Everything outside those areas stays exactly as in the first reference — same trees, river, roads, colours, light and positions — and the new places blend seamlessly into it: roads, bridges, river banks and terrain run continuously across the edges of the areas, with no visible seams, frames or hard edges.',
+    mood,
+    NO_TEXT,
+  ].join(' ');
+}
+export function overlayRefNote(o: OverlaySpec): string {
+  return o.kind === 'center'
+    ? [
+      'References: {1} is the current painting of this area (the centre picture of the board); keep its framing, light, palette, track and edges so the new picture drops into exactly the same place.',
+      `{2} is a colour-coded terrain map of the same area at exactly the same scale and position: each flat colour block is one board space, the tan lines are tracks and the dots mark landmarks. Colour legend: ${overlayLegend(o)}.`,
+      'Put each terrain and landmark at exactly its place in the map, but blend neighbouring areas smoothly with no visible block edges or straight seams. Keep the same framing as the references (16:9). Never reproduce any text, text boxes, colour blocks or grid lines from the references.',
+    ].join(' ')
+    : [
+      'References: {1} is the existing painting of this section; reproduce it exactly — same composition, framing, colours and light — except inside the areas to repaint.',
+      `{2} is a map of the same section at exactly the same scale and position: the areas to repaint are the bright flat colour blocks, everything dimmed stays as in {1}. Colour legend: ${overlayLegend(o)}.`,
+      'Put each new place at exactly its area in the map, blending its edges into the surrounding painting. Keep the same framing as the references (16:9). Never reproduce any colour blocks, outlines or grid lines from the references.',
+    ].join(' ');
+}
+export function overlayItems(main: BoardSpec, overlays: Record<string, OverlaySpec>): BoardItem[] {
+  return Object.values(overlays).flatMap((o) => MAIN_TEXT.moods.map(([scene, mood]): BoardItem => ({
+    board: 'main', kind: 'overlay', id: overlayArtId(o.spot, scene), base: scene, spot: o.spot, aspect: '16:9',
+    prompt: overlayPrompt(main, o, mood), ref: [overlayBaseRef(o.spot, o.kind, scene), o.layout], refNote: overlayRefNote(o),
+  })));
+}
+
 export function buildBoardManifest(): BoardManifest {
   const woodland = woodlandSpec(), city = citySpec(), dungeon = dungeonSpec(), highland = highlandSpec(), main = mainSpec();
+  const tower = towerSpec(), overlays = overlaySpecs(main);
   return {
-    _doc: '版图重绘素材清单（方案 B：连续风景 + 细格线；由 scripts/artgen/board-manifest.ts 生成，勿手改）。用法见 docs/BOARD-REDRAW.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json [--board <版图>]。seg1 / seg2 是风景候选展开成横条后的各段（seg1 = 首段，seg2 = 第 2 段及以后，按 seg 顺序续画；重力向外辐射：Codex 画横条全景，后处理拼接并弯回原形，几何见 boards.<版图>.strip 与 board-strip.ts；续画段带前一段末尾当参考，主版图是闭合环，最后一段同时带第一段开头），center 是主版图内域的中心图，frame 是小名牌底图（所有版图共用一张）；风景输出到 public/art/board-redraw/<board>/<候选>.webp，其余输出到 <id>.webp。deprecated 是方案 A 的旧素材，不再使用。',
+    _doc: '版图重绘素材清单（方案 B：连续风景 + 细格线；由 scripts/artgen/board-manifest.ts 生成，勿手改）。用法见 docs/BOARD-REDRAW.md：npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json [--board <版图>]。seg1 / seg2 是风景候选展开成横条后的各段（seg1 = 首段，seg2 = 第 2 段及以后，按 seg 顺序续画；重力向外辐射：Codex 画横条全景，后处理拼接并弯回原形，几何见 boards.<版图>.strip 与 board-strip.ts；续画段带前一段末尾当参考，主版图是闭合环，最后一段同时带第一段开头），center 是主版图内域的中心图，frame 是小名牌底图（所有版图共用一张），single 是龙之塔的塔顶俯视图（tower），overlay 是主版图的覆盖风景（龙之国度 / 大灾变，overlays.<spot>，base = 画在哪张主版图风景上，要等它画好）；风景输出到 public/art/board-redraw/<board>/<候选>.webp，其余输出到 <id>.webp。deprecated 是方案 A 的旧素材，不再使用。',
     negative: 'absolutely no text, no letters, no numbers, no runes, no captions, no labels, no signs with writing, no text boxes or parchment panels, no grid lines, no borders or frames, no watermark, no signature',
     boards: { woodland, city, dungeon, highland, main },
     kinds: {
@@ -671,6 +901,10 @@ export function buildBoardManifest(): BoardManifest {
       seg2: { width: 0, alpha: false, fit: 'strip', quality: 82, style: `${STYLE_HEAD} ${STYLE_TAIL}` },
       center: { width: 0, alpha: false, fit: 'strip', quality: 82, style: `${STYLE_HEAD} ${STYLE_TAIL}` },
       frame: { width: 384, alpha: true, fit: 'trim', quality: 86, style: 'Hand-painted fantasy board game component in the style of classic 1990s Games Workshop Talisman components, rich materials, thin dark brown ink outline, soft top-left lighting.' },
+      // 龙之塔：一张图，裁回 1500 × 1240（tower.canvas）
+      single: { width: 0, alpha: false, fit: 'single', quality: 82, style: `${STYLE_HEAD} ${STYLE_TAIL}` },
+      // 覆盖风景：带羽化透明边的小图，贴在 overlays.<spot>.rect
+      overlay: { width: 0, alpha: true, fit: 'overlay', quality: 84, style: `${STYLE_HEAD} ${STYLE_TAIL}` },
     },
     items: [
       ...boardItems('woodland', WOODLAND_TEXT, woodland, WOODLAND_SPACES, WOODLAND_TERRAIN, WOODLAND_LANDMARKS, true),
@@ -678,7 +912,11 @@ export function buildBoardManifest(): BoardManifest {
       ...boardItems('dungeon', DUNGEON_TEXT, dungeon, DUNGEON_SPACES, DUNGEON_TERRAIN, DUNGEON_LANDMARKS),
       ...boardItems('highland', HIGHLAND_TEXT, highland, HIGHLAND_SPACES, HIGHLAND_TERRAIN, HIGHLAND_LANDMARKS),
       ...boardItems('main', MAIN_TEXT, main, MAIN_SPACES, ringTerrain(), MAIN_LANDMARKS, false, innerTerrain()),
+      ...towerItems(tower),
+      ...overlayItems(main, overlays),
     ],
+    tower,
+    overlays,
     deprecated: deprecatedA('woodland', WOODLAND_SPACES),
   };
 }
@@ -689,4 +927,6 @@ if (process.argv[1]?.endsWith('board-manifest.ts')) {
   const n = (k: string, b?: string) => m.items.filter((x) => x.kind === k && (!b || x.board === b)).length;
   console.log(`版图素材清单（方案 B）：共 ${m.items.length} 张 → ${BOARD_FILE}`);
   for (const b of Object.keys(m.boards)) console.log(`  ${b}：横条 ${m.boards[b].strip.segs.length} 段 × 3 = ${n('seg1', b) + n('seg2', b)}${n('center', b) ? `，中心图 ${n('center', b)}` : ''}${n('frame', b) ? `，名牌 ${n('frame', b)}` : ''}`);
+  console.log(`  tower：塔顶俯视图 ${n('single', 'tower')}`);
+  console.log(`  main 覆盖风景：${Object.keys(m.overlays).map((k) => `${k} × ${m.items.filter((x) => x.spot === k).length}`).join('，')}`);
 }

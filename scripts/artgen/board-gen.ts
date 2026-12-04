@@ -1,5 +1,5 @@
 // 版图重绘素材的 Codex 生图：读 board-assets.json（由 board-manifest.ts 生成，方案 B），按批次调用 codex-artgen 技能，再后处理。
-// 一般经 codex-gen.ts 调用：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json [--board main] [--only seg1|seg2|center|frame] [--ids a,b] [--limit N] [--force] [--dry-run]`
+// 一般经 codex-gen.ts 调用：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json [--board main] [--only seg1|seg2|center|frame|single|overlay] [--ids a,b] [--limit N] [--force] [--dry-run]`
 // 流程：
 //   1. 补齐参考图（board-ref.ts → art-src/board-ref/<版图>/：经典底图去文字框 + 布局示意图，再展开成横条各段 strip-*-<k>.png；主版图另有 center-*.png）。
 //   2. 按批次跑 codex-artgen：第一批 = 所有版图的首段（seg1）、中心图、名牌；之后第 k 批 = 所有版图的第 k 段（续画，依赖第 k-1 段）。
@@ -14,6 +14,10 @@
 //      trim  名牌：用 ui-gen 的抠底脚本去掉白底、按内容裁边。
 //      只处理原图比 webp 新的条目，可以重复跑。
 //   4. 登记来源（provenance.json 记为 board-redraw/<版图>/<候选或 id>：codex），刷新 src/client/art-manifest.ts 的 ART_BOARD。
+// 龙之塔（kind = single）：一张塔顶俯视图，和首段同一批画；后处理缩放到 4:3 画布、裁回 1500 × 1240（OVERLAY_PY single）。
+// 主版图覆盖风景（kind = overlay，龙之国度 / 大灾变）：依赖主版图同一档画风已画好，放在最后一批。开跑前先把主版图拼好（拿到横条），
+//   patch 的底图参考从横条上裁窗口（board-ref.ts 的 overlayBaseRefs）；center 直接用主版图中心图的原图。缺底图的条目跳过。
+//   后处理（OVERLAY_PY center / patch）输出带羽化透明边的 public/art/board-redraw/main/<spot>-<a|b|c>.webp，贴在 overlays.<spot>.rect。
 // Codex 额度用尽时（codex-artgen 退出码 3）停止后续批次，已画好的照常后处理，退出码 3；重置后用同一条命令重跑即可续画。
 // --post-only：不调 Codex，只把 art-src/board-redraw 里已有的原图重新后处理。
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -22,11 +26,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadProv, saveProv } from './provenance';
 import { POST_PY } from './ui-gen';
-import { cropRefs } from './board-ref';
-import { contRef, type BoardItem, type BoardKind, type BoardManifest } from './board-manifest';
-import { bendMesh, CONT_PY, STITCH_PY, type StitchJob } from './board-strip';
+import { cropRefs, overlayBaseRefs, stripOf } from './board-ref';
+import { contRef, STAGE_DIR, type BoardItem, type BoardKind, type BoardManifest } from './board-manifest';
+import { bendMesh, CONT_PY, OVERLAY_PY, STITCH_PY, type OverlayJob, type StitchJob } from './board-strip';
 
-export const STAGE = 'art-src/board-redraw';
+export const STAGE = STAGE_DIR;
 export const OUT = 'public/art/board-redraw';
 const SKILL = '.agents/skills/codex-artgen/scripts/codex-artgen.mjs';
 
@@ -63,6 +67,29 @@ function contRefs(m: BoardManifest, items: BoardItem[]): BoardItem[] {
   });
 }
 
+/** 龙之塔 / 覆盖风景的后处理参数 */
+export function overlayJob(m: BoardManifest, it: BoardItem, src: string, dst: string, quality: number): OverlayJob {
+  if (it.kind === 'single') return { mode: 'single', src, dst, quality, canvas: m.tower.canvas, W: m.tower.w, H: m.tower.h };
+  const o = m.overlays[it.spot!], main = m.boards.main;
+  if (o.kind === 'center') return { mode: 'center', src, dst, quality, rect: o.rect, hole: o.center.hole, feather: o.center.feather };
+  const mesh = join(tmpdir(), `board-bend-main-${process.pid}.json`);
+  if (!existsSync(mesh)) writeFileSync(mesh, JSON.stringify(bendMesh(main.strip, main.w, main.h)));
+  return { mode: 'patch', src, dst, quality, u0: o.window!.u0, w: o.window!.w, h: o.window!.h, len: main.strip.len, mesh, W: main.w, H: main.h, rect: o.rect, cells: o.cells.flatMap((c) => c.rects), blur: o.blur!, center: o.center };
+}
+
+/** 覆盖风景开画前：主版图先拼好（要横条），patch 的窗口参考从横条上裁；底图（主版图那一档画风）还没有的条目跳过 */
+function overlayReady(m: BoardManifest, items: BoardItem[]): BoardItem[] {
+  for (const scene of new Set(items.map((it) => it.base!))) {
+    if (!existsSync(stripOf(scene))) postProcess(m, (x) => x.board === 'main' && x.scene === scene, true);
+  }
+  overlayBaseRefs(m);
+  return items.filter((it) => {
+    const miss = (it.ref ?? []).find((f) => !existsSync(f));
+    if (miss) console.error(`main/${it.id}：主版图 ${it.base} 还没画好（缺 ${miss}），跳过`);
+    return !miss;
+  });
+}
+
 /** 把暂存的原图处理成最终 webp；返回处理了几张 */
 export function postProcess(m: BoardManifest, pick: (it: BoardItem) => boolean, force = false): number {
   let n = 0;
@@ -82,7 +109,11 @@ export function postProcess(m: BoardManifest, pick: (it: BoardItem) => boolean, 
     mkdirSync(`${OUT}/${it.board}`, { recursive: true });
     const fit = it.fit ?? spec.fit, width = it.width ?? spec.width;
     try {
-      if (fit === 'strip') {
+      if (fit === 'single' || fit === 'overlay') {
+        const job = join(tmpdir(), `board-overlay-${process.pid}.json`);
+        writeFileSync(job, JSON.stringify(overlayJob(m, it, stageOf(it), dst, spec.quality)));
+        execFileSync('python3', ['-I', '-c', OVERLAY_PY, job], { stdio: 'inherit' });
+      } else if (fit === 'strip') {
         const b = m.boards[it.board], st = b.strip;
         const mesh = join(tmpdir(), `board-bend-${process.pid}.json`), job = join(tmpdir(), `board-stitch-${process.pid}.json`);
         writeFileSync(mesh, JSON.stringify(bendMesh(st, b.w, b.h)));
@@ -116,9 +147,11 @@ export function postProcess(m: BoardManifest, pick: (it: BoardItem) => boolean, 
 function waves(m: BoardManifest): { name: string; kind: BoardKind; match: (it: BoardItem) => boolean }[] {
   const maxSeg = Math.max(1, ...m.items.map((x) => x.seg ?? 0));
   return [
-    { name: 'seg1 + center', kind: 'seg1' as BoardKind, match: (it: BoardItem) => it.kind === 'seg1' || it.kind === 'center' },
+    { name: 'seg1 + center + tower', kind: 'seg1' as BoardKind, match: (it: BoardItem) => it.kind === 'seg1' || it.kind === 'center' || it.kind === 'single' },
     { name: 'frame', kind: 'frame' as BoardKind, match: (it: BoardItem) => it.kind === 'frame' },
     ...Array.from({ length: maxSeg - 1 }, (_, i) => ({ name: `seg${i + 2}`, kind: 'seg2' as BoardKind, match: (it: BoardItem) => it.kind === 'seg2' && it.seg === i + 2 })),
+    // 覆盖风景：要等主版图画好
+    { name: 'overlay', kind: 'overlay' as BoardKind, match: (it: BoardItem) => it.kind === 'overlay' },
   ];
 }
 
@@ -145,9 +178,10 @@ export function runBoard(argv: string[]): number {
     for (const w of waves(m)) {
       const spec = m.kinds[w.kind];
       // 跳过：最终 webp 已有，或者（横条 / 中心图）这一部分的原图已经画过——额度中途用尽时重跑接着画，不重画已画好的段
-      const fresh = (it: BoardItem) => force || (!existsSync(outOf(it)) && !(it.scene && existsSync(stageOf(it))));
+      const fresh = (it: BoardItem) => force || (!existsSync(outOf(it)) && !((it.scene || it.kind === 'single' || it.kind === 'overlay') && existsSync(stageOf(it))));
       let todo = m.items.filter((it) => w.match(it) && pick(it) && fresh(it)).slice(0, left);
       if (w.kind === 'seg2' && !dry) todo = contRefs(m, todo);
+      if (w.kind === 'overlay' && !dry) todo = overlayReady(m, todo);
       console.log(`\n== ${w.name}：${todo.length} 张待画（输出${spec.width ? `宽 ${spec.width}` : '成经典底图尺寸'}${spec.alpha ? '，抠透明底' : ''}${todo.some((it) => it.ref) ? '，带参考图' : ''}）`);
       if (!todo.length) continue;
       left -= todo.length;
