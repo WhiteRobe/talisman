@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { aiChoose } from '../../ai';
+import { aiLevelOf } from '../../shared/ai-level';
 import { Game, ENGINE_VERSION } from '../../engine/game';
 import type { Choice, GameOptions, LogEntry } from '../../engine/types';
 import { viewFor, type GameView } from '../../engine/view';
@@ -18,7 +19,7 @@ import { api } from '../api';
 export { listSaves, getSave, putSave, deleteSave } from './saves';
 import { putSave } from './saves';
 
-export function newSave(seats: { name: string; ai: boolean }[], options: GameOptions): OfflineSave {
+export function newSave(seats: OfflineSave['seats'], options: GameOptions): OfflineSave {
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] | 0;
   const now = Date.now();
@@ -50,6 +51,8 @@ export function offlineSession(save: OfflineSave): GameSession {
   const autoSteps = new Set<number>((save.auto ?? []).filter((k) => k < g.history.length));
   let aheadTimer: ReturnType<typeof setTimeout> | undefined;
   const humans = save.seats.map((s, i) => (s.ai ? -1 : i)).filter((i) => i >= 0);
+  /** 座位的 AI 档位（旧存档没有，按冒险者） */
+  const levelOf = (seat: number) => aiLevelOf(save.seats[seat]?.aiLevel);
   let me = humans[0] ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
@@ -150,7 +153,7 @@ export function offlineSession(save: OfflineSave): GameSession {
         if (!d) break;
         let v: Choice;
         try {
-          v = aiChoose(g, d);
+          v = aiChoose(g, d, levelOf(d.seat));
         } catch (e) {
           console.error(e);
           v = d.options[0].v;
@@ -194,7 +197,7 @@ export function offlineSession(save: OfflineSave): GameSession {
       if (closed) return;
       let v: Choice;
       try {
-        v = aiChoose(g, d);
+        v = aiChoose(g, d, levelOf(d.seat));
       } catch (e) {
         console.error(e);
         v = d.options[0].v;

@@ -1,3 +1,4 @@
+import { aiLevelOf } from '../shared/ai-level';
 import { Game, ENGINE_VERSION, type HistoryEntry } from '../engine/game';
 import type { GameSetup } from '../engine/types';
 import {
@@ -139,7 +140,8 @@ export async function settleOffline(db: AppDb, user: string, raw: unknown, now =
     return '回放对不上，这局不结算';
   }
   if (!g.over) return '对局还没结束';
-  return creditEarn(db, user, ref, earnInputOf(g.s, me, { humans: 0 }), now);
+  // AI 档位只影响 AI 怎么选（选择序列里已经定死），回放不需要；结算按座位设置的档位算系数（旧存档没有，按冒险者）
+  return creditEarn(db, user, ref, earnInputOf(g.s, me, { humans: 0, levels: setup.seats.map((x) => aiLevelOf(x.aiLevel)) }), now);
 }
 
 // ---------- 购买 ----------

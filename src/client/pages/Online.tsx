@@ -6,7 +6,8 @@ import { api, type MatchRow } from '../api';
 import { Conn } from '../net';
 import { go, me, toast } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
-import { Stepper, Toggle } from '../ui/controls';
+import { AiLevelPick, Stepper, Toggle } from '../ui/controls';
+import type { AiLevel } from '../../shared/ai-level';
 import { myEquip } from '../cosmetics/store';
 import { AccAvatar, NameText, TitleTag } from '../cosmetics/ui';
 import { cleanLook, publicLook } from '../../shared/rewards';
@@ -46,6 +47,7 @@ function LobbyBody() {
   const [name, setName] = useState('');
   const [seats, setSeats] = useState(4);
   const [fillAi, setFillAi] = useState(true);
+  const [aiLevel, setAiLevel] = useState<AiLevel>('adventurer');
   const [priv, setPriv] = useState(false);
   const [opts, setOpts] = useState<GameOptions>({ ...DEFAULT_OPTIONS });
   const [matches, setMatches] = useState<MatchRow[]>([]);
@@ -62,7 +64,7 @@ function LobbyBody() {
 
   const create = async () => {
     try {
-      const r = await api.createRoom(name, { options: opts, seats, fillAi }, priv);
+      const r = await api.createRoom(name, { options: opts, seats, fillAi, aiLevel }, priv);
       go(`/room/${r.id}`);
     } catch (e) {
       toast((e as Error).message);
@@ -92,7 +94,10 @@ function LobbyBody() {
           </div>
           <input class="input full" placeholder="房间名（可选）" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
           <div class="toggles">
-            <Toggle on={fillAi} set={setFillAi}>开局时空位由 AI 补上</Toggle>
+            <span class="toggle-row">
+              <Toggle on={fillAi} set={setFillAi}>开局时空位由 AI 补上</Toggle>
+              <AiLevelPick value={aiLevel} set={setAiLevel} />
+            </span>
             <Toggle on={priv} set={setPriv}>私密房间（不在大厅显示，凭房间码加入）</Toggle>
           </div>
         </div>

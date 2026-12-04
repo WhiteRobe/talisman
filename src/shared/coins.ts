@@ -2,6 +2,7 @@
 // 客户端（结局页明细、商店）和服务端（结算、扣款）共用这一份：收入公式、每日上限、商品价格、今日精选。
 // 金额一律以服务端算的为准：客户端只拿来显示。
 import type { GameState } from '../engine/types';
+import { aiLevelOf, type AiLevel } from './ai-level';
 
 export const COIN_NAME = '金冠币';
 
@@ -12,8 +13,8 @@ export const COIN_NAME = '金冠币';
 /** 每天（北京时间）最多从对局里拿到这么多；超出的部分不发 */
 export const DAILY_CAP = 300;
 
-/** AI 档位：对手 AI 越强系数越高（目前对局里的 AI 都是“冒险者”档） */
-export type AiTier = 'novice' | 'adventurer';
+/** AI 档位：对手 AI 越强系数越高（座位设置里的 aiLevel，见 shared/ai-level.ts） */
+export type AiTier = AiLevel;
 export const AI_TIER_MUL: Record<AiTier, number> = { novice: 0.8, adventurer: 1 };
 export const AI_TIER_ZH: Record<AiTier, string> = { novice: '新手', adventurer: '冒险者' };
 
@@ -34,8 +35,10 @@ export interface EarnInput {
   opponents: number;
   /** 其中真人对手（只有在线对局算） */
   humans: number;
-  /** AI 对手的档位（没有 AI 对手时不算） */
+  /** AI 对手的档位（没有 AI 对手时不算）；aiOpp 有值时以 aiOpp 为准 */
   ai: AiTier;
+  /** 每个 AI 对手的档位（混搭时系数取平均）；旧数据没有 */
+  aiOpp?: AiTier[];
   /** 结局 id（command 为标准谕令术） */
   ending: string;
 }
@@ -112,9 +115,12 @@ export function calcEarn(i: EarnInput): EarnCalc {
     lines.push({ k: 'human', icon: '🤝', label: `真人对手 ${humans}`, mul: m });
     mul *= m;
   }
-  const aiTier = AI_TIER_MUL[i.ai] ?? 1;
-  if (opp > humans && aiTier !== 1) {
-    lines.push({ k: 'ai', icon: '🤖', label: `${AI_TIER_ZH[i.ai]} AI`, mul: aiTier });
+  const tiers = i.aiOpp?.length ? i.aiOpp.map(aiLevelOf) : opp > humans ? [aiLevelOf(i.ai)] : [];
+  const aiTier = tiers.length ? r2(tiers.reduce((a, t) => a + (AI_TIER_MUL[t] ?? 1), 0) / tiers.length) : 1;
+  if (aiTier !== 1) {
+    const nov = tiers.filter((t) => t === 'novice').length;
+    const label = nov === tiers.length ? `${AI_TIER_ZH.novice} AI` : `${AI_TIER_ZH.novice} AI ${nov}/${tiers.length}`;
+    lines.push({ k: 'ai', icon: '🌱', label, mul: aiTier });
     mul *= aiTier;
   }
   mul = r2(mul);
@@ -123,11 +129,13 @@ export function calcEarn(i: EarnInput): EarnCalc {
 
 /**
  * 从对局局面抽出某个座位的结算数据（服务端用：在线对局在房间里算，单机对局回放后算）。
- * humans：其他座位里有几个真人（单机热座的真人不算，只有在线对局传）
+ * humans：其他座位里有几个真人（单机热座的真人不算，只有在线对局传）。
+ * levels：按座位号的 AI 档位（开局座位设置里的 aiLevel，缺省冒险者）；AI 对手 = 开局时是 AI 的其他座位
  */
-export function earnInputOf(s: GameState, seat: number, o: { humans: number; ai?: AiTier }): EarnInput {
+export function earnInputOf(s: GameState, seat: number, o: { humans: number; ai?: AiTier; levels?: (AiTier | undefined)[] }): EarnInput {
   const p = s.players[seat];
   const t = s.tally?.[seat];
+  const aiOpp = o.levels ? s.players.filter((q, j) => j !== seat && q.ai).map((q) => aiLevelOf(o.levels![q.seat])) : undefined;
   return {
     won: s.winner === seat,
     turns: t?.turns ?? 0,
@@ -140,6 +148,7 @@ export function earnInputOf(s: GameState, seat: number, o: { humans: number; ai?
     opponents: s.players.length - 1,
     humans: o.humans,
     ai: o.ai ?? 'adventurer',
+    ...(aiOpp?.length ? { aiOpp } : {}),
     ending: s.ending || 'command',
   };
 }

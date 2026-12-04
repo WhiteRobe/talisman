@@ -50,6 +50,21 @@ describe('收入公式', () => {
     expect(calcEarn({ ...base, ai: 'novice', humans: 1 }).lines.some((l) => l.k === 'ai')).toBe(false);
   });
 
+  it('AI 档位系数按真实对手：全是新手 ×0.8，混搭取平均，冒险者不显示', () => {
+    const all = calcEarn({ ...base, opponents: 2, aiOpp: ['novice', 'novice'] });
+    expect(all.lines.find((l) => l.k === 'ai')).toMatchObject({ mul: 0.8, label: '新手 AI' });
+    const mixed = calcEarn({ ...base, opponents: 2, aiOpp: ['novice', 'adventurer'] });
+    expect(mixed.lines.find((l) => l.k === 'ai')).toMatchObject({ mul: 0.9, label: '新手 AI 1/2' });
+    expect(calcEarn({ ...base, opponents: 2, aiOpp: ['adventurer', 'adventurer'] }).lines.some((l) => l.k === 'ai')).toBe(false);
+  });
+
+  it('从局面抽结算数据时带上 AI 对手的档位（旧数据缺省冒险者）', () => {
+    const g = new Game({ seed: 3, options: DEFAULT_OPTIONS, seats: [{ name: 'A' }, { name: 'B', ai: true, aiLevel: 'novice' }, { name: 'C', ai: true }, { name: 'D' }], v: ENGINE_VERSION });
+    g.s.tally = g.s.players.map(() => blankTally());
+    expect(earnInputOf(g.s, 0, { humans: 1, levels: ['adventurer', 'novice', undefined, 'adventurer'] }).aiOpp).toEqual(['novice', 'adventurer']);
+    expect(earnInputOf(g.s, 0, { humans: 1 }).aiOpp).toBeUndefined();
+  });
+
   it('对局太短什么都不给', () => {
     expect(calcEarn({ ...base, won: true, turns: MIN_TURNS - 1 })).toMatchObject({ total: 0, lines: [{ k: 'short' }] });
   });
@@ -117,12 +132,12 @@ describe('结算：幂等与每日上限', () => {
 });
 
 /** AI 把一局下完（座位 0 在开局设置里是真人，选择也由 AI 代做）；返回开局设置和选择序列 */
-function playOut(seed: number): { setup: GameSetup; history: { seat: number; v: string }[]; g: Game } {
-  const setup: GameSetup = { seed, options: { ...DEFAULT_OPTIONS, raceToCrown: true, trophy: 3 }, seats: [{ name: '我', ai: false }, { name: 'AI', ai: true }], v: ENGINE_VERSION };
+function playOut(seed: number, level: 'novice' | 'adventurer' = 'adventurer'): { setup: GameSetup; history: { seat: number; v: string }[]; g: Game } {
+  const setup: GameSetup = { seed, options: { ...DEFAULT_OPTIONS, raceToCrown: true, trophy: 3 }, seats: [{ name: '我', ai: false }, { name: 'AI', ai: true, ...(level === 'novice' ? { aiLevel: level } : {}) }], v: ENGINE_VERSION };
   const g = new Game(setup);
   for (let i = 0; i < 40000 && !g.over; i++) {
     const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
-    if (g.submit(d.seat, aiChoose(g, d))) g.submit(d.seat, d.options[0].v);
+    if (g.submit(d.seat, aiChoose(g, d, d.seat === 1 ? level : 'adventurer'))) g.submit(d.seat, d.options[0].v);
   }
   return { setup, history: g.history.map((h) => ({ ...h })), g };
 }
@@ -142,6 +157,16 @@ describe('单机对局：服务端回放后结算', () => {
     // 重复上报（或悔棋后再打完）：不再回放、不重复发
     const again = await settleOffline(d.app, 'u1', { setup: game.setup, history: game.history.slice(0, -1) }, NOW);
     expect(again).toMatchObject({ amount: expectTotal, dup: true, balance: expectTotal });
+  });
+
+  it('对手是新手档 AI：回放校验通过，系数 ×0.8 写进明细', async () => {
+    const nov = playOut(12, 'novice');
+    expect(nov.g.over).toBe(true);
+    const d = db();
+    const r = await settleOffline(d.app, 'u1', { setup: nov.setup, history: nov.history }, NOW);
+    if (typeof r === 'string') throw new Error(r);
+    expect(r.calc.lines.find((l) => l.k === 'ai')).toMatchObject({ mul: 0.8 });
+    expect(r.amount).toBe(calcEarn(earnInputOf(nov.g.s, 0, { humans: 0, levels: [undefined, 'novice'] })).total);
   });
 
   it('改过的选择序列、没打完、教学关、旧版本存档都不结算', async () => {

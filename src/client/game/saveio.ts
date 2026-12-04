@@ -57,7 +57,7 @@ export function checkSave(raw: unknown): OfflineSave | string {
   const cleanSeats: OfflineSave['seats'] = [];
   for (const x of seats) {
     if (!isObj(x) || typeof x.name !== 'string' || typeof x.ai !== 'boolean') return '座位信息不对';
-    cleanSeats.push({ name: x.name.slice(0, 20), ai: x.ai });
+    cleanSeats.push({ name: x.name.slice(0, 20), ai: x.ai, ...(x.ai && x.aiLevel === 'novice' ? { aiLevel: 'novice' as const } : {}) });
   }
   if (!Array.isArray(history)) return '缺少行动记录';
   const cleanHist: HistoryEntry[] = [];
@@ -177,7 +177,7 @@ export function replayToSave(setup: GameSetup, history: HistoryEntry[], id: stri
     id: id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || newId(),
     seed: setup.seed,
     options: setup.options,
-    seats: setup.seats.map((x) => ({ name: x.name, ai: !!x.ai })),
+    seats: setup.seats.map((x) => ({ name: x.name, ai: !!x.ai, ...(x.ai && x.aiLevel === 'novice' ? { aiLevel: 'novice' as const } : {}) })),
     history,
     v: setup.v,
     createdAt: finishedAt,

@@ -239,11 +239,23 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   const scenePick = import.meta.env.DEV && prefs.value.boardPlaceholder ? SCENE_PLACEHOLDER : myBoardScene.value;
   // 主版图的覆盖区（龙之国度 / 大灾变）：重绘时叠覆盖风景，名牌显示覆盖后的格名（经典风格仍是下面的 SVG 标签）
   const ovl: OverlayFlags = { realm: view.ext.dragonOverlay === 'realm', cataclysm: view.options.packs.includes('cataclysm') };
-  const mainOpts: RedrawOpts = { space: (id) => overlaySpace(id, ovl), overlays: activeOverlays(ovl) };
+  // 主版图上要显示的指引徽章；它们占着格子左上角，名牌（重绘）、龙鳞等标记落在同一格时要让开
+  const landmarks = board === 'main' ? LANDMARKS.filter((l) => (!l.pack || view.options.packs.includes(l.pack)) && (!l.ext || !!view.ext[l.ext])) : [];
+  const lmAt = new Set(landmarks.map((l) => l.at));
+  const mainOpts: RedrawOpts = { space: (id) => overlaySpace(id, ovl), overlays: activeOverlays(ovl), indent: (id) => (lmAt.has(id) ? LM_INDENT : 0) };
   const planOf = (b: RedrawBoard) => redrawPlan(b, undefined, scenePick, b === 'main' ? mainOpts : undefined);
   const mainArt = redrawn && board === 'main' && !!planOf('main');
   // 龙之塔：重绘时换成塔顶俯视的风景 + 格线 + 名牌（格子 / 点击区不变，王冠挑战时格子 id 是 dt0–dt15）
   const towerPlan = redrawn && board === 'tower' ? redrawPlan('tower', undefined, scenePick, { rects: RECTS, summary: towerHint }) : null;
+  // 这一格在屏幕上左上角有重绘名牌（龙鳞之类的标记要让到名牌下面）
+  const plateBoards = new Map<string, boolean>();
+  const plateAt = (id: string) => {
+    if (!redrawn) return false;
+    const b = board === 'tower' ? 'tower' : boardOf(id);
+    if (!b || b === 'deep') return false;
+    if (!plateBoards.has(b)) plateBoards.set(b, b === 'tower' ? !!towerPlan : !!redrawPlan(b, undefined, scenePick));
+    return plateBoards.get(b)!;
+  };
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
   const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
@@ -400,9 +412,6 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   // 先画角色（按座位号）再画人偶：人偶在两排时站前排，后画才不会被挡
   const seatsOf = pieces.flatMap((x) => (x.o.seat !== undefined ? [{ ...x, seat: x.o.seat }] : [])).sort((a, b) => a.seat - b.seat);
   const figsOf = pieces.flatMap((x) => (x.o.fig ? [{ ...x, fig: x.o.fig }] : []));
-  // 主版图上要显示的指引徽章；它们占着格子左上角，龙鳞等标记落在同一格时要让开
-  const landmarks = board === 'main' ? LANDMARKS.filter((l) => (!l.pack || view.options.packs.includes(l.pack)) && (!l.ext || !!view.ext[l.ext])) : [];
-  const lmAt = new Set(landmarks.map((l) => l.at));
   // 桌面上的版图投影：主版图 / 全景里每块版图按它的格子外框（略放大到版图边缘）各投一块影子
   const shadows: Rect[] = [];
   if (board === 'main') {
@@ -592,9 +601,12 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
         {Object.entries((view.ext.dscales as Record<string, string> | undefined) ?? {}).map(([id, l]) => {
           const r = RECTS[id];
           if (!r) return null;
-          // 格子左上角有指引徽章（如城市入口）时，挪到徽章圆盘右边，别压住徽章
+          // 格子左上角有指引徽章（如城市入口）时，挪到徽章圆盘右边，别压住徽章；
+          // 重绘版图左上角有名牌：往下挪到名牌下面（有徽章时再往右让出徽章的缎带）
+          const plated = plateAt(id);
+          const at = lmAt.has(id) ? (plated ? [r[0] + 132, r[1] + 76] : [r[0] + 118, r[1] + 44]) : plated ? [r[0] + 36, r[1] + 76] : [r[0] + 36, r[1] + 40];
           return (
-            <g key={'ds' + id} transform={lmAt.has(id) ? `translate(${r[0] + 118},${r[1] + 44})` : `translate(${r[0] + 36},${r[1] + 40})`} pointer-events="none">
+            <g key={'ds' + id} transform={`translate(${at[0]},${at[1]})`} pointer-events="none">
               <title>{LORD_NAME[l]}的龙鳞</title>
               {view.ext.dragonKing === l && <circle r="30" fill="#fff6" stroke="#fff" stroke-width="3" />}
               <SvgIcon name={`scale_${l}`} size={58} />
@@ -704,6 +716,8 @@ function SpaceTip({ id, view, rect: r, pctX, pctY, out }: { id: string; view: Ga
   );
 }
 
+/** 指引徽章（圆盘半径 36，圆心离格子左上角 44）右边缘再留一点：重绘名牌从这里开始 */
+const LM_INDENT = 82;
 /** 主版图上常驻的指引徽章：区域入口、过河的桥、威能之门、烈焰谷 */
 const LANDMARKS: { at: string; icon: string; label: string; tip: string; pack?: string; board?: BoardId; ext?: string }[] = [
   { at: 'o20', icon: 'key', label: '地下城', tip: '从这里下到地下城（点击查看地下城版图）', pack: 'dungeon', board: 'dungeon' },

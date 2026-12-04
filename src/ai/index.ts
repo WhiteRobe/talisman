@@ -12,11 +12,19 @@ import { fightOdds, foesAt } from '../engine/odds';
 import type { Choice, Decision, Dist3, Option, Player } from '../engine/types';
 import { attackDice, deathCost, diceOdds, drawEV, fateCost, fightEV, healValue, lifeCost, sumAtMost, trophyValue } from './eval';
 
-export type AiLevel = 'novice' | 'adventurer';
+import type { AiLevel } from '../shared/ai-level';
+export type { AiLevel };
 
 /** 评测用的开关：把某类改进关掉，和基线比单项的效果（scripts/ai-bench.ts --off=fight,move） */
 export const aiTuning = { off: new Set<string>(), p: {} as Record<string, number> };
-const on = (k: string) => !aiTuning.off.has(k);
+/**
+ * 新手档关掉的高级判断：找领先者交战（hunt）。新手只看眼前这一仗划不划算，不会盯着领先的对手打。
+ * （评测时可用 --set=novice_hunt=1 打开对比）
+ */
+const NOVICE_OFF = ['hunt'];
+/** 当前这次估值的档位（scoreAll 开始时设置） */
+let curLevel: AiLevel = 'adventurer';
+const on = (k: string) => !aiTuning.off.has(k) && !(curLevel === 'novice' && NOVICE_OFF.includes(k) && !aiTuning.p[`novice_${k}`]);
 /** 可调参数（评测时用 --set=名字=值 覆盖） */
 const P = (k: string, def: number) => aiTuning.p[k] ?? def;
 
@@ -28,13 +36,14 @@ const alchemistMap = (g: Game) => {
   return m;
 };
 
-const NOISE: Record<AiLevel, number> = { novice: 0.8, adventurer: 0.08 };
+const NOISE: Record<AiLevel, number> = { novice: 1.1, adventurer: 0.08 };
 /** 超过这么多轮还没结束就开始加大随机性 */
 const STALL_ROUND = 200;
 
 export function aiChoose(g: Game, d: Decision, level: AiLevel = 'adventurer'): Choice {
   const p = g.p(d.seat);
   // 对局拖得太久（多半是几个角色卡在互相牵制的循环里）：随机性逐渐加大，把循环打破
+  curLevel = level;
   const stall = on('stall') && g.s.round > STALL_ROUND ? Math.min(1.5, (g.s.round - STALL_ROUND) / 100) : 0;
   const amp = (aiTuning.p[`noise_${level}`] ?? NOISE[level] ?? 0.08) + stall;
   const noise = () => g.aiRandom() * amp;
@@ -84,6 +93,7 @@ function cached<T>(key: string, f: () => T): T {
 
 function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
   memo = new Map();
+  curLevel = level;
   const p = g.p(d.seat);
   // 只有一个选项：不用估
   if (d.options.length === 1) return [0];
@@ -122,7 +132,6 @@ function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
       if (d.spaces?.length && d.options.every((o) => SPACE[o.v])) return d.options.map((o) => spaceValue(g, p, o.v));
       break;
   }
-  void level;
   return rates(d);
 }
 

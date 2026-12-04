@@ -1,6 +1,7 @@
 // 全站共用的基础控件：分段按钮、滑块开关、数量步进器、胶囊勾选。
 // 同一类控件只用这一套，样式在 styles.css 的“共用控件”一节：深色页面用深色皮，设置面板、快捷面板这类羊皮纸面板里自动换成浅色皮。
 import type { ComponentChildren } from 'preact';
+import { AI_LEVEL_META, aiLevelOf, nextAiLevel, type AiLevel } from '../../shared/ai-level';
 
 /** 分段按钮（单选）；list 的第三项是悬停说明，第四项为 true 时禁用。small：紧凑一号；wrap：选项多时换行、上下留白 */
 export function Seg<T extends string | number>({ value, list, set, label, disabled, small, wrap }: {
@@ -40,5 +41,17 @@ export function Stepper({ value, min, max, set, label, disabled }: { value: numb
 export function Chip({ on, onClick, title, small, class: cls, children }: { on?: boolean; onClick: () => void; title?: string; small?: boolean; class?: string; children: ComponentChildren }) {
   return (
     <button type="button" class={`chip${small ? ' small' : ''}${on ? ' on' : ''}${cls ? ' ' + cls : ''}`} aria-pressed={on === undefined ? undefined : on} title={title} onClick={onClick}>{children}</button>
+  );
+}
+
+/** AI 档位：图标 + 短名的小胶囊，点一下在 🌱 新手 / ⚔️ 冒险者 之间切换；悬停一句说明。不给 set 时只显示 */
+export function AiLevelPick({ value, set }: { value: AiLevel | undefined; set?: (v: AiLevel) => void }) {
+  const lv = aiLevelOf(value);
+  const m = AI_LEVEL_META[lv];
+  const tip = set ? `${m.tip}（点击切换为${AI_LEVEL_META[nextAiLevel(lv)].name}）` : m.tip;
+  return (
+    <button type="button" class={`ai-lv ai-lv-${lv}`} title={tip} aria-label={`AI 难度：${m.name}`} disabled={!set} onClick={() => set?.(nextAiLevel(lv))}>
+      <i aria-hidden="true">{m.icon}</i>{m.name}
+    </button>
   );
 }

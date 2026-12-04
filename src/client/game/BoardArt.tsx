@@ -33,7 +33,7 @@ export function BoardArt({ plan, up = 0, zoom = 1, classic }: {
 
 type ArtProps = { plan: RedrawPlan; up: number; detail: boolean; classic: { href?: string; w: number; h: number; crop?: Rect } };
 /** 这块版图画面的指纹：镜头每帧变（缩放、拖动）时 BoardMap 会重新算出一份新的 plan 对象，内容没变就不重画 */
-const planKey = (p: RedrawPlan) => `${p.board}|${p.sceneId}|${p.scene}|${p.plate}|${p.overlays.map((o) => o.href).join(',')}|${p.cells.map((c) => `${c.name}/${c.summary}/${c.rect}/${c.extra.join(`+`)}`).join(';')}`;
+const planKey = (p: RedrawPlan) => `${p.board}|${p.sceneId}|${p.scene}|${p.plate}|${p.overlays.map((o) => o.href).join(',')}|${p.cells.map((c) => `${c.name}/${c.summary}/${c.rect}/${c.extra.join(`+`)}/${c.indent}`).join(';')}`;
 const sameArt = (a: ArtProps, b: ArtProps) => a.up === b.up && a.detail === b.detail && a.classic.href === b.classic.href && a.classic.w === b.classic.w && a.classic.h === b.classic.h
   && String(a.classic.crop) === String(b.classic.crop) && (a.plan === b.plan || planKey(a.plan) === planKey(b.plan));
 
@@ -64,7 +64,7 @@ const ArtBody = memo(function ArtBody({ plan, up, detail, classic }: ArtProps) {
       </g>
       {/* 3. 名牌 */}
       {plan.cells.map((c) => {
-        const p = plateBox(c.rect, up, c.name, c.summary, detail);
+        const p = plateBox(c.rect, up, c.name, c.summary, detail, c.indent);
         return (
           <g class="ba-tag" transform={`rotate(${-up} ${p.cx} ${p.cy})`}>
             <rect x={p.x + 1.5} y={p.y + 2.5} width={p.w} height={p.h} rx="4" class="ba-tag-shadow" />

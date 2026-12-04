@@ -7,6 +7,7 @@ import { defaultResponse, isResponse } from '../shared/decision-kind';
 import type { ClientMsg, RoomConfig, RoomInfo, RoomSummary, Seat, ServerMsg, TurnWait } from '../shared/protocol';
 import { digestGame } from '../shared/stats';
 import { earnInputOf } from '../shared/coins';
+import { aiLevelOf, type AiLevel } from '../shared/ai-level';
 import type { SeatLook } from '../shared/rewards';
 import type { Identity, MatchRecord } from './types';
 
@@ -17,7 +18,8 @@ import type { Identity, MatchRecord } from './types';
  */
 
 /** look：真人的外观（成就奖励，见 shared/rewards.ts 的 SeatLook），每次连上时刷新 */
-export type Occupant = { kind: 'human'; id: string; name: string; guest: boolean; look?: SeatLook } | { kind: 'ai'; name: string };
+/** AI 的 level：档位（旧房间没有，按冒险者） */
+export type Occupant = { kind: 'human'; id: string; name: string; guest: boolean; look?: SeatLook } | { kind: 'ai'; name: string; level?: AiLevel };
 
 export interface Meta {
   id: string;
@@ -32,7 +34,7 @@ export interface Meta {
   /** 开局时的引擎版本（旧对局没有，按 1 回放） */
   v?: number;
   /** 开局时冻结的座位名单（回放用）；之后房主让 AI 接管座位也不影响回放。旧对局没有，按 seats 推 */
-  players?: { name: string; ai: boolean }[];
+  players?: { name: string; ai: boolean; aiLevel?: AiLevel }[];
   /** 被房主请离座位的人：不再自动入座 */
   kicked?: string[];
   recorded?: boolean;
@@ -144,7 +146,7 @@ export class RoomCore {
     return {
       seed: m.seed!,
       options: m.config.options,
-      seats: m.players ?? m.seats.filter((x): x is Occupant => !!x).map((o) => ({ name: o.name, ai: o.kind === 'ai' })),
+      seats: m.players ?? m.seats.filter((x): x is Occupant => !!x).map(seatSetupOf),
       v: m.v ?? 1,
     };
   }
@@ -288,7 +290,7 @@ export class RoomCore {
             m.kicked = [...new Set([...(m.kicked ?? []), cur.id])];
             for (const w of this.host.sockets()) if (w.getAtt().userId === cur.id) this.send(w, { type: 'notice', text: '房主请你离开了座位，可以继续观战' });
           }
-          m.seats[msg.seat] = cur === null ? { kind: 'ai', name: this.aiName() } : null;
+          m.seats[msg.seat] = cur === null ? this.newAi() : null;
         } else if (m.status === 'playing' && cur?.kind === 'human') {
           // 对局中：把掉线的真人座位永久交给 AI（名字不变）
           if (this.online().has(cur.id)) return this.send(ws, { type: 'error', msg: `${cur.name} 还在线，不能接管` });
@@ -306,7 +308,7 @@ export class RoomCore {
       }
       case 'start': {
         if (!isHost || m.status !== 'waiting') return;
-        if (m.config.fillAi) for (let i = 0; i < m.seats.length; i++) if (!m.seats[i]) m.seats[i] = { kind: 'ai', name: this.aiName() };
+        if (m.config.fillAi) for (let i = 0; i < m.seats.length; i++) if (!m.seats[i]) m.seats[i] = this.newAi();
         m.seats = m.seats.filter((x) => x !== null);
         if (m.seats.length < 2) {
           m.seats = [...m.seats, ...Array(m.config.seats - m.seats.length).fill(null)];
@@ -324,6 +326,16 @@ export class RoomCore {
         this.afterChange();
         break;
       }
+      case 'aiLevel': {
+        // 房主给等待中的 AI 座位换档位
+        if (!isHost || m.status !== 'waiting' || !Number.isInteger(msg.seat)) return;
+        const cur = m.seats[msg.seat];
+        if (cur?.kind !== 'ai') return;
+        m.seats[msg.seat] = { kind: 'ai', name: cur.name, ...(aiLevelOf(msg.level) === 'novice' ? { level: 'novice' as const } : {}) };
+        this.saveMeta();
+        this.broadcastRoom();
+        break;
+      }
       case 'chat': {
         const text = String(msg.text || '').slice(0, 200).trim();
         if (!text) return;
@@ -334,6 +346,12 @@ export class RoomCore {
   }
 
   // ---------- 对局 ----------
+
+  /** 新放上去的 AI：档位按房间设置的默认档位 */
+  private newAi(): Occupant {
+    const lv = aiLevelOf(this.meta!.config.aiLevel);
+    return { kind: 'ai', name: this.aiName(), ...(lv === 'novice' ? { level: lv } : {}) };
+  }
 
   private aiName() {
     const used = new Set(this.meta!.seats.map((x) => x?.name));
@@ -347,7 +365,7 @@ export class RoomCore {
     m.status = 'playing';
     m.startedAt = Date.now();
     m.config.seats = m.seats.length;
-    m.players = (m.seats as Occupant[]).map((o) => ({ name: o.name, ai: o.kind === 'ai' }));
+    m.players = (m.seats as Occupant[]).map(seatSetupOf);
     this.saveMeta();
     this.host.store.clearMoves();
     this.game = new Game(this.setup());
@@ -510,7 +528,9 @@ export class RoomCore {
     let v: Choice | null = why === 'react' ? defaultResponse(d) : null;
     if (v === null) {
       try {
-        v = aiChoose(g, d);
+        // AI 座位按它的档位；掉线托管、超时代选替真人做决定，用冒险者
+        const o = this.meta!.seats[seat];
+        v = aiChoose(g, d, why === 'ai' && o?.kind === 'ai' ? aiLevelOf(o.level) : 'adventurer');
       } catch {
         v = d.options[0].v;
       }
@@ -546,7 +566,8 @@ export class RoomCore {
       const dg = digestGame(s);
       // 金冠币：每个正式账号座位（开局时是真人、现在还是本人）按服务端局面结算；真人对手数按开局名单算
       const humanSeats = setup.map((x, i) => (x && !x.ai ? i : -1)).filter((i) => i >= 0);
-      const coins = players.flatMap((p, i) => (p.userId ? [{ userId: p.userId, input: earnInputOf(s, i, { humans: humanSeats.filter((j) => j !== i).length }) }] : []));
+      const levels = setup.map((x) => aiLevelOf(x?.aiLevel));
+      const coins = players.flatMap((p, i) => (p.userId ? [{ userId: p.userId, input: earnInputOf(s, i, { humans: humanSeats.filter((j) => j !== i).length, levels }) }] : []));
       this.host.record({
         roomId: m.id, players, winner: w ? { userId: w.userId, name: w.name, character: w.character } : null,
         reason: s.winReason ?? '', rounds: s.round, options: m.config.options, finishedAt: Date.now(),
@@ -573,7 +594,7 @@ export class RoomCore {
     const on = new Set(socks.map((a) => a.userId));
     const seats: (Seat | null)[] = m.seats.map((o, i) => {
       if (!o) return null;
-      if (o.kind === 'ai') return { name: o.name, ai: true };
+      if (o.kind === 'ai') return { name: o.name, ai: true, aiLevel: aiLevelOf(o.level) };
       return { userId: o.id, name: o.name, online: on.has(o.id), proxy: this.proxied.has(i), ...(o.look ? { look: o.look } : {}) };
     });
     const seated = new Set(m.seats.map((o) => (o?.kind === 'human' ? o.id : '')));
@@ -658,6 +679,9 @@ const clampSec = (v: unknown, def: number, max: number) => {
   return Number.isFinite(n) ? Math.max(0, Math.min(max, Math.round(n))) : def;
 };
 
+/** 开局座位名单的一项（AI 档位只在新手档时写，旧数据缺省就是冒险者） */
+const seatSetupOf = (o: Occupant) => ({ name: o.name, ai: o.kind === 'ai', ...(o.kind === 'ai' && o.level === 'novice' ? { aiLevel: 'novice' as const } : {}) });
+
 export function sanitizeConfig(c: Partial<RoomConfig> | undefined): RoomConfig {
   const o: Partial<GameOptions> = c?.options ?? DEFAULT_OPTIONS;
   const trophy = ([7, 6, 5, 3] as const).find((x) => x === Number(o.trophy)) ?? 7;
@@ -674,6 +698,7 @@ export function sanitizeConfig(c: Partial<RoomConfig> | undefined): RoomConfig {
     },
     seats: Math.max(2, Math.min(6, Math.round(Number(c?.seats) || 4))),
     fillAi: c?.fillAi !== false,
+    aiLevel: aiLevelOf(c?.aiLevel),
     turnTimeout: clampSec(c?.turnTimeout, DEFAULT_TURN_TIMEOUT, 600),
     reactTimeout: clampSec(c?.reactTimeout, DEFAULT_REACT_TIMEOUT, 120),
   };
