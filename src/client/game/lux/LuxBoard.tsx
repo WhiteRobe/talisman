@@ -209,21 +209,29 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
       svg.style.removeProperty('--map-par');
       if (luxPar.bx || luxPar.by || luxPar.fx || luxPar.fy) setPar(0, 0, 0, 0);
     };
-    const apply = () => {
-      raf = 0;
-      const k = lv('parallax');
-      if (!k || document.hidden) return reset();
-      x += (tx - x) * 0.18;
-      y += (ty - y) * 0.18;
+    /** 按当前的偏移写到 SVG 和画布上 */
+    const write = (k: number) => {
       const B = 6 * k, F = 4 * k;
       // 屏幕像素 → 版图坐标（SVG 里 CSS 的 px 就是 viewBox 的单位）
       const cam = S.cam, sz = S.size;
       const s = sz.w && cam.w ? Math.min(sz.w / cam.w, sz.h / cam.h) : 1;
       svg.style.setProperty('--map-par', `${((-x * B) / s).toFixed(2)}px ${((-y * B) / s).toFixed(2)}px`);
       setPar(-x * B, -y * B, x * F, y * F);
+    };
+    const apply = () => {
+      raf = 0;
+      const k = lv('parallax');
+      if (!k || document.hidden) return reset();
+      x += (tx - x) * 0.18;
+      y += (ty - y) * 0.18;
+      write(k);
       if (Math.abs(tx - x) + Math.abs(ty - y) > 0.004) raf = requestAnimationFrame(apply);
     };
-    reparallax.current = () => { if (!raf && (x || y)) raf = requestAnimationFrame(apply); };
+    // 镜头缩放后同一帧里按新比例重写偏移（偏移存的是版图单位，等下一帧才改的话，这一帧内容会按旧比例偏出去再弹回来）
+    reparallax.current = () => {
+      const k = lv('parallax');
+      if ((x || y) && k && !document.hidden) write(k);
+    };
     const move = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || map.classList.contains('dragging') || !lv('parallax')) return;
       const r = map.getBoundingClientRect();

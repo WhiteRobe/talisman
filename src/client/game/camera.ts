@@ -12,6 +12,8 @@ type Rect = [number, number, number, number];
 
 /** 最多放大几倍：版图越大越能放大（单块角落版图本来就不大，基本不放大） */
 export const maxZoom = (W: number) => Math.max(1, Math.min(2.8, W / 1300));
+/** 玩家手动缩放（滚轮、捏合、按钮）能放大到的上限：比跟随时多一点。camFrom 和滚轮缩放共用，免得两边上限不一样时镜头在最大倍数处被推着走 */
+export const userZoomMax = (W: number) => maxZoom(W) * 1.5;
 
 /**
  * 视口宽高比为 A 时，放大倍数 1 对应的视口：整张版图刚好装下。
@@ -28,7 +30,7 @@ const clampAxis = (c: number, size: number, total: number) => (size >= total ? (
 
 /** cx / cy 是整个视口的中心；纵向按没被托盘挡住的那部分来限位：放大后能把版图下沿拖到托盘上方 */
 export function camFrom(W: number, H: number, z: number, cx: number, cy: number, A = W / H, f = 0): Cam {
-  const zz = Math.max(1, Math.min(maxZoom(W) * 1.5, z));
+  const zz = Math.max(1, Math.min(userZoomMax(W), z));
   const [w0, h0] = camBase(W, H, A, f);
   const w = w0 / zz, h = h0 / zz;
   const hv = h * (1 - f);
@@ -63,6 +65,10 @@ export function useAnimatedCam(target: Cam, instant: boolean, turn?: unknown): C
   const cur = useRef(target);
   const raf = useRef(0);
   const lastTurn = useRef(turn);
+  // 玩家亲手拖动 / 缩放：这一次渲染就用新镜头，不等 effect 里 setCam 再渲染一遍。
+  // 否则镜头总比输入晚一次渲染，期间到来的滚轮 / 捏合事件按旧镜头算缩放中心，画面就会来回跳
+  const snap = instant ? target : null;
+  if (snap) cur.current = snap;
   useEffect(() => {
     const turned = turn !== lastTurn.current;
     lastTurn.current = turn;
@@ -75,7 +81,7 @@ export function useAnimatedCam(target: Cam, instant: boolean, turn?: unknown): C
     const far = !!prefs.value.turbo && (Math.abs(from.x + from.w / 2 - target.x - target.w / 2) > from.w / 2 || Math.abs(from.y + from.h / 2 - target.y - target.h / 2) > from.h / 2 || Math.abs(Math.log(from.w / target.w)) > 0.3);
     if (instant || same || !k || far) {
       cur.current = target;
-      setCam(target);
+      setCam((c) => (c.x === target.x && c.y === target.y && c.w === target.w && c.h === target.h ? c : target));
       return;
     }
     const t0 = performance.now();
@@ -101,5 +107,5 @@ export function useAnimatedCam(target: Cam, instant: boolean, turn?: unknown): C
     raf.current = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf.current);
   }, [target.x, target.y, target.w, target.h]);
-  return cam;
+  return snap ?? cam;
 }

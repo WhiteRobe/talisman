@@ -30,6 +30,8 @@ import { heraldFor, type Herald } from './explain';
 import { pushVfx } from './vfx/bus';
 import { RespBar, SkipNote, answered, pendingAuto, useAutoResponder } from './respond';
 import { Hand } from './Hand';
+import { Icon } from '../icons';
+import { WantedBoard } from './WantedBoard';
 import { SpaceInfo } from './SpacePeek';
 import { CharPick } from './CharPick';
 import { LuxRoot, afterFinale } from './lux/LuxRoot';
@@ -625,8 +627,10 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
             ] as [BoardId, string, boolean][]).filter((x) => x[2]).map(([b, name]) => {
               const n = b === 'main' ? 0 : view.players.filter((p) => alive(p) && (boardOf(p.space) === b || (b === 'tower' && p.space === 'i0' && !view.ext.dragonChallenge))).length;
               return (
-                <button class={`bm ${boardTab === b ? 'on' : ''}`} title={b === 'main' ? '看整张拼好的版图' : `单独放大看${name}`} onClick={() => setBoardTab(b)}>
-                  <span>{name}</span>{n > 0 && <i>{n}</i>}
+                <button class={`bm bm-${b} ${boardTab === b ? 'on' : ''}`} title={b === 'main' ? '看整张拼好的版图' : `单独放大看${name}${n ? `（${n} 人在这里）` : ''}`} aria-pressed={boardTab === b} onClick={() => setBoardTab(b)}>
+                  <i class="bm-ic" aria-hidden="true"><Icon name={BOARD_ICON[b]} /></i>
+                  <span>{name}</span>
+                  {n > 0 && <b class="bm-n" aria-label={`${n} 人`}>{n}</b>}
                 </button>
               );
             })}
@@ -671,7 +675,11 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
               </div>
             </div>
           )}
-          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" aria-label="旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>}>
+          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={<>
+            {ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" aria-label="旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>}
+            {/* 城门通缉榜：挂在镜头按钮下面，不压版图格子 */}
+            {view.options.packs.includes('city') && (shownBoard === 'city' || shownBoard === 'main') && <WantedBoard view={view} onCard={(id) => setPeek({ card: id })} />}
+          </>}>
             {(cam, setLock) => <>
               <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} tipMark={mark} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
             {fx && <FxLayer fx={fx} names={names} held={held && !held.herald ? <HoldMark key={held.id} mode={held.mode} session={session} /> : null} leaving={leaving} onClick={() => (hold.current ? resume() : next())} from={(() => {
@@ -850,6 +858,9 @@ function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView) {
   return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${Math.max(4, left)}px`, top: `${top}px`, ...(z > 1 ? { scale: String(z), transformOrigin: 'left top' } : {}) }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
 }
 
+/** 版图切换栏上每块版图的徽记 */
+const BOARD_ICON: Record<BoardId, string> = { main: 'crown', dungeon: 'key', city: 'castle', highland: 'mountain', woodland: 'tree', deep: 'web', tower: 'dragon' };
+
 type Geo = ReturnType<typeof boardGeometry>;
 type Rect = [number, number, number, number];
 /** 全景里某块扩展版图实际摆放后的外接矩形（含拐角格的附加区、深渊的国度卡；已经按旋转换算过） */
@@ -879,7 +890,12 @@ function CamView({ geo, focus, frame, aspect, inset, camKey, turn, extra, childr
 }) {
   const userCam = useRef(false);
   const camMode = prefs.value.camMode ?? 'follow';
-  const lock = prefs.value.cams?.[camKey];
+  // 拖动 / 滚轮 / 捏合时的镜头先放在这里（只重画版图这一块），停手后再写进设置：
+  // 每一帧都写设置会让整个对局界面重渲染、还要同步写 localStorage，缩放时掉帧
+  const [live, setLive] = useState<{ key: string; l: CamLock } | null>(null);
+  const save = useRef<{ t: number; flush: () => void } | null>(null);
+  useEffect(() => () => { if (save.current) { clearTimeout(save.current.t); save.current.flush(); } }, []);
+  const lock = live && live.key === camKey ? live.l : prefs.value.cams?.[camKey];
   const target = camMode === 'lock' && lock
     ? camFrom(geo.w, geo.h, lock.z, lock.cx, lock.cy, aspect, inset)
     : frame
@@ -892,7 +908,18 @@ function CamView({ geo, focus, frame, aspect, inset, camKey, turn, extra, childr
   const cam = useAnimatedCam(target, instant, turn);
   const setLock = (l: CamLock, fromUser = true) => {
     userCam.current = fromUser;
-    setPrefs({ camMode: 'lock', cams: { ...prefs.value.cams, [camKey]: l } });
+    if (save.current) clearTimeout(save.current.t);
+    save.current = null;
+    if (!fromUser) {
+      setLive(null);
+      setPrefs({ camMode: 'lock', cams: { ...prefs.value.cams, [camKey]: l } });
+      return;
+    }
+    setLive({ key: camKey, l });
+    if (camMode !== 'lock') setPrefs({ camMode: 'lock' });
+    const key = camKey;
+    const flush = () => { save.current = null; setPrefs({ cams: { ...prefs.value.cams, [key]: l } }); };
+    save.current = { t: window.setTimeout(flush, 300), flush };
   };
   const cur = (): CamLock => camLockOf(geo.w, geo.h, cam, inset);
   return (
