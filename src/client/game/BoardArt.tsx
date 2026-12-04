@@ -8,6 +8,7 @@
 //      线宽按屏幕像素算（non-scaling-stroke），镜头怎么缩放都一样细；整块版图外缘再描粗一点；
 //   3. 名牌：每格左上角一张小羊皮纸标签写中文格名；镜头放大到 DETAIL_ZOOM 以上时多一行规则摘要。
 //      名牌绕格子中心转 -up 度，版图怎么转（全景里林地整体转了 180°，玩家还能再转），文字都正着朝上、待在屏幕上这格的左上角。
+import { useRef } from 'preact/hooks';
 import { unionPath } from './outline';
 import { DETAIL_ZOOM, plateBox, type RedrawPlan } from './board-art';
 
@@ -25,7 +26,10 @@ export function BoardArt({ plan, up = 0, zoom = 1, classic }: {
   const pre = `ba-${plan.board}`;
   const crop = classic.crop ?? [0, 0, classic.w, classic.h];
   const all: Rect[] = plan.cells.flatMap((c) => [c.rect, ...c.extra]);
-  const detail = zoom >= DETAIL_ZOOM;
+  // 规则摘要的开关带一点回差：捏合缩放在门槛附近来回时，名牌不会一帧一变地伸缩
+  const det = useRef(zoom >= DETAIL_ZOOM);
+  det.current = det.current ? zoom >= DETAIL_ZOOM * 0.92 : zoom >= DETAIL_ZOOM;
+  const detail = det.current;
   const cellPaths = plan.cells.map((c) => unionPath([c.rect, ...c.extra], 0, 0));
   const outer = unionPath(all, 0, 0);
   return (

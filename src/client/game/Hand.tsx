@@ -5,6 +5,7 @@ import type { GameView, PlayerView } from '../../engine/view';
 import { TYPE_ICON, cardArt, hasCardArt, hideOnError } from '../art';
 import { hoverCard, hoverCardProps } from './Panels';
 import { isRare } from './lux/rare';
+import { Icon } from '../icons';
 
 /** 小卡：插画 + 名字，悬停看大卡面（版图下的手牌、格子悬停卡里的冒险牌共用） */
 export function MiniCard({ id, n, hot, tag, onClick, title, cls = '' }: {
@@ -92,11 +93,11 @@ export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string)
   if (!me || !me.char || me.out || view.phase === 'over') return null;
   const d = view.decision && view.decision.seat === me.seat ? view.decision : null;
   const opts = d ? cardOptions(me, d.options) : new Map<number, Option[]>();
-  const groups: { key: string; title: string; list: CardInst[] }[] = [
-    { key: 'obj', title: '物品', list: me.objects },
-    { key: 'fol', title: '随从', list: me.followers },
-    { key: 'sp', title: '法术', list: me.spells },
-    { key: 'tro', title: '战利品', list: me.trophies },
+  const groups: { key: string; title: string; icon: string; list: CardInst[] }[] = [
+    { key: 'obj', title: '物品', icon: 'object', list: me.objects },
+    { key: 'fol', title: '随从', icon: 'follower', list: me.followers },
+    { key: 'sp', title: '法术', icon: 'spell', list: me.spells },
+    { key: 'tro', title: '战利品', icon: 'trophy', list: me.trophies },
   ];
   const extras = [
     ...(me.path ? [{ id: me.path, k: '路途' }] : []),
@@ -131,7 +132,7 @@ export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string)
         <div class="hand-row">
           {groups.filter((g) => g.list.length).map((g) => (
             <div class={`hand-grp g-${g.key}`} key={g.key}>
-              <small class="hand-grp-t">{g.title}</small>
+              <small class="hand-grp-t"><Icon name={g.icon} />{g.title}</small>
               <div class="hand-cards">
                 {g.list.map((c, i) => {
                   const o = opts.get(c.uid);
@@ -152,7 +153,7 @@ export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string)
           ))}
           {extras.length > 0 && (
             <div class="hand-grp g-ext">
-              <small class="hand-grp-t">林地 / 任务</small>
+              <small class="hand-grp-t"><Icon name="quest" />林地 / 任务</small>
               <div class="hand-cards">{extras.map((x, i) => <div class="hand-slot" style={{ '--i': i } as Record<string, number>}><MiniCard id={x.id} tag={x.k} onClick={() => onCard(x.id)} /></div>)}</div>
             </div>
           )}

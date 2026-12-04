@@ -803,8 +803,6 @@ fieldset:disabled .pack-pill { cursor: not-allowed; opacity: 0.75; }
 
 /* 单看角落版图时，空角里垫着的主版图压暗一点 */
 .hole-dim { fill: #120a05; opacity: 0.55; }
-/* 全景拼图的空隙：深色桌面 */
-.table-bg { fill: #2a1a0e; }
 /* 重绘版图（BoardArt.tsx，方案 B）：细金格线 + 暗色外晕（线宽是屏幕像素），左上角小羊皮纸名牌 */
 .ba-grid path { fill: none; stroke-linejoin: miter; }
 .ba-halo { stroke: #0c0703; stroke-width: 4.5px; opacity: 0.55; }
@@ -872,9 +870,9 @@ fieldset:disabled .pack-pill { cursor: not-allowed; opacity: 0.75; }
 
 /* 版图镜头控件 */
 .cam-bar { position: absolute; top: 8px; right: 8px; z-index: 7; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-.cam-bar button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 16px; line-height: 1;
+.cam-bar > button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 16px; line-height: 1;
   background: #1b130cd8; border: 1px solid #c8a868; color: var(--parch); opacity: 0.85; box-shadow: 0 2px 6px #0008; }
-.cam-bar button:hover { opacity: 1; border-color: var(--gold); color: var(--gold); }
+.cam-bar > button:hover { opacity: 1; border-color: var(--gold); color: var(--gold); }
 .cam-bar .cam-mode { width: auto; border-radius: 999px; padding: 0 12px; font-size: 13px; font-family: var(--serif); }
 .cam-bar .cam-mode.lock { background: linear-gradient(#e8b830, #b8862a); color: #2a1a08; border-color: #fff0b0; }
 .map { cursor: grab; touch-action: none; }
@@ -1111,7 +1109,7 @@ select option { background: #241710; color: var(--parch); }
 .g-center { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding-top: 4px; }
 .board-tabs { align-self: center; margin-bottom: 8px; position: relative; z-index: 2; }
 .board-wrap { flex: 1 1 0; min-height: 0; width: 100%; max-width: none !important; display: flex; }
-.map.fill { width: 100%; height: 100%; aspect-ratio: auto; max-height: none; background: #1a110a; border-radius: 16px; overflow: hidden; }
+.map.fill { width: 100%; height: 100%; aspect-ratio: auto; max-height: none; background: #24160c; border-radius: 16px; overflow: hidden; }
 .map.fill svg { width: 100%; height: 100%; }
 /* 版图上不出现选中文字的效果 */
 .map, .map *, .board-wrap, .cam-bar, .radar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1125,19 +1123,44 @@ select option { background: #241710; color: var(--parch); }
 .sky-bodies.night .sky-sun { transform: translateY(70px) rotate(-40deg); opacity: 0; }
 .g-center { position: relative; }
 
-/* =================== 版图书签（左侧竖排），昼夜徽章 =================== */
-.board-wrap { padding-left: 34px; }
-.bookmarks { position: absolute; left: 0; top: 56px; bottom: 16px; width: 40px; z-index: 0; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-.bm { pointer-events: auto; position: relative; width: 40px; padding: 12px 0 16px 4px; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: linear-gradient(90deg, #5a2a14, #7a3a1c 60%, #4a2010); color: #f3e2b0; border-radius: 6px 0 0 6px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 0px)); box-shadow: -3px 3px 8px #0009; transform: translateX(6px); transition: transform 0.2s, background 0.2s; }
-.bm::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 10px; background: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateY(9px); }
-.bm span { writing-mode: vertical-rl; font: 700 14px var(--serif); letter-spacing: 4px; }
-.bm i { font: 700 11px var(--sans); font-style: normal; background: #c0392b; color: #fff; border-radius: 999px; min-width: 18px; height: 18px; display: grid; place-items: center; }
-.bm:hover { transform: translateX(0); }
-.bm.on { transform: translateX(-4px); background: linear-gradient(90deg, #a07018, #e8b830 60%, #8a5a10); color: #2a1608; }
-.bm.on i { background: #2a1608; color: #ffe08a; }
-.bm-sky { pointer-events: auto; margin-top: auto; position: relative; width: 52px; height: 52px; margin-left: -6px; border-radius: 50%; overflow: hidden; cursor: help;
+/* =================== 版图切换栏（版图左侧竖排的徽记按钮），昼夜徽章 =================== */
+/* 每块版图一枚圆徽记 + 下面一行短名；选中的按这块版图的主题色点亮、微微放大；有人在那块版图上时右上角红点写人数。
+   整栏放在版图画框左边的留白里，不压版图、不被左栏挡住 */
+.board-wrap { padding-left: 54px; }
+.bookmarks { position: absolute; left: 0; top: 48px; bottom: 12px; width: 50px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.bm { --bm: #e8b830; pointer-events: auto; position: relative; width: 50px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #d8c49a; }
+.bm-main { --bm: #e8b830; }
+.bm-dungeon { --bm: #a77ae0; }
+.bm-city { --bm: #e0774f; }
+.bm-highland { --bm: #7fb2e6; }
+.bm-woodland { --bm: #6cc25a; }
+.bm-deep { --bm: #45c0b0; }
+.bm-tower { --bm: #e8504a; }
+.bm-ic { position: relative; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal;
+  background: radial-gradient(circle at 40% 32%, #4a3420, #1b120a 75%); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bm) 55%, #2a1a08), 0 3px 8px #000a;
+  transition: transform 0.18s cubic-bezier(.2,1.4,.4,1), box-shadow 0.2s, background 0.2s; }
+.bm-ic .tl-ic { width: 26px; height: 26px; filter: saturate(.7) brightness(.85); transition: filter 0.2s; }
+.bm span { font: 700 10.5px/1.15 var(--serif); letter-spacing: .5px; white-space: nowrap; text-shadow: 0 1px 2px #000; transition: color 0.2s; }
+.bm:hover .bm-ic { transform: translateY(-1px) scale(1.06); box-shadow: 0 0 0 2px var(--bm), 0 4px 10px #000c; }
+.bm:hover .bm-ic .tl-ic { filter: none; }
+.bm:hover span { color: #fff1c8; }
+.bm:focus-visible { outline: none; }
+.bm:focus-visible .bm-ic { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--bm); }
+.bm.on .bm-ic { transform: scale(1.1); background: radial-gradient(circle at 40% 32%, color-mix(in srgb, var(--bm) 75%, #fff), color-mix(in srgb, var(--bm) 60%, #1b120a) 80%);
+  box-shadow: 0 0 0 2px #fff3c8, 0 0 0 3.5px var(--bm), 0 0 16px color-mix(in srgb, var(--bm) 70%, transparent), 0 4px 10px #000c; }
+.bm.on .bm-ic .tl-ic { filter: drop-shadow(0 1px 1px #0008); }
+.bm.on span { color: var(--bm); filter: brightness(1.25); }
+.bm-n { position: absolute; top: -3px; right: 1px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center;
+  font: 700 10.5px var(--sans); color: #fff; background: #c0392b; box-shadow: 0 0 0 1.5px #1b130c, 0 1px 3px #000a; }
+@media (max-width: 760px) {
+  .board-wrap { padding-left: 42px; }
+  .bookmarks { width: 40px; top: 44px; gap: 6px; }
+  .bm { width: 40px; }
+  .bm-ic { width: 30px; height: 30px; }
+  .bm-ic .tl-ic { width: 21px; height: 21px; }
+  .bm span { font-size: 9.5px; letter-spacing: 0; }
+}
+.bm-sky { pointer-events: auto; margin-top: 10px; position: relative; flex: none; width: 52px; height: 52px; margin-left: 0; border-radius: 50%; overflow: hidden; cursor: help;
   background: radial-gradient(circle at 50% 35%, #4a6ab0, #1a2a50); box-shadow: 0 0 0 2px #1b130c, 0 0 0 4px #c9962e, 0 4px 10px #000a; transition: background 1.5s; }
 .bm-sky.night { background: radial-gradient(circle at 50% 35%, #1a2050, #05081a); }
 .bm-sky .sky-sun, .bm-sky .sky-moon { top: 4px; left: 4px; right: auto; width: 44px; height: 44px; }
@@ -1261,7 +1284,8 @@ select option { background: #241710; color: var(--parch); }
 .tray-card .card { width: 58px; }
 .tray-card .card .card-head, .tray-card .card .card-type { display: none; }
 /* 版图一栏太窄（约 900 宽的窗口）放不下“问句牌 + 选项”时，选项换到下一行，不会被挤没 */
-.tray-opts { flex: 1 1 240px; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px 2px; margin-top: -8px; scrollbar-width: thin; }
+/* 选项横向滚动（overflow-x 会连带把纵向也裁掉）：上、左留够空间给数字徽章（-7px）+ 悬停抬起（-6px）+ 推荐角标，再用负外边距抵消，托盘高度不变 */
+.tray-opts { flex: 1 1 240px; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 14px 8px 2px; margin: -14px -6px 0 -8px; scrollbar-width: thin; }
 .tile { position: relative; flex: 1 1 0; min-width: 118px; max-width: 210px; padding: 8px 10px 7px; border-radius: 10px; cursor: pointer; text-align: left;
   display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center;
   background: linear-gradient(#fff6dc, #ead39e); color: #3a2410; border: 1px solid #8a5a1c; box-shadow: 0 3px 0 #6a4418, 0 6px 12px #0008;
@@ -1994,13 +2018,18 @@ select option { background: #241710; color: var(--parch); }
 /* =================== 左栏：玩家列表（可滚动）+ 下方常驻的手牌栏（不再盖在版图上） =================== */
 .g-left { overflow: visible; }
 .g-players { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
-.g-left .hand { position: relative; left: auto; bottom: auto; flex: none; max-width: none; width: 100%; z-index: 15; }
-.g-left .hand-tab { width: 100%; }
-.g-left .hand.min .hand-tab { border-radius: 10px; }
-.g-left .hand-row { flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; overflow: visible; padding: 8px 8px 6px; border-radius: 0 0 12px 12px; }
+/* 手牌是一块随牌数伸缩的小面板：标签和牌区一样宽（谁宽听谁的），牌少时整块收窄，不在左栏里拉出一大片空框 */
+.g-left .hand { position: relative; left: auto; bottom: auto; flex: none; align-self: flex-start; width: max-content; min-width: 120px; max-width: 100%; align-items: stretch; z-index: 15; }
+.g-left .hand-tab { width: auto; border-radius: 10px 10px 0 0; }
+.g-left .hand-tab em { margin-left: auto; }
+.g-left .hand.min .hand-tab, .g-left .hand-tab.empty { border-radius: 10px; }
+.g-left .hand-row { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; overflow: visible; padding: 7px 9px 8px; border-radius: 0 0 12px 12px;
+  border-top: 1px dashed #8a6a3a66; background: linear-gradient(#241709f0, #1b130cf0); }
 .g-left .hand-grp + .hand-grp { padding-left: 0; border-left: 0; }
-.g-left .hand-grp { max-width: 100%; }
+.g-left .hand-grp { max-width: 100%; gap: 4px; }
 .g-left .hand-cards { flex-wrap: wrap; row-gap: 6px; }
+.hand-grp-t { display: flex; align-items: center; gap: 3px; line-height: 14px; }
+.hand-grp-t .tl-ic { width: 14px; height: 14px; }
 /* 左栏里卡牌靠左，菜单往右展开（可以伸到版图上方），不被左栏边缘裁掉 */
 .g-left .hand-menu { left: 0; transform: none; bottom: calc(100% + 6px); }
 
@@ -2478,17 +2507,55 @@ html:not(.lux-glow-off) .tfx-face:has(> .card.type-spell)::before { background: 
 .set-fight-note { bottom: 8%; font-size: 13px; }
 .set-try { margin-left: 8px; }
 
-/* 城门通缉榜：木告示板 + 钉着的羊皮纸通缉令 */
-.wanted-board { fill: #5a3a1c; stroke: #2a1808; stroke-width: 4; filter: drop-shadow(0 6px 8px #000a); }
-.wanted-inner { fill: none; stroke: #8a6236; stroke-width: 2; stroke-dasharray: 2 6; opacity: .7; }
-.wanted-plank { fill: #3a2410; stroke: #c9962e; stroke-width: 2.5; }
-.wanted-nail { fill: #c9a050; stroke: #3a2410; stroke-width: 2; }
-.wanted-title { fill: #ffe08a; font: 800 26px var(--serif); letter-spacing: 6px; text-anchor: middle; paint-order: stroke; stroke: #1b0e04; stroke-width: 4px; }
-.wanted-paper { fill: #f1e0b4; stroke: #a07a40; stroke-width: 2; filter: drop-shadow(0 3px 3px #0008); }
-.wanted-pin { fill: #b8321f; stroke: #5a1008; stroke-width: 2; }
-.wanted-tag { fill: #a8321f; font: 900 24px var(--serif); letter-spacing: 4px; text-anchor: middle; }
-.wanted-rule { stroke: #a07a40; stroke-width: 1.5; stroke-dasharray: 3 3; }
-.wanted-name { fill: #2b1d10; font: 700 22px var(--serif); text-anchor: middle; }
+/* 城门通缉榜（WantedBoard.tsx）：挂在版图右上角镜头按钮下面的小木告示板，钉着几张羊皮纸通缉令；可以收成一颗小徽章 */
+.cam-bar .wanted-board, .cam-bar .wb-pill { margin-top: 6px; }
+.cam-bar .wb-pill { width: auto; opacity: 1; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 9px 0 7px; border-radius: 999px; cursor: pointer;
+  font: 700 12.5px var(--serif); color: #ffe08a; background: linear-gradient(#5a3a1c, #3a2410); border: 1px solid #c9962e; box-shadow: 0 3px 10px #000a;
+  animation: wb-in .25s cubic-bezier(.2,1.3,.4,1) both; }
+.cam-bar .wb-pill .tl-ic { width: 20px; height: 20px; }
+.cam-bar .wb-pill b { min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; font: 700 10.5px var(--sans); color: #fff; background: #b8321f; }
+.cam-bar .wb-pill:hover { border-color: #ffe08a; color: #fff3c8; }
+.wanted-board { width: 124px; display: flex; flex-direction: column; gap: 7px; padding: 0 7px 9px; border-radius: 9px; transform-origin: top right;
+  background: repeating-linear-gradient(0deg, #0000 0 17px, #0000002a 17px 19px), linear-gradient(100deg, #6a4422, #4a2e16 45%, #5a3a1c 70%, #3e2612);
+  border: 1px solid #2a1808; box-shadow: inset 0 0 0 1px #c9962e55, 0 8px 18px #000b; animation: wb-in .3s cubic-bezier(.2,1.2,.4,1) both; }
+@keyframes wb-in { from { opacity: 0; transform: translateY(-8px) scale(.92); } }
+.wb-head { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 -7px; padding: 4px 6px; border-radius: 8px 8px 0 0; cursor: pointer;
+  font: 800 13px var(--serif); letter-spacing: 3px; color: #ffe08a; text-shadow: 0 1px 0 #000; background: linear-gradient(#3a2410, #2a1808); border: 0; border-bottom: 1px solid #c9962e88; }
+.wb-head .tl-ic { width: 18px; height: 18px; }
+.wb-head em { font-style: normal; font-size: 10px; color: #c9a060; margin-left: 2px; letter-spacing: 0; }
+.wb-head:hover em { color: #ffe08a; }
+.wb-item { position: relative; }
+.wb-slip { position: relative; width: 100%; display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 5px; padding: 7px 7px 6px; cursor: zoom-in; text-align: left;
+  border-radius: 3px; border: 1px solid #a07a40; color: #2b1d10; font: 700 13px var(--serif);
+  background: radial-gradient(circle at 70% 20%, #fff6dc, #ecd8a6 60%, #d8bf86); box-shadow: 0 3px 5px #0009;
+  transform: rotate(var(--tilt, 0deg)); transition: transform .15s, box-shadow .15s; }
+.wb-slip .tl-ic { width: 24px; height: 24px; }
+.wb-slip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb-slip.wb-char { background: radial-gradient(circle at 70% 20%, #fff0e6, #e8d0b8 60%, #d4b08e); }
+.wb-pin { position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a70, #b8321f 60%, #5a1008); box-shadow: 0 1px 2px #000a; }
+.wb-item:hover .wb-slip, .wb-item.open .wb-slip { transform: rotate(0) translateY(-2px) scale(1.04); box-shadow: 0 0 0 2px #ffd84a, 0 6px 10px #000a; }
+/* 说明：从纸条左边弹出（告示板在版图右边），和纸条之间留一道看不见的桥，鼠标移进去也不会消失 */
+.wb-tip { position: absolute; top: -6px; right: calc(100% + 10px); z-index: 3; width: 236px; padding: 9px 11px 8px; border-radius: 10px; cursor: default;
+  background: linear-gradient(#fbf1d6, #ecd9a8); color: #3a2410; border: 1px solid #8a5a1c; box-shadow: 0 10px 24px #000c; text-align: left;
+  animation: wb-tip-in .18s ease-out both; }
+.wb-tip::before { content: ''; position: absolute; top: 0; bottom: 0; right: -12px; width: 12px; }
+.wb-tip::after { content: ''; position: absolute; top: 16px; right: -7px; width: 12px; height: 12px; background: #f3e4bc; border: solid #8a5a1c; border-width: 1px 1px 0 0; transform: rotate(45deg); }
+@keyframes wb-tip-in { from { opacity: 0; transform: translateX(6px); } }
+.wb-tip-t { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; font: 800 14px var(--serif); color: #8a2a14; }
+.wb-tip-t .tl-ic { width: 20px; height: 20px; }
+.wb-tip p { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 6px; align-items: start; margin: 4px 0 0; font: 12.5px/1.5 var(--sans); }
+.wb-tip p .tl-ic { width: 16px; height: 16px; margin-top: 2px; }
+.wb-zoom { display: inline-flex; align-items: center; gap: 4px; margin-top: 7px; padding: 3px 10px; border-radius: 999px; cursor: zoom-in;
+  font: 700 12px var(--serif); color: #3a2410; background: #fff8e6; border: 1px solid #b8964a; }
+.wb-zoom .tl-ic { width: 15px; height: 15px; }
+.wb-zoom:hover { background: #ffe08a; }
+@media (max-width: 760px) {
+  .wanted-board { width: 104px; padding: 0 5px 7px; gap: 6px; }
+  .wb-head { margin: 0 -5px; }
+  .wb-slip { grid-template-columns: 20px minmax(0, 1fr); font-size: 12px; padding: 6px 5px 5px; }
+  .wb-slip .tl-ic { width: 20px; height: 20px; }
+  .wb-tip { width: min(220px, 62vw); }
+}
 
 /* ---------- 键盘焦点：用 Tab 走到的控件统一描一圈金边（鼠标点击不显示） ---------- */
 button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

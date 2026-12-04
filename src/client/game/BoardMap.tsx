@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../../data';
 import { prefs } from '../store';
 import { fxLevel } from '../fxlevel';
-import { camBase, type Cam, type CamLock } from './camera';
+import { camBase, camFrom, camLockOf, userZoomMax, type Cam, type CamLock } from './camera';
 import type { GameView } from '../../engine/view';
 import { alive, spaceAt } from '../../engine/stats';
 import type { GameState } from '../../engine/types';
@@ -25,6 +25,7 @@ import { BoardArt } from './BoardArt';
 import { SCENE_PLACEHOLDER, redrawPlan, type RedrawBoard, type RedrawOpts } from './board-art';
 import { activeOverlays, overlaySpace, type OverlayFlags } from './board-overlay';
 import { TokenForm } from './vfx/TokenForm';
+import { TableTop } from './TableTop';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
 import { FigureDefs, FigureDisc, FigureStandee, Standee, tokenSlot, useStandee } from './Standee';
@@ -46,6 +47,9 @@ const towerHint = (id: string) => {
   const t = DRAGON_TOWER_SPACES.find((x) => x.id === (id === 'i0' ? 'dt0' : id));
   return t ? `抽 ${t.draw} 张${t.stairway ? ' · 输了退 1 格' : ''}` : '';
 };
+
+/** 两个镜头差不到半个版图单位就算同一个 */
+const camNear = (a: Cam, b: Cam) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
 
 const small = typeof window !== 'undefined' && window.innerWidth < 900;
 
@@ -246,30 +250,82 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   }, []);
   const pxPerUnit = mapPx[0] ? Math.min(mapPx[0] / cam.w, mapPx[1] / cam.h) : 0;
   const drag = useRef<{ x: number; y: number; cam: Cam; moved: boolean } | null>(null);
-  const toBoard = (clientX: number, clientY: number): [number, number] => {
-    const b = mapRef.current!.getBoundingClientRect();
-    return [cam.x + ((clientX - b.left) / b.width) * cam.w, cam.y + ((clientY - b.top) / b.height) * cam.h];
+  // ---- 玩家拖动 / 缩放镜头 ----
+  // 事件处理只绑一次，读这里的最新值（每次渲染后才重绑的话，渲染完到重绑之间的事件会按上一帧的镜头算）
+  const live = useRef({ cam, baseW, onUserCam, W: BOARD_W, H: BOARD_H, inset });
+  live.current = { cam, baseW, onUserCam, W: BOARD_W, H: BOARD_H, inset };
+  // 已经算好、还没画出来的镜头：同一帧里的多个滚轮 / 捏合事件在它上面累积，每帧只提交一次。
+  // 画面赶上它（或者 300ms 没有新输入）就作废，之后以画面上的镜头为准
+  const pend = useRef<{ cam: Cam; t: number } | null>(null);
+  const commitRaf = useRef(0);
+  if (pend.current && (camNear(pend.current.cam, cam) || performance.now() - pend.current.t > 300)) pend.current = null;
+  /** SVG 的屏幕矩形（不含画框内边距）和 meet 取景下“屏幕像素 / 版图单位”的比例、留边 */
+  const screenOf = (c: Cam) => {
+    const svg = mapRef.current?.querySelector<SVGSVGElement>(':scope > svg');
+    const b = (svg ?? mapRef.current!).getBoundingClientRect();
+    const s = Math.min(b.width / c.w, b.height / c.h) || 1;
+    return { s, ox: b.left + (b.width - c.w * s) / 2, oy: b.top + (b.height - c.h * s) / 2 };
   };
-  const onWheel = (e: WheelEvent) => {
-    if (!onUserCam) return;
-    e.preventDefault();
-    // 以鼠标所在点为中心缩放
-    const [mx, my] = toBoard(e.clientX, e.clientY);
-    const z0 = baseW / cam.w;
-    const z = Math.max(1, Math.min(4, z0 * Math.exp(-e.deltaY * 0.0015)));
-    const w = cam.w * (z0 / z), h = cam.h * (z0 / z);
-    const fx = (mx - cam.x) / cam.w, fy = (my - cam.y) / cam.h;
-    onUserCam({ z, cx: mx - fx * w + w / 2, cy: my - fy * h + h / 2 });
+  /** 把算好的镜头记下来，下一帧交给上层（上层按同样的规则限位，所以画出来的就是这一个） */
+  const commit = (c: Cam) => {
+    pend.current = { cam: c, t: performance.now() };
+    if (commitRaf.current) return;
+    commitRaf.current = requestAnimationFrame(() => {
+      commitRaf.current = 0;
+      const L = live.current, p = pend.current;
+      if (p && L.onUserCam) L.onUserCam(camLockOf(L.W, L.H, p.cam, L.inset));
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(commitRaf.current), []);
+  /** 以屏幕上的一点为中心缩放 f 倍（>1 放大）：那一点下面的版图位置保持不动 */
+  const zoomAt = (clientX: number, clientY: number, f: number) => {
+    const L = live.current;
+    if (!L.onUserCam || !mapRef.current) return;
+    const c = pend.current?.cam ?? L.cam;
+    const z0 = L.baseW / c.w;
+    // 先按上限夹住倍数，再算中心：上限处继续放大就什么都不变，而不是把镜头往指针那边推
+    const z = Math.max(1, Math.min(userZoomMax(L.W), z0 * f));
+    if (Math.abs(z - z0) < 1e-4) return;
+    const { s, ox, oy } = screenOf(c);
+    const mx = c.x + (clientX - ox) / s, my = c.y + (clientY - oy) / s;
+    const k = z0 / z, w = c.w * k, h = c.h * k;
+    const x = mx - (mx - c.x) * k, y = my - (my - c.y) * k;
+    commit(camFrom(L.W, L.H, z, x + w / 2, y + h / 2, c.w / c.h, L.inset));
   };
   useEffect(() => {
     const el = mapRef.current;
     if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!live.current.onUserCam) return;
+      e.preventDefault();
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      // 触摸板捏合（浏览器发带 ctrlKey 的 wheel，deltaY 小而密）按 exp(-deltaY / 100) 跟手；鼠标滚轮一格约 100，缩放 15%
+      const a = dy * (e.ctrlKey ? 0.01 : 0.0015);
+      zoomAt(e.clientX, e.clientY, Math.exp(-Math.max(-0.4, Math.min(0.4, a))));
+    };
+    // Safari 的触摸板捏合不发 wheel，发 gesture 事件（scale 是从手势开始累计的倍数）
+    let g = 1;
+    const onGesture = (e: Event) => {
+      const ge = e as Event & { scale: number; clientX: number; clientY: number };
+      if (!live.current.onUserCam) return;
+      e.preventDefault();
+      if (e.type === 'gesturestart') { g = 1; return; }
+      if (!ge.scale) return;
+      zoomAt(ge.clientX, ge.clientY, ge.scale / g);
+      g = ge.scale;
+    };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  });
+    el.addEventListener('gesturestart', onGesture, { passive: false } as AddEventListenerOptions);
+    el.addEventListener('gesturechange', onGesture, { passive: false } as AddEventListenerOptions);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', onGesture);
+      el.removeEventListener('gesturechange', onGesture);
+    };
+  }, []);
   const onDown = (e: PointerEvent) => {
     if (!onUserCam || e.button !== 0) return;
-    drag.current = { x: e.clientX, y: e.clientY, cam, moved: false };
+    drag.current = { x: e.clientX, y: e.clientY, cam: pend.current?.cam ?? cam, moved: false };
   };
   const onMove = (e: PointerEvent) => {
     const g = drag.current;
@@ -278,8 +334,9 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
     if (!g.moved && Math.hypot(dx, dy) < 6) return;
     if (!g.moved) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     g.moved = true;
-    const b = mapRef.current!.getBoundingClientRect();
-    onUserCam({ z: baseW / g.cam.w, cx: g.cam.x + g.cam.w / 2 - (dx / b.width) * g.cam.w, cy: g.cam.y + g.cam.h / 2 - (dy / b.height) * g.cam.h });
+    const { s } = screenOf(g.cam);
+    const c = g.cam;
+    commit(camFrom(BOARD_W, BOARD_H, baseW / c.w, c.x + c.w / 2 - dx / s, c.y + c.h / 2 - dy / s, c.w / c.h, inset));
   };
   const onUp = () => {
     // 拖动过就吞掉这次点击，免得误点格子
@@ -322,6 +379,15 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   // 主版图上要显示的指引徽章；它们占着格子左上角，龙鳞等标记落在同一格时要让开
   const landmarks = board === 'main' ? LANDMARKS.filter((l) => (!l.pack || view.options.packs.includes(l.pack)) && (!l.ext || !!view.ext[l.ext])) : [];
   const lmAt = new Set(landmarks.map((l) => l.at));
+  // 桌面上的版图投影：主版图 / 全景里每块版图按它的格子外框（略放大到版图边缘）各投一块影子
+  const shadows: Rect[] = [];
+  if (board === 'main') {
+    const box = new Map<string, Rect>();
+    const grow = (k: string, r: Rect) => { const b = box.get(k); box.set(k, b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : [...r]); };
+    for (const [id, r] of Object.entries(RECTS)) { const b = boardOf(id); if (b && b !== 'deep' && b !== 'tower') grow(b, r); }
+    for (const [id, r] of geo.extra) { const b = boardOf(id); if (b) grow(b, r); }
+    for (const r of box.values()) shadows.push([r[0] - 22, r[1] - 22, r[2] + 22, r[3] + 22]);
+  }
   return (
     <div class={`map ${camIn ? 'fill' : ''} ${drag.current?.moved ? 'dragging' : ''}`} ref={mapRef} style={camIn ? undefined : { aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
@@ -337,6 +403,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           <clipPath id="frame"><rect x={MAIN_FRAME[0]} y={MAIN_FRAME[1]} width={MAIN_FRAME[2] - MAIN_FRAME[0]} height={MAIN_FRAME[3] - MAIN_FRAME[1]} rx="18" /></clipPath>
           {geo.hole && <clipPath id="hole"><rect x={geo.hole[0]} y={geo.hole[1]} width={geo.hole[2] - geo.hole[0]} height={geo.hole[3] - geo.hole[1]} /></clipPath>}
         </defs>
+        <TableTop w={BOARD_W} h={BOARD_H} mat={geo.imgs.length > 2} boards={shadows} />
         {towerPlan
           ? <g>
             <rect width={BOARD_W} height={BOARD_H} fill="#2a1410" />
@@ -355,7 +422,6 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             ))}
           </g>
           : <g>
-            {geo.imgs.length > 2 && <rect width={BOARD_W} height={BOARD_H} class="table-bg" />}
             <g transform={geo.imgTransform}>
             {geo.imgs.map((im) => { const plan = redrawn && im.board ? planOf(im.board) : null; return im.clip === 'hole'
               ? <g clip-path="url(#hole)">
@@ -444,42 +510,6 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             </g>
           );
         })}
-        {(board === 'city' || (board === 'main' && view.options.packs.includes('city'))) && (() => {
-          // 城门上公开的通缉令
-          const list = (view.ext.posters as string[] | undefined) ?? [];
-          if (!list.length) return null;
-          // 放在城门左上方的空白处
-          return (
-            // 一块钉在城门边的木制告示板：顶上一条刻字横木，下面钉着一张张羊皮纸通缉令（两列，微微歪斜）
-            (() => {
-              const cols = list.length > 1 ? 2 : 1;
-              const rows = Math.ceil(list.length / cols);
-              const W = cols * 124 + 26, H = 74 + rows * 104;
-              return (
-                <g class="wanted" transform={`translate(${RECTS.c1 ? Math.min(RECTS.c1[0], BOARD_W - W - 20) : 690},${RECTS.c1 ? Math.min(RECTS.c1[3] + 20, BOARD_H - H - 20) : 520})`} pointer-events="none">
-                  <rect x="0" y="0" width={W} height={H} rx="8" class="wanted-board" />
-                  <rect x="6" y="6" width={W - 12} height={H - 12} rx="5" class="wanted-inner" />
-                  <rect x="-10" y="8" width={W + 20} height="44" rx="6" class="wanted-plank" />
-                  <circle cx="2" cy="30" r="5" class="wanted-nail" /><circle cx={W - 2} cy="30" r="5" class="wanted-nail" />
-                  <text x={W / 2} y="40" class="wanted-title">城门通缉榜</text>
-                  {list.map((id, i) => {
-                    const x = 13 + (i % cols) * 124, y = 64 + Math.floor(i / cols) * 104;
-                    const tilt = [-3, 2.5, -1.5, 3, -2.5, 1.5][i % 6];
-                    return (
-                      <g key={i} transform={`translate(${x + 56},${y + 46}) rotate(${tilt})`}>
-                        <rect x="-54" y="-44" width="108" height="90" rx="3" class="wanted-paper" />
-                        <circle cx="0" cy="-36" r="5" class="wanted-pin" />
-                        <text x="0" y="-8" class="wanted-tag">通 缉</text>
-                        <line x1="-40" y1="2" x2="40" y2="2" class="wanted-rule" />
-                        <text x="0" y="32" class="wanted-name">{CARD[id]?.name.replace(/^通缉[:：]\s*/, '') ?? id}</text>
-                      </g>
-                    );
-                  })}
-                </g>
-              );
-            })()
-          );
-        })()}
         {/* 火焰之地：地形牌和火域标记 */}
         {Object.entries((view.ext.terrain as Record<string, string> | undefined) ?? {}).map(([id, t]) => {
           const r = RECTS[id];
@@ -536,7 +566,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
         {Object.entries((view.ext.dscales as Record<string, string> | undefined) ?? {}).map(([id, l]) => {
           const r = RECTS[id];
           if (!r) return null;
-          // 格子左上角有指引徽章（如城市入口）时，挪到徽章圆盘右边，别压住徽章（下方在全景转 180° 时会被城门通缉榜挡住）
+          // 格子左上角有指引徽章（如城市入口）时，挪到徽章圆盘右边，别压住徽章
           return (
             <g key={'ds' + id} transform={lmAt.has(id) ? `translate(${r[0] + 118},${r[1] + 44})` : `translate(${r[0] + 36},${r[1] + 40})`} pointer-events="none">
               <title>{LORD_NAME[l]}的龙鳞</title>
