@@ -157,7 +157,7 @@ describe('战斗胜率：与引擎穷举一致', () => {
       expectSame(o, e);
       if (id === 'basilisk') expect(o!.death).toBeCloseTo(1 / 6, 9);
     }
-  });
+  }, 30000); // 穷举较慢，机器忙（并行跑自对弈）时 5 秒会超时
 
   it('攻击骰减值、淬毒匕首、神盾、全身板甲、鲜血连枷、真理之剑、精灵弓、末日之剑', () => {
     const cases: [string[], Partial<Player> & { items: string[]; fols?: string[] }, string][] = [
