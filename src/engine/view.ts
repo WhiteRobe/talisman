@@ -51,7 +51,7 @@ export function viewFor(g: Game, me: number | null, logFrom = 0): GameView {
   // 飞升神祇的神赐面朝下：别人只看得到张数
   for (const k of Object.keys(view.ext)) if (k.startsWith('gifts') && k !== `gifts${me}` && Array.isArray(view.ext[k])) view.ext[k] = (view.ext[k] as unknown[]).map(() => ({ uid: 0, id: '?' }));
   // 暗置的结局：揭晓前谁都看不到
-  if (!s.endingRevealed && s.phase !== 'over') view.ending = 'hidden';
+  if (!s.endingRevealed && s.phase !== 'over') { view.ending = 'hidden'; if (view.ext.baseEnding) view.ext.baseEnding = 'hidden'; }
   if (me !== null && isChar(s.players[me], 'sage')) view.peek = { adventure: adventure[adventure.length - 1], spell: spellDeck[spellDeck.length - 1] };
   if (me !== null) {
     const d = g.pendingFor(me);
