@@ -1,10 +1,10 @@
 // AI 评测：新 AI 对基线（scripts/ai-baseline.ts，优化前的原样拷贝）对打，统计胜率和“犯傻”指标。
 //
 //   npx tsx scripts/ai-bench.ts [--games=200] [--seed=1] [--seats=4] [--packs=base,dungeon] [--variants=reaper,quests]
-//        [--ending=command] [--a=adventurer] [--b=baseline] [--jobs=6] [--steps=20000] [--suite] [--trace=种子] [--off=fight,move] [--set=goInner=11]
+//        [--ending=command] [--a=adventurer] [--b=baseline] [--jobs=6] [--steps=20000] [--suite | --only=城市,龙] [--trace=种子] [--off=fight,move] [--set=goInner=11]
 //
 // 每个种子打两局：A 坐偶数座位一局、坐奇数座位一局（同一种子的角色候选、牌序开局一样），消除先手和座位偏差。
-// --games 是总局数（取偶数）。--suite 依次跑一组常用扩展组合。--trace=种子 只打一局并打印 A 方的每个决策。
+// --games 是总局数（取偶数）。--suite 依次跑一组常用扩展组合（--only=城市,龙 只跑其中几组）。--trace=种子 只打一局并打印 A 方的每个决策。
 // AI 的随机扰动（g.aiRandom）换成按种子定死的伪随机，同一参数重跑结果一致。
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -352,7 +352,16 @@ async function runParallel(cfg: Cfg, jobs: number): Promise<GameRec[]> {
       const child = spawn(process.execPath, [...process.execArgv, self, '--worker', `--from=${from}`, `--to=${to}`, `--cfg=${Buffer.from(JSON.stringify(cfg)).toString('base64')}`], { stdio: ['ignore', 'pipe', 'inherit'] });
       let buf = '';
       child.stdout.on('data', (x) => (buf += x));
-      child.on('exit', (code) => (code === 0 ? res(JSON.parse(buf)) : rej(new Error(`子进程退出码 ${code}`))));
+      child.on('exit', (code, sig) => {
+        if (code === 0) return res(JSON.parse(buf));
+        // 子进程被系统杀掉（机器太忙、内存紧）：这一段在本进程里重跑
+        console.error(`！子进程（第 ${from}–${to} 局）退出：${code ?? sig}，改在本进程重跑`);
+        try {
+          res(runRange(cfg, from, to));
+        } catch (e) {
+          rej(e);
+        }
+      });
     }));
   }
   return (await Promise.all(parts)).flat();
@@ -372,7 +381,9 @@ async function main() {
     console.log(JSON.stringify({ ...r, side: undefined }), '\n', JSON.stringify(r.side));
     return;
   }
-  let list = flag('suite') ? SUITE.map((x) => ({ ...cfg, packs: x.packs, variants: x.variants ?? [], ending: x.ending ?? cfg.ending, label: x.label })) : [{ ...cfg, label: `${cfg.packs.join('+')} / ${cfg.ending}` }];
+  // --suite 跑全部组合；--only=城市,高地 只跑名字里含这些字的组合
+  const only = arg('only', '').split(',').filter(Boolean);
+  let list = flag('suite') || only.length ? SUITE.filter((x) => !only.length || only.some((k) => x.label.includes(k))).map((x) => ({ ...cfg, packs: x.packs, variants: x.variants ?? [], ending: x.ending ?? cfg.ending, label: x.label })) : [{ ...cfg, label: `${cfg.packs.join('+')} / ${cfg.ending}` }];
   // --sweep=参数:值1,值2 / --sweep=off:fight,move：同一组对局，逐个换参数或关掉某项改进
   const sweep = arg('sweep', '');
   if (sweep) {
