@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { EndTurn, Game, ENGINE_VERSION, armourNeed, spaceName, type Gen } from '../src/engine/game';
-import { aiChoose } from '../src/ai';
+import { aiChoose, aiTuning } from '../src/ai';
 import { DEFAULT_OPTIONS, type Decision, type Player } from '../src/engine/types';
 import { hasTalisman, kindOf, objectLoad, protectedObj, spaceAt, spellImmune } from '../src/engine/stats';
 import { characterBattle, fightCreature } from '../src/engine/combat';
 import { drawCards } from '../src/engine/encounter';
 import { REG } from '../src/engine/registry';
+
+// 开局角色由 AI 挑：这里沿用旧的选角偏好，让各座位的角色和写这些测试时一样（新偏好会挑到能力互相干扰的扩展角色）
+aiTuning.off.add('chars');
 
 const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
 const newGame = (ending = 'command') => new Game({ seed: 9, options: { ...DEFAULT_OPTIONS, packs: ['base', 'cataclysm'], ending }, seats: seats(3), v: ENGINE_VERSION });

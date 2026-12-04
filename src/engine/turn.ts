@@ -213,7 +213,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       if (!one) {
         const tp = p.spells.find((c) => c.id === 'teleport');
         if (tp && canCastNow(g, p)) opts.push({ v: 'teleport', label: '施放【传送】', hint: '代替掷骰，传送到本区域任意其他格', rate: 0.3 });
-        if (isChar(p, 'elf') && SPACE[p.space].kind === 'woods') opts.push({ v: 'elfwoods', label: '穿行到本区域另一片树林', rate: 0.2 });
+        if (isChar(p, 'elf') && SPACE[p.space].kind === 'woods' && regionSpaces(p.space).some((x) => x !== p.space && SPACE[x].kind === 'woods')) opts.push({ v: 'elfwoods', label: '穿行到本区域另一片树林', rate: 0.2 });
       }
       const kind = SPACE[p.space].kind;
       if ((kind === 'woods' || kind === 'forest') && hasObj(p, 'axe') && s.purchase['p_raft'] > 0 && !p.objects.some((o) => kindOf(o.id) === 'raft')) {
