@@ -32,9 +32,9 @@ function view(o: { players?: ReturnType<typeof player>[]; tally?: Partial<SeatTa
 const ids = (r: AchReport) => r.unlocks.map((u) => u.id).sort();
 
 describe('成就定义', () => {
-  it('40 个左右，id 唯一，字段齐全', () => {
-    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(38);
-    expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(50);
+  it('90 个左右（第一批 45 + 第二批 48），id 唯一，字段齐全', () => {
+    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(85);
+    expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(100);
     expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
     for (const a of ACHIEVEMENTS) {
       expect(a.name && a.desc && a.icon).toBeTruthy();
@@ -93,7 +93,11 @@ describe('成就检测', () => {
     const v = view({ phase: 'over', winner: 0, ending: 'end_dragon_king', tally: [{ deaths: 1 }] });
     const r = detectSeat(t, v, 0, [], 'o:x');
     // 战士是中立角色
-    expect(ids(r)).toEqual(['comeback', 'dragon_king', 'end_dragon', 'toad_win', 'win_neutral'].sort());
+    // 没花命运、空着手赢：顺带拿到【不信天命】【轻装上阵】
+    expect(ids(r)).toEqual(['comeback', 'dragon_king', 'end_dragon', 'fate_free_win', 'light_win', 'toad_win', 'win_neutral'].sort());
+    // 集章：赢过的角色
+    expect(r.progress).toContainEqual({ counter: 'wonchars', event: 'warrior', amount: 1 });
+    expect(r.progress).toContainEqual({ counter: 'wonchars_base', event: 'warrior', amount: 1 });
     expect(r.progress).toContainEqual({ counter: 'games', event: 'o:x', amount: 1 });
     expect(r.progress).toContainEqual({ counter: 'wins', event: 'o:x', amount: 1 });
     expect(r.progress).toContainEqual({ counter: 'endings', event: 'end_dragon_king', amount: 1 });
@@ -128,7 +132,8 @@ describe('成就检测', () => {
     on = true;
     tr.feed(view({ tally: [{ wins: 2 }] }), [hit], [0]);
     expect(got.length).toBe(1);
-    expect(got[0].unlocks.map((u) => u.id).sort()).toEqual(['first_crown', 'first_fight']);
+    // 一条命没丢就到了王冠：顺带【毫发无伤】
+    expect(got[0].unlocks.map((u) => u.id).sort()).toEqual(['first_crown', 'first_fight', 'no_hurt_crown']);
   });
 });
 

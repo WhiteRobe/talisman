@@ -78,3 +78,17 @@
   background: #120a05cc; border: 3px dashed var(--gold); }
 .drop-mask div { font: 700 26px var(--serif); color: var(--gold); text-align: center; text-shadow: 0 2px 8px #000; }
 .drop-mask small { display: block; font: 14px var(--sans); color: var(--parch2); margin-top: 6px; }
+
+/* 成就卡上的奖励小样 */
+.ach-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ach-rw { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 4px; border-radius: 999px; background: #1b130cd9; color: #ffe7a8; border: 1px solid #e8c87055; white-space: nowrap; }
+.ach-rw > i { font-style: normal; font-size: 12px; }
+.ach-rw .tdie-static { margin: 0 2px; }
+.ach-rw .acc-name { font-size: 12px; }
+.ach-rw .ttl { margin-left: 0; }
+/* 集章：基础版角色的小头像，赢过的点亮 */
+.ach-stamps { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.ach-stamp { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #1b130c; border: 1px solid #6a4a22; filter: grayscale(1) brightness(.5); }
+.ach-stamp img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.ach-stamp b { font: 700 11px var(--serif); color: #c8a870; }
+.ach-stamp.on { filter: none; border-color: #ffd860; box-shadow: 0 0 6px #e8b83088; }

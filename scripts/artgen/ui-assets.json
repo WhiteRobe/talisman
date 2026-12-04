@@ -1080,6 +1080,146 @@
    "prompt": "The Harbinger: a gaunt prophet of doom with a long grey-white beard, in a ragged hooded grey-brown cloak hung with blood-red rags, pointing ahead with one bony finger, the other hand on a gnarled staff hung with a skull and a bell, a black raven perched on his shoulder.",
    "ref": "art-src/cards/harbinger_npc.trim.png",
    "traits": "gaunt old prophet with a long grey-white beard; ragged hooded grey-brown cloak with blood-red rags; pointing ahead with one bony finger; gnarled staff hung with a skull and a bell; black raven on his shoulder."
+  },
+  {
+   "kind": "badges",
+   "id": "title_duelist",
+   "prompt": "two rapiers crossed point to point over a red duelling glove on a steel medallion (title: Duelist)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_flawless",
+   "prompt": "a pristine unscratched silver shield with a single glowing white heart in the centre on a gold medallion (title: Flawless)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_swift",
+   "prompt": "a winged golden boot trailing streaks of wind on a sky-blue enamel medallion (title: Swift)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_mindlord",
+   "prompt": "a glowing violet third eye inside a radiant crystal brain-shaped gem on a purple enamel medallion (title: Lord of the Mind)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_fatebreaker",
+   "prompt": "a pair of dice shattered by a golden hammer, with broken threads of fate, on a dark blue enamel medallion (title: Fatebreaker)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_tycoon",
+   "prompt": "an overflowing chest of gold coins with a jewelled key on a gold medallion (title: Tycoon)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_hero_of_all",
+   "prompt": "a ring of fourteen tiny heroic shields around a golden laurel crown on a jewelled gold medallion (title: Hero of All)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_delver",
+   "prompt": "a lantern and an iron key over a dark dungeon stairway descending into darkness on a bronze medallion (title: Dungeon Delver)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_bounty_hunter",
+   "prompt": "a torn wanted poster pinned by a throwing knife over a small bag of coins on a leather medallion (title: Bounty Hunter)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_eagle_bane",
+   "prompt": "a broken golden eagle feather crossed with a hunting spear on a mountain-grey enamel medallion (title: Bane of the Eagle King)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_realm_ruler",
+   "prompt": "two crowns, one shaped like a rat skull and one like a wraith helm, joined by a chain on a black-and-silver medallion (title: Ruler of Two Realms)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_moonhowler",
+   "prompt": "a snarling grey wolf head howling before a huge blood-red full moon on a black enamel medallion (title: Moon Howler)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_epic",
+   "prompt": "a thick leather-bound chronicle with many coloured ribbon bookmarks and a golden quill on a crimson medallion (title: Epic Chronicler)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_time_thief",
+   "prompt": "a small brass hourglass being snatched by a gloved hand, sand spilling out, on a dark teal medallion (title: Time Thief)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_statue",
+   "prompt": "a grey stone bust of an adventurer with a faint snake-haired silhouette behind, on a marble medallion (title: Petrified)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_ascetic",
+   "prompt": "an empty upturned coin purse with a single drifting leaf on a plain wooden medallion (title: Ascetic)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_minimalist",
+   "prompt": "a simple walking staff and a single feather tied with string on a pale parchment medallion (title: Light Traveller)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_weathervane",
+   "prompt": "an ornate brass weathervane spinning between a sun, a balance scale and a horned moon on a medallion (title: Weathervane)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_dynasty",
+   "prompt": "a family crest of a castle tower above a long unrolled family tree scroll on a gold medallion (title: Adventuring Dynasty)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_archmage",
+   "prompt": "a tall staff crowned with a blazing star crystal surrounded by orbiting runes on a deep blue enamel medallion (title: Archmage)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_arena_king",
+   "prompt": "a gladiator helmet wearing a small gold crown above crossed spears on a sand-coloured medallion (title: King of the Arena)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_warlock_hand",
+   "prompt": "a sealed quest scroll with a warlock's purple wax sigil held in a gauntleted hand on a dark purple medallion (title: The Warlock's Hand)."
+  },
+  {
+   "kind": "badges",
+   "id": "title_mythic",
+   "prompt": "a radiant phoenix rising from a golden crown and a talisman star, rays of light, on an ornate jewelled platinum medallion (title: Mythic)."
+  },
+  {
+   "kind": "textures",
+   "id": "back_sun",
+   "prompt": "warm sunrise-orange tooled leather with a large radiant golden sun disc and long engraved rays, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_sylvan",
+   "prompt": "mossy green velvet overgrown with twisting ivy vines, oak leaves and tiny acorns, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_abyss",
+   "prompt": "deep violet-black swirling vortex spiralling into darkness with faint pale glints, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_flame",
+   "prompt": "dark charred wood with a sea of roaring orange flames rising from the bottom and drifting embers, for the back of a playing card."
+  },
+  {
+   "kind": "textures",
+   "id": "back_doom",
+   "prompt": "cracked ashen-violet sky splitting open around a single ominous glowing eye, for the back of a playing card."
   }
  ]
 }

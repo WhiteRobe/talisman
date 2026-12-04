@@ -10880,6 +10880,42 @@
       "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. The end of days: the Beast of the apocalypse looming atop the crown summit, the four horsemen of war, plague, famine and death riding across a ruined land. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
       "w": 1024,
       "h": 768
+    },
+    {
+      "kind": "characters",
+      "id": "priest_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Priest character: the same stern middle-aged priest, now in gleaming white and gold vestments embroidered with sunbursts, raising a golden holy symbol that blazes with divine light inside a vast golden cathedral, shafts of light and drifting golden motes, triumphant and serene. Identity that must match the reference card: stern middle-aged man in white and gold vestments; raised holy symbol. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/priest.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dwarf_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Dwarf character: the same stocky red-bearded dwarf with a double-bladed axe, now after a long war, beard singed at the tips, a bandaged arm, dented chainmail and a chipped axe blade, standing on a smoking rocky battlefield among broken shields at dusk, grim and unbowed. Identity that must match the reference card: stocky dwarf with a big red beard in chainmail; double-bladed axe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dwarf.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "sorceress_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Sorceress character: the same raven-haired sorceress in a black and violet gown, standing in a moonlit graveyard under a blood-red full moon, green witchfire swirling around both hands, ghostly mist curling between gravestones, cold violet and green night palette. Identity that must match the reference card: beautiful woman with long raven-black hair in a black and violet gown; green witchfire. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/sorceress.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "druid_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Druid character: the same elderly bearded druid in mossy green robes with an oak staff, awakening an ancient tree spirit in a moonlit forest glade at night, fireflies and pale blue moonlight, glowing green runes in the bark, deep green and silver palette. Identity that must match the reference card: elderly man with a long grey beard in mossy green robes; oak staff crowned with mistletoe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/druid.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
     }
   ]
 }

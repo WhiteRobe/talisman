@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { ACHIEVEMENTS, CATEGORY_ZH, COUNTERS, RARITY, TOTAL_POINTS, pointsOf, type AchCategory, type AchievementDef, type Rarity } from '../../shared/achievements';
-import { REWARD } from '../../shared/rewards';
+import { ACHIEVEMENTS, BASE_CHARS, CATEGORY_ZH, COUNTERS, RARITY, TOTAL_POINTS, charWinKey, pointsOf, type AchCategory, type AchievementDef, type Rarity } from '../../shared/achievements';
+import { KIND_ZH, REWARD } from '../../shared/rewards';
+import { CHARACTER } from '../../data/chars';
+import { charArt, hasCharArt, hideOnError } from '../art';
+import { StaticDie } from '../game/fx/Dice';
+import { NameText, TitleTag } from '../cosmetics/ui';
 import { api } from '../api';
 import { achAccount, achMine, achSync, syncAch } from '../achievements/store';
 import { go, me } from '../store';
@@ -84,7 +88,7 @@ export function AchievementsView() {
           <section class="ach-sec">
             <h2>{CATEGORY_ZH[c]} <small>{list.filter((a) => unlocks[a.id] !== undefined).length} / {list.length}</small></h2>
             <div class="ach-grid">
-              {list.map((a) => <AchCard a={a} at={unlocks[a.id]} n={a.counter ? totals[a.counter] ?? 0 : 0} rate={rates && rates.players ? (rates.counts[a.id] ?? 0) / rates.players : null} />)}
+              {list.map((a) => <AchCard a={a} at={unlocks[a.id]} n={a.counter ? totals[a.counter] ?? 0 : 0} totals={totals} rate={rates && rates.players ? (rates.counts[a.id] ?? 0) / rates.players : null} />)}
             </div>
           </section>
         );
@@ -93,9 +97,37 @@ export function AchievementsView() {
   );
 }
 
-const KIND_SHORT: Record<string, string> = { dice: '骰子', back: '卡背', base: '底座', frame: '边框', title: '称号', portrait: '立绘', kill: '击杀特效', hit: '受击特效', finale: '胜利特效', avframe: '头像框', name: '名字颜色' };
+const KIND_SHORT: Record<string, string> = { dice: '骰子', back: '卡背', base: '底座', frame: '边框', title: '称号', portrait: '立绘', kill: '击杀特效', hit: '受击特效', finale: '胜利特效', avframe: '头像框', name: '名字颜色', land: '落地特效', aura: '行动光环', board: '版图画风' };
 
-function AchCard({ a, at, n, rate }: { a: AchievementDef; at?: number; n: number; rate: number | null }) {
+/** 奖励的小样：骰子摆一颗、名字颜色和称号直接写出来，其余用类别图标 */
+function RewardChip({ id }: { id: string }) {
+  const r = REWARD[id];
+  if (!r) return null;
+  const mini = r.kind === 'dice' ? <StaticDie skin={r.key} size={14} />
+    : r.kind === 'name' ? <NameText look={{ name: r.key }} name={r.name} />
+    : r.kind === 'title' ? <TitleTag k={r.key} cls="ach-rw-ttl" />
+    : <i>{KIND_ZH[r.kind].icon}</i>;
+  const label = r.kind === 'name' || r.kind === 'title' ? `${KIND_SHORT[r.kind]}·` : `${KIND_SHORT[r.kind]}·${r.name}`;
+  return <span class={`ach-rw k-${r.kind}`} title={`${KIND_ZH[r.kind].name}：${r.name}——${r.desc}`}>{r.kind === 'name' || r.kind === 'title' ? <><span>{label}</span>{mini}</> : <>{mini}<span>{label}</span></>}</span>;
+}
+
+/** 集章：基础版角色一格一格点亮（赢过的亮起） */
+function Stamps({ totals }: { totals: Partial<Record<string, number>> }) {
+  return (
+    <div class="ach-stamps">
+      {BASE_CHARS.map((c) => {
+        const on = (totals[charWinKey(c)] ?? 0) > 0;
+        return (
+          <span class={`ach-stamp ${on ? 'on' : ''}`} title={`${CHARACTER[c]?.name ?? c}${on ? '：赢过' : '：还没赢过'}`}>
+            {hasCharArt(c) ? <img decoding="async" loading="lazy" src={charArt(c, true)} alt="" onError={hideOnError} /> : <b>{(CHARACTER[c]?.name ?? c).slice(0, 1)}</b>}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function AchCard({ a, at, n, rate, totals }: { a: AchievementDef; at?: number; n: number; rate: number | null; totals: Partial<Record<string, number>> }) {
   const done = at !== undefined;
   const secret = !done && a.hidden;
   const rateText = rate === null ? null : `全站 ${rate < 0.01 && rate > 0 ? '<1' : Math.round(rate * 100)}% 解锁`;
@@ -111,7 +143,8 @@ function AchCard({ a, at, n, rate }: { a: AchievementDef; at?: number; n: number
             <div class="ach-meta"><span>{COUNTERS[a.counter]} {Math.min(n, a.goal!)} / {a.goal}</span></div>
           </>
         )}
-        {a.reward && !secret && <div class="ach-reward" title="解锁后得到的外观奖励（在“💎 宝库”里装备）">🎁 {a.reward.map((id) => REWARD[id]?.name ? `${KIND_SHORT[REWARD[id].kind]}·${REWARD[id].name}` : id).join('、')}</div>}
+        {a.counter === 'wonchars_base' && <Stamps totals={totals} />}
+        {a.reward && !secret && <div class="ach-reward" title="解锁后得到的外观奖励（在“💎 宝库”里装备）">🎁 {a.reward.map((id) => <RewardChip id={id} />)}</div>}
         <div class="ach-meta">
           <span class="ach-rar">{RARITY[a.rarity].name} · {RARITY[a.rarity].points} 点</span>
           {done && <span>{new Date(at).toLocaleDateString()} 解锁</span>}

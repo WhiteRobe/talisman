@@ -60,6 +60,8 @@ export function Finale({ view, mul, k, onDone, onClose, fx: fxArg }: { view: Gam
       <div class="lf-rays" />
       {fx === 'fire' && <div class="lf-flames" />}
       {fx === 'dragon' && <div class="lf-dragon"><DragonShadow /></div>}
+      {fx === 'aurora' && <div class="lf-aurora" />}
+      {fx === 'bloodmoon' && <div class="lf-moon" />}
       {fx === 'stars' && [0.6, 1.5, 2.6].map((t, i) => <div class="lf-shoot" style={{ left: `${8 + i * 22}%`, top: `${6 + i * 9}%`, '--t': `${t}s` } as Record<string, string>} />)}
       <div class="lf-stage">
         <div class="lf-crown"><Icon name="crown" /></div>

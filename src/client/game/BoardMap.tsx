@@ -640,9 +640,9 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           const art = p.char ? look.art?.[p.char] : undefined;
           return (
             <Token key={'p' + seat} path={pathFor(seat, id)} cls={`token tok-p seat-${seat} tok-s${seat} ${view.active === seat ? 'tok-active' : ''}`} x={cx + ox} y={cy + oy - 6} sc={sc}>
-              {standee ? <Standee seat={seat} char={p.char} name={name} color={color} active={view.active === seat} toad={p.toad > 0} base={base} art={art} /> : <>
+              {standee ? <Standee seat={seat} char={p.char} name={name} color={color} active={view.active === seat} toad={p.toad > 0} base={base} art={art} aura={look.aura} /> : <>
               <ellipse cx="0" cy="70" rx="62" ry="16" class="tok-shadow" />
-              {view.active === seat && <circle class="tok-glow" r="80" fill="none" stroke={color} stroke-width="8" />}
+              {view.active === seat && <circle class={`tok-glow ${look.aura && look.aura !== 'seat' ? `aura-${look.aura}` : ''}`} r="80" fill="none" stroke={color} stroke-width="8" />}
               <circle r="66" fill={color} />
               <DiscRim kind={base} />
               <circle r="57" fill="#1b130c" />

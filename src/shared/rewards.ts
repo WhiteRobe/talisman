@@ -8,7 +8,7 @@ import { ACH, ACHIEVEMENTS, charWinKey, pointsOf } from './achievements';
 import { CHARACTER } from '../data/chars';
 
 /** 每类只装备一件的外观 */
-export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name';
+export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name' | 'land' | 'aura';
 /** 奖励类别：单件外观 + 角色替换立绘（每个角色单独选） */
 export type RewardKind = SlotKind | 'portrait';
 
@@ -25,6 +25,8 @@ export const KIND_ZH: Record<RewardKind, { name: string; icon: string; hint: str
   finale: { name: '胜利特效', icon: '✨', hint: '你赢下一局时结局过场的特效（只影响你自己看到的画面）' },
   avframe: { name: '头像框', icon: '⭕', hint: '账号头像外面的一圈（大厅、房间座位、战绩页；别人也看得到）' },
   name: { name: '名字颜色', icon: '🖋', hint: '大厅、房间座位、战绩页里你的名字；对局日志里保留座位色，只加一道同色系的描边和下划线（别人也看得到）' },
+  land: { name: '落地特效', icon: '🌀', hint: '你的棋子落到格子上时扬起的东西（设置里“棋子移动与落地”调到 0 时不播；在线时别人也看得到）' },
+  aura: { name: '行动光环', icon: '💫', hint: '轮到你行动时，棋子周围那圈光（在线时别人也看得到）' },
 };
 
 export const KINDS = Object.keys(KIND_ZH) as RewardKind[];
@@ -62,6 +64,12 @@ export const REWARDS: RewardDef[] = [
   r('dice', 'dragon', '龙鳞', '墨绿龙鳞纹，金色点'),
   r('dice', 'bone', '骨骰', '泛黄的旧骨头，刻出的黑点'),
   r('dice', 'gold', '黄金', '整块打磨的黄金，乌金点'),
+  r('dice', 'amethyst', '紫晶', '剔透的紫水晶切面，银白点'),
+  r('dice', 'jade', '翡翠', '温润的碧绿翡翠，描金点'),
+  r('dice', 'obsidian', '黑曜石', '漆黑的火山玻璃，边缘透出暗红'),
+  r('dice', 'starlight', '星辉', '深蓝夜空里撒着星点，点数是小星星'),
+  r('dice', 'rune', '青铜符文', '布满铜绿的古青铜，刻着符文'),
+  r('dice', 'lava', '熔岩', '黑石里流着岩浆的裂纹，点数在发光'),
   // ---------- 版图画风（重绘版图的三张风景：同构图，光线 / 季节不同；见 BOARD_SCENE） ----------
   r('board', 'mist', '晨雾', '清晨薄雾，冷蓝的天光', true),
   r('board', 'warm', '暖阳', '午后阳光，金色暖调'),
@@ -75,6 +83,11 @@ export const REWARDS: RewardDef[] = [
   r('back', 'nether', '冥界', '幽绿冥火的纹路在黑底上流动'),
   r('back', 'celestial', '星界', '深蓝星空和金色星轨'),
   r('back', 'royal', '王室', '紫红纹章布面，金冠角饰'),
+  r('back', 'sun', '日轮', '朝阳色的底子，一轮金色日轮放出光芒'),
+  r('back', 'sylvan', '林语', '苔绿底色，藤蔓和落叶缠着边框'),
+  r('back', 'abyss', '深渊', '深紫黑的漩涡，往中间越陷越深'),
+  r('back', 'flame', '烈焰', '熔金边框，底下烧着一片火海'),
+  r('back', 'doom', '末日', '灰紫的天穹裂开，一只眼睛在中间睁着'),
   // ---------- 棋子底座 ----------
   r('base', 'wood', '木质', '朴素的木头底座', true),
   r('base', 'brass', '黄铜', '擦亮的黄铜包边'),
@@ -82,11 +95,19 @@ export const REWARDS: RewardDef[] = [
   r('base', 'gold', '黄金', '金光闪闪的黄金包边'),
   r('base', 'dragon', '龙纹', '盘着龙鳞纹的青铜底座'),
   r('base', 'nether', '冥火', '燃着幽绿冥火的黑铁底座'),
+  r('base', 'bronze', '古铜', '暗沉的古铜，带一点铜绿'),
+  r('base', 'jade', '翡翠', '碧绿翡翠雕成的底座'),
+  r('base', 'obsidian', '黑曜石', '黑曜石底座，裂缝里透着暗红的光'),
+  r('base', 'frost', '霜冻', '冰蓝的金属，边上结着霜花'),
+  r('base', 'rune', '符文石', '青灰石座，一圈符文幽幽发亮'),
   // ---------- 玩家卡片边框 ----------
   r('frame', 'parchment', '羊皮纸', '默认的皮革与羊皮纸', true),
   r('frame', 'gilded', '烫金', '烫金双线边框'),
   r('frame', 'runic', '符文', '边上流转着发光的符文'),
   r('frame', 'crown', '王冠', '金边，顶上一顶小王冠'),
+  r('frame', 'verdant', '藤蔓', '翠绿的藤蔓从角上长出来'),
+  r('frame', 'frost', '冰晶', '冰蓝的边，四角结着霜花'),
+  r('frame', 'flame', '炽焰', '暗红的边，火苗沿着底边跳动'),
   // ---------- 称号 ----------
   r('title', 'adventurer', '冒险者', '打完第一局的人'),
   r('title', 'dragonslayer', '屠龙者', '击败龙王的人'),
@@ -100,6 +121,29 @@ export const REWARDS: RewardDef[] = [
   r('title', 'wanderer', '四方游侠', '一局里走过 5 个区域'),
   r('title', 'veteran', '千战老兵', '累计击败 100 个敌人'),
   r('title', 'legend', '圣符传奇', '成就点数达到 1000'),
+  r('title', 'duelist', '决斗者', '一局里击败其他角色 3 次'),
+  r('title', 'flawless', '毫发无伤', '一条命都没丢就登上王冠'),
+  r('title', 'swift', '疾风', '15 个回合内登上王冠'),
+  r('title', 'mindlord', '心灵领主', '只靠灵能战斗赢下一局'),
+  r('title', 'fatebreaker', '逆命者', '不花命运也能赢'),
+  r('title', 'tycoon', '富甲一方', '同时带着 15 金币'),
+  r('title', 'hero_of_all', '群英之首', '基础版角色个个都赢过'),
+  r('title', 'delver', '地底行者', '击败了地下城的黑暗领主'),
+  r('title', 'bounty_hunter', '赏金猎人', '领过 3 张通缉令的赏金'),
+  r('title', 'eagle_bane', '鹰王克星', '击败了鹰王'),
+  r('title', 'realm_ruler', '两界之主', '一局里击败鼠后和亡灵领主'),
+  r('title', 'moonhowler', '月下狼', '变成过狼化者'),
+  r('title', 'epic', '史诗编年者', '在 10 种结局下都赢过'),
+  r('title', 'time_thief', '时间窃贼', '多拿过一个回合'),
+  r('title', 'statue', '石像', '被美杜莎石化过'),
+  r('title', 'ascetic', '两袖清风', '身无分文也能赢'),
+  r('title', 'minimalist', '轻装旅人', '几乎空着手赢下一局'),
+  r('title', 'weathervane', '墙头草', '一局里换遍三种阵营'),
+  r('title', 'dynasty', '冒险世家', '打完 200 局'),
+  r('title', 'archmage', '大法师', '累计施放 200 个法术'),
+  r('title', 'arena_king', '竞技场之王', '累计击败其他角色 25 次'),
+  r('title', 'warlock_hand', '术士的左右手', '累计完成 10 个术士任务'),
+  r('title', 'mythic', '神话', '成就点数达到 2200'),
   // ---------- 角色替换立绘（立绘还在绘制中时自动用默认立绘） ----------
   portrait('warrior', 'scarred', 3, '伤痕累累、盔甲崩口的老兵'),
   portrait('warrior', 'gold', 6, '一身鎏金铠甲，剑上映着金光'),
@@ -109,32 +153,71 @@ export const REWARDS: RewardDef[] = [
   portrait('prophetess', 'gold', 3, '金色神殿里预言之光大放'),
   portrait('assassin', 'night', 3, '雨夜屋顶，刀刃映着闪电'),
   portrait('thief', 'gold', 3, '抱着满怀金币从宝库溜走'),
+  portrait('priest', 'gold', 3, '金色圣光里高举圣徽'),
+  portrait('dwarf', 'scarred', 3, '胡子烧焦、斧刃崩口的老矮人'),
+  portrait('sorceress', 'night', 3, '血月下的墓园里召来绿焰'),
+  portrait('druid', 'night', 3, '萤火与月光里唤醒古树'),
   // ---------- 击杀特效 ----------
   r('kill', 'shatter', '碎裂', '敌人碎成几块、带着火星飞散', true),
   r('kill', 'ash', '焚成灰烬', '敌人烧成焦黑，化作灰烬飘散'),
   r('kill', 'ice', '冰冻碎裂', '敌人先冻成冰雕，再崩成冰晶'),
   r('kill', 'soul', '灵魂升天', '敌人的魂魄化作光，缓缓升起'),
+  r('kill', 'thunder', '雷殛', '一道闪电劈下，敌人焦黑崩散'),
+  r('kill', 'gold', '点石成金', '敌人变成金像，碎成一地金币'),
+  r('kill', 'void', '虚空吞噬', '敌人被一个紫黑漩涡吸进去'),
   // ---------- 受击特效 ----------
   r('hit', 'sparks', '火花', '红光一闪、火花四溅', true),
   r('hit', 'blood', '血雾', '一团暗红血雾炸开'),
   r('hit', 'gold', '金光', '金色光环和金屑迸开'),
+  r('hit', 'frost', '霜冻', '一层白霜罩住，冰屑四散'),
+  r('hit', 'shadow', '暗影', '紫黑的影子爪痕撕过'),
+  r('hit', 'thunder', '电光', '蓝白电弧在身上乱窜'),
   // ---------- 胜利特效 ----------
   r('finale', 'gold', '金色粒子', '金色光点缓缓升起', true),
   r('finale', 'fire', '火焰', '火星与烈焰从下方卷起'),
   r('finale', 'stars', '星辰', '星光闪烁、流星划过'),
   r('finale', 'dragon', '龙影', '巨龙的影子掠过，龙鳞金屑飘落'),
+  r('finale', 'aurora', '极光', '夜空里拉开青绿和紫色的光幕'),
+  r('finale', 'petals', '落英', '花瓣随风飘满整个画面'),
+  r('finale', 'bloodmoon', '血月', '一轮血月升起，红雾翻涌'),
   // ---------- 头像框 ----------
   r('avframe', 'plain', '素圈', '一圈细细的铜边', true),
   r('avframe', 'laurel', '桂冠', '两枝金色月桂环抱'),
   r('avframe', 'gem', '宝石', '金环上镶着四颗宝石'),
   r('avframe', 'flame', '烈焰', '一圈跳动的火焰'),
   r('avframe', 'celestial', '星环', '缓缓转动的星辰光环'),
+  r('avframe', 'rune', '符文环', '一圈发着青光的符文慢慢转动'),
+  r('avframe', 'thorn', '荆棘', '带刺的黑荆棘缠了一圈'),
+  r('avframe', 'moon', '月轮', '银白的新月托在头像下方'),
+  r('avframe', 'frost', '冰晶', '六角冰晶围成一圈'),
+  r('avframe', 'dragon', '龙环', '一条金龙首尾相衔'),
   // ---------- 名字颜色 ----------
   r('name', 'plain', '本色', '默认的羊皮纸色', true),
   r('name', 'gold', '金', '亮金色，深色描边'),
   r('name', 'blood', '血红', '暗红到鲜红，深色描边'),
   r('name', 'frost', '霜蓝', '冰蓝到雪白，深色描边'),
   r('name', 'aurora', '极光', '青绿紫三色渐变，深色描边'),
+  r('name', 'violet', '紫晶', '淡紫到深紫，深色描边'),
+  r('name', 'silver', '银', '亮银色，深色描边'),
+  r('name', 'jade', '翡翠', '浅碧到深绿，深色描边'),
+  r('name', 'ember', '余烬', '橙红到暗红，像烧着的炭'),
+  // ---------- 落地特效（棋子落格时扬起的东西） ----------
+  r('land', 'dust', '扬尘', '一圈尘土', true),
+  r('land', 'gold', '金粉', '金色光点四溅'),
+  r('land', 'frost', '霜花', '冰晶碎屑和一圈白霜'),
+  r('land', 'feather', '鹰羽', '几片羽毛飘起又落下'),
+  r('land', 'petals', '落英', '花瓣绕着棋子散开'),
+  r('land', 'void', '虚空', '紫黑的涟漪往外荡开'),
+  r('land', 'flame', '火星', '火星迸溅，地上留一圈焦痕'),
+  r('land', 'thunder', '雷鸣', '落地时一道电光炸开'),
+  // ---------- 行动光环（轮到你时棋子周围的光圈） ----------
+  r('aura', 'seat', '座位色', '跟座位颜色一样的光圈', true),
+  r('aura', 'gold', '金辉', '一圈金光'),
+  r('aura', 'rune', '符文', '转动的青色符文虚线'),
+  r('aura', 'flame', '烈焰', '跳动的橙红火光'),
+  r('aura', 'frost', '寒霜', '冷白带蓝的光圈'),
+  r('aura', 'void', '冥光', '幽紫的光，忽明忽暗'),
+  r('aura', 'prism', '虹彩', '七彩光圈缓缓流转'),
 ];
 
 export const REWARD: Record<string, RewardDef> = Object.fromEntries(REWARDS.map((x) => [x.id, x]));
@@ -144,14 +227,16 @@ export const PORTRAITS_OF: Record<string, RewardDef[]> = {};
 for (const x of REWARDS) if (x.char) (PORTRAITS_OF[x.char] ??= []).push(x);
 
 /**
- * 点数分档：累计成就点数到这些档位时解锁（总分 1260）。
- * 100 大约打完几局就到；300 要拿下一批银牌；600 是一半；1000 要拿下大部分成就。
+ * 点数分档：累计成就点数到这些档位时解锁（总分 2525）。
+ * 100 大约打完几局就到；300 要拿下一批银牌；600、1000 是第一批成就的一半和大部分；1600 过了六成；2200 要拿下差不多九成。
  */
 export const POINT_TIERS: { points: number; rewards: string[] }[] = [
   { points: 100, rewards: ['dice:ebony', 'base:brass'] },
   { points: 300, rewards: ['base:silver', 'frame:gilded', 'finale:stars', 'back:frost'] },
   { points: 600, rewards: ['dice:gold', 'base:gold', 'name:gold', 'avframe:gem'] },
   { points: 1000, rewards: ['finale:dragon', 'title:legend', 'name:aurora'] },
+  { points: 1600, rewards: ['dice:lava', 'land:flame'] },
+  { points: 2200, rewards: ['title:mythic', 'land:thunder', 'aura:prism'] },
 ];
 
 /**
@@ -214,7 +299,7 @@ export function unlockedRewards(achIds: Iterable<string>, totals: Partial<Record
 export type Equip = Record<SlotKind, string> & { art: Record<string, string>; avatar: string };
 
 export const DEFAULT_EQUIP: Equip = {
-  dice: 'ivory', board: 'mist', back: 'classic', base: 'wood', frame: 'parchment', title: '', kill: 'shatter', hit: 'sparks', finale: 'gold', avframe: 'plain', name: 'plain',
+  dice: 'ivory', board: 'mist', back: 'classic', base: 'wood', frame: 'parchment', title: '', kill: 'shatter', hit: 'sparks', finale: 'gold', avframe: 'plain', name: 'plain', land: 'dust', aura: 'seat',
   art: {}, avatar: '',
 };
 
@@ -297,7 +382,7 @@ export function applyEquip(cur: Equip, raw: unknown, ctx: EquipCtx): Equip | str
 }
 
 /**
- * 座位外观：在线时随房间（和大厅的房主信息）发给所有人的那部分——称号、边框、底座、角色立绘、头像、头像框、名字颜色。
+ * 座位外观：在线时随房间（和大厅的房主信息）发给所有人的那部分——称号、边框、底座、角色立绘、头像、头像框、名字颜色、落地特效、行动光环。
  * 骰子、卡背、击杀 / 受击、胜利特效只影响自己看到的画面，不发。只带非默认的项。
  * 单机和在线、自己和别人都按这一份显示（cosmetics/store.ts 的 lookOf）。
  */
@@ -309,12 +394,17 @@ export interface SeatLook {
   avatar?: string;
   avframe?: string;
   name?: string;
+  land?: string;
+  aura?: string;
 }
+
+/** 座位外观里的单件（除了称号、立绘、头像）：非默认才发 */
+const LOOK_SLOTS = ['frame', 'base', 'avframe', 'name', 'land', 'aura'] as const;
 
 export function publicLook(e: Equip): SeatLook {
   const out: SeatLook = {};
   if (e.title) out.title = e.title;
-  for (const k of ['frame', 'base', 'avframe', 'name'] as const) if (e[k] !== DEFAULT_EQUIP[k]) out[k] = e[k];
+  for (const k of LOOK_SLOTS) if (e[k] !== DEFAULT_EQUIP[k]) out[k] = e[k];
   if (Object.keys(e.art).length) out.art = { ...e.art };
   if (e.avatar) out.avatar = e.avatar;
   return out;
@@ -325,7 +415,7 @@ export function cleanLook(raw: unknown): SeatLook | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const o = raw as Record<string, unknown>;
   const out: SeatLook = {};
-  for (const k of ['title', 'frame', 'base', 'avframe', 'name'] as const) if (typeof o[k] === 'string' && REWARD[`${k}:${o[k]}`]) out[k] = o[k] as string;
+  for (const k of ['title', ...LOOK_SLOTS] as const) if (typeof o[k] === 'string' && REWARD[`${k}:${o[k]}`]) out[k] = o[k] as string;
   if (o.art && typeof o.art === 'object') {
     const art = Object.fromEntries(Object.entries(o.art as Record<string, unknown>).filter(([c, v]) => typeof v === 'string' && REWARD[`portrait:${c}_${v}`]?.char === c)) as Record<string, string>;
     if (Object.keys(art).length) out.art = art;

@@ -7,6 +7,7 @@ import type { FightSideInfo, GameState, Player, SeatTally } from './types';
 export const blankTally = (): SeatTally => ({
   turns: 0, fights: 0, wins: 0, losses: 0, kills: 0, pvpWins: 0, deaths: 0, talismans: 0,
   maxStr: 0, maxCraft: 0, regions: [], fateSpent: 0, streak: 0, bestStreak: 0, clutch: 0,
+  psyWins: 0, casts: 0, hurt: 0, maxGold: 0, bought: 0, quests: 0,
 });
 
 /** 取某座位的统计（没有就建一份） */
@@ -31,13 +32,14 @@ export function noteRegion(s: GameState, p: Player, space: string) {
   if (!t.regions.includes(r)) t.regions.push(r);
 }
 
-/** 记一场战斗（me 是这名角色一方） */
-export function noteFight(s: GameState, p: Player, me: FightSideInfo, them: FightSideInfo, result: 'win' | 'lose' | 'tie', creature: boolean) {
+/** 记一场战斗（me 是这名角色一方；psychic：灵能战斗） */
+export function noteFight(s: GameState, p: Player, me: FightSideInfo, them: FightSideInfo, result: 'win' | 'lose' | 'tie', creature: boolean, psychic = false) {
   const t = tallyOf(s, p.seat);
   t.fights++;
   t.atk = (t.atk ?? 0) + me.total;
   if (result === 'win') {
     t.wins++;
+    if (psychic) t.psyWins = (t.psyWins ?? 0) + 1;
     if (creature) t.kills++;
     else t.pvpWins++;
     t.streak++;
@@ -60,4 +62,16 @@ export function noteDeath(s: GameState, p: Player, why: string) {
   const t = tallyOf(s, p.seat);
   t.deaths++;
   (t.causes ??= []).push(why);
+}
+
+/** 成就用的累计项：+n（旧状态没有这一项时从 0 开始） */
+export function noteAdd(s: GameState, p: Player, k: 'casts' | 'hurt' | 'bought' | 'quests', n = 1) {
+  const t = tallyOf(s, p.seat);
+  t[k] = (t[k] ?? 0) + n;
+}
+
+/** 记下身上金币的最高值 */
+export function noteGold(s: GameState, p: Player) {
+  const t = tallyOf(s, p.seat);
+  if (p.gold > (t.maxGold ?? 0)) t.maxGold = p.gold;
 }

@@ -727,7 +727,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     result: result as FightInfo['result'],
   };
   g.log(result === 'win' ? `${p.name} 击败了${foe.name}` : result === 'lose' ? `${p.name} 被${foe.name}击败` : `${p.name} 与${foe.name}打成平手`, { kind: 'fight', seat: p.seat, fight: info });
-  noteFight(g.s, p, info.a, info.b, info.result, true);
+  noteFight(g.s, p, info.a, info.b, info.result, true, foe.psychic);
   if (result === 'lose' && prep.proxy !== undefined) {
     if (prep.proxyCard) {
       // 代打的随从战死（女武神可以让它复活）
@@ -1133,8 +1133,8 @@ export function* characterBattle(g: Game, a: Player, b: Player, psychic: boolean
   };
   // 对局统计：双方各记一场
   const tallyBoth = (r: 'win' | 'lose' | 'tie') => {
-    noteFight(g.s, a, info.a, info.b, r, false);
-    noteFight(g.s, b, info.b, info.a, r === 'win' ? 'lose' : r === 'lose' ? 'win' : 'tie', false);
+    noteFight(g.s, a, info.a, info.b, r, false, psychic);
+    noteFight(g.s, b, info.b, info.a, r === 'win' ? 'lose' : r === 'lose' ? 'win' : 'tie', false, psychic);
   };
   if (res !== 'win' && res !== 'lose') {
     g.log(`${a.name} 与 ${b.name} 打成平手`, { kind: 'fight', seat: a.seat, fight: info });

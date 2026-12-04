@@ -70,6 +70,15 @@ export function AccAvatar({ look, name, size = 34, color }: { look?: SeatLook; n
         </svg>
       )}
       {fr === 'gem' && ['n', 'e', 's', 'w'].map((p) => <i class={`af-gem af-gem-${p}`} />)}
+      {fr === 'dragon' && (
+        <svg class="af-deco" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="url(#af-drg)" stroke-width="5" stroke-dasharray="7 3" />
+          <path d="M50 4 C58 2 66 6 68 12 L62 11 L60 16 C56 12 52 12 50 14 Z" fill="#e8b830" stroke="#4a3008" stroke-width="1" />
+          <circle cx="61" cy="9" r="1.2" fill="#c0141a" />
+          <path d="M50 14 C44 10 38 8 34 10 L40 6 Z" fill="#c8900a" stroke="#4a3008" stroke-width=".8" />
+          <defs><linearGradient id="af-drg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff0a0" /><stop offset=".5" stop-color="#e8b830" /><stop offset="1" stop-color="#8a5a08" /></linearGradient></defs>
+        </svg>
+      )}
     </span>
   );
 }
