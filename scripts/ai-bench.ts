@@ -69,6 +69,9 @@ interface SideStats {
   innerTurns: number;
   /** 拿到第一张护符的轮数（每个座位一次） */
   talRounds: number[];
+  /** 第一次到中域、第一次进内域的轮数 */
+  midRounds: number[];
+  innerRounds: number[];
 }
 
 interface GameRec {
@@ -81,10 +84,13 @@ interface GameRec {
   steps: number;
   ending: string;
   reason: string;
+  /** 第一个登上谕令王冠的一方、轮数 */
+  crownFirst: 'A' | 'B' | null;
+  crownRound: number;
   side: { A: SideStats; B: SideStats };
 }
 
-const blank = (): SideStats => ({ seats: 0, playerTurns: 0, deaths: 0, fights: 0, losses: 0, fateSpent: 0, badFight: 0, lethalFight: 0, dangerMove: 0, osc: 0, idle: 0, junk: 0, innerTurns: 0, talRounds: [] });
+const blank = (): SideStats => ({ seats: 0, playerTurns: 0, deaths: 0, fights: 0, losses: 0, fateSpent: 0, badFight: 0, lethalFight: 0, dangerMove: 0, osc: 0, idle: 0, junk: 0, innerTurns: 0, talRounds: [], midRounds: [], innerRounds: [] });
 
 function mulberry(seed: number) {
   let a = seed >>> 0;
@@ -111,11 +117,15 @@ export function playOne(cfg: Cfg, seed: number, swap: boolean, trace = false): G
   for (const s of sideOf) side[s].seats++;
   const hist: string[][] = sideOf.map(() => []);
   const talGot = sideOf.map(() => false);
+  const midGot = sideOf.map(() => false);
+  const innerGot = sideOf.map(() => false);
   let turnKey = `${g.s.turn}`;
   let turnSeat = g.s.active;
   let turnStart = g.s.players[turnSeat]?.space;
   let turnChar = g.s.players[turnSeat]?.char;
   let steps = 0;
+  let crownFirst: 'A' | 'B' | null = null;
+  let crownRound = 0;
   const closeTurn = () => {
     const p = g.s.players[turnSeat];
     if (!p || g.s.phase !== 'play') return;
@@ -159,6 +169,24 @@ export function playOne(cfg: Cfg, seed: number, swap: boolean, trace = false): G
     const err = g.submit(d.seat, v);
     if (err) throw new Error(`seed ${seed}：${err}（${d.prompt} → ${v}）`);
     steps++;
+    if (!crownFirst) {
+      const c = g.s.players.find((q) => q.space === 'crown' && alive(q));
+      if (c) {
+        crownFirst = sideOf[c.seat];
+        crownRound = g.s.round;
+      }
+    }
+    for (const q of g.s.players) {
+      const r = SPACE[q.space]?.region;
+      if (!midGot[q.seat] && r === 'middle') {
+        midGot[q.seat] = true;
+        side[sideOf[q.seat]].midRounds.push(g.s.round);
+      }
+      if (!innerGot[q.seat] && (r === 'inner' || r === 'crown')) {
+        innerGot[q.seat] = true;
+        side[sideOf[q.seat]].innerRounds.push(g.s.round);
+      }
+    }
     for (const q of g.s.players) if (!talGot[q.seat] && hasTalisman(q)) {
       talGot[q.seat] = true;
       side[sideOf[q.seat]].talRounds.push(g.s.round);
@@ -186,7 +214,7 @@ export function playOne(cfg: Cfg, seed: number, swap: boolean, trace = false): G
     st.fateSpent += t.fateSpent;
   }
   const w = g.s.winner;
-  return { seed, swap, winner: w == null ? null : sideOf[w], capped: !g.over, rounds: g.s.round, turns: g.s.turn, steps, ending: g.s.ending, reason: g.s.winReason ?? '', side };
+  return { seed, swap, winner: w == null ? null : sideOf[w], capped: !g.over, rounds: g.s.round, turns: g.s.turn, steps, ending: g.s.ending, reason: g.s.winReason ?? '', crownFirst, crownRound, side };
 }
 
 // ---------------------------------------------------------------------
@@ -216,11 +244,12 @@ export function summarize(cfg: Cfg, recs: GameRec[], label: string): string[] {
   const capped = recs.filter((r) => r.capped).length;
   const nowin = recs.filter((r) => !r.capped && r.winner === null).length;
   const avg = (f: (r: GameRec) => number) => recs.reduce((a, r) => a + f(r), 0) / Math.max(1, n);
-  const sum = (s: 'A' | 'B', k: keyof Omit<SideStats, 'talRounds'>) => recs.reduce((a, r) => a + r.side[s][k], 0);
-  const per100 = (s: 'A' | 'B', k: keyof Omit<SideStats, 'talRounds'>) => (100 * sum(s, k)) / Math.max(1, sum(s, 'playerTurns'));
-  const perSeatGame = (s: 'A' | 'B', k: keyof Omit<SideStats, 'talRounds'>) => sum(s, k) / Math.max(1, sum(s, 'seats'));
-  const tal = (s: 'A' | 'B') => {
-    const all = recs.flatMap((r) => r.side[s].talRounds);
+  type NumKey = Exclude<keyof SideStats, 'talRounds' | 'midRounds' | 'innerRounds'>;
+  const sum = (s: 'A' | 'B', k: NumKey) => recs.reduce((a, r) => a + r.side[s][k], 0);
+  const per100 = (s: 'A' | 'B', k: NumKey) => (100 * sum(s, k)) / Math.max(1, sum(s, 'playerTurns'));
+  const perSeatGame = (s: 'A' | 'B', k: NumKey) => sum(s, k) / Math.max(1, sum(s, 'seats'));
+  const tal = (s: 'A' | 'B', k: 'talRounds' | 'midRounds' | 'innerRounds' = 'talRounds') => {
+    const all = recs.flatMap((r) => r.side[s][k]);
     return [all.length / Math.max(1, sum(s, 'seats')), all.reduce((a, x) => a + x, 0) / Math.max(1, all.length)];
   };
   const out: string[] = [];
@@ -231,6 +260,10 @@ export function summarize(cfg: Cfg, recs: GameRec[], label: string): string[] {
   const rs = recs.map((r) => r.rounds).sort((a, b) => a - b);
   const q = (x: number) => rs[Math.min(rs.length - 1, Math.floor(x * rs.length))] ?? 0;
   out.push(`- 平均 ${f1(avg((r) => r.rounds))} 轮（中位 ${q(0.5)}，P90 ${q(0.9)}，最长 ${rs[rs.length - 1]} 轮 seed ${recs.find((r) => r.rounds === rs[rs.length - 1])?.seed}）、${f1(avg((r) => r.turns))} 回合、${Math.round(avg((r) => r.steps))} 步；超出步数上限 ${capped} 局（${pct(capped / Math.max(1, n))}），无人获胜结束 ${nowin} 局`);
+  const cf = recs.filter((r) => r.crownFirst);
+  const cfA = cf.filter((r) => r.crownFirst === 'A').length;
+  const cfWin = cf.filter((r) => r.winner === r.crownFirst).length;
+  out.push(`- 先登上谕令王冠：A ${cfA} 局 / B ${cf.length - cfA} 局（平均第 ${f1(cf.reduce((a, r) => a + r.crownRound, 0) / Math.max(1, cf.length))} 轮）；先登顶的一方最终获胜 ${pct(cfWin / Math.max(1, cf.length))}`);
   const endings = [...new Set(recs.map((r) => r.ending))];
   if (endings.length > 1 || endings[0] !== 'command') out.push(`- 各结局：${endings.map((e) => { const rs = recs.filter((r) => r.ending === e); const a = rs.filter((r) => r.winner === 'A').length; const b = rs.filter((r) => r.winner === 'B').length; return `${e} ${a}:${b}`; }).join('，')}`);
   out.push('');
@@ -241,6 +274,8 @@ export function summarize(cfg: Cfg, recs: GameRec[], label: string): string[] {
   row('每座位战斗 / 落败', (s) => `${f1(perSeatGame(s, 'fights'))} / ${f1(perSeatGame(s, 'losses'))}`);
   row('每座位花命运', (s) => f1(perSeatGame(s, 'fateSpent')));
   row('拿到护符的座位比例 / 平均轮数', (s) => { const [r, t] = tal(s); return `${pct(r)} / ${f1(t)}`; });
+  row('到过中域的座位比例 / 平均轮数', (s) => { const [r, t] = tal(s, 'midRounds'); return `${pct(r)} / ${f1(t)}`; });
+  row('进过内域的座位比例 / 平均轮数', (s) => { const [r, t] = tal(s, 'innerRounds'); return `${pct(r)} / ${f1(t)}`; });
   row('胜率<30%能回避却硬打（/100回合）', (s) => f2(per100(s, 'badFight')));
   row('1 命输面>50%还开打（/100回合）', (s) => f2(per100(s, 'lethalFight')));
   row('1 命走进输面>50%的敌人格（/100回合）', (s) => f2(per100(s, 'dangerMove')));
@@ -287,7 +322,12 @@ function runRange(cfg: Cfg, from: number, to: number): GameRec[] {
   const out: GameRec[] = [];
   for (let i = from; i < to; i++) {
     const seed = cfg.seed + (i >> 1);
-    out.push(playOne(cfg, seed, (i & 1) === 1));
+    try {
+      out.push(playOne(cfg, seed, (i & 1) === 1));
+    } catch (e) {
+      // 引擎报错（多半是 AI 走到了以前没人走过的分支）：记下种子，不计入统计
+      console.error(`！seed ${seed}${(i & 1) === 1 ? '（换座）' : ''} 出错：${(e as Error).message}\n   ${(e as Error).stack?.split('\n').slice(1, 5).join('\n   ')}`);
+    }
   }
   return out;
 }
@@ -334,7 +374,7 @@ async function main() {
     const t0 = Date.now();
     const recs = await runParallel(c, jobs);
     const out = summarize(c, recs, c.label);
-    if (flag('brief')) console.log([out[0], out[3], out[4]].join('\n'));
+    if (flag('brief')) console.log([out[0], out[3], out[4], out[5]].join('\n'));
     else console.log(out.join('\n'));
     console.log(`（用时 ${((Date.now() - t0) / 1000).toFixed(0)} 秒）\n`);
   }

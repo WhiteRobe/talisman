@@ -105,8 +105,11 @@ interface DeckMix {
 }
 const mixCache = new Map<string, DeckMix>();
 
-function deckMix(packs: string[]): DeckMix {
-  const key = packs.join(',');
+/** 各区域抽牌格用的牌堆 */
+const DECK_OF: Record<string, string> = { dungeon: 'dungeon', city: 'city', highland: 'highland', woodland: 'woodland' };
+
+function deckMix(packs: string[], deck = 'adventure'): DeckMix {
+  const key = packs.join(',') + '|' + deck;
   const hit = mixCache.get(key);
   if (hit) return hit;
   let total = 0;
@@ -114,7 +117,7 @@ function deckMix(packs: string[]): DeckMix {
   const enemies: DeckMix['enemies'] = [];
   const dungeon = packs.includes('dungeon');
   for (const c of CARDS) {
-    if (c.deck !== 'adventure' || !packs.includes(c.pack)) continue;
+    if (c.deck !== deck || !packs.includes(c.pack)) continue;
     if (c.needsBoard && !(c.needsBoard === 'dungeon' ? dungeon : packs.includes(c.needsBoard))) continue;
     total += c.copies;
     if (c.type === 'enemy' && (c.str !== undefined || c.craft !== undefined)) enemies.push({ v: c.str ?? c.craft ?? 0, psychic: c.str === undefined, w: c.copies });
@@ -126,8 +129,9 @@ function deckMix(packs: string[]): DeckMix {
 }
 
 /** 在抽牌格抽 1 张冒险牌的期望收益（敌人按简化胜率算，其余牌给个平均的好处） */
-export function drawEV(s: GameState, p: Player): number {
-  const mix = deckMix(s.options.packs);
+export function drawEV(s: GameState, p: Player, region = 'outer'): number {
+  let mix = deckMix(s.options.packs, DECK_OF[region] ?? 'adventure');
+  if (!mix.enemies.length && !mix.other) mix = deckMix(s.options.packs);
   const st = strength(s, p, { battle: true });
   const cr = craft(s, p, { psychic: true });
   let ev = mix.other * 0.2;

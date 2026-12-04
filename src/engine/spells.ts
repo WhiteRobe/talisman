@@ -126,6 +126,11 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       const opts: Option[] = [];
       if (q.gold > 0) opts.push({ v: 'gold', label: '1 金币', rate: 0.3 });
       for (const o of q.objects.filter((x) => !protectedObj(x))) opts.push({ v: String(o.uid), label: cardName(o.id), rate: 0.5 });
+      // 被反射后变成从施法者身上拿、或者对方只剩拿不走的东西：什么也夺不到
+      if (!opts.length) {
+        g.log(`${q.name} 身上没有能夺取的东西`, { seat: p.seat });
+        return;
+      }
       const v = yield* g.ask(p.seat, 'reward', `从 ${q.name} 那里夺取什么？`, opts);
       if (v === 'gold') {
         q.gold--;
@@ -164,6 +169,10 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
     case 'mesmerism': {
       const q = target!;
       const list = q.followers.filter(takeableFollower);
+      if (!list.length) {
+        g.log(`${q.name} 没有能带走的随从`, { seat: p.seat });
+        return;
+      }
       const v = yield* g.ask(p.seat, 'target', `从 ${q.name} 那里带走哪名随从？`, list.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
       yield* g.takeFrom(p, q, list.find((x) => String(x.uid) === v)!, '带走');
       return;

@@ -3,10 +3,11 @@
 // 战斗、重掷、遭遇角色按真实胜率（engine/odds.ts）算期望收益；移动看落点的期望价值和离长期目标的距离。
 // 评测见 scripts/ai-bench.ts 和 docs/AI.md。
 import { REG } from '../engine/registry';
-import { CARD, MIDDLE, OUTER, SPACE } from '../data';
+import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
 import { craft, craftValue, hasObj, hasTalisman, kindOf, lifeValue, mayNotRoll, strength } from '../engine/stats';
 import { itemValue } from '../engine/encounter';
+import { barriers, destinations, mustStop, oneStep } from '../engine/turn';
 import { fightOdds, foesAt } from '../engine/odds';
 import type { Choice, Decision, Dist3, Option, Player } from '../engine/types';
 import { attackDice, deathCost, diceOdds, drawEV, fateCost, fightEV, healValue, lifeCost, sumAtMost, trophyValue } from './eval';
@@ -95,6 +96,10 @@ function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
     }
     case 'turnMenu':
       return turnMenuScores(g, p, d);
+    case 'buy':
+      // 想过河却打不过哨兵：木筏能直接渡河（下回合用掉）
+      if (on('raft') && wantRaft(g, p)) return d.options.map((o) => (o.v === 'p_raft' || o.v === 'free:p_raft' ? 0.9 : o.rate ?? 0));
+      break;
     case 'target':
       if (d.spaces?.length && d.options.every((o) => SPACE[o.v])) return d.options.map((o) => spaceValue(g, p, o.v));
       break;
@@ -107,8 +112,19 @@ function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
 // 选角色
 // =====================================================================
 
-const CHAR_PREF: Record<string, number> = { troll: 0.5, warrior: 0.5, wizard: 0.4, dwarf: 0.4, elf: 0.3, assassin: 0.3, priest: 0.3, sorceress: 0.3, monk: 0.2, ghoul: 0.3, druid: 0.2, thief: 0.2, prophetess: 0.2, minstrel: 0.1 };
-const charPref = (id: string) => CHAR_PREF[id] ?? 0;
+/** 旧的手排偏好（关掉 chars 时用） */
+const CHAR_PREF_OLD: Record<string, number> = { troll: 0.5, warrior: 0.5, wizard: 0.4, dwarf: 0.4, elf: 0.3, assassin: 0.3, priest: 0.3, sorceress: 0.3, monk: 0.2, ghoul: 0.3, druid: 0.2, thief: 0.2, prophetess: 0.2, minstrel: 0.1 };
+/**
+ * 基础版角色的实测胜率（4 人、随机发角色、AI 自对弈 3000 局，见 docs/AI.md）。
+ * 扩展角色没有逐个实测，按属性估：力量最要紧（战斗多、哨兵和地穴看力量），其次生命
+ */
+const CHAR_WIN: Record<string, number> = { troll: 0.51, assassin: 0.44, warrior: 0.37, monk: 0.3, dwarf: 0.24, druid: 0.23, thief: 0.22, wizard: 0.2, elf: 0.2, sorceress: 0.2, ghoul: 0.18, minstrel: 0.175, prophetess: 0.14, priest: 0.11 };
+function charPref(id: string): number {
+  if (!on('chars')) return CHAR_PREF_OLD[id] ?? 0;
+  if (CHAR_WIN[id] !== undefined) return CHAR_WIN[id];
+  const c = CHARACTER[id];
+  return c ? 0.1 + 0.035 * c.str + 0.01 * c.craft + 0.02 * c.life : 0.2;
+}
 
 // =====================================================================
 // 回合菜单
@@ -121,6 +137,8 @@ function turnMenuScores(g: Game, p: Player, d: Decision): number[] {
   return d.options.map((o) => {
     if (alch && o.v === 'alchemist') return 5;
     if (heal) return o.label.includes('治疗') ? 1 : 0;
+    // 木筏渡河：想去中域、又打不过哨兵时直接渡过去
+    if (o.v === 'raft' && on('raft')) return wantRaft(g, p) ? 1.2 : -0.5;
     // 回合开始施放的法术不占移动（施放完菜单还会再问一次）：有用的就先放掉
     if (on('spells') && o.v.startsWith('cast:') && (o.rate ?? 0) >= 0.2) return 0.6 + (o.rate ?? 0);
     return o.rate ?? 0;
@@ -303,7 +321,7 @@ function spaceValue(g: Game, p: Player, id: string): number {
     const known = enemiesEV(g, p, id);
     const smart = on('move') && known !== null;
     // 要抽的牌按牌堆构成估期望，格上看得见的敌人按真实胜率
-    if (on('move')) v = 0.15 + Math.max(0, sp.draw - st.cards.length) * (0.12 + drawEV(g.s, p)) + (known ?? 0);
+    if (on('move')) v = 0.15 + Math.max(0, sp.draw - st.cards.length) * (0.12 + drawEV(g.s, p, sp.region)) + (known ?? 0);
     else v = 0.25 + (sp.draw - 1) * 0.1;
     // 沙漠：没带水先失去 1 条生命
     if (sp.kind === 'desert' && on('desert') && !desertSafe(p)) v -= 0.1 + lifeCost(p);
@@ -363,6 +381,13 @@ function spaceValue(g: Game, p: Player, id: string): number {
     v += w * (d === 0 ? 1.6 : d < 99 ? 1.3 - d * 0.2 : 0);
   }
   return v;
+}
+
+/** 在外域、想进中域（有护符、属性差不多够闯内域、生命够），但哨兵桥打不过：坐木筏 */
+function wantRaft(g: Game, p: Player): boolean {
+  if (!p.space.startsWith('o') || p.quest) return false;
+  if (rivalOnCrown(g, p)) return hasTalisman(p);
+  return hasTalisman(p) && power(g, p) >= P('goInner', GO_INNER_DEF) - P('raftGap', 2) && p.lives >= 3 && !crossOK(g, p);
 }
 
 /** 值得去哨兵桥过河：胜率够（输了失去 1 条生命、停在桥头，下回合接着打），或者已经该进内域了 */
@@ -459,6 +484,40 @@ function stayValue(g: Game, p: Player, o: Option): number {
   return 1;
 }
 
+/**
+ * 一步前瞻：停在 from 之后，下回合掷骰（1–6 等概率）能到的最好落点的平均价值。
+ * 让 AI 看得出“停在这里，下一步够得着村庄 / 目标”，少在原地兜圈子。只看外域、中域
+ */
+function lookahead(g: Game, p: Player, from: string): number {
+  const r = SPACE[from]?.region;
+  if (r !== 'outer' && r !== 'middle') return 0;
+  let blocked: Set<string>;
+  let stops: Set<string>;
+  let one: boolean;
+  try {
+    blocked = barriers(g);
+    stops = mustStop(g, p);
+    one = oneStep(g, p);
+  } catch {
+    return 0;
+  }
+  const portalOk = !p.quest && !p.moreQuests?.length;
+  let sum = 0;
+  let n = 0;
+  for (let k = 1; k <= (one ? 1 : 6); k++) {
+    let best = -Infinity;
+    for (const d of destinations(from, k, portalOk, blocked, g.s.options.packs, undefined, false, stops)) {
+      const v = d.portal ? (innerReady(g, p) ? 2 : -1) : d.space === p.space ? -0.2 : SPACE[d.space] ? spaceValue(g, p, d.space) + (d.via === 'out' ? sentinelEV(g, p) : 0) : 0;
+      if (v > best) best = v;
+    }
+    if (best > -Infinity) {
+      sum += best;
+      n++;
+    }
+  }
+  return n ? sum / n : 0;
+}
+
 function moveValue(g: Game, p: Player, o: Option): number {
   // 结局条件还没满足：先别去王冠
   const end = REG.ending[g.s.ending];
@@ -476,6 +535,7 @@ function moveValue(g: Game, p: Player, o: Option): number {
   if (o.v === 'm0' && p.space === 'i0') return hasTalisman(p) ? -1 : 0.5;
   if (SPACE[o.v]?.region === 'inner' || o.v === 'crown') return innerOptionValue(g, p, o.v);
   let v = SPACE[o.v] ? spaceValue(g, p, o.v) : 0;
+  if (SPACE[o.v] && on('look')) v += P('look', 0.3) * lookahead(g, p, o.v);
   const rival = rivalOnCrown(g, p);
   // 过桥要先打赢哨兵：生命不多时别去送死（除非有人占着王冠）
   if (o.hint?.includes('经哨兵桥过河')) {

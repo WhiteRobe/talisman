@@ -1785,7 +1785,7 @@ function* jinBind(g: Game, caster: Player, target: Player, id?: string): Gen<boo
 function* rebind(g: Game, jin: Player, caster: Player, id: string): Gen {
   const def = REG.spell[id];
   if (!['nullify', 'random', 'immobility'].includes(id) && !def?.castOn) return void g.log(`被约束的【${cardName(id)}】没法改投，弃掉了`, { seat: jin.seat });
-  const list = g.living().filter((q) => q !== jin && (q === caster || !spellImmune(g.s, q)));
+  const list = g.living().filter((q) => q !== jin && (q === caster || !spellImmune(g.s, q)) && (!def?.usable || def.usable(g, jin, q)));
   if (!list.length) return;
   const v = yield* g.ask(jin.seat, 'target', `把【${cardName(id)}】改投给谁？`, [{ v: 'none', label: '不用，弃掉它', rate: 0 }, ...list.map((q) => ({ v: String(q.seat), label: q === caster ? `${q.name}（施法者）` : q.name, rate: q === caster ? 0.5 : 0.3 }))]);
   if (v === 'none') return;
