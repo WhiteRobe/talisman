@@ -65,3 +65,12 @@ Codex 额度用尽时退出码为 3，已画好的照常后处理；额度重置
 - 卡背：`<CardBack deck="adventure" />`、`backUrl(deck)`。
 - 牌堆架：`game/DeckRail.tsx` 挂在版图左上角，每摞带 `data-deck`（`adventure`、`spell`、`talisman`、`purchase`、`quest`、`dungeon`、`city`、`highland`、`woodland`、`harbinger`、`nether`、`dragon`、`denizen`）、`data-decks`（实际牌堆 id）、`data-count`。飞牌动画可用 `deckAnchor(cardId 或牌堆 id)` 取起点元素，`pileOf()` 把牌映射到牌堆架上的那一摞。架子收起时元素仍在（不可见）。
 - 立牌棋子：默认立牌；右下角齿轮里的“棋子：立牌 / 圆形”切换（`prefs.tokenStyle`）。同格摆放见 `game/pieces.ts` 的 `tokenSlot`。
+
+## 后续绘制计划：所有角色多套立绘（2026-12-04 排期）
+
+用户要求：69 个角色每个都要有多套替换立绘（目前只有 12 个角色共 20 套：成就解锁 12 套 + 商店 8 套）。
+
+- **目标**：每个角色至少 2 套变体（夜战 / 黄金 / 伤痕 / 雪原 / 王庭里挑和角色气质相符的两种，必要时新增变体主题），共约 118 张。
+- **解锁方式**：一套挂「用这个角色赢 3 局」（charwins），一套进商店（传说档）；基础版 14 人另可加点数档位款。
+- **做法**：沿用 `src/shared/rewards.ts` 的变体定义（`VARIANT_ZH`、成就款 / 商店款两个构造函数），提示词照现有变体写法、以原卡面 `art-src/characters/<id>.trim.png` 为参考图；`codex-gen.ts --ids <角色>_<变体>,... --batch 4`。商店款没画好时显示「🎨 绘制中」不能买，成就款没画好时用默认立绘，所以可以分批上线。
+- **额度**：约 4 张 / 6 分钟，一晚额度大约够 40–60 张，分 2–3 晚画完；每批画完按 `docs/ART-AUDIT.md` 的方法核对「是同一个人」。
