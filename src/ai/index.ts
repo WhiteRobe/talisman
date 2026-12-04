@@ -1,5 +1,5 @@
 // 启发式 AI。每类询问算出各选项的估值（同一套估值给 aiChoose 做决定、给 aiScores 做“推荐选项”），
-// 再按档位加随机扰动：novice 扰动大（随意、但大亏的选项估值低得多，扰动盖不过去），adventurer 小，master 几乎没有。
+// 再按档位加随机扰动：novice 扰动大（随意、但大亏的选项估值低得多，扰动盖不过去），adventurer 小。
 // 战斗、重掷、遭遇角色按真实胜率（engine/odds.ts）算期望收益；移动看落点的期望价值和离长期目标的距离。
 // 评测见 scripts/ai-bench.ts 和 docs/AI.md。
 import { REG } from '../engine/registry';
@@ -7,12 +7,12 @@ import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../data';
 import type { Game } from '../engine/game';
 import { craft, craftValue, hasObj, hasTalisman, kindOf, lifeValue, mayNotRoll, strength } from '../engine/stats';
 import { itemValue } from '../engine/encounter';
-import { barriers, destinations, mustStop, oneStep } from '../engine/turn';
+import { barriers, destinations, mustStop, oneStep, regionSpaces } from '../engine/turn';
 import { fightOdds, foesAt } from '../engine/odds';
 import type { Choice, Decision, Dist3, Option, Player } from '../engine/types';
 import { attackDice, deathCost, diceOdds, drawEV, fateCost, fightEV, healValue, lifeCost, sumAtMost, trophyValue } from './eval';
 
-export type AiLevel = 'novice' | 'adventurer' | 'master';
+export type AiLevel = 'novice' | 'adventurer';
 
 /** 评测用的开关：把某类改进关掉，和基线比单项的效果（scripts/ai-bench.ts --off=fight,move） */
 export const aiTuning = { off: new Set<string>(), p: {} as Record<string, number> };
@@ -28,7 +28,7 @@ const alchemistMap = (g: Game) => {
   return m;
 };
 
-const NOISE: Record<AiLevel, number> = { novice: 0.8, adventurer: 0.08, master: 0.02 };
+const NOISE: Record<AiLevel, number> = { novice: 0.8, adventurer: 0.08 };
 /** 超过这么多轮还没结束就开始加大随机性 */
 const STALL_ROUND = 200;
 
@@ -137,6 +137,8 @@ function turnMenuScores(g: Game, p: Player, d: Decision): number[] {
   return d.options.map((o) => {
     if (alch && o.v === 'alchemist') return 5;
     if (heal) return o.label.includes('治疗') ? 1 : 0;
+    // 传送（法术 / 酒馆巫师 / 探路者）：本区域最好的落点比掷骰的期望好得多才用（法术用掉了也是代价）
+    if ((o.v === 'teleport' || o.v === 'tavern') && on('teleport')) return 0.5 + teleportGain(g, p) - (o.v === 'teleport' ? 0.35 : 0.05);
     // 木筏渡河：想去中域、又打不过哨兵时直接渡过去
     if (o.v === 'raft' && on('raft')) return wantRaft(g, p) ? 1.2 : -0.5;
     // 回合开始施放的法术不占移动（施放完菜单还会再问一次）：有用的就先放掉
@@ -404,6 +406,15 @@ function spaceValue(g: Game, p: Player, id: string): number {
   return v;
 }
 
+/** 传送到本区域任意一格，比掷骰移动（一步前瞻的期望）多赚多少 */
+function teleportGain(g: Game, p: Player): number {
+  const list = regionSpaces(p.space).filter((x) => x !== p.space && SPACE[x]);
+  if (!list.length) return -1;
+  let best = -Infinity;
+  for (const x of list) best = Math.max(best, spaceValue(g, p, x) + P('look', 0.3) * lookahead(g, p, x));
+  return best - lookahead(g, p, p.space) * (1 + P('look', 0.3));
+}
+
 /** 在外域、想进中域（有护符、属性差不多够闯内域、生命够），但哨兵桥打不过：坐木筏 */
 function wantRaft(g: Game, p: Player): boolean {
   if (!p.space.startsWith('o') || p.quest) return false;
@@ -551,6 +562,7 @@ function moveValue(g: Game, p: Player, o: Option): number {
   if (o.v === 'portal') return innerReady(g, p) ? 6 : -1;
   // 引擎给“再次挑战”打了负分（冰霜尖塔生命不多）：宁可回头，别原地空等
   if (o.v === 'stay') return stayValue(g, p, o);
+  // 花命运重掷移动骰：几乎不用（试过按前瞻期望决定，命运留给战斗更划算）
   if (o.v === 'reroll') return 0.02;
   if (o.v === 'back') return -1;
   if (o.v === 'm0' && p.space === 'i0') return hasTalisman(p) ? -1 : 0.5;

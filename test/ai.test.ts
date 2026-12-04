@@ -163,7 +163,7 @@ describe('推荐选项和 AI 一致', () => {
     for (const d of decs) {
       const sc = aiScores(g, d)!;
       const best = d.options[sc.indexOf(Math.max(...sc))].v;
-      expect(choose(g, d, 'master')).toBe(best);
+      expect(choose(g, d)).toBe(best);
     }
   });
 
@@ -172,7 +172,7 @@ describe('推荐选项和 AI 一致', () => {
     g.aiRandom = () => 0;
     for (let i = 0; i < 300 && !g.over; i++) {
       const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
-      const v = aiChoose(g, d, 'master');
+      const v = aiChoose(g, d);
       const sc = aiScores(g, d);
       if (sc && d.tag !== 'turnMenu') expect(sc[d.options.findIndex((o) => o.v === v)]).toBe(Math.max(...sc));
       g.submit(d.seat, v);
@@ -181,8 +181,8 @@ describe('推荐选项和 AI 一致', () => {
 });
 
 describe('档位', () => {
-  it('三个档位都能把一局打完', () => {
-    for (const level of ['novice', 'adventurer', 'master'] as AiLevel[]) {
+  it('两个档位都能把一局打完', () => {
+    for (const level of ['novice', 'adventurer'] as AiLevel[]) {
       const g = new Game({ seed: 21, options: { ...DEFAULT_OPTIONS }, seats: [0, 1, 2, 3].map((k) => ({ name: `P${k}`, ai: true })), v: ENGINE_VERSION });
       let steps = 0;
       while (!g.over && steps < 20000) {

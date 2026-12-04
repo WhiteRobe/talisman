@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Game, ENGINE_VERSION } from '../src/engine/game';
-import { aiChoose, aiScores, aiTuning, type AiLevel } from '../src/ai';
+import { aiChoose, aiScores, aiTuning } from '../src/ai';
 import { aiChooseBaseline } from './ai-baseline';
 import { DEFAULT_OPTIONS, type Choice, type Decision, type Player } from '../src/engine/types';
 import { alive, capacity, hasTalisman, isTalismanId, objectLoad, protectedObj } from '../src/engine/stats';
@@ -23,7 +23,16 @@ const BRAINS: Record<string, Brain> = {
   'baseline-novice': (g, d) => aiChooseBaseline(g, d, 'novice'),
   novice: (g, d) => aiChoose(g, d, 'novice'),
   adventurer: (g, d) => aiChoose(g, d, 'adventurer'),
-  master: (g, d) => aiChoose(g, d, 'master' as AiLevel),
+  /** 冒险者估值、几乎不加扰动（试过当“大师”档：和 adventurer 对打 49.5%，并不更强） */
+  steady: (g, d) => {
+    const r = g.aiRandom;
+    g.aiRandom = () => r.call(g) * 0.25;
+    try {
+      return aiChoose(g, d, 'adventurer');
+    } finally {
+      g.aiRandom = r;
+    }
+  },
 };
 
 const arg = (k: string, def: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? def;
