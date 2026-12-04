@@ -2773,3 +2773,32 @@ html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { tra
 .tc-d { width: 21.93px; left: 0; top: 13px; transform-origin: 0 50%; transform: rotateZ(-24.23deg) rotateX(90deg); }
 @keyframes tc-spin { from { transform: rotateX(0deg); } to { transform: rotateX(360deg); } }
 .fx-noturn .tc-in { animation: none; transform: rotateX(-22deg); }
+
+/* 卡牌图鉴：扩展用徽记卡片按分组排，种类带图标和数量，没有牌的种类灰掉不能点 */
+.cx-packs { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 4px 0 14px; }
+.cx-sec { display: flex; flex-direction: column; gap: 5px; }
+.cx-sec-t { font: 700 11px var(--sans); letter-spacing: 2px; color: var(--muted); padding-left: 2px; }
+.cx-sec-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-pack { --pk: #c89a3a; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border-radius: 999px; cursor: pointer; font: 600 13.5px var(--serif); color: var(--parch);
+  background: linear-gradient(#2a1d10, #1a1109); border: 1px solid #5a4024; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.cx-pack:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--pk) 70%, #fff); }
+.cx-pack.on { color: #fff3d0; border-color: var(--pk); background: linear-gradient(color-mix(in srgb, var(--pk) 38%, #2a1d10), #1a1109); box-shadow: 0 0 0 1px var(--pk), 0 0 14px color-mix(in srgb, var(--pk) 45%, transparent); }
+.cx-emb { --pk: #c89a3a; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--pk) 80%, #fff) , var(--pk) 45%, color-mix(in srgb, var(--pk) 40%, #000)); box-shadow: inset 0 0 0 1.5px #ffe9b0aa, 0 1px 3px #000a; }
+.cx-emb .tl-ic { width: 70%; height: 70%; filter: drop-shadow(0 1px 1px #000a); }
+.cx-emb.big { width: 76px; height: 76px; }
+.cx-n { font: 600 11px var(--sans); font-style: normal; color: var(--muted); }
+.cx-pack.on .cx-n { color: #ffe9a8; }
+.cx-types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; padding-top: 12px; border-top: 1px solid #5a402455; }
+.cx-type { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 8px; border-radius: 8px; cursor: pointer; font: 600 13.5px var(--sans); color: var(--parch);
+  background: #22170d; border: 1px solid #5a4024; transition: border-color .15s, background .15s; }
+.cx-type .tl-ic { width: 20px; height: 20px; }
+.cx-type em { font-style: normal; font-size: 11px; color: var(--muted); min-width: 1.4em; text-align: right; }
+.cx-type:hover:not(:disabled) { border-color: #c89a4a; }
+.cx-type.on { background: linear-gradient(#ffe28a, #e8b830); color: #2a1a08; border-color: #fff0b0; }
+.cx-type.on em { color: #5a3a10; }
+.cx-type:disabled { cursor: default; opacity: .38; filter: grayscale(1); }
+.cx-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 70px 20px; color: var(--parch2); text-align: center; }
+.cx-empty .cx-emb.big { opacity: .55; filter: grayscale(.4); }
+.cx-empty b { font: 700 18px var(--serif); color: var(--parch); }
+.cx-empty p { margin: 0; font-size: 13px; color: var(--muted); }

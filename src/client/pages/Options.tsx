@@ -7,11 +7,11 @@ import { Chip, Seg } from '../ui/controls';
 import '../../engine/packs';
 
 /** 扩展分组与一句话简介（完整说明放在悬停提示里） */
-const GROUPS: { title: string; hint: string; ids: string[] }[] = [
+export const GROUPS: { title: string; hint: string; ids: string[] }[] = [
   { title: '新地图', hint: '多出新的区域可以去', ids: ['dungeon', 'city', 'highland', 'woodland', 'dragon', 'cataclysm', 'deep_realms'] },
   { title: '新牌和新玩法', hint: '多出新的牌、角色和规则', ids: ['reaper', 'frostmarch', 'sacred_pool', 'blood_moon', 'firelands', 'harbinger', 'nether_realm', 'promo'] },
 ];
-const SHORT: Record<string, string> = {
+export const SHORT: Record<string, string> = {
   reaper: '更多牌，可加入游荡的死神',
   dungeon: '一路往下打，最深处有宝藏',
   frostmarch: '更多牌，冰雪女王等新结局',

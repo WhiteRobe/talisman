@@ -238,10 +238,22 @@ export function bendMesh(s: StripSpec, w: number, h: number, step = 6): MeshCell
     const region = regionOf(s, mx, my);
     if (region < 0) continue;
     if (s.closed && toStrip(s, mx, my, region)![1] < -s.padTop) continue;
-    const q = ([x, y]: Pt) => { const [u, v] = toStrip(s, x, y, region)!; return [u, v + s.padTop]; };
+    const q = ([x, y]: Pt) => { const [u, v] = toStrip(s, x, y, region)!; return [u, outerSquash(s, v) + s.padTop]; };
     out.push([[x0, y0, x1, y1], [...q([x0, y0]), ...q([x0, y1]), ...q([x1, y1]), ...q([x1, y0])] as MeshCell[1]]);
   }
   return out;
+}
+
+/**
+ * 外缘压缩：Codex 把横条底边“版图外”的那一截画成渐暗的阴影，而且往往从带宽九成多就开始暗，
+ * 弯回去后外圈外缘和外角（v 最大到 t + padBot）就露出黑边、边线还发波浪。
+ * 所以 v 超过 70% 带宽后，把 [0.7t, t + padBot] 线性压进 [0.7t, 0.9t] 去取样：外缘一圈稍微被拉宽，但不再取到暗区；
+ * 地标都在带宽中部（< 0.7t），不受影响。
+ */
+export const OUTER_SQUASH: [number, number] = [0.7, 0.9];
+export function outerSquash(s: StripSpec, v: number): number {
+  const a = s.t * OUTER_SQUASH[0], b = s.t * OUTER_SQUASH[1], e = s.t + s.padBot;
+  return v <= a ? v : a + (Math.min(v, e) - a) * ((b - a) / (e - a));
 }
 
 /** 展开的网格（做参考图用）：输出是第 k 段横条（segW × (padTop + t + padBot)），输入是版图坐标再平移 (ox, oy)（参考图画布上的位置） */
