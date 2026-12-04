@@ -1,5 +1,5 @@
 // 成就奖励的 HTML 外观小部件：称号小字、玩家卡片边框的装饰层、账号头像（带头像框）、带颜色的名字。
-import { CHARACTER } from '../../data';
+import { CHARACTER } from '../../data/chars';
 import { REWARD, titleText, type SeatLook } from '../../shared/rewards';
 import { charArt, charArtV, hasCharArt, hideOnError } from '../art';
 import { hasUi, uiArt } from '../ui-art';
@@ -57,7 +57,7 @@ export function AccAvatar({ look, name, size = 34, color }: { look?: SeatLook; n
   const fr = look?.avframe ?? 'plain';
   return (
     <span class={`acc-ava af-${fr}`} style={{ '--as': `${size}px`, ...(color ? { '--seat': color } : {}) } as Record<string, string>} title={fr !== 'plain' ? `头像框：${REWARD[`avframe:${fr}`]?.name ?? ''}` : undefined}>
-      <span class="acc-ava-in">{src ? <img src={src} alt="" onError={hideOnError} /> : <b>{name.slice(0, 1)}</b>}</span>
+      <span class="acc-ava-in">{src ? <img decoding="async" src={src} alt="" onError={hideOnError} /> : <b>{name.slice(0, 1)}</b>}</span>
       {fr === 'laurel' && (
         <svg class="af-deco" viewBox="0 0 100 100" aria-hidden="true">
           {[-1, 1].map((d) => (

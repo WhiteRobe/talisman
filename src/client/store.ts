@@ -92,6 +92,8 @@ export interface Prefs {
   boardScene?: string;
   /** 开发模式的调试开关：重绘版图用经典底图当风景占位，只看格线和名牌（正式环境忽略） */
   boardPlaceholder?: boolean;
+  /** 卡顿时自动降低特效强度（缺省开；见 autofx.ts） */
+  autoFx?: boolean;
   /** 悬停卡牌的放大倍数（缺省 1） */
   hoverZoom?: number;
   /** 日志字号（px，缺省 12.5） */

@@ -7,7 +7,7 @@ import { onlineSession, type OnlineRoom } from '../game/online';
 import { pendingAuto } from '../game/respond';
 import { qrMatrix, qrSvgPath } from '../qr';
 import { go, me, toast } from '../store';
-import { Login } from './Online';
+import { Login } from '../ui/Login';
 import { OptionsForm } from './Options';
 import { lookOf } from '../cosmetics/store';
 import { AccAvatar, FrameDeco, NameText, TitleTag } from '../cosmetics/ui';

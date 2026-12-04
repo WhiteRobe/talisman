@@ -93,3 +93,11 @@ export function svgBox(map: HTMLElement, svg: Element): { x: number; y: number; 
   const w = svg.clientWidth || b.width, h = svg.clientHeight || b.height;
   return { x: b.left + b.width / 2 - w / 2 - a.left - map.clientLeft, y: b.top + b.height / 2 - h / 2 - a.top - map.clientTop, w, h };
 }
+
+/** 元素是否在视口里（IntersectionObserver）：画布滚出屏幕时特效循环停下，滚回来再接着画。返回取消函数 */
+export function watchOnScreen(el: Element, f: (on: boolean) => void): () => void {
+  if (typeof IntersectionObserver === 'undefined') return () => {};
+  const io = new IntersectionObserver((es) => f(es[es.length - 1].isIntersecting));
+  io.observe(el);
+  return () => io.disconnect();
+}

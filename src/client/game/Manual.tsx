@@ -210,7 +210,7 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
   const short = sec.body.length <= 3 && sec.body.join('').length < 150;
   const plateFig = plate && (
     <figure class={`plate plate-${plate.kind}`}>
-      <div class="plate-img"><img src={plate.src} alt={plate.name} onError={hideOnError} /></div>
+      <div class="plate-img"><img decoding="async" loading="lazy" src={plate.src} alt={plate.name} onError={hideOnError} /></div>
       <figcaption><b>{plate.name}</b>{plate.note && <span> · {plate.note}</span>}</figcaption>
     </figure>
   );
@@ -263,7 +263,7 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
                       <div class={`minis n${minis.length}`}>
                         {minis.map((id) => (
                           <figure class="mini">
-                            <img src={cardArt(id, true)} alt="" loading="lazy" onError={hideOnError} />
+                            <img decoding="async" src={cardArt(id, true)} alt="" loading="lazy" onError={hideOnError} />
                             <figcaption>{CARD[id].name}</figcaption>
                           </figure>
                         ))}

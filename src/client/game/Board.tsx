@@ -4,7 +4,9 @@ import type { LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { alive } from '../../engine/stats';
 import { SEAT_COLORS } from '../art';
-import { go, prefs, setPrefs } from '../store';
+import { go, prefs, setPrefs, toast } from '../store';
+import { AUTO_SCALE, setOnAutoFx } from '../autofx';
+import { prefetchGameArt } from './prefetch';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
 import { DeckShelf } from './DeckRail';
@@ -129,6 +131,13 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   const [manual, setManual] = useState<string | null>(null);
   // 点术语：打开对局里的手册（已经打开着就由手册自己翻页）
   useManualHandler((id) => setManual(id));
+  // 卡顿时自动降档的提示；局面到了以后，空闲时预取这一局要用的图（其余版图、卡背、图标）
+  useEffect(() => {
+    setOnAutoFx((n) => toast(`画面有点卡，特效已自动降到 ${Math.round(AUTO_SCALE[n] * 100)}%（设置 → 特效里可以关掉）`));
+    return () => setOnAutoFx(null);
+  }, []);
+  const packsKey = view?.options.packs.join(',');
+  useEffect(() => { if (view) prefetchGameArt(view); }, [packsKey]);
   // 新手引导：看过的提示记在本地，以后的对局不再重复
   const [tipsSeen, setTipsSeen] = useState(() => new Set<string>(JSON.parse(localStorage.getItem(TIPS_KEY) || '[]') as string[]));
   // 设置面板里“重置已看过的提示”：重新读一遍

@@ -2,6 +2,7 @@
 // 每一项是 0–1 的强度（0 = 关），实际强度 = 分项 × 所属大类的总强度。缺省值即“标准”预设。
 import { prefs, setPrefs } from './store';
 import { fxFromAmbient } from './prefs-migrate';
+import { autoFxScale } from './autofx';
 
 /** 动画类（与倍速配合：倍速管快慢，这里管有没有、多夸张） */
 export const ANIM_KEYS = {
@@ -76,7 +77,8 @@ export function fxLevel(key: FxKey): number {
   if (isAnim(key) && !prefs.value.speed) return 0;
   const p = fxPrefs();
   const item = p.items[key] ?? FX_DEFAULT[key];
-  return Math.max(0, Math.min(1, item * (isAnim(key) ? p.anim : p.vfx)));
+  // 特效类再乘自动降档的系数（卡顿时 1 → 0.6 → 0.3，见 autofx.ts；动画类不动）
+  return Math.max(0, Math.min(1, item * (isAnim(key) ? p.anim : p.vfx * autoFxScale())));
 }
 
 /** 是否开启（强度 > 0） */

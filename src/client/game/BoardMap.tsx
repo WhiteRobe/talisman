@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+import { memo } from 'preact/compat';
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACE } from '../../data';
 import { prefs } from '../store';
 import { fxLevel } from '../fxlevel';
@@ -22,6 +23,7 @@ import { luxTokenMove } from './lux/token';
 import { useLinger } from './lux/paper';
 import { unionPath } from './outline';
 import { BoardArt } from './BoardArt';
+import { LowFirst } from './LowFirst';
 import { SCENE_PLACEHOLDER, redrawPlan, type RedrawBoard, type RedrawOpts } from './board-art';
 import { activeOverlays, overlaySpace, type OverlayFlags } from './board-overlay';
 import { TokenForm } from './vfx/TokenForm';
@@ -31,7 +33,7 @@ import { SvgIcon, TYPE_ICON_NAME } from '../icons';
 import { FigureDefs, FigureDisc, FigureStandee, Standee, tokenSlot, useStandee } from './Standee';
 import { spaceOccupants } from './pieces';
 import { CosDefs, DiscRim } from '../cosmetics/svg';
-import { lookOf, myBoardScene } from '../cosmetics/store';
+import { lookOf, myBoardScene, myEquip, seatLooks } from '../cosmetics/store';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -180,7 +182,19 @@ function baseLayout(board: BoardId, packs: string[], challenge = false): Layout 
 }
 
 /** 旋转后的格子坐标与画布尺寸（顺时针转 rot 个 90°）；扫描图整体用 imgTransform 转 */
-export function boardGeometry(board: BoardId, rot: number, packs: string[] = [], challenge = false): { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: Layout['cards']; extra: [string, Rect][] } {
+type Geometry = { rects: Record<string, Rect>; w: number; h: number; imgTransform: string; imgs: Img[]; hole?: Rect; tiles?: Tile[]; cards?: Layout['cards']; extra: [string, Rect][] };
+/** 几何只取决于版图、旋转、内容包和王冠挑战：缓存起来，镜头每帧重绘（缩放、拖动）时不用重算全景拼图（结果只读，别改） */
+const geoCache = new Map<string, Geometry>();
+export function boardGeometry(board: BoardId, rot: number, packs: string[] = [], challenge = false): Geometry {
+  const key = `${board}|${rot}|${packs.join(',')}|${challenge ? 1 : 0}`;
+  let g = geoCache.get(key);
+  if (!g) {
+    if (geoCache.size > 16) geoCache.clear();
+    geoCache.set(key, (g = computeGeometry(board, rot, packs, challenge)));
+  }
+  return g;
+}
+function computeGeometry(board: BoardId, rot: number, packs: string[], challenge: boolean): Geometry {
   const { R, W, H, imgs, hole, tiles, cards, X = [] } = baseLayout(board, packs, challenge);
   const k = ROTATABLE.includes(board) ? ((rot % 4) + 4) % 4 : 0;
   if (!k) return { rects: R, w: W, h: H, imgTransform: '', imgs, hole, tiles, cards, extra: X };
@@ -244,9 +258,11 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   useEffect(() => {
     const el = mapRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => setMapPx([e.contentRect.width, e.contentRect.height]));
+    const ro = new ResizeObserver(([e]) => { boxCache.current = null; setMapPx([e.contentRect.width, e.contentRect.height]); });
     ro.observe(el);
-    return () => ro.disconnect();
+    const drop = () => { boxCache.current = null; };
+    addEventListener('scroll', drop, { capture: true, passive: true });
+    return () => { ro.disconnect(); removeEventListener('scroll', drop, { capture: true }); };
   }, []);
   const pxPerUnit = mapPx[0] ? Math.min(mapPx[0] / cam.w, mapPx[1] / cam.h) : 0;
   const drag = useRef<{ x: number; y: number; cam: Cam; moved: boolean } | null>(null);
@@ -260,9 +276,17 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   const commitRaf = useRef(0);
   if (pend.current && (camNear(pend.current.cam, cam) || performance.now() - pend.current.t > 300)) pend.current = null;
   /** SVG 的屏幕矩形（不含画框内边距）和 meet 取景下“屏幕像素 / 版图单位”的比例、留边 */
+  // SVG 的屏幕矩形不随镜头变（只改 viewBox），连续滚轮 / 捏合时缓存起来，免得每个事件都强制重排；
+  // 尺寸变化（ResizeObserver）、页面滚动时作废，最多用 500ms
+  const boxCache = useRef<{ b: DOMRect; t: number } | null>(null);
   const screenOf = (c: Cam) => {
-    const svg = mapRef.current?.querySelector<SVGSVGElement>(':scope > svg');
-    const b = (svg ?? mapRef.current!).getBoundingClientRect();
+    const now = performance.now();
+    let b = boxCache.current && now - boxCache.current.t < 500 ? boxCache.current.b : null;
+    if (!b) {
+      const svg = mapRef.current?.querySelector<SVGSVGElement>(':scope > svg');
+      b = (svg ?? mapRef.current!).getBoundingClientRect();
+      boxCache.current = { b, t: now };
+    }
     const s = Math.min(b.width / c.w, b.height / c.h) || 1;
     return { s, ox: b.left + (b.width - c.w * s) / 2, oy: b.top + (b.height - c.h * s) / 2 };
   };
@@ -425,13 +449,13 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             <g transform={geo.imgTransform}>
             {geo.imgs.map((im) => { const plan = redrawn && im.board ? planOf(im.board) : null; return im.clip === 'hole'
               ? <g clip-path="url(#hole)">
-                <g transform={im.transform}><image href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>
+                <g transform={im.transform}><LowFirst href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>
                 {im.dim && <rect x={im.dim[0]} y={im.dim[1]} width={im.dim[2] - im.dim[0]} height={im.dim[3] - im.dim[1]} class="hole-dim" />}
               </g>
               : <g transform={im.transform}>
                 {plan ? <BoardArt plan={plan} up={im.up} zoom={pxPerUnit * (im.sc ?? 1)} classic={im} /> : <>
                 {im.crop && <clipPath id={`crop-${im.href.replace(/\W/g, '')}`}><rect x={im.crop[0]} y={im.crop[1]} width={im.crop[2] - im.crop[0]} height={im.crop[3] - im.crop[1]} /></clipPath>}
-                <image href={im.href} width={im.w} height={im.h} clip-path={im.clip ? `url(#${im.clip})` : im.crop ? `url(#crop-${im.href.replace(/\W/g, '')})` : undefined} />
+                <LowFirst href={im.href} width={im.w} height={im.h} clip-path={im.clip ? `url(#${im.clip})` : im.crop ? `url(#crop-${im.href.replace(/\W/g, '')})` : undefined} />
                 </>}
               </g>; })}
             </g>
@@ -450,6 +474,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             })}
           </g>}
         {board === 'main' && <LuxHeat view={view} rects={RECTS} imgs={geo.imgs} imgTransform={geo.imgTransform} />}
+        {/* 格子、徽章、标记、棋子：和镜头无关，缩放 / 拖动时整层跳过比对（依赖见 deps） */}
+        <Frozen deps={[view, hover, mark, tipMark, board, rot, onSpace, setHover, onBoard, prefs.value, seatLooks.value, myEquip.value, geo, mainArt, standee]}>
         {Object.entries(RECTS).map(([id, r]) => {
           const on = targets.has(id);
           const cur = view.players[view.active]?.space === id;
@@ -644,6 +670,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             </Token>
           );
         })}
+        </Frozen>
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
       <LuxBoard view={view} rects={RECTS} cam={cam} board={board} />
@@ -652,6 +679,10 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
     </div>
   );
 }
+
+/** 镜头每帧变（缩放 / 拖动）时只有 viewBox 在变：deps 都没变就跳过这一层的 diff（children 每次照样传进来，只是不比对） */
+const Frozen = memo(({ children }: { deps: unknown[]; children: ComponentChildren }) => <>{children}</>,
+  (a, b) => a.deps.length === b.deps.length && a.deps.every((x, i) => Object.is(x, b.deps[i])));
 
 /** 版图悬停的格子说明：移开时淡出（最后一格多留一会儿，纸张展开强度 0 时直接消失） */
 function SpaceTipHost({ id, view, rects, pctX, pctY }: { id: string | null; view: GameView; rects: Record<string, [number, number, number, number]>; pctX: (x: number) => number; pctY: (y: number) => number }) {

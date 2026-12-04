@@ -19,7 +19,7 @@ const OTHER = import.meta.glob('../src/data/*.ts', { eager: true }) as Record<st
 function collect<T>(pred: (x: unknown) => boolean): T[] {
   const out: T[] = [];
   for (const [path, mod] of Object.entries(OTHER)) {
-    if (/\/(index|nether_realm|types)\.ts$/.test(path)) continue;
+    if (/\/(index|chars|nether_realm|nether_realm-chars|types)\.ts$/.test(path)) continue;
     for (const v of Object.values(mod)) if (Array.isArray(v)) for (const x of v) if (pred(x)) out.push(x as T);
   }
   return out;

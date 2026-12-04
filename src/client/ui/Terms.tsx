@@ -5,7 +5,10 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { TERM_BY_WORD, TERM_RE, type Term } from '../terms';
 import { prefs } from '../store';
-import { ManualModal } from '../game/Manual';
+import { lazy } from '../lazy';
+
+// 手册按需加载（首页不带手册正文和图鉴数据）
+const ManualModal = lazy(() => import('../game/Manual').then((m) => m.ManualModal));
 
 /** 当前悬停的术语（TermHost 画浮层） */
 export const termHover = signal<{ term: Term; x: number; y: number; el?: Element } | null>(null);

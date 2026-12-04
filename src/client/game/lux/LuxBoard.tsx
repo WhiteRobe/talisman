@@ -11,7 +11,7 @@ import type { GameView } from '../../../engine/view';
 import { prefs } from '../../store';
 import type { Cam } from '../camera';
 import { sprite } from '../vfx/Ambient';
-import { luxFight, luxPar, lv, onLux, onPar, onVisible, setPar, svgBox, type LuxEvent } from './core';
+import { luxFight, luxPar, lv, onLux, onPar, onVisible, setPar, svgBox, type LuxEvent, watchOnScreen } from './core';
 
 type Rect = [number, number, number, number];
 type Pt = [number, number];
@@ -43,6 +43,8 @@ interface S {
   raf: number;
   last: number;
   size: { w: number; h: number; dpr: number };
+  /** 画布在视口里（滚出屏幕时天气循环停下） */
+  onScreen: boolean;
 }
 
 /** 天气：暴风雪（大雪）；冰霜之地的冬季效果（黑冰、温迪戈之嚎、冰雪女王结局）小雪；血月的夜里起雾 */
@@ -135,7 +137,7 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
   const cv = useRef<HTMLCanvasElement>(null);
   const sRef = useRef<S | null>(null);
   const w = weatherOf(view);
-  if (!sRef.current) sRef.current = { cam, view, snow: 0, mist: 0, flakes: [], puffs: [], motes: [], moves: [], rings: [], glows: [], raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 } };
+  if (!sRef.current) sRef.current = { cam, view, snow: 0, mist: 0, flakes: [], puffs: [], motes: [], moves: [], rings: [], glows: [], raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 }, onScreen: true };
   const S = sRef.current;
   S.cam = cam;
   const camMoved = () => { const d = S.drawnCam, c = S.cam; return !d || d.x !== c.x || d.y !== c.y || d.w !== c.w || d.h !== c.h; };
@@ -193,7 +195,8 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
     const off = onLux(onEvent);
     const offV = onVisible(kick);
     const offP = onPar(kick);
-    return () => { ro.disconnect(); off(); offV(); offP(); cancelAnimationFrame(S.raf); S.raf = 0; };
+    const offS = watchOnScreen(el, (on) => { S.onScreen = on; if (on) kick(); });
+    return () => { ro.disconnect(); off(); offV(); offP(); offS(); cancelAnimationFrame(S.raf); S.raf = 0; };
   }, []);
 
   // ---- 视差 ----
@@ -275,7 +278,7 @@ export function LuxBoard({ view, rects, cam, board }: { view: GameView; rects: R
     const c = cv.current;
     if (!c || document.hidden) { S.last = 0; return; }
     const weather = lv('weather');
-    const wActive = weather > 0 && (S.snow > 0 || S.mist > 0);
+    const wActive = weather > 0 && (S.snow > 0 || S.mist > 0) && S.onScreen;
     const busy = S.motes.length || S.moves.length || S.rings.length || S.glows.length;
     // 最多 30 帧
     if (!camMoved() && S.last && ts - S.last < 31 && (wActive || busy)) { S.raf = requestAnimationFrame(frame); return; }

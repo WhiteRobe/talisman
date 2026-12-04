@@ -8,7 +8,9 @@
 //      线宽按屏幕像素算（non-scaling-stroke），镜头怎么缩放都一样细；整块版图外缘再描粗一点；
 //   3. 名牌：每格左上角一张小羊皮纸标签写中文格名；镜头放大到 DETAIL_ZOOM 以上时多一行规则摘要。
 //      名牌绕格子中心转 -up 度，版图怎么转（全景里林地整体转了 180°，玩家还能再转），文字都正着朝上、待在屏幕上这格的左上角。
-import { useRef } from 'preact/hooks';
+import { useMemo, useRef } from 'preact/hooks';
+import { memo } from 'preact/compat';
+import { LowFirst } from './LowFirst';
 import { unionPath } from './outline';
 import { DETAIL_ZOOM, plateBox, type RedrawPlan } from './board-art';
 
@@ -23,15 +25,27 @@ export function BoardArt({ plan, up = 0, zoom = 1, classic }: {
   /** 经典扫描图：风景图的尺寸、裁切范围都照它；占位时直接画它（没有扫描图的龙之塔不给 href） */
   classic: { href?: string; w: number; h: number; crop?: Rect };
 }) {
-  const pre = `ba-${plan.board}`;
-  const crop = classic.crop ?? [0, 0, classic.w, classic.h];
-  const all: Rect[] = plan.cells.flatMap((c) => [c.rect, ...c.extra]);
   // 规则摘要的开关带一点回差：捏合缩放在门槛附近来回时，名牌不会一帧一变地伸缩
   const det = useRef(zoom >= DETAIL_ZOOM);
   det.current = det.current ? zoom >= DETAIL_ZOOM * 0.92 : zoom >= DETAIL_ZOOM;
-  const detail = det.current;
-  const cellPaths = plan.cells.map((c) => unionPath([c.rect, ...c.extra], 0, 0));
-  const outer = unionPath(all, 0, 0);
+  return <ArtBody plan={plan} up={up} detail={det.current} classic={classic} />;
+}
+
+type ArtProps = { plan: RedrawPlan; up: number; detail: boolean; classic: { href?: string; w: number; h: number; crop?: Rect } };
+/** 这块版图画面的指纹：镜头每帧变（缩放、拖动）时 BoardMap 会重新算出一份新的 plan 对象，内容没变就不重画 */
+const planKey = (p: RedrawPlan) => `${p.board}|${p.sceneId}|${p.scene}|${p.plate}|${p.overlays.map((o) => o.href).join(',')}|${p.cells.map((c) => `${c.name}/${c.summary}/${c.rect}/${c.extra.join(`+`)}`).join(';')}`;
+const sameArt = (a: ArtProps, b: ArtProps) => a.up === b.up && a.detail === b.detail && a.classic.href === b.classic.href && a.classic.w === b.classic.w && a.classic.h === b.classic.h
+  && String(a.classic.crop) === String(b.classic.crop) && (a.plan === b.plan || planKey(a.plan) === planKey(b.plan));
+
+const ArtBody = memo(function ArtBody({ plan, up, detail, classic }: ArtProps) {
+  const pre = `ba-${plan.board}`;
+  const crop = classic.crop ?? [0, 0, classic.w, classic.h];
+  // 格线轮廓只取决于格子：同一块版图只算一次
+  const cellKey = plan.cells.map((c) => `${c.rect}+${c.extra.join('+')}`).join(';');
+  const { cellPaths, outer } = useMemo(() => {
+    const all: Rect[] = plan.cells.flatMap((c) => [c.rect, ...c.extra]);
+    return { cellPaths: plan.cells.map((c) => unionPath([c.rect, ...c.extra], 0, 0)), outer: unionPath(all, 0, 0) };
+  }, [cellKey]);
   return (
     <g class="board-art" pointer-events="none">
       <defs>
@@ -39,8 +53,8 @@ export function BoardArt({ plan, up = 0, zoom = 1, classic }: {
         <linearGradient id={`${pre}-parch`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e9c6" /><stop offset="1" stop-color="#dcc391" /></linearGradient>
       </defs>
       {/* 1. 连续风景（占位：经典底图） */}
-      {(plan.scene ?? classic.href) && <image href={plan.scene ?? classic.href} width={classic.w} height={classic.h} preserveAspectRatio="none" clip-path={`url(#${pre}-crop)`} />}
-      {plan.overlays.map((o) => <image key={o.id} href={o.href} x={o.rect[0]} y={o.rect[1]} width={o.rect[2] - o.rect[0]} height={o.rect[3] - o.rect[1]} preserveAspectRatio="none" clip-path={`url(#${pre}-crop)`} />)}
+      {(plan.scene ?? classic.href) && <LowFirst href={(plan.scene ?? classic.href)!} width={classic.w} height={classic.h} preserveAspectRatio="none" clip-path={`url(#${pre}-crop)`} />}
+      {plan.overlays.map((o) => <LowFirst key={o.id} href={o.href} x={o.rect[0]} y={o.rect[1]} width={o.rect[2] - o.rect[0]} height={o.rect[3] - o.rect[1]} preserveAspectRatio="none" clip-path={`url(#${pre}-crop)`} />)}
       {/* 2. 格线：先画所有暗晕，再画所有金线，免得相邻格的暗晕压住金线 */}
       <g class="ba-grid">
         {cellPaths.map((d) => <path d={d} class="ba-halo" vector-effect="non-scaling-stroke" />)}
@@ -64,4 +78,4 @@ export function BoardArt({ plan, up = 0, zoom = 1, classic }: {
       })}
     </g>
   );
-}
+}, sameArt);

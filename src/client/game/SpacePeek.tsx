@@ -98,7 +98,7 @@ export function SpaceInfo({ id, view, onCard, full }: { id: string; view: GameVi
             const c = p.char ? CHARACTER[p.char] : null;
             return (
               <span class="spk-who" style={{ '--seat': SEAT_COLORS[p.seat] } as Record<string, string>}>
-                <span class="spk-ava">{c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <i>{c?.name.slice(0, 1) ?? '？'}</i>}</span>
+                <span class="spk-ava">{c && hasCharArt(c.id) ? <img decoding="async" src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <i>{c?.name.slice(0, 1) ?? '？'}</i>}</span>
                 <span><b>{p.name}</b><small>{c?.name}{p.toad > 0 ? '（蟾蜍）' : ''}</small></span>
               </span>
             );

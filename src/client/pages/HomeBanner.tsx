@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { CHARACTER } from '../../data';
+import { CHARACTER } from '../../data/chars';
 import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../art';
 
 const FEATURED = ['wizard', 'warrior', 'elf', 'troll', 'prophetess'];
@@ -24,7 +24,7 @@ export function TitleBackdrop() {
   return (
     <div class="tb" aria-hidden="true">
       <div class="tb-strip" style={{ animationDuration: `${Math.max(80, all.length * 12)}s` }}>
-        {strip.map((id) => <img src={charArt(id, true)} alt="" loading="lazy" onError={hideOnError} />)}
+        {strip.map((id) => <img decoding="async" src={charArt(id, true)} alt="" loading="lazy" onError={hideOnError} />)}
       </div>
       {hero && (
         <div class="tb-feature">
@@ -47,7 +47,7 @@ export function SaveAvatars({ chars, names, winner }: { chars: (string | null)[]
         const win = !!winner && winner === n;
         return (
           <span class={`sv-ava ${win ? 'win' : ''}${c ? '' : ' none'}`} style={{ '--seat': SEAT_COLORS[i] } as Record<string, string>} title={`${n}${c ? '：' + c.name : '：还没选角色'}${win ? '（胜者）' : ''}`}>
-            {c && hasCharArt(c.id) ? <img src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <i>{c ? c.name.slice(0, 1) : '？'}</i>}
+            {c && hasCharArt(c.id) ? <img decoding="async" src={charArt(c.id, true)} alt="" onError={hideOnError} /> : <i>{c ? c.name.slice(0, 1) : '？'}</i>}
             {win && <b class="sv-crown">♛</b>}
           </span>
         );

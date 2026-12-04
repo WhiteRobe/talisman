@@ -11,7 +11,8 @@ import { live, onVfx, vfxKeyOf } from './bus';
 import { drawVfx, setFxStrength, type FxCtx } from './SpellFx';
 import { fxLevel } from '../../fxlevel';
 import { shakeBoard } from '../fx/core';
-import { luxPar, onPar, svgBox } from '../lux/core';
+import { luxPar, onPar, onVisible, svgBox, watchOnScreen } from '../lux/core';
+import { noteFrame } from '../../autofx';
 
 type Pt = [number, number];
 
@@ -52,12 +53,14 @@ interface S {
   raf: number;
   last: number;
   size: { w: number; h: number; dpr: number };
+  /** 画布在视口里（滚出屏幕时循环停下） */
+  onScreen: boolean;
 }
 
 export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: Record<string, Rect>; cam: Cam; board: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const sRef = useRef<S | null>(null);
-  if (!sRef.current) sRef.current = { view, rects, cam, board, amb: new Ambient(), ambKey: '', pos: new Map(), spots: new Map(), lastSpace: new Map(), moves: new Map(), nightA: view.ext.night ? fxLevel('night') : 0, raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 } };
+  if (!sRef.current) sRef.current = { view, rects, cam, board, amb: new Ambient(), ambKey: '', pos: new Map(), spots: new Map(), lastSpace: new Map(), moves: new Map(), nightA: view.ext.night ? fxLevel('night') : 0, raf: 0, last: 0, size: { w: 0, h: 0, dpr: 1 }, onScreen: true };
   const S = sRef.current;
   S.view = view;
   S.rects = rects;
@@ -117,7 +120,10 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
     const off = onVfx(kick);
     // 视差：画布本身不动，按偏移重画
     const offP = onPar(kick);
-    return () => { ro.disconnect(); off(); offP(); cancelAnimationFrame(S.raf); S.raf = 0; };
+    // 页面切回来、画布滚回视口：循环接着跑（隐藏 / 滚出去时环境粒子停在原地，不白画）
+    const offV = onVisible(kick);
+    const offS = watchOnScreen(cv, (on) => { S.onScreen = on; if (on) kick(); });
+    return () => { ro.disconnect(); off(); offP(); offV(); offS(); cancelAnimationFrame(S.raf); S.raf = 0; };
   }, []);
 
   function kick() {
@@ -128,10 +134,11 @@ export function VfxLayer({ view, rects, cam, board }: { view: GameView; rects: R
     S.raf = 0;
     const cv = ref.current;
     if (!cv) return;
+    noteFrame(ts);
     const lvl = ambientLevel();
     const nightLv = fxLevel('night');
     const k = prefs.value.speed;
-    const moving = lvl > 0 && k > 0 && !document.hidden;
+    const moving = lvl > 0 && k > 0 && !document.hidden && S.onScreen;
     // 最多 30 帧
     if (!camMoved() && S.last && ts - S.last < 31 && (moving || live.length)) { S.raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.06, S.last ? (ts - S.last) / 1000 : 0.016);

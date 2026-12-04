@@ -131,7 +131,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
       <FrameDeco frame={look.frame} />
       {active && <TurnCrystal />}
       <div class="pc-top">
-        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}</div>
+        <div class="pc-ava" {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>{c && hasCharArt(c.id) ? <img decoding="async" src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}{p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}</div>
         <div class="pc-name">
           <b>{p.name}<TitleTag k={look.title} />{view.me === p.seat && <span class="you">（你）</span>}</b>
           <span class="muted">{p.out ? '已出局' : c ? <>{c.name} <AlignBadge a={p.align} small /></> : view.phase === 'setup' ? '正在选角色' : '阵亡，等待新角色'}</span>
@@ -191,7 +191,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
           <div class="pc-items">
             {[...p.objects, ...p.followers].map((o) => (
               <button class={`chip ${CARD[o.id]?.type === 'follower' ? 'chip-f' : ''}`} {...hoverCardProps(o.id)} onClick={() => onCard(o.id)}>
-                {hasCardArt(o.id) && <img src={cardArt(o.id, true)} alt="" onError={hideOnError} />}
+                {hasCardArt(o.id) && <img decoding="async" src={cardArt(o.id, true)} alt="" onError={hideOnError} />}
                 <span>{CARD[o.id]?.name}</span>
               </button>
             ))}
@@ -240,7 +240,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
       <FrameDeco frame={look.frame} />
       {active && <TurnCrystal />}
       <div class="pm-ava" data-anchor="avatar" data-seat={p.seat} {...(c ? hoverCharProps(c.id) : {})} onClick={() => c && onChar?.(c.id)}>
-        {c && hasCharArt(c.id) ? <img src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
+        {c && hasCharArt(c.id) ? <img decoding="async" src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
         {p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}
       </div>
       <div class="pm-body">

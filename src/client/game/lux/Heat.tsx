@@ -1,6 +1,7 @@
 // 火焰之地（weather）：着火的格子上方热浪扭曲。
 // 在版图 SVG 里、格子和棋子之下，把那一小块底图再画一遍，套一个只覆盖这块格子的位移滤镜（噪声缓慢变形），边缘羽化。
 // 滤镜区域只有格子大小（filterUnits=userSpaceOnUse），不会让整张版图重算；强度 0 时整块不渲染。
+import { LowFirst } from '../LowFirst';
 import type { GameView } from '../../../engine/view';
 import { lv } from './core';
 
@@ -41,7 +42,7 @@ export function LuxHeat({ view, rects, imgs, imgTransform }: { view: GameView; r
             <g mask={`url(#${mid})`}>
               <g filter={`url(#${fid})`}>
                 <g transform={imgTransform}>
-                  {main.map((im) => <g transform={im.transform}><image href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>)}
+                  {main.map((im) => <g transform={im.transform}><LowFirst href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>)}
                 </g>
               </g>
             </g>

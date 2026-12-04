@@ -5,7 +5,7 @@
 //   点数分档：累计成就点数到 POINT_TIERS 的档位；
 //   角色替换立绘：用这个角色赢够几局（计数器 charwin:<角色 id>）。
 import { ACH, ACHIEVEMENTS, charWinKey, pointsOf } from './achievements';
-import { CHARACTER } from '../data';
+import { CHARACTER } from '../data/chars';
 
 /** 每类只装备一件的外观 */
 export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name';

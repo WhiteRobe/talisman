@@ -1,21 +1,20 @@
-import type { CardDef, CharacterDef } from './types';
+import type { CardDef } from './types';
 import { BASE_CARDS } from './cards';
-import { BASE_CHARACTERS } from './characters';
-import { REAPER_CARDS, REAPER_CHARACTERS } from './reaper';
-import { DUNGEON_CARDS, DUNGEON_CHARACTERS } from './dungeon';
-import { FROSTMARCH_CARDS, FROSTMARCH_CHARACTERS } from './frostmarch';
-import { CITY_CARDS, CITY_CHARACTERS } from './city';
-import { HIGHLAND_CARDS, HIGHLAND_CHARACTERS } from './highland';
-import { WOODLAND_CARDS, WOODLAND_CHARACTERS } from './woodland';
-import { SACRED_POOL_CARDS, SACRED_POOL_CHARACTERS } from './sacred_pool';
-import { BLOOD_MOON_CARDS, BLOOD_MOON_CHARACTERS } from './blood_moon';
-import { FIRELANDS_CARDS, FIRELANDS_CHARACTERS } from './firelands';
-import { HARBINGER_CARDS, HARBINGER_CHARACTERS } from './harbinger';
-import { DRAGON_CARDS, DRAGON_CHARACTERS } from './dragon';
+import { REAPER_CARDS } from './reaper';
+import { DUNGEON_CARDS } from './dungeon';
+import { FROSTMARCH_CARDS } from './frostmarch';
+import { CITY_CARDS } from './city';
+import { HIGHLAND_CARDS } from './highland';
+import { WOODLAND_CARDS } from './woodland';
+import { SACRED_POOL_CARDS } from './sacred_pool';
+import { BLOOD_MOON_CARDS } from './blood_moon';
+import { FIRELANDS_CARDS } from './firelands';
+import { HARBINGER_CARDS } from './harbinger';
+import { DRAGON_CARDS } from './dragon';
 import { NETHER_CARDS } from './nether_realm';
 import { DEEP_REALMS_CARDS } from './deep_realms';
 import { PROMO_CARDS } from './promo';
-import { CATACLYSM_CARDS, CATACLYSM_CHARACTERS } from './cataclysm';
+import { CATACLYSM_CARDS } from './cataclysm';
 
 export * from './types';
 export * from './cards';
@@ -60,5 +59,4 @@ export const PACKS: { id: string; name: string; desc: string }[] = [
 /** 所有内容包的卡牌和角色（开局时按启用的包过滤） */
 export const CARDS: CardDef[] = [...BASE_CARDS, ...REAPER_CARDS, ...DUNGEON_CARDS, ...FROSTMARCH_CARDS, ...CITY_CARDS, ...HIGHLAND_CARDS, ...WOODLAND_CARDS, ...SACRED_POOL_CARDS, ...BLOOD_MOON_CARDS, ...FIRELANDS_CARDS, ...HARBINGER_CARDS, ...DRAGON_CARDS, ...NETHER_CARDS, ...DEEP_REALMS_CARDS, ...PROMO_CARDS, ...CATACLYSM_CARDS];
 export const CARD: Record<string, CardDef> = Object.fromEntries(CARDS.map((x) => [x.id, x]));
-export const CHARACTERS: CharacterDef[] = [...BASE_CHARACTERS, ...REAPER_CHARACTERS, ...DUNGEON_CHARACTERS, ...FROSTMARCH_CHARACTERS, ...CITY_CHARACTERS, ...HIGHLAND_CHARACTERS, ...WOODLAND_CHARACTERS, ...SACRED_POOL_CHARACTERS, ...BLOOD_MOON_CHARACTERS, ...FIRELANDS_CHARACTERS, ...HARBINGER_CHARACTERS, ...DRAGON_CHARACTERS, ...CATACLYSM_CHARACTERS];
-export const CHARACTER: Record<string, CharacterDef> = Object.fromEntries(CHARACTERS.map((x) => [x.id, x]));
+export { CHARACTERS, CHARACTER } from './chars';

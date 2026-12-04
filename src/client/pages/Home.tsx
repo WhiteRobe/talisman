@@ -1,7 +1,7 @@
 // 首页 = 标题画面：全屏角色立绘做底，左上 Logo，左侧一列主菜单（玩法入口），右下“资料与记录”，右上账号和设置。
 // 不放表单：单机开局在 #/play，在线在 #/online；存档在“继续冒险”展开的侧栏里管理
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { listSaves } from '../game/offline';
+import { listSaves } from '../game/saves';
 import { go, route } from '../store';
 import { setMusicTrack } from '../audio';
 import { openSettings, settingsTab } from '../settings/state';

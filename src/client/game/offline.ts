@@ -13,41 +13,8 @@ import { sessionTracker } from '../achievements/store';
 import { seatLooks } from '../cosmetics/store';
 import { digestGame } from '../../shared/stats';
 
-const KEY = 'tl.saves.v1';
-
-export function listSaves(): OfflineSave[] {
-  try {
-    const all = JSON.parse(localStorage.getItem(KEY) || '{}') as Record<string, OfflineSave>;
-    return Object.values(all).sort((a, b) => b.updatedAt - a.updatedAt);
-  } catch {
-    return [];
-  }
-}
-
-export function getSave(id: string): OfflineSave | undefined {
-  return listSaves().find((s) => s.id === id);
-}
-
-export function putSave(s: OfflineSave) {
-  const all = Object.fromEntries(listSaves().map((x) => [x.id, x]));
-  all[s.id] = s;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    // 存储满了：删掉最旧的已结束存档再试
-    const old = listSaves().filter((x) => x.summary.over).pop();
-    if (old) {
-      delete all[old.id];
-      localStorage.setItem(KEY, JSON.stringify(all));
-    }
-  }
-}
-
-export function deleteSave(id: string) {
-  const all = Object.fromEntries(listSaves().map((x) => [x.id, x]));
-  delete all[id];
-  localStorage.setItem(KEY, JSON.stringify(all));
-}
+export { listSaves, getSave, putSave, deleteSave } from './saves';
+import { putSave } from './saves';
 
 export function newSave(seats: { name: string; ai: boolean }[], options: GameOptions): OfflineSave {
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

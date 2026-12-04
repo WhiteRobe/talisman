@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { api } from '../api';
 import { go, me } from '../store';
-import { Login } from '../pages/Online';
+import { Login } from './Login';
 import { Avatar } from './Avatar';
 import { Menu } from './Menu';
 

@@ -27,7 +27,7 @@ export function MiniCard({ id, n, hot, tag, onClick, title, cls = '' }: {
     <button type="button" class={`mc type-${d.type} ${hot ? 'hot' : ''} ${isRare(id) ? 'lux-rare' : ''} ${cls}`} data-card={id} title={title} {...hoverCardProps(id)} onClick={onClick}>
       <span class="mc-art">
         <i class="mc-ph">{TYPE_ICON[d.type] ?? '✦'}</i>
-        {hasCardArt(id) && <img src={cardArt(id, true)} alt="" loading="lazy" onError={hideOnError} />}
+        {hasCardArt(id) && <img decoding="async" src={cardArt(id, true)} alt="" loading="lazy" onError={hideOnError} />}
       </span>
       {stat !== undefined && <i class={`mc-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`}>{stat}</i>}
       {n !== undefined && <i class="mc-n">{n}</i>}

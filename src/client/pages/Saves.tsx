@@ -1,9 +1,11 @@
 // 首页“继续冒险”展开的存档侧栏：列出没打完的存档（继续 / 导出为文件 / 删除），顶部导入存档、导出全部。
 // 打完的局不在这里，去“战绩与成就”看回放。拖放导入由首页整页接住，结果也显示在这里
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CHARACTER } from '../../data';
-import { deleteSave, getSave, listSaves, putSave } from '../game/offline';
-import { buildSaveFile, describeImport, downloadJson, parseSaveFile, prepareImport, readFiles, saveFileName } from '../game/saveio';
+import { CHARACTER } from '../../data/chars';
+import { deleteSave, getSave, listSaves, putSave } from '../game/saves';
+
+/** 存档文件的读写要用引擎（校验 / 回放），按需加载，首页不带 */
+export const loadSaveIo = () => import('../game/saveio');
 import type { OfflineSave } from '../game/session';
 import { go } from '../store';
 import { fxLevel } from '../fxlevel';
@@ -14,7 +16,8 @@ import '../achievements/achievements.css';
 export interface IoMsg { ok: boolean; title: string; lines: string[] }
 
 /** 导入若干个文件，写进本机存档；返回给人看的结果 */
-export function importTexts(files: { name: string; text: string }[]): IoMsg {
+export async function importTexts(files: { name: string; text: string }[]): Promise<IoMsg> {
+  const { parseSaveFile, prepareImport, describeImport } = await loadSaveIo();
   const lines: string[] = [];
   let n = 0;
   let fails = 0;
@@ -48,7 +51,8 @@ export function importTexts(files: { name: string; text: string }[]): IoMsg {
   return { ok: true, title: `导入了 ${n} 份存档${fails ? `，${fails} 份失败` : ''}`, lines };
 }
 
-function exportOne(s: OfflineSave) {
+async function exportOne(s: OfflineSave) {
+  const { downloadJson, saveFileName, buildSaveFile } = await loadSaveIo();
   const kind = s.summary.over ? 'replay' : 'save';
   downloadJson(saveFileName(kind, s), buildSaveFile([s], kind));
 }
@@ -75,7 +79,7 @@ export async function importFiles(files: File[]): Promise<IoMsg | null> {
   if (!files.length) return null;
   const json = files.filter((f) => /\.json$/i.test(f.name) || f.type === 'application/json');
   if (!json.length) return { ok: false, title: '导入失败', lines: ['只能导入 .json 存档文件'] };
-  return importTexts(await readFiles(json));
+  return importTexts(await Promise.all(json.map(async (f) => ({ name: f.name, text: await f.text() }))));
 }
 
 export function SavesDrawer({ saves, refresh, io, setIo, onClose }: {
@@ -109,9 +113,12 @@ export function SavesDrawer({ saves, refresh, io, setIo, onClose }: {
     boxRef.current?.querySelector<HTMLElement>('.sd-go, .sd-x')?.focus();
   }, []);
 
-  const exportAll = () => {
+  // 侧栏一打开就预取存档文件模块，点导出 / 导入时不用等
+  useEffect(() => { void loadSaveIo(); }, []);
+  const exportAll = async () => {
     const all = listSaves();
     if (!all.length) return setIo({ ok: false, title: '没有可以导出的存档', lines: [] });
+    const { downloadJson, saveFileName, buildSaveFile } = await loadSaveIo();
     downloadJson(saveFileName('all'), buildSaveFile(all, 'all'));
     setIo({ ok: true, title: `导出了 ${all.length} 份存档`, lines: ['文件在浏览器的下载目录里。到别的设备上点“继续冒险 → 导入存档”，或者把文件拖到首页就行。'] });
   };

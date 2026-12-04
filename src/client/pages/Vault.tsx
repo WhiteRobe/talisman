@@ -43,7 +43,7 @@ const DEMO_FIGHT_HIT: FightInfo = {
 function BoardThumb({ k }: { k: string }) {
   const scene = BOARD_SCENE[k];
   const src = k === 'classic' ? '/art/board/woodland.webp' : ART_BOARD.has(`woodland/${scene}`) ? boardArtHref('woodland', scene) : null;
-  return <div class={`vault-board vb-${k}`}>{src && <img src={src} alt="" loading="lazy" onError={hideOnError} />}</div>;
+  return <div class={`vault-board vb-${k}`}>{src && <img decoding="async" src={src} alt="" loading="lazy" onError={hideOnError} />}</div>;
 }
 
 /** 奖励的样子（卡片上方的预览） */
@@ -81,7 +81,7 @@ function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string }) {
       const ready = hasVariantArt(r.char!, r.variant);
       return (
         <div class={`vault-portrait ${ready ? '' : 'wip'}`}>
-          {hasCharArt(r.char!) && <img src={charArtV(r.char!, r.variant, true)} alt="" onError={hideOnError} />}
+          {hasCharArt(r.char!) && <img decoding="async" loading="lazy" src={charArtV(r.char!, r.variant, true)} alt="" onError={hideOnError} />}
           {!ready && <em>插画绘制中</em>}
         </div>
       );
@@ -204,7 +204,7 @@ export function VaultView() {
               const src = avatarSrc(a.v);
               return (
                 <button type="button" class={`vault-ava ${eq.avatar === a.v ? 'on' : ''}`} title={a.label} onClick={() => void equipReward('avatar', a.v)}>
-                  <span class="acc-ava-in">{src ? <img src={src} alt="" onError={hideOnError} /> : <b>{name.slice(0, 1)}</b>}</span>
+                  <span class="acc-ava-in">{src ? <img decoding="async" src={src} alt="" onError={hideOnError} /> : <b>{name.slice(0, 1)}</b>}</span>
                   <small>{a.label}</small>
                 </button>
               );

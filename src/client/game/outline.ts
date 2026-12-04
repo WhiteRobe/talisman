@@ -70,7 +70,18 @@ export function insetLoops(rects: Rect[], inset = 4): Pt[][] {
 /**
  * 并集轮廓的 SVG 路径：整体往里收 inset（和单个格子框 x+4 / width-8 一致），拐角按 radius 倒圆（凹角也倒）
  */
+/** 结果缓存：格子轮廓不随镜头变，缩放 / 拖动时 BoardMap 每帧重绘都会再要一遍 */
+const pathCache = new Map<string, string>();
 export function unionPath(rects: Rect[], inset = 4, radius = 14): string {
+  const key = `${rects.join(';')}|${inset}|${radius}`;
+  let d = pathCache.get(key);
+  if (d === undefined) {
+    if (pathCache.size > 2000) pathCache.clear();
+    pathCache.set(key, (d = computeUnionPath(rects, inset, radius)));
+  }
+  return d;
+}
+function computeUnionPath(rects: Rect[], inset: number, radius: number): string {
   return insetLoops(rects, inset).map((pts) => {
     const n = pts.length;
     const seg = (i: number) => {

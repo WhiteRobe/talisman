@@ -35,7 +35,8 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
       <div class="card-art">
         {/* 占位：加载中或还没画插画时显示类型图标；插画加载完会盖在上面 */}
         <span class={`art-ph ${hasCardArt(id) ? 'loading' : 'missing'}`} data-ic={TYPE_ICON[d.type] ?? '✦'} />
-        {hasCardArt(id) && <img src={cardArt(id, size === 'sm')} alt="" loading="lazy" onError={hideOnError} />}
+        {/* 小卡只用缩略图；中卡（图鉴、手册）给缩略 / 原图两档，按屏幕像素密度挑（普通屏用 200px 宽的缩略图就够） */}
+        {hasCardArt(id) && <img src={cardArt(id, size === 'sm')} {...(size === 'md' ? { srcset: `${cardArt(id, true)} 200w, ${cardArt(id)} 480w`, sizes: '200px' } : {})} alt="" loading="lazy" decoding="async" onError={hideOnError} />}
       </div>
       <div class="card-type">
         <span class="card-type-ic"><Icon name={TYPE_ICON_NAME[d.type] ?? 'misc'} /></span>
@@ -78,7 +79,7 @@ export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
       <div class="card-art tall">
         <span class={`art-ph ${hasCharArt(id) ? 'loading' : 'missing'}`} data-ic={c.name.slice(0, 1)} />
         {/* 本人看到的角色卡用自己选的替换立绘（成就奖励；没画好时是默认立绘） */}
-        {hasCharArt(id) && <img src={myCharArt(id)} alt="" onError={hideOnError} />}
+        {hasCharArt(id) && <img decoding="async" src={myCharArt(id)} alt="" onError={hideOnError} />}
       </div>
       <div class="char-stats">
         <span class="st-str">力量 {c.str}</span>

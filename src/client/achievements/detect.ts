@@ -1,6 +1,6 @@
 // 成就检测：看局面（GameView）、新日志和对局统计（tally），算出某个座位这次达成了什么。纯函数，不碰网络和存储。
 // 单机和在线都能用：view 里的 tally、角色状态对所有座位公开；用到的日志都是公开日志。
-import { CHARACTER } from '../../data';
+import { CHARACTER } from '../../data/chars';
 import type { LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { PACK_ENDINGS, charWinKey, isBaseChar, type AchProgress, type AchReport } from '../../shared/achievements';

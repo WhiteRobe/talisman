@@ -2,7 +2,7 @@
 // 两种成就：
 //   一次性：客户端在局内检测到就上报解锁；
 //   累计类：带 counter + goal，客户端上报计数，进度够了两边各自判定解锁（服务端以自己算的为准）。
-import { CHARACTERS } from '../data';
+import { CHARACTERS } from '../data/chars';
 
 export type AchCategory = 'intro' | 'combat' | 'character' | 'expansion' | 'collect' | 'fun' | 'long';
 export type Rarity = 'bronze' | 'silver' | 'gold';
