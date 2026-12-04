@@ -727,3 +727,22 @@
 .vault-fin.f-rosegold i { width: 4px; height: 7px; border-radius: 1px; background: linear-gradient(#fff0ea, #f0a890 50%, #a85a48); animation: vf-petal 2.2s linear infinite; }
 .vault-card { position: relative; }
 .vault-shoptag { position: absolute; left: 7px; top: 6px; font-style: normal; font-size: 13px; filter: drop-shadow(0 1px 1px #000); }
+
+/* 宝库分页：图标 + 名字 + 已拥有 / 总数 */
+.vault-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; position: sticky; top: 0; z-index: 3; padding: 6px 0; background: linear-gradient(#1c130bf0, #1c130bd8 80%, transparent); }
+.vault-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 10px; border-radius: 999px; cursor: pointer; font: 600 14px var(--serif); color: var(--parch);
+  background: #22170d; border: 1px solid #5a4024; transition: transform .15s, border-color .15s, background .15s; }
+.vault-tab i { font-style: normal; font-size: 16px; }
+.vault-tab em { font: 600 11px var(--sans); font-style: normal; color: var(--muted); }
+.vault-tab:hover { transform: translateY(-1px); border-color: #c89a4a; }
+.vault-tab.on { background: linear-gradient(#ffe28a, #e8b830); color: #2a1a08; border-color: #fff0b0; box-shadow: 0 0 12px #e8b83055; }
+.vault-tab.on em { color: #5a3a10; }
+/* 替换立绘按角色分组 */
+.vault-char { margin: 14px 0 6px; }
+.vault-char h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 15px var(--serif); color: var(--parch); }
+.vault-char h3 small { font: 600 11.5px var(--sans); color: var(--muted); }
+.vault-char-ava { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; border: 1.5px solid #c9a050; }
+.vault-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.vault-chars .vault-char { margin: 0; padding: 10px 12px 12px; border-radius: 12px; background: #1d140b; border: 1px solid #4a3420; }
+.vault-chars .vault-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.vault-chars .vault-card p { display: none; }
