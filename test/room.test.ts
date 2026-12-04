@@ -125,6 +125,35 @@ describe('房间：入座与开局', () => {
     expect(c.last('room')!.you).toBeNull();
   });
 
+  it('AI 难度：补位按房间默认档位，房主能逐个改，开局名单和座位信息里都带上；旧配置缺省冒险者', () => {
+    expect(sanitizeConfig({ options: { ...DEFAULT_OPTIONS }, seats: 3, fillAi: true }).aiLevel).toBe('adventurer');
+    expect(sanitizeConfig({ options: { ...DEFAULT_OPTIONS }, seats: 3, fillAi: true, aiLevel: 'xx' as never }).aiLevel).toBe('adventurer');
+    const t = setup({ seats: 3, aiLevel: 'novice' });
+    const a = t.connect(ALICE);
+    const b = t.connect(BOB);
+    t.send(a, { type: 'kick', seat: 2 });
+    expect(t.core.meta!.seats[2]).toMatchObject({ kind: 'ai', level: 'novice' });
+    expect(a.last('room')!.room.seats[2]).toMatchObject({ ai: true, aiLevel: 'novice' });
+    // 非房主改不了；房主改成冒险者
+    t.send(b, { type: 'aiLevel', seat: 2, level: 'adventurer' });
+    expect(t.core.meta!.seats[2]).toMatchObject({ level: 'novice' });
+    t.send(a, { type: 'aiLevel', seat: 2, level: 'adventurer' });
+    expect(a.last('room')!.room.seats[2]).toMatchObject({ aiLevel: 'adventurer' });
+    t.send(a, { type: 'aiLevel', seat: 2, level: 'novice' });
+    // 真人座位不能设档位
+    t.send(a, { type: 'aiLevel', seat: 1, level: 'novice' });
+    expect(t.core.meta!.seats[1]).toMatchObject({ kind: 'human' });
+    t.send(a, { type: 'start' });
+    expect(t.core.meta!.players).toEqual([{ name: '爱丽丝', ai: false }, { name: '鲍勃', ai: false }, { name: t.core.meta!.seats[2]!.name, ai: true, aiLevel: 'novice' }]);
+    // 旧房间（Occupant 没有 level）：按冒险者
+    const t2 = setup({ seats: 2 });
+    const a2 = t2.connect(ALICE);
+    t2.store.meta!.seats[1] = { kind: 'ai', name: 'AI·旧' };
+    t2.reload();
+    t2.send(a2, { type: 'hello' });
+    expect(a2.last('room')!.room.seats[1]).toMatchObject({ aiLevel: 'adventurer' });
+  });
+
   it('开局、出牌、存选择序列、回放恢复', () => {
     const t = setup();
     const a = t.connect(ALICE);

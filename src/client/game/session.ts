@@ -35,12 +35,14 @@ export interface GameSession {
 
 import type { GameDigest } from '../../shared/stats';
 import type { CoinSettle } from '../../shared/coins';
+import type { AiLevel } from '../../shared/ai-level';
 
 export interface OfflineSave {
   id: string;
   seed: number;
   options: GameOptions;
-  seats: { name: string; ai: boolean }[];
+  /** aiLevel：AI 座位的档位（旧存档没有，按冒险者） */
+  seats: { name: string; ai: boolean; aiLevel?: AiLevel }[];
   history: { seat: number; v: Choice }[];
   /** 自动应答的步（history 下标），悔棋时一并退回 */
   auto?: number[];

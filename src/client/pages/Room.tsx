@@ -12,7 +12,7 @@ import { OptionsForm } from './Options';
 import { lookOf } from '../cosmetics/store';
 import { AccAvatar, FrameDeco, NameText, TitleTag } from '../cosmetics/ui';
 import type { SeatLook } from '../../shared/rewards';
-import { Seg, Stepper, Toggle } from '../ui/controls';
+import { AiLevelPick, Seg, Stepper, Toggle } from '../ui/controls';
 
 const DEFAULT_TURN = 90;
 const DEFAULT_REACT = 20;
@@ -177,6 +177,7 @@ function RoomInner({ id }: { id: string }) {
                     {!st.ai && <AccAvatar look={look(i, st.look)} name={st.name} size={30} />}
                     <NameText look={look(i, st.look)} name={st.name} />
                     <TitleTag k={look(i, st.look)?.title} />
+                    {st.ai && <AiLevelPick value={st.aiLevel} set={host ? (level) => s.send({ type: 'aiLevel', seat: i, level }) : undefined} />}
                     <span>{st.ai ? '' : st.online ? ' 🟢' : ' ⚪'}{st.userId === room.hostId ? '（房主）' : ''}{s.you.value === i ? '（你）' : ''}</span>
                   </span>
                 ) : <span class="muted">空</span>}
@@ -208,7 +209,10 @@ function RoomInner({ id }: { id: string }) {
             <label>座位数</label>
             <Stepper label="座位数" value={room.config.seats} min={2} max={6} disabled={!host} set={(k) => setConfig({ ...room.config, seats: k })} />
           </div>
-          <Toggle on={room.config.fillAi} disabled={!host} set={(v) => setConfig({ ...room.config, fillAi: v })}>开局时空位由 AI 补上</Toggle>
+          <div class="field">
+            <Toggle on={room.config.fillAi} disabled={!host} set={(v) => setConfig({ ...room.config, fillAi: v })}>开局时空位由 AI 补上</Toggle>
+            <AiLevelPick value={room.config.aiLevel} set={host ? (v) => setConfig({ ...room.config, aiLevel: v }) : undefined} />
+          </div>
           <TimeoutFields config={room.config} disabled={!host} set={setConfig} />
           <OptionsForm o={room.config.options} disabled={!host} set={(o) => setConfig({ ...room.config, options: o })} />
         </section>

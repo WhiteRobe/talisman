@@ -28,6 +28,8 @@ export const DEFAULT_OPTIONS: GameOptions = { trophy: 7, raceToCrown: false, cha
 export interface SeatSetup {
   name: string;
   ai?: boolean;
+  /** AI 档位（只影响 AI 怎么选，不进引擎状态，回放不受影响）；缺省为冒险者 */
+  aiLevel?: 'novice' | 'adventurer';
 }
 
 export interface GameSetup {

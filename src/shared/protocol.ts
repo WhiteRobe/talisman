@@ -1,6 +1,7 @@
 import type { Choice, GameOptions } from '../engine/types';
 import type { GameView } from '../engine/view';
 import type { SeatLook } from './rewards';
+import type { AiLevel } from './ai-level';
 
 export interface Me {
   id: string;
@@ -14,6 +15,8 @@ export interface RoomConfig {
   seats: number;
   /** 空座位开局时由 AI 补上 */
   fillAi: boolean;
+  /** 新放上的 AI（补位、房主放 AI）的默认档位；旧房间没有，按冒险者 */
+  aiLevel?: AiLevel;
   /** 主决策超时（秒），超时由 AI 代选；0 = 不限时。旧房间没有，按默认值 */
   turnTimeout?: number;
   /** 可选响应类询问（是否发动 / 重掷 / 施放）超时（秒），超时选默认的不发动；0 = 不限时 */
@@ -24,6 +27,8 @@ export interface Seat {
   userId?: string;
   name: string;
   ai?: boolean;
+  /** AI 座位的档位 */
+  aiLevel?: AiLevel;
   online?: boolean;
   /** 掉线超时，由 AI 代打 */
   proxy?: boolean;
@@ -78,6 +83,8 @@ export type ClientMsg =
   | { type: 'sit'; seat: number }
   | { type: 'leave' }
   | { type: 'kick'; seat: number }
+  /** 房主给等待中的 AI 座位换档位 */
+  | { type: 'aiLevel'; seat: number; level: AiLevel }
   | { type: 'chat'; text: string };
 
 /** 对局 DO → 客户端 */

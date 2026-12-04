@@ -413,6 +413,13 @@ fieldset:disabled .chip, .toggle:disabled, .stepper .btn:disabled { cursor: not-
 .ai-name { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 2px; }
 .seat-toggle { flex: none; border: 1px solid #6a4a28; border-radius: 999px; padding: 2px 10px; font-size: 12px; background: #2a1d12; color: var(--muted); }
 .seat-card.human .seat-toggle { background: var(--gold2); color: #1c130b; border-color: var(--gold); font-weight: 700; }
+/* AI 难度胶囊：🌱 新手（嫩绿）/ ⚔️ 冒险者（铜金） */
+.ai-lv { flex: none; display: inline-flex; align-items: center; gap: 3px; border: 1px solid #6a4a28; border-radius: 999px; padding: 1px 8px 1px 5px; font-size: 12px; line-height: 18px; background: #2a1d12; color: var(--parch2); white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+.ai-lv i { font-style: normal; font-size: 13px; }
+.ai-lv:not(:disabled):hover { transform: translateY(-1px); border-color: var(--gold); }
+.ai-lv:disabled { cursor: default; opacity: 1; }
+.ai-lv-novice { background: #1d2a14; border-color: #4f7a33; color: #b9dd8f; }
+.ai-lv-adventurer { background: #2e2010; border-color: #8a6430; color: #e8c27a; }
 
 /* 扩展：预设 + 一句话已选；展开后是两组胶囊，移上去即时显示说明浮层 */
 .pack-sum { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; font-size: 13px; color: var(--parch2); }
@@ -2876,3 +2883,4 @@ html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { tra
 .pm-s { min-width: 0; overflow: hidden; white-space: nowrap; }
 .g-left .pcard { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .g-players { align-self: stretch; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.toggle-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
