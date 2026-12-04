@@ -116,7 +116,7 @@ function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
       break;
     case 'drop': {
       const all = [...p.objects, ...p.followers, ...p.spells];
-      if (d.options.every((o) => all.some((c) => String(c.uid) === o.v))) return d.options.map((o) => -itemValue(g, p, all.find((x) => String(x.uid) === o.v)!));
+      if (d.options.every((o) => all.some((c) => String(c.uid) === o.v))) return d.options.map((o) => -aiItemValue(g, p, all.find((x) => String(x.uid) === o.v)!));
       break;
     }
     case 'take':
@@ -129,11 +129,16 @@ function scoreAll(g: Game, d: Decision, level: AiLevel): number[] {
       if (on('raft') && wantRaft(g, p)) return d.options.map((o) => (o.v === 'p_raft' || o.v === 'free:p_raft' ? 0.9 : o.rate ?? 0));
       break;
     case 'target':
+      if (on('doom') && d.prompt.includes('先驱者') && d.options.every((o) => SPACE[o.v])) return d.options.map((o) => harbingerSpot(g, p, o.v));
       if (d.spaces?.length && d.options.every((o) => SPACE[o.v])) return d.options.map((o) => spaceValue(g, p, o.v));
       break;
   }
   return rates(d);
 }
+
+/** 伪经：最后一张预兆被弃掉时握着它的人获胜。末日将近时它是唯一的活路，比什么都值钱 */
+const apocryphaWins = (g: Game, id: string) => id === 'the_apocrypha' && doomNear(g);
+const aiItemValue = (g: Game, p: Player, c: { id: string; uid: number }) => (apocryphaWins(g, c.id) ? 5 : itemValue(g, p, c as Parameters<typeof itemValue>[2]));
 
 /**
  * 拿格上的东西：背包满了的话拿了就得丢一件，所以按“比身上最没用的那件好多少”算
@@ -146,6 +151,7 @@ function takeScores(g: Game, p: Player, d: Decision): number[] {
   const worst = carried.length ? Math.min(...carried.map((o) => itemValue(g, p, o))) : 0;
   return d.options.map((o) => {
     const c = here.find((x) => String(x.uid) === o.v);
+    if (c && apocryphaWins(g, c.id) && o.label.startsWith('拿走')) return 3;
     if (!c || !full || CARD[c.id]?.type === 'follower' || !o.label.startsWith('拿走')) return o.rate ?? 0;
     return itemValue(g, p, c) - worst - 0.05;
   });
@@ -180,6 +186,8 @@ function turnMenuScores(g: Game, p: Player, d: Decision): number[] {
   return d.options.map((o) => {
     if (alch && o.v === 'alchemist') return 5;
     if (heal) return o.label.includes('治疗') ? 1 : 0;
+    // 在王冠上、属性还不够对决龙王：末日将近时不再走下去攒属性，留下来碰运气
+    if (o.v === 'leavecrown' && REG.ending[g.s.ending]?.crownSoft && doomNear(g)) return -1;
     // 传送（法术 / 酒馆巫师 / 探路者）：本区域最好的落点比掷骰的期望好得多才用（法术用掉了也是代价）
     if ((o.v === 'teleport' || o.v === 'tavern') && on('teleport')) return 0.5 + teleportGain(g, p) - (o.v === 'teleport' ? 0.35 : 0.05);
     // 木筏渡河：想去中域、又打不过哨兵时直接渡过去
@@ -284,10 +292,28 @@ function ringDist(a: string, b: string): number {
 /** 别人占着谕令王冠（自己不在王冠上） */
 const rivalOnCrown = (g: Game, p: Player) => g.s.crownReached && p.space !== 'crown' && g.others(p).some((q) => q.space === 'crown');
 
+/**
+ * 末日将近（先驱者扩展）：预兆只剩这么几张，最后一张被弃掉时所有人都输（除非有人握着伪经）；或者结局自己的倒计时快到了（aiHurry，持光者）。
+ * 这时再稳扎稳打只会一起输：和“有人占着王冠”一样不再回血、不再等属性，直奔王冠；登顶条件只是实力门槛的结局（crownSoft，龙王）也不再等
+ */
+const doomNear = (g: Game) => on('doom') && ((g.s.options.packs.includes('harbinger') && Array.isArray(g.s.ext.omens) && (g.s.ext.omens as string[]).length <= P('doomAt', 3)) || !!REG.ending[g.s.ending]?.aiHurry?.(g));
+/**
+ * 把先驱者移到哪一格（遭遇先驱者、古历）：和先驱者同区域的角色抽牌改抽先驱者牌，七道征兆都在那副牌里，
+ * 每抽到一道就弃一张预兆。放到没人（或人最少）的区域，先驱者牌就抽得少，末日来得慢。握着伪经的人反过来
+ */
+function harbingerSpot(g: Game, p: Player, id: string): number {
+  const region = SPACE[id]?.region;
+  const n = g.living().filter((q) => SPACE[q.space]?.region === region).length;
+  return (p.objects.some((o) => o.id === 'the_apocrypha') ? n : -n) + (g.living().some((q) => q.space === id) ? -0.1 : 0);
+}
+
+/** 要赶时间：别人占着王冠，或者末日将近 */
+const hurry = (g: Game, p: Player) => rivalOnCrown(g, p) || doomNear(g);
+
 /** 够格闯内域：有护符、属性够、生命够（有人占着王冠时不能再等） */
 function innerReady(g: Game, p: Player): boolean {
   if (!hasTalisman(p)) return false;
-  if (rivalOnCrown(g, p)) return true;
+  if (hurry(g, p)) return true;
   // 抢先：有对手已经带着护符进了内域，门槛放低，别等到他登顶
   const rush = on('race') && g.others(p).some((q) => hasTalisman(q) && (SPACE[q.space]?.region === 'inner' || q.space === 'm0'));
   const gap = rush ? P('rushGap', 2) : 0;
@@ -306,7 +332,7 @@ function goalOf(g: Game, p: Player): string | null {
   const bstr = strength(g.s, p, { battle: true });
   const inMid = p.space.startsWith('m');
   // 有人占着王冠时回血只是拖延（谕令术迟早磨死自己），不再优先回血
-  if (p.lives <= P('healAt', 2) && p.gold >= 1 && !rivalOnCrown(g, p)) return inMid ? 'm15' : p.align === 'good' ? 'o6' : 'o0';
+  if (p.lives <= P('healAt', 2) && p.gold >= 1 && !hurry(g, p)) return inMid ? 'm15' : p.align === 'good' ? 'o6' : 'o0';
   // 没有护符：同一区域的格子上躺着护符（阵亡角色留下的）就去捡
   if (!hasTalisman(p)) {
     const ring = p.space.startsWith('o') ? OUTER : p.space.startsWith('m') ? MIDDLE : [];
@@ -315,7 +341,7 @@ function goalOf(g: Game, p: Player): string | null {
     for (const x of ring) if (g.s.spaces[x]?.cards.some((c) => kindOf(c.id) === 'talisman') && !g.s.spaces[x].cards.some((c) => CARD[c.id]?.type === 'enemy') && (!best || ringDist(p.space, x) < ringDist(p.space, best))) best = x;
     if (best) return best;
   }
-  const rival = rivalOnCrown(g, p);
+  const rival = hurry(g, p);
   // 术士任务要去某一格：城市（外域）、诅咒林地（中域）
   const qg = on('quest') ? questGoal(g, p) : null;
   if (qg) return qg;
@@ -387,7 +413,7 @@ function spaceValueOf(g: Game, p: Player, id: string): number {
   if (sp.region === 'rat_lair' || sp.region === 'wraith_domain') {
     const tough = strength(g.s, p, { battle: true }) + craft(g.s, p);
     // （和抽牌格同一把尺子：里面要连着遭遇好几张牌，强角色期望为正）
-    return p.lives >= 3 && tough >= 12 && !rivalOnCrown(g, p) ? 0.3 + Math.min(0.6, (tough - 12) * 0.1) + (on('move') ? 0.15 + Math.max(0, drawEV(g.s, p)) : 0) : -0.8;
+    return p.lives >= 3 && tough >= 12 && !hurry(g, p) ? 0.3 + Math.min(0.6, (tough - 12) * 0.1) + (on('move') ? 0.15 + Math.max(0, drawEV(g.s, p)) : 0) : -0.8;
   }
   // 火焰之地：别在着火的格子停下
   let v = (g.s.ext.fire as Record<string, number> | undefined)?.[id] ? -0.8 : 0;
@@ -407,7 +433,7 @@ function spaceValueOf(g: Game, p: Player, id: string): number {
         const mine = d.sub === 'spirit' ? craft(g.s, p) : strength(g.s, p, { battle: true });
         const diff = mine - (d.str ?? d.craft ?? 0);
         // 有人占着王冠时不能再绕路躲怪（绕来绕去只会把整局拖死）
-        v += diff >= 2 ? 0.3 : diff >= 0 ? 0 : rivalOnCrown(g, p) ? -0.2 : diff >= -2 ? -0.4 : -1;
+        v += diff >= 2 ? 0.3 : diff >= 0 ? 0 : hurry(g, p) ? -0.2 : diff >= -2 ? -0.4 : -1;
       // 物品按对自己的价值算（背包满了的东西不再吸引人，否则会围着一堆丢下的装备打转）
       } else if (d.type === 'object' || d.type === 'magic' || d.type === 'follower') v += Math.min(0.4, Math.max(0, itemValue(g, p, c)));
       else if (d.type === 'place' || d.type === 'stranger') v += 0.15;
@@ -451,13 +477,16 @@ function spaceValueOf(g: Game, p: Player, id: string): number {
     if (p.quest?.id === 'q_life' && diff >= 0) v += 0.8;
   }
   if (p.quest?.id === 'q_enemy' && sp.draw) v += 0.2;
+  // 先驱者所在格：停上去要在先驱者表上掷骰，弃预兆、抽先驱者牌、往各冒险牌堆顶塞先驱者牌（七道征兆在里面）的结果多过放回预兆的，
+  // 末日更近一步，绕开（握着伪经的人反而想去）
+  if (on('doom') && g.s.ext.harbinger === id) v += p.objects.some((o) => o.id === 'the_apocrypha') ? 0.4 : -0.6;
   // 结局给格子的额外吸引力（诅咒教团：有邪教徒的格子）
   v += REG.ending[g.s.ending]?.aiSpace?.(g, p, id) ?? 0;
   const tgt = goal(g, p);
   if (tgt) {
     const d = ringDist(id, tgt);
     // 目标的引力要压过路边格子的诱惑，否则一步一格时会来回打转
-    const w = rivalOnCrown(g, p) ? 2.5 : 1;
+    const w = hurry(g, p) ? 2.5 : 1;
     v += w * (d === 0 ? 1.6 : d < 99 ? 1.3 - d * 0.2 : 0);
   }
   return v;
@@ -475,7 +504,7 @@ function teleportGain(g: Game, p: Player): number {
 /** 在外域、想进中域（有护符、属性差不多够闯内域、生命够），但哨兵桥打不过：坐木筏 */
 function wantRaft(g: Game, p: Player): boolean {
   if (!p.space.startsWith('o') || p.quest) return false;
-  if (rivalOnCrown(g, p)) return hasTalisman(p);
+  if (hurry(g, p)) return hasTalisman(p);
   return hasTalisman(p) && power(g, p) >= P('goInner', GO_INNER_DEF) - P('raftGap', 2) && p.lives >= 3 && !crossOK(g, p);
 }
 
@@ -553,7 +582,7 @@ function innerOptionValue(g: Game, p: Player, to: string): number {
 function stayValue(g: Game, p: Player, o: Option): number {
   if ((o.rate ?? 0) < 0) return -2;
   if (!on('inner')) return 1;
-  if (rivalOnCrown(g, p)) return 1;
+  if (hurry(g, p)) return 1;
   const kind = SPACE[p.space]?.kind;
   if (kind === 'death') {
     // 2 骰对 2 骰：赢 44%、输 44%（失去 1 条生命）
@@ -612,7 +641,7 @@ function lookahead(g: Game, p: Player, from: string): number {
 function moveValue(g: Game, p: Player, o: Option): number {
   // 结局条件还没满足：先别去王冠
   const end = REG.ending[g.s.ending];
-  if (end?.crownReady && !end.crownReady(g, p)) {
+  if (end?.crownReady && !end.crownReady(g, p) && !(end.crownSoft && doomNear(g))) {
     if (o.v === 'portal' || o.v === 'crown' || o.v === 'i4') return -1;
     if (o.v === 'back' || (o.v === 'm0' && p.space === 'i0')) return 1;
   }
@@ -628,7 +657,7 @@ function moveValue(g: Game, p: Player, o: Option): number {
   if (SPACE[o.v]?.region === 'inner' || o.v === 'crown') return innerOptionValue(g, p, o.v);
   let v = SPACE[o.v] ? spaceValue(g, p, o.v) : 0;
   if (SPACE[o.v] && on('look')) v += P('look', 0.3) * lookahead(g, p, o.v);
-  const rival = rivalOnCrown(g, p);
+  const rival = hurry(g, p);
   // 过桥要先打赢哨兵：生命不多时别去送死（除非有人占着王冠）
   if (o.hint?.includes('经哨兵桥过河')) {
     if (on('move')) v += rival ? 0.1 : sentinelEV(g, p);

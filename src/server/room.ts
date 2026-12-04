@@ -571,7 +571,7 @@ export class RoomCore {
       this.host.record({
         roomId: m.id, players, winner: w ? { userId: w.userId, name: w.name, character: w.character } : null,
         reason: s.winReason ?? '', rounds: s.round, options: m.config.options, finishedAt: Date.now(),
-        ending: dg.ending, startedAt: m.startedAt ?? null, seats: dg.seats,
+        ending: dg.ending, ...(dg.baseEnding ? { baseEnding: dg.baseEnding } : {}), startedAt: m.startedAt ?? null, seats: dg.seats,
         ...(coins.length ? { coins } : {}),
       });
     }

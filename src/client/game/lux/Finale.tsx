@@ -3,12 +3,12 @@
 // 时长 = fx/timing 的 FINALE_MS × max(0.5, 倍速)，单机 AI 的等待（fxTime）里也算了这一段。
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CHARACTER } from '../../../data';
-import { REG } from '../../../engine/registry';
 import type { GameView } from '../../../engine/view';
 import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../../art';
 import { Icon } from '../../icons';
 import { prefs } from '../../store';
 import { FINALE_MS } from '../fx/timing';
+import { endingTitle } from '../explain';
 import { isMySeat, myEquip, seatCharArt } from '../../cosmetics/store';
 
 /** 粒子数上限（强度 1 时） */
@@ -36,8 +36,8 @@ export function Finale({ view, mul, k, onDone, onClose, fx: fxArg }: { view: Gam
   const fx = fxArg ?? (isMySeat(view.winner) ? myEquip.value.finale : 'gold');
   const w = view.winner != null ? view.players[view.winner] : null;
   const ch = w?.char ? CHARACTER[w.char] : null;
-  const end = REG.ending[view.ending];
-  const sub = view.ending !== 'command' && view.ending !== 'hidden' && end ? `结局 · ${end.name}` : '登上谕令王冠 · 号令天下';
+  const end = endingTitle(view);
+  const sub = end ? `结局 · ${end}` : '登上谕令王冠 · 号令天下';
   const motes = useMemo(() => Array.from({ length: Math.round(MAX_MOTES * k) }, (_, i) => ({
     x: Math.random() * 100, y: Math.random() * 70, d: 0.8 + Math.random() * 2.4, s: 0.5 + Math.random(), dx: (Math.random() - 0.5) * 120, i,
   })), []);

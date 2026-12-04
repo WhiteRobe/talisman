@@ -452,6 +452,7 @@ register({
       id: 'dragon_overlay', pack: '__dragon_overlay', name: '龙王', crownShared: true,
       text: '在谕令王冠上和龙王对决：每击败他一次，就移除他 1 条生命并再打一次；移除他最后一条生命的角色获胜。落败还要遭受龙怒。',
       crownReady: kingReady,
+      crownSoft: true,
       *crownArrive(g, p) {
         // 王冠挑战：主版图的谕令王冠只是通往龙之塔的入口；塔顶的对决在 landOverride / moveOverride 里
         if (challenge(g)) {
@@ -504,6 +505,7 @@ register({
       id: 'end_domain_of_dragons', pack: 'dragon', name: '群龙领域', revealedOnly: true, crownShared: true,
       text: '开局随机一位龙主成为本局的龙王。抽到有力量的敌人 / 物品 / 有技巧的敌人时，分别把瓦斯拉克斯 / 卡多鲁斯 / 格里利普斯牌堆顶牌放到冒险牌堆顶；杀死龙牌敌人收取匹配龙鳞；抽龙标记改为遭受龙怒。谕令王冠上的角色必须和龙王对决，移除他最后一条生命的角色获胜。',
       crownReady: kingReady,
+      crownSoft: true,
       *setup(g) {
         g.s.ext.dragonKing = LORDS[g.rand(3)];
         g.log(`本局的龙王是${LORD[king(g)].name}`, { kind: 'warn' });
@@ -522,6 +524,7 @@ register({
       *setup(g) {
         g.s.ext.slayerScales = { varthrax: 5, cadorus: 5, grilipus: 5 };
       },
+      crownSoft: true,
       crownReady: (g, p) => LORDS.some((l) => (g.s.ext.slayerScales as Record<LordId, number>)[l] > 0
         && Math.max(strength(g.s, p, { battle: true }) - LORD[l].str, craft(g.s, p, { psychic: true }) - LORD[l].craft) + myScales(p, l) >= -1),
       *crownArrive(g, p) {
@@ -1206,6 +1209,8 @@ register({
         s.ext.dragonOverlay = s.ext.dragonChallenge || v.includes('dragonTower') ? 'tower' : v.includes('dragonNoOverlay') ? null : 'realm';
         // 完整使用覆盖板时不能同时用替代结局：胜利条件改为与龙王对决
         if (s.ext.dragonOverlay) {
+          // 记下原本抽到 / 指定的结局（战绩里显示“原结局 + 龙王覆盖”）；只是记录，不影响规则
+          s.ext.baseEnding = s.ending;
           s.ending = 'dragon_overlay';
           s.endingRevealed = true;
           g.log(s.ext.dragonChallenge ? '王冠挑战：走到谕令王冠后进入龙之塔，在塔顶击败龙王的人获胜' : `覆盖板：${s.ext.dragonOverlay === 'tower' ? '龙之塔' : '龙之国度'}。在谕令王冠上击败龙王的人获胜`, { kind: 'warn' });

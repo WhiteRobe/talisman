@@ -385,6 +385,9 @@ register({
       *setup(g) {
         g.s.ext.lightPool = g.s.players.length * 2;
       },
+      // AI：限时合作，整局都在和夜幕赛跑（全扩展时事件多，八次入夜大约四五十轮），从头到尾不再稳扎稳打、直奔王冠。
+      // 实测（80 局）：只在牌上命运剩一半时才赶，无人获胜 44%；剩 6 点时赶 23%；一直赶 11%
+      aiHurry: () => true,
       *crownArrive(g, p) {
         throw new GameOver(p.seat, '持光者：有人登上了谕令王冠，所有人一同获胜');
       },

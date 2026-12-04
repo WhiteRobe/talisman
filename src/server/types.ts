@@ -36,6 +36,8 @@ export interface MatchRecord {
   finishedAt: number;
   /** 统计（没有就不写 match_stats）：结局 id、开局时间、按座位的摘要 */
   ending?: string;
+  /** 龙王覆盖时原本的结局（ending 是 dragon_overlay）。不加列：并进 match_results.options 的 JSON（baseEnding 键），旧记录没有 */
+  baseEnding?: string;
   startedAt?: number | null;
   seats?: SeatDigest[];
   /** 金冠币结算：每个正式账号座位的结算数据（服务端在房间里从局面抽出，见 shared/coins.ts） */
@@ -46,7 +48,7 @@ export interface MatchRecord {
 export async function recordMatch(db: AppDb, r: MatchRecord): Promise<void> {
   const { lastId } = await db.run(
     'INSERT INTO match_results (room_id, players, winner_user, winner_name, winner_character, reason, rounds, options, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    r.roomId, JSON.stringify(r.players), r.winner?.userId ?? null, r.winner?.name ?? null, r.winner?.character ?? null, r.reason, r.rounds, JSON.stringify(r.options), r.finishedAt,
+    r.roomId, JSON.stringify(r.players), r.winner?.userId ?? null, r.winner?.name ?? null, r.winner?.character ?? null, r.reason, r.rounds, JSON.stringify(r.baseEnding && r.options && typeof r.options === 'object' ? { ...r.options, baseEnding: r.baseEnding } : r.options), r.finishedAt,
   );
   const users = [...new Set(r.players.map((p) => p.userId).filter((x): x is string => !!x))];
   for (const u of users) await db.run('INSERT OR IGNORE INTO match_players (match_id, user_id) VALUES (?, ?)', lastId, u);

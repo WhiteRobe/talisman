@@ -2,14 +2,13 @@
 import { CHARACTER } from '../../data';
 import type { LogEntry, SeatTally } from '../../engine/types';
 import type { GameView } from '../../engine/view';
-import { REG } from '../../engine/registry';
 import { blankTally } from '../../engine/tally';
 import { SEAT_COLORS, hideOnError } from '../art';
 import { lookOf, seatCharArt } from '../cosmetics/store';
 import { TitleTag } from '../cosmetics/ui';
 import { achAccount } from '../achievements/store';
 import { go } from '../store';
-import { REGION_ZH } from './explain';
+import { REGION_ZH, endingTitle } from './explain';
 import { hoverTipProps } from './Panels';
 import type { CoinSettle } from '../../shared/coins';
 import { CoinSettleBar } from '../shop/CoinSettle';
@@ -81,7 +80,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
 }) {
   const tally = view.tally?.length ? view.players.map((_, i) => view.tally![i] ?? blankTally()) : tallyFromLog(log, view);
   const w = view.winner != null ? view.players[view.winner] : null;
-  const ending = view.ending !== 'command' && view.ending !== 'hidden' ? REG.ending[view.ending]?.name : null;
+  const ending = endingTitle(view);
   const turns = tally.reduce((a, t) => a + t.turns, 0);
   const ms = moments(view, tally);
   // 每列的最高值加金色

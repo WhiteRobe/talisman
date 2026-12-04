@@ -400,6 +400,8 @@ export interface EndingDef {
   revealedOnly?: boolean;
   /** 此刻登上王冠能否获胜（不能时 AI 不急着去，已在王冠上的也可以退回去） */
   crownReady?: (g: Game, p: Player) => boolean;
+  /** crownReady 只是实力门槛（龙王：属性不够也能上去碰运气，输了不额外亏）：赶时间（末日将近）时 AI 不再等它 */
+  crownSoft?: boolean;
   /** 能用哪些角色（持光者：只能用善良角色） */
   charFilter?: (id: string) => boolean;
   /** 角色之间不能互相攻击（持光者） */
@@ -418,6 +420,8 @@ export interface EndingDef {
   aiGoal?: (g: Game, p: Player) => string | null;
   /** AI 用：某一格因为结局额外的吸引力（诅咒教团：有邪教徒的格子） */
   aiSpace?: (g: Game, p: Player, space: string) => number;
+  /** AI 用：结局自带倒计时、该赶时间了（持光者：限时合作，一直为真），不再回血、等属性，直奔王冠 */
+  aiHurry?: (g: Game) => boolean;
 }
 
 export const REG = {

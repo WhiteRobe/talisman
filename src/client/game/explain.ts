@@ -2,6 +2,20 @@
 import { CARD, SPACE } from '../../data';
 import type { FightInfo, FightPart, FightSideInfo, LogEntry } from '../../engine/types';
 import { kindOf } from '../../engine/stats';
+import { REG } from '../../engine/registry';
+import { baseEndingOf } from '../../shared/stats';
+
+/**
+ * 结算画面上的结局名；标准谕令术、暗置未翻开时为 null。
+ * 开着龙扩展覆盖板时结局一律是龙王，带上原本抽到 / 指定的结局：“鹰王 + 龙王覆盖”
+ */
+export function endingTitle(view: { ending: string; ext: Record<string, unknown> }): string | null {
+  if (view.ending === 'command' || view.ending === 'hidden') return null;
+  const name = REG.ending[view.ending]?.name;
+  if (!name) return null;
+  const base = baseEndingOf(view);
+  return base ? `${base === 'command' ? '谕令术' : REG.ending[base]?.name ?? base} + ${name}覆盖` : name;
+}
 
 const sum = (l?: FightPart[]) => (l ?? []).reduce((a, x) => a + x.n, 0);
 

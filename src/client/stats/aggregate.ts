@@ -21,6 +21,8 @@ export interface StatGame {
   packs: string[];
   /** 结局 id；不知道时为 null（旧在线记录） */
   ending: string | null;
+  /** 开着龙扩展覆盖板时 ending 是 dragon_overlay，这里是原本抽到 / 指定的结局；没有覆盖或旧记录为 null */
+  baseEnding: string | null;
   won: boolean;
   winnerName: string | null;
   /** 我结束时的角色（阵亡没换上新角色时取最后用过的） */
@@ -55,6 +57,7 @@ export function fromSave(s: OfflineSave, digest: GameDigest | null): StatGame | 
     players: s.seats.length,
     packs: s.options.packs ?? ['base'],
     ending: digest?.ending ?? (s.options.ending && s.options.ending !== 'random' ? s.options.ending : null),
+    baseEnding: digest?.baseEnding ?? null,
     won: winnerSeat === seat,
     winnerName: s.summary.winner ?? null,
     char: me?.char ?? s.summary.chars[seat] ?? null,
@@ -78,7 +81,7 @@ export function fromMatch(r: MatchStatRow, myId: string): StatGame | null {
   const ps = parse<{ userId: string | null; name: string; character: string | null; ai: boolean }[]>(r.players, []);
   const seat = ps.findIndex((p) => p.userId === myId);
   if (seat < 0) return null;
-  const opts = parse<{ packs?: string[] }>(r.options, {});
+  const opts = parse<{ packs?: string[]; baseEnding?: unknown }>(r.options, {});
   const seats = parse<unknown[]>(r.seats, []);
   const me = normalizeSeat(seats[seat]);
   const won = !!r.winner_user && r.winner_user === myId;
@@ -92,6 +95,8 @@ export function fromMatch(r: MatchStatRow, myId: string): StatGame | null {
     players: ps.length,
     packs: Array.isArray(opts.packs) ? opts.packs : ['base'],
     ending: r.ending ?? null,
+    // 原结局并在 options 的 JSON 里（见 server/types.ts recordMatch），旧记录没有
+    baseEnding: r.ending && typeof opts.baseEnding === 'string' && /^[a-z_]{1,40}$/.test(opts.baseEnding) ? opts.baseEnding : null,
     won,
     winnerName: r.winner_name,
     char: me?.char ?? ps[seat].character ?? null,
@@ -134,7 +139,7 @@ export type Drill =
 export function drillGames(games: StatGame[], d: Drill): StatGame[] {
   const hit = (g: StatGame) => {
     if (d.kind === 'char') return g.char === d.id;
-    if (d.kind === 'ending') return (g.ending ?? UNKNOWN) === d.id;
+    if (d.kind === 'ending') return endingKey(g) === d.id;
     if (d.kind === 'pack') return d.id === BASE_ONLY ? !expansions(g).length : g.packs.includes(d.id);
     if (d.kind === 'cause') return (g.me?.causes ?? []).some((c) => causeLabel(c) === d.id);
     return g.rivals.some((r) => r.id === d.id);
@@ -148,6 +153,10 @@ export function drillGames(games: StatGame[], d: Drill): StatGame[] {
 
 /** 结局未知（旧在线记录） */
 export const UNKNOWN = '?';
+/** 原结局和覆盖结局拼成的统计键里的分隔符：“end_eagle_king+dragon_overlay” */
+export const OVERLAY_SEP = '+';
+/** 结局统计 / 下钻用的键：龙王覆盖的局按“原结局 + 覆盖”分开记（旧记录不知道原结局，照旧记在覆盖结局下） */
+export const endingKey = (g: Pick<StatGame, 'ending' | 'baseEnding'>) => (g.ending ? (g.baseEnding ? `${g.baseEnding}${OVERLAY_SEP}${g.ending}` : g.ending) : UNKNOWN);
 /** “只开基础版”这一行的 id */
 export const BASE_ONLY = 'base';
 
@@ -238,7 +247,7 @@ export function summarize(games: StatGame[]): StatsSummary {
       }
       chars.set(g.char, c);
     }
-    bump(endings, g.ending ?? UNKNOWN, g.won);
+    bump(endings, endingKey(g), g.won);
     const ex = expansions(g);
     if (!ex.length) bump(packs, BASE_ONLY, g.won);
     for (const p of ex) bump(packs, p, g.won);

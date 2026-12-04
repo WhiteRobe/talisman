@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { MatchStatRow } from '../src/client/api';
 import type { OfflineSave } from '../src/client/game/session';
 import {
-  ALL_FILTER, BASE_ONLY, UNKNOWN, applyFilter, causeLabel, drillGames, fmtDuration, fmtPct, fromMatch, fromSave, summarize, type StatGame,
+  ALL_FILTER, BASE_ONLY, OVERLAY_SEP, UNKNOWN, applyFilter, causeLabel, drillGames, endingKey, fmtDuration, fmtPct, fromMatch, fromSave, summarize, type StatGame,
 } from '../src/client/stats/aggregate';
 import { Game } from '../src/engine/game';
 import { DEFAULT_OPTIONS } from '../src/engine/types';
@@ -206,5 +206,43 @@ describe('战绩统计：引擎摘要与服务端存储', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'tl-stats-')), 'db.sqlite');
     new LocalDb(file, 'migrations').db.close();
     expect(() => new LocalDb(file, 'migrations').db.close()).not.toThrow();
+  });
+});
+
+describe('战绩统计：龙王覆盖时记下原本的结局', () => {
+  it('开着龙扩展覆盖板：摘要的 ending 是 dragon_overlay，baseEnding 是原本指定的结局；不用覆盖板时没有 baseEnding', () => {
+    const mk = (variants: string[]) => new Game({ seed: 3, options: { ...DEFAULT_OPTIONS, packs: ['base', 'dragon'], ending: 'end_dragon_king', variants }, seats: [{ name: '甲', ai: true }, { name: '乙', ai: true }] });
+    const d = digestGame(mk([]).s);
+    expect(d).toMatchObject({ ending: 'dragon_overlay', baseEnding: 'end_dragon_king' });
+    const n = digestGame(mk(['dragonNoOverlay']).s);
+    expect(n.ending).toBe('end_dragon_king');
+    expect(n.baseEnding).toBeUndefined();
+  });
+
+  it('在线：recordMatch 把原结局并进 options 的 JSON，fromMatch 读出来；结局统计按“原结局 + 覆盖”分开记，旧记录照旧', async () => {
+    const db = new LocalDb(':memory:', 'migrations');
+    const players = [{ userId: 'u1', name: '甲', character: 'wizard', ai: false }];
+    const base = { players, winner: null, reason: '', rounds: 3, options: { packs: ['base', 'dragon'] }, seats: [seat()] };
+    await recordMatch(db.app, { ...base, roomId: 'r1', finishedAt: 100, ending: 'dragon_overlay', baseEnding: 'end_dragon_king' });
+    await recordMatch(db.app, { ...base, roomId: 'r2', finishedAt: 200, ending: 'dragon_overlay' });
+    const rows = await db.app.all<MatchStatRow>(
+      'SELECT r.id, r.room_id, r.players, r.winner_user, r.winner_name, r.winner_character, r.reason, r.rounds, r.options, r.finished_at, s.ending, s.started_at, s.seats FROM match_results r LEFT JOIN match_stats s ON s.match_id = r.id ORDER BY r.finished_at',
+    );
+    expect(JSON.parse(rows[0].options)).toMatchObject({ packs: ['base', 'dragon'], baseEnding: 'end_dragon_king' });
+    expect(JSON.parse(rows[1].options).baseEnding).toBeUndefined();
+    const [a, b] = rows.map((r) => fromMatch(r, 'u1')!);
+    expect(a).toMatchObject({ ending: 'dragon_overlay', baseEnding: 'end_dragon_king', packs: ['base', 'dragon'] });
+    expect(b).toMatchObject({ ending: 'dragon_overlay', baseEnding: null });
+    expect(endingKey(a)).toBe(`end_dragon_king${OVERLAY_SEP}dragon_overlay`);
+    const s = summarize([a, b]);
+    expect(s.endings).toEqual(expect.arrayContaining([{ id: endingKey(a), n: 1, wins: 0 }, { id: 'dragon_overlay', n: 1, wins: 0 }]));
+    expect(drillGames([a, b], { kind: 'ending', id: endingKey(a) }).map((g) => g.key)).toEqual(['r:r1']);
+  });
+
+  it('单机：摘要里的 baseEnding 带到统计里；旧摘要没有时为 null', () => {
+    const x = mkSave('d1', { ending: 'dragon_overlay' });
+    expect(sg(x).baseEnding).toBeNull();
+    x.digest.baseEnding = 'end_dragon_slayers';
+    expect(endingKey(sg(x))).toBe(`end_dragon_slayers${OVERLAY_SEP}dragon_overlay`);
   });
 });

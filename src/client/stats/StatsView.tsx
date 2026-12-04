@@ -10,7 +10,7 @@ import type { OfflineSave } from '../game/session';
 import { go } from '../store';
 import { Seg } from '../ui/controls';
 import {
-  ALL_FILTER, BASE_ONLY, UNKNOWN, applyFilter, drillGames, fmt1, fmtDuration, fmtPct, fmtRate, fromMatch, fromSave, summarize,
+  ALL_FILTER, BASE_ONLY, OVERLAY_SEP, UNKNOWN, applyFilter, drillGames, endingKey, fmt1, fmtDuration, fmtPct, fmtRate, fromMatch, fromSave, summarize,
   type Drill, type StatFilter, type StatGame,
 } from './aggregate';
 import { countable, fillDigests, knownDigests } from './cache';
@@ -24,6 +24,9 @@ const drill = signal<Drill | null>(null);
 
 const charName = (id: string | null) => (id ? CHARACTER[id]?.name ?? id : '（未选角色）');
 export function endingName(id: string): string {
+  // 龙王覆盖：“原结局 + 龙王覆盖”（键见 endingKey）
+  const i = id.indexOf(OVERLAY_SEP);
+  if (i > 0) return `${endingName(id.slice(0, i))} + ${endingName(id.slice(i + 1))}覆盖`;
   if (id === 'command') return '谕令术（标准）';
   if (id === UNKNOWN) return '未记录';
   return REG.ending[id]?.name ?? CARD[id]?.name ?? id;
@@ -306,7 +309,7 @@ function GameList({ games }: { games: StatGame[] }) {
       {games.slice(0, 50).map((g) => (
         <div class="save">
           <div class="save-main static">
-            <span><b class={g.won ? 'st-w' : 'st-l'}>{g.won ? '胜' : '负'}</b> {charName(g.char)} · {g.ending ? endingName(g.ending) : '结局未记录'}</span>
+            <span><b class={g.won ? 'st-w' : 'st-l'}>{g.won ? '胜' : '负'}</b> {charName(g.char)} · {g.ending ? endingName(endingKey(g)) : '结局未记录'}</span>
             <small>{g.src === 'online' ? '在线' : '单机'} · {g.players} 人 · {g.rounds} 轮{g.ms !== null ? ` · ${fmtDuration(g.ms)}` : ''}{g.me ? ` · 杀死 ${g.me.kills} · 阵亡 ${g.me.deaths}` : ''}{!g.won && g.winnerName ? ` · ${g.winnerName}获胜` : ''} · {new Date(g.at).toLocaleString()}</small>
           </div>
           <button type="button" class="btn small" onClick={() => go(g.replay)}>复盘</button>

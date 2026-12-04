@@ -189,6 +189,15 @@ function takeHarbingerTop(g: Game): string | null {
 
 // ---------- 预兆 ----------
 
+/**
+ * AI 用：主动弃掉顶部预兆（十字路口恶魔、祭坛）值不值。预兆弃光了所有人都输，扩展多、对局长时七道征兆迟早都会抽到，
+ * 每主动弃一张都是在替末日倒计时，代价比眼前的好处大；握着伪经的人反而盼着末日（最后一张被弃掉时他获胜）。
+ * ok：这件事本身的好处（伪经持有者照这个估）
+ */
+const omenDiscardRate = (g: Game, p: Player, ok: number) => (hasObj(p, 'the_apocrypha') ? Math.max(ok, 0.5) : -0.8);
+/** AI 用：把预兆放回牌堆顶值不值（伪经持有者不想要） */
+const omenRestoreRate = (g: Game, p: Player) => (hasObj(p, 'the_apocrypha') ? -0.5 : omens(g).length <= 5 ? 0.9 : 0.3);
+
 /** 弃掉顶部预兆，结算下一张预兆，然后把先驱者移回先驱者卡 */
 function* discardOmen(g: Game, why: string): Gen {
   const st = omens(g);
@@ -744,7 +753,7 @@ register({
 
   stranger: {
     *crossroads_devil(g, p, c) {
-      if (!omens(g).length || !(yield* g.yesNo(p.seat, '十字路口恶魔：要不要弃掉最上面那张预兆，换 2 个愿望？', '成交', '拒绝', [omens(g).length > 4 ? 0.4 : -0.6, 0]))) return;
+      if (!omens(g).length || !(yield* g.yesNo(p.seat, '十字路口恶魔：要不要弃掉最上面那张预兆，换 2 个愿望？', '成交', '拒绝', [omenDiscardRate(g, p, 0.4), 0]))) return;
       discardHere(g, p, c);
       yield* discardOmen(g, '十字路口恶魔');
       let moved = false;
@@ -797,7 +806,7 @@ register({
       const v = omenDiscard(g).length
         ? yield* g.ask(p.seat, 'choice', '天使信使：选一项', [
           { v: 'heal', label: '恢复 2 条生命', rate: (lifeValue(p) - p.lives) / 4 },
-          { v: 'omen', label: '把 1 张预兆放回预兆牌堆顶（天使随后离去）', rate: omens(g).length <= 3 ? 0.8 : 0.2 },
+          { v: 'omen', label: '把 1 张预兆放回预兆牌堆顶（天使随后离去）', rate: omenRestoreRate(g, p) },
         ])
         : 'heal';
       if (v === 'heal') g.heal(p, 2);
@@ -807,7 +816,7 @@ register({
 
   place: {
     *stones_of_time(g, p, c) {
-      if (!omenDiscard(g).length || !(yield* g.yesNo(p.seat, '时光之石：要不要弃掉它，把最近弃掉的那张预兆放回预兆牌堆顶？', '放回', '不放', [0.5, 0]))) return;
+      if (!omenDiscard(g).length || !(yield* g.yesNo(p.seat, '时光之石：要不要弃掉它，把最近弃掉的那张预兆放回预兆牌堆顶？', '放回', '不放', [omenRestoreRate(g, p), 0]))) return;
       discardHere(g, p, c);
       yield* restoreOmen(g, p, true);
       const dis = (g.s.decks.harbinger_discard ??= []);
@@ -820,7 +829,7 @@ register({
     *altar_of_greed(g, p, c) {
       if (p.lives <= 1) return;
       const q = yield* pickOther(g, p, '贪婪祭坛：从谁那里拿？', (x) => x.gold > 0 || x.objects.length > 0, (x) => x.gold / 5 + x.objects.length / 5);
-      if (!q || !(yield* g.yesNo(p.seat, `贪婪祭坛：要不要失去 1 条生命，拿走 ${q.name} 的 1 件物品或全部金币？（会弃掉最上面那张预兆）`, '献祭', '算了', [omens(g).length > 4 ? 0.1 : -0.6, 0]))) return;
+      if (!q || !(yield* g.yesNo(p.seat, `贪婪祭坛：要不要失去 1 条生命，拿走 ${q.name} 的 1 件物品或全部金币？（会弃掉最上面那张预兆）`, '献祭', '算了', [omenDiscardRate(g, p, 0.1), 0]))) return;
       yield* g.loseLife(p, 1, '贪婪祭坛');
       if (!alive(p)) return;
       // 受诅咒的物品照样可以被拿走（K4）
@@ -841,7 +850,7 @@ register({
     *altar_of_desire(g, p, c) {
       if (p.lives <= 1) return;
       const q = yield* pickOther(g, p, '欲望祭坛：从谁那里夺走随从？', (x) => x.followers.some((f) => f.id !== 'cursed_by_a_hag'), (x) => x.followers.length / 3);
-      if (!q || !(yield* g.yesNo(p.seat, `欲望祭坛：要不要失去 1 条生命，夺走 ${q.name} 的 1 名随从？（会弃掉最上面那张预兆）`, '献祭', '算了', [omens(g).length > 4 ? 0.1 : -0.6, 0]))) return;
+      if (!q || !(yield* g.yesNo(p.seat, `欲望祭坛：要不要失去 1 条生命，夺走 ${q.name} 的 1 名随从？（会弃掉最上面那张预兆）`, '献祭', '算了', [omenDiscardRate(g, p, 0.1), 0]))) return;
       yield* g.loseLife(p, 1, '欲望祭坛');
       if (!alive(p)) return;
       // 受诅咒的随从照样可以被夺走（K4）；老妖婆不会跟别人走
@@ -858,7 +867,7 @@ register({
     *altar_of_wrath(g, p, c) {
       if (p.lives <= 1) return;
       const q = yield* pickOther(g, p, '愤怒祭坛：让谁失去 2 条生命？', () => true, (x) => (x.lives <= 2 ? 1 : 0.2));
-      if (!q || !(yield* g.yesNo(p.seat, `愤怒祭坛：要不要失去 1 条生命，让 ${q.name} 失去 2 条生命？（会弃掉最上面那张预兆）`, '献祭', '算了', [q.lives <= 2 && omens(g).length > 3 ? 0.5 : -0.4, 0]))) return;
+      if (!q || !(yield* g.yesNo(p.seat, `愤怒祭坛：要不要失去 1 条生命，让 ${q.name} 失去 2 条生命？（会弃掉最上面那张预兆）`, '献祭', '算了', [omenDiscardRate(g, p, q.lives <= 2 ? 0.5 : -0.4), 0]))) return;
       yield* g.loseLife(p, 1, '愤怒祭坛');
       if (!alive(p)) return;
       discardHere(g, p, c);
@@ -868,7 +877,7 @@ register({
     *altar_of_envy(g, p, c) {
       if (p.lives <= 1) return;
       const q = yield* pickOther(g, p, '嫉妒祭坛：让谁失去 1 点力量或技巧？', (x) => x.str + x.craft > 0, (x) => (strength(g.s, x) + craft(g.s, x)) / 20);
-      if (!q || !(yield* g.yesNo(p.seat, `嫉妒祭坛：要不要失去 1 条生命，夺走 ${q.name} 的 1 点力量或技巧？（会弃掉最上面那张预兆）`, '献祭', '算了', [omens(g).length > 4 ? 0.3 : -0.5, 0]))) return;
+      if (!q || !(yield* g.yesNo(p.seat, `嫉妒祭坛：要不要失去 1 条生命，夺走 ${q.name} 的 1 点力量或技巧？（会弃掉最上面那张预兆）`, '献祭', '算了', [omenDiscardRate(g, p, 0.3), 0]))) return;
       yield* g.loseLife(p, 1, '嫉妒祭坛');
       if (!alive(p)) return;
       yield* loseStrOrCraft(g, q, '嫉妒祭坛');
