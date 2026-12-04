@@ -6659,6 +6659,10 @@
   "by": "codex",
   "at": "2026-12-03T16:22:00.311Z"
  },
+ "ui/badges/title_connoisseur": {
+  "by": "codex",
+  "at": "2026-12-04T11:38:08.814Z"
+ },
  "ui/badges/title_delver": {
   "by": "codex",
   "at": "2026-12-04T10:05:23.189Z"
@@ -6703,6 +6707,10 @@
   "by": "codex",
   "at": "2026-12-03T16:22:08.325Z"
  },
+ "ui/badges/title_magnate": {
+  "by": "codex",
+  "at": "2026-12-04T11:38:11.929Z"
+ },
  "ui/badges/title_mindlord": {
   "by": "codex",
   "at": "2026-12-04T10:05:16.280Z"
@@ -6718,6 +6726,10 @@
  "ui/badges/title_mythic": {
   "by": "codex",
   "at": "2026-12-04T10:05:47.252Z"
+ },
+ "ui/badges/title_patron": {
+  "by": "codex",
+  "at": "2026-12-04T11:38:10.296Z"
  },
  "ui/badges/title_realm_ruler": {
   "by": "codex",
@@ -7347,6 +7359,14 @@
   "by": "codex",
   "at": "2026-12-03T16:26:05.626Z"
  },
+ "ui/textures/back_harvest": {
+  "by": "codex",
+  "at": "2026-12-04T11:39:50.207Z"
+ },
+ "ui/textures/back_ivory": {
+  "by": "codex",
+  "at": "2026-12-04T11:39:50.586Z"
+ },
  "ui/textures/back_nether": {
   "by": "codex",
   "at": "2026-12-03T16:26:06.695Z"
@@ -7362,6 +7382,14 @@
  "ui/textures/back_sylvan": {
   "by": "codex",
   "at": "2026-12-04T10:39:59.992Z"
+ },
+ "ui/textures/back_tide": {
+  "by": "codex",
+  "at": "2026-12-04T11:39:49.973Z"
+ },
+ "ui/textures/back_twilight": {
+  "by": "codex",
+  "at": "2026-12-04T11:39:50.390Z"
  },
  "ui/textures/base_dragon": {
   "by": "codex",
