@@ -10988,6 +10988,1068 @@
       "h": 1024,
       "ref": "art-src/characters/thief.trim.png",
       "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dark_cultist_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Dark Cultist character: the same cultist chanting at a ring of standing stones during a lunar eclipse, black candles guttering, a summoning circle glowing blood red, deep violet and crimson night palette. Identity that must match the reference card: hooded cultist in blood-red and black robes; ritual dagger. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dark_cultist.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dark_cultist_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Dark Cultist character: the same cultist raising the ritual dagger before a roaring sacrificial pyre in a ruined temple, embers swirling, faces of demons in the smoke, fiery orange and black palette. Identity that must match the reference card: hooded cultist in blood-red and black robes; ritual dagger. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dark_cultist.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "knight_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Knight character: the same knight kneeling on one knee on a muddy battlefield after a long siege, dented plate, torn surcoat stained with mud and blood, leaning on his sword, grey dawn and broken lances. Identity that must match the reference card: noble armoured knight in polished plate with a white surcoat bearing a golden emblem; longsword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "knight_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Knight character: the same knight in gleaming gilded plate riding in a triumphal procession through a cheering city, rose petals falling, golden banners and trumpets, warm sunlit gold palette. Identity that must match the reference card: noble armoured knight in polished plate with a white surcoat bearing a golden emblem; longsword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "merchant_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Merchant character: the same merchant counting towering stacks of gold coins in a candlelit treasure vault, chests overflowing with jewels, a pleased smile, warm gold palette. Identity that must match the reference card: portly middle-aged merchant in rich velvet and a fur-trimmed cloak; coin purse and ledger. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/merchant.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "merchant_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Merchant character: the same merchant bowing and presenting a jewelled casket to a queen in a grand palace audience hall, silk carpets and exotic wares, purple and gold court palette. Identity that must match the reference card: portly middle-aged merchant in rich velvet and a fur-trimmed cloak; coin purse and ledger. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/merchant.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "sage_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Sage character: the same sage observing the night sky through a great brass telescope atop a stone tower, constellations glowing, the owl on his shoulder, deep blue and silver starlight palette. Identity that must match the reference card: wise old man with a long white beard in blue robes; glowing scroll and an owl companion. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/sage.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "sage_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Sage character: the same sage in a fur-lined blue robe reading an ancient tome in a frozen library of ice-covered shelves, breath misting, pale blue light through frosted windows. Identity that must match the reference card: wise old man with a long white beard in blue robes; glowing scroll and an owl companion. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/sage.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "amazon_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Amazon character: the same amazon holding a narrow mountain pass after a fierce battle, cuts and bruises, dented bronze breastplate, shield split by an axe, defiant war cry at dusk. Identity that must match the reference card: tall muscular woman with braided auburn hair, bronze breastplate; spear and round shield. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/amazon.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "amazon_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Amazon character: the same amazon crowned as warrior queen in gilded bronze armour, a golden spear raised before a sunlit stone citadel, her warband saluting, radiant gold palette. Identity that must match the reference card: tall muscular woman with braided auburn hair, bronze breastplate; spear and round shield. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/amazon.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "gladiator_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Gladiator character: the same gladiator standing victorious in a blood-soaked arena after a hundred fights, fresh wounds over old scars, crowd roaring in the stands, harsh noon sunlight and dust. Identity that must match the reference card: scarred brutish man in a crested bronze helmet with leather straps; net and trident. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/gladiator.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "gladiator_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Gladiator character: the same gladiator crowned arena champion in a golden crested helmet and gilded harness, golden trident raised, laurels and coins thrown from the stands, warm gold palette. Identity that must match the reference card: scarred brutish man in a crested bronze helmet with leather straps; net and trident. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/gladiator.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "gypsy_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Gypsy character: the same fortune teller dancing barefoot around a campfire beneath a huge full moon, tambourine in hand, painted wagons and silhouetted trees, silver and amber night palette. Identity that must match the reference card: mysterious woman in colourful shawls and gold coin jewellery; glowing crystal ball. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/gypsy.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "gypsy_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Gypsy character: the same fortune teller reading tarot cards for a king at a velvet table in a palace hall, the crystal ball glowing, courtiers watching, purple and gold palette. Identity that must match the reference card: mysterious woman in colourful shawls and gold coin jewellery; glowing crystal ball. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/gypsy.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "philosopher_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Philosopher character: the same philosopher writing by a single candle late at night in a stone study, scrolls everywhere, moonlight through an arched window, warm candle and cool blue palette. Identity that must match the reference card: thoughtful bald old man with a long white beard in plain grey robes; scroll and quill. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/philosopher.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "philosopher_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Philosopher character: the same philosopher addressing a crowned ruler in a marble throne room, gesturing with the scroll, attentive nobles, purple and gold court palette. Identity that must match the reference card: thoughtful bald old man with a long white beard in plain grey robes; scroll and quill. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/philosopher.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "swashbuckler_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Swashbuckler character: the same swashbuckler duelling a masked rival on moonlit rooftops, rapier flashing, cloak swirling, chimneys and spires, deep blue night palette. Identity that must match the reference card: dashing moustached man in a feathered hat and flared coat; rapier. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/swashbuckler.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "swashbuckler_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Swashbuckler character: the same swashbuckler grinning atop a heap of pirate treasure in a sea cave, gold coins spilling, a golden rapier hilt, lantern-lit gold palette. Identity that must match the reference card: dashing moustached man in a feathered hat and flared coat; rapier. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/swashbuckler.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "leprechaun_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Leprechaun character: the same leprechaun dancing at the end of a rainbow on top of an overflowing pot of gold, coins raining down, sunlit green hills, rich gold and emerald palette. Identity that must match the reference card: small red-bearded leprechaun in a green coat and buckled hat; pot of gold. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/leprechaun.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "leprechaun_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Leprechaun character: the same leprechaun casting mischief in a moonlit fairy ring of glowing toadstools, will-o-wisps floating, sly grin, deep green and silver night palette. Identity that must match the reference card: small red-bearded leprechaun in a green coat and buckled hat; pot of gold. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/leprechaun.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "necromancer_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Necromancer character: the same necromancer raising frozen skeletal warriors from the ice of a wind-swept glacier, blizzard, pale blue and sickly green light. Identity that must match the reference card: gaunt pale man in tattered black robes; skull-topped staff and green witchlight. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/necromancer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "necromancer_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Necromancer character: the same necromancer seated on a throne of bones amid a burning ruined city, skull staff blazing with green fire, smoke and embers, black and fiery palette. Identity that must match the reference card: gaunt pale man in tattered black robes; skull-topped staff and green witchlight. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/necromancer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "ogre_chieftain_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Ogre Chieftain character: the same ogre chieftain leading his tribe through a snowstorm on a frozen mountain pass, frost in his beard, furs heavy with snow, cold blue palette. Identity that must match the reference card: hulking tusked ogre with a bone necklace and fur mantle; huge spiked club. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/ogre_chieftain.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "ogre_chieftain_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Ogre Chieftain character: the same ogre chieftain lounging on a stolen golden throne wearing a too-small crown, heaps of plundered treasure, firelit cave, gold and bronze palette. Identity that must match the reference card: hulking tusked ogre with a bone necklace and fur mantle; huge spiked club. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/ogre_chieftain.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "warlock_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Warlock character: the same warlock performing a midnight summoning in a stone circle, runes blazing violet, the tome open in his hand, a shadowy shape forming, deep purple night palette. Identity that must match the reference card: sinister bearded man in deep violet robes; arcane tome and glowing quest scroll. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/warlock.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "warlock_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Warlock character: the same warlock in frost-rimed violet robes inside an ice cavern, glowing quest scroll, icicles and blue crystal light. Identity that must match the reference card: sinister bearded man in deep violet robes; arcane tome and glowing quest scroll. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/warlock.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "bounty_hunter_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Bounty Hunter character: the same bounty hunter stalking a fugitive through a rain-soaked alley at night, crossbow levelled, lantern glare on wet cobbles, dark teal night palette. Identity that must match the reference card: grim scarred man in battered leather and chain; crossbow and manacles. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/bounty_hunter.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "bounty_hunter_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Bounty Hunter character: the same bounty hunter dragging a chained prisoner across a snowy plain, breath steaming, fur collar, pale winter light. Identity that must match the reference card: grim scarred man in battered leather and chain; crossbow and manacles. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/bounty_hunter.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "cat_burglar_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Cat Burglar character: the same cat burglar lifting a jewelled crown from a velvet cushion in a palace treasury, golden light glinting, alarms about to sound, gold palette. Identity that must match the reference card: nimble masked thief in snug dark clothes; sack of loot and grappling rope. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/cat_burglar.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "cat_burglar_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Cat Burglar character: the same cat burglar climbing a cathedral bell tower in a thunderstorm, lightning illuminating the city, rain and wind, silver-blue palette. Identity that must match the reference card: nimble masked thief in snug dark clothes; sack of loot and grappling rope. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/cat_burglar.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "elementalist_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Elementalist character: the same elementalist meditating at the eye of a raging storm on a mountain peak, lightning, wind and rain orbiting him, steel blue palette. Identity that must match the reference card: disciplined adept in flowing robes; orbiting ribbons of fire, water, air and stone. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/elementalist.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "elementalist_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Elementalist character: the same elementalist floating above a volcanic crater commanding rivers of lava and fire, orange glow, black smoke. Identity that must match the reference card: disciplined adept in flowing robes; orbiting ribbons of fire, water, air and stone. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/elementalist.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "spy_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Spy character: the same spy at a masked candlelit ball slipping the sealed letter to a contact, dancers swirling, deep crimson and black palette. Identity that must match the reference card: shadowy figure in a hooded grey cloak with a half-mask; sealed letter. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/spy.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "spy_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Spy character: the same spy disguised as a royal advisor whispering beside a king on his throne, hidden dagger in his sleeve, purple and gold court palette. Identity that must match the reference card: shadowy figure in a hooded grey cloak with a half-mask; sealed letter. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/spy.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "tavern_maid_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Tavern Maid character: the same tavern maid counting the day's coins at a lantern-lit counter after closing, empty tables, cat asleep, warm amber night palette. Identity that must match the reference card: cheerful red-cheeked young woman in a tavern dress and apron; foaming tankards. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/tavern_maid.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "tavern_maid_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Tavern Maid character: the same tavern maid pouring wine at a grand royal banquet, silver platters and nobles in finery, candelabras, gold and burgundy palette. Identity that must match the reference card: cheerful red-cheeked young woman in a tavern dress and apron; foaming tankards. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/tavern_maid.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "tinkerer_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Tinkerer character: the same tinkerer unveiling a magnificent golden clockwork automaton in his workshop, gears gleaming, the brass companion cheering, warm gold palette. Identity that must match the reference card: kindly bespectacled man in a leather apron; small brass clockwork companion. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/tinkerer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "tinkerer_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Tinkerer character: the same tinkerer on a workshop rooftop catching lightning with a copper rod to power a great machine, storm clouds, electric blue palette. Identity that must match the reference card: kindly bespectacled man in a leather apron; small brass clockwork companion. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/tinkerer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "alchemist_char_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Alchemist character: the same alchemist holding up a glowing red philosopher's stone above a roaring furnace, sparks and smoke, fiery palette. Identity that must match the reference card: inventive alchemist in a leather apron; bubbling flasks. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/alchemist_char.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "alchemist_char_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Alchemist character: the same alchemist surrounded by objects turning to gold in a sunlit laboratory, golden mist pouring from a flask, rich gold palette. Identity that must match the reference card: inventive alchemist in a leather apron; bubbling flasks. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/alchemist_char.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "highlander_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Highlander character: the same highlander charging across a snowy highland moor in a blizzard, claymore raised, tartan whipping, cold blue palette. Identity that must match the reference card: brawny man in a tartan kilt; great claymore. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/highlander.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "highlander_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Highlander character: the same highlander as clan chieftain in fine tartan with a golden brooch, claymore planted, before a castle at golden sunset. Identity that must match the reference card: brawny man in a tartan kilt; great claymore. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/highlander.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "rogue_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Rogue character: the same rogue cheating at cards in a smoky night gambling den, hidden ace, coins piled high, deep green and amber palette. Identity that must match the reference card: cunning young woman with a sly grin; twin daggers and a jingling purse. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/rogue.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "rogue_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Rogue character: the same rogue escaping across a palace hall with a golden chalice, guards behind, gold light and long shadows. Identity that must match the reference card: cunning young woman with a sly grin; twin daggers and a jingling purse. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/rogue.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "sprite_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Sprite character: the same sprite dancing among fireflies over a moonlit pond, glowing trails of light, lily pads, deep blue and green night palette. Identity that must match the reference card: tiny glowing fairy with dragonfly wings; sparkling spell light. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/sprite.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "sprite_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Sprite character: the same sprite with frosted crystal wings perched on a giant frost flower in a winter forest, snowflakes sparkling, pale blue palette. Identity that must match the reference card: tiny glowing fairy with dragonfly wings; sparkling spell light. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/sprite.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "valkyrie_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Valkyrie character: the same valkyrie diving through thunderclouds with spear levelled, lightning crackling around her wings, steel blue palette. Identity that must match the reference card: noble woman in a winged helm and shining mail with white feathered wings; spear and shield. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/valkyrie.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "valkyrie_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Valkyrie character: the same valkyrie standing before the golden gates of a great hall of heroes, golden light, spear raised in welcome. Identity that must match the reference card: noble woman in a winged helm and shining mail with white feathered wings; spear and shield. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/valkyrie.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "vampiress_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Vampiress character: the same vampiress presiding over a candlelit ball in her gothic castle, crimson gown, guests unaware, deep red and black palette. Identity that must match the reference card: pale beautiful woman in a crimson gown with dark hair; bat-winged shadow. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/vampiress.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "vampiress_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Vampiress character: the same vampiress in a frost-white gown on a throne of ice in a frozen castle, snow falling, pale blue and crimson palette. Identity that must match the reference card: pale beautiful woman in a crimson gown with dark hair; bat-winged shadow. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/vampiress.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "ancient_oak_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Ancient Oak character: the same treant in blazing autumn colours, leaves of fire red and orange, striding through a golden autumn forest at sunset. Identity that must match the reference card: ancient walking oak treant with a wise bark face and spreading branches; red and blue growth buds. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/ancient_oak.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "ancient_oak_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Ancient Oak character: the same treant covered in snow and icicles, branches bare and frosted, standing in a silent winter forest, pale blue light. Identity that must match the reference card: ancient walking oak treant with a wise bark face and spreading branches; red and blue growth buds. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/ancient_oak.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "leywalker_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Leywalker character: the same leywalker walking along glowing leylines under a starry night sky, constellations reflected in the lines, deep blue palette. Identity that must match the reference card: sagely figure in flowing robes; glowing blue leylines underfoot. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/leywalker.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "leywalker_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Leywalker character: the same leywalker opening a shimmering portal in the middle of a storm, wind and lightning, cyan glow. Identity that must match the reference card: sagely figure in flowing robes; glowing blue leylines underfoot. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/leywalker.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "scout_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Scout character: the same scout kneeling in a snowy forest studying tracks, breath steaming, bow ready, pale winter light. Identity that must match the reference card: fearless scout in green leathers and a hooded cloak; longbow. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/scout.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "scout_verdant",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"verdant\" version of the Scout character: the same scout perched on a giant tree branch high above a lush verdant forest, sunbeams through leaves, emerald palette. Identity that must match the reference card: fearless scout in green leathers and a hooded cloak; longbow. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/scout.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "spider_queen_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Spider Queen character: the same spider queen enthroned in a giant web glistening under moonlight, dew drops like pearls, deep violet night palette. Identity that must match the reference card: pale sinister woman in a gown of black silk; giant spider web and spiders. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/spider_queen.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "spider_queen_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Spider Queen character: the same spider queen wearing a crown of silver web on a black throne in a dark palace, spiders as courtiers, purple and black palette. Identity that must match the reference card: pale sinister woman in a gown of black silk; giant spider web and spiders. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/spider_queen.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "totem_warrior_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Totem Warrior character: the same totem warrior calling a huge thunderbird spirit in a storm, lightning in his eyes, axe raised, steel blue palette. Identity that must match the reference card: fierce warrior with tribal face paint; axe and ghostly bear, wolf and eagle spirits. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/totem_warrior.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "totem_warrior_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Totem Warrior character: the same totem warrior in white furs on a frozen tundra, a ghostly ice wolf spirit beside him, pale blue light. Identity that must match the reference card: fierce warrior with tribal face paint; axe and ghostly bear, wolf and eagle spirits. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/totem_warrior.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "chivalric_knight_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Chivalric Knight character: the same knight winning a tournament joust, lance shattering, golden pavilions and crowds, gold palette. Identity that must match the reference card: noble knight in polished plate with a blue surcoat; lance and white horse. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/chivalric_knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "chivalric_knight_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Chivalric Knight character: the same knight riding the white horse across a snowy field at dawn, frosted armour, pale gold sunrise. Identity that must match the reference card: noble knight in polished plate with a blue surcoat; lance and white horse. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/chivalric_knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "cleric_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Cleric character: the same cleric standing battered but unbroken at a besieged chapel door, warhammer dented, holy symbol blazing. Identity that must match the reference card: devout cleric in white and gold vestments; warhammer and glowing holy symbol. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/cleric.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "cleric_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Cleric character: the same cleric radiating golden holy light under the dome of a grand cathedral, stained glass, gold palette. Identity that must match the reference card: devout cleric in white and gold vestments; warhammer and glowing holy symbol. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/cleric.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dread_knight_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Dread Knight character: the same dread knight on a frost-covered black warhorse in a frozen graveyard, blue mist, ice on armour. Identity that must match the reference card: menacing knight in black spiked armour; black warhorse and dark-magic blade. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dread_knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dread_knight_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Dread Knight character: the same dread knight charging through a burning village, armour glowing with hellfire, embers and smoke. Identity that must match the reference card: menacing knight in black spiked armour; black warhorse and dark-magic blade. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dread_knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "magus_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Magus character: the same magus under a blood-red moon, hypnotic spiral magic in his eyes, entranced crowd, crimson and purple night palette. Identity that must match the reference card: insidious man in purple and black robes with a cruel smile; hypnotic magic. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/magus.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "magus_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Magus character: the same magus controlling a whole royal court with puppet strings of light, the king a puppet on his throne, purple and gold. Identity that must match the reference card: insidious man in purple and black robes with a cruel smile; hypnotic magic. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/magus.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "doomsayer_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Doomsayer character: the same doomsayer screaming prophecies from a bell tower in a thunderstorm, lightning, terrified city below. Identity that must match the reference card: gaunt hooded prophet in tattered grey robes; bony pointing finger and scrolls of omens. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/doomsayer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "doomsayer_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Doomsayer character: the same doomsayer standing calm as the city burns behind him, scrolls of omens, red sky and embers. Identity that must match the reference card: gaunt hooded prophet in tattered grey robes; bony pointing finger and scrolls of omens. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/doomsayer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "grave_robber_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Grave Robber character: the same grave robber digging in a frozen graveyard, pickaxe on ice, lantern glow in falling snow. Identity that must match the reference card: hunched man with a lantern and spade; sack of stolen trinkets. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/grave_robber.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "grave_robber_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Grave Robber character: the same grave robber in a royal tomb filled with gold, a golden death mask in hand, torchlight. Identity that must match the reference card: hunched man with a lantern and spade; sack of stolen trinkets. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/grave_robber.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "vampire_hunter_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Vampire Hunter character: the same vampire hunter aiming her crossbow under a blood moon in a gothic graveyard, bats scattering, crimson night palette. Identity that must match the reference card: determined woman in a wide-brimmed hat and long leather coat; crossbow and wooden stakes. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/vampire_hunter.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "vampire_hunter_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Vampire Hunter character: the same vampire hunter at the gate of a snow-covered castle at night, stakes ready, breath misting, pale blue palette. Identity that must match the reference card: determined woman in a wide-brimmed hat and long leather coat; crossbow and wooden stakes. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/vampire_hunter.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "warlord_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Warlord character: the same warlord standing amid a burning battlefield, blade glowing with heat, smoke columns and red banners. Identity that must match the reference card: grim scarred man in blackened plate and a horned helm; heavy blade. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/warlord.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "warlord_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Warlord character: the same warlord seated on a golden throne in a conquered palace, kneeling enemies, gold and black palette. Identity that must match the reference card: grim scarred man in blackened plate and a horned helm; heavy blade. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/warlord.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dervish_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Dervish character: the same dervish whirling on a dune under a starry desert night, swords catching moonlight, deep blue palette. Identity that must match the reference card: lean man in flowing white robes and a turban; a curved sword in each hand. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dervish.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dervish_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Dervish character: the same dervish spinning inside a golden sandstorm, light glinting from his blades, rich gold palette. Identity that must match the reference card: lean man in flowing white robes and a turban; a curved sword in each hand. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dervish.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "jin_blooded_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Jin Blooded character: the same jin-blooded sorcerer wreathed in flames above a burning desert city, ember eyes blazing. Identity that must match the reference card: half-djinn sorcerer with glowing ember eyes and smoky blue skin markings in silk robes; coiling fire and smoke. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/jin_blooded.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "jin_blooded_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Jin Blooded character: the same jin-blooded sorcerer in jewelled silk robes in a sultan's palace, lamps and carpets, gold and turquoise. Identity that must match the reference card: half-djinn sorcerer with glowing ember eyes and smoky blue skin markings in silk robes; coiling fire and smoke. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/jin_blooded.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "nomad_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Nomad character: the same nomad by a campfire under a vast starry desert sky, camel resting, deep blue and amber palette. Identity that must match the reference card: weathered woman in layered sand-coloured wraps and a veil; staff and camel. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/nomad.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "nomad_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Nomad character: the same nomad leading the camel through a raging sandstorm, veil drawn, staff planted, ochre palette. Identity that must match the reference card: weathered woman in layered sand-coloured wraps and a veil; staff and camel. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/nomad.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "ascendant_divine_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Ascendant Divine character: the same ascendant divine rising among stars and nebulae, spell cards glowing like constellations, deep blue palette. Identity that must match the reference card: serene young woman in shimmering white and gold robes; four glowing spell cards orbiting her. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/ascendant_divine.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "ascendant_divine_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Ascendant Divine character: the same ascendant divine in a pillar of golden light above a temple, robes radiant, rich gold palette. Identity that must match the reference card: serene young woman in shimmering white and gold robes; four glowing spell cards orbiting her. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/ascendant_divine.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "celestial_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Celestial character: the same celestial cleaving through dark storm clouds with the shining sword, light bursting through. Identity that must match the reference card: noble winged warrior in silver armour with feathered wings and a radiant halo; shining sword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/celestial.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "celestial_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Celestial character: the same celestial standing before golden gates in the clouds, wings spread, gold palette. Identity that must match the reference card: noble winged warrior in silver armour with feathered wings and a radiant halo; shining sword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/celestial.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "possessed_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Possessed character: the same possessed man engulfed in demonic flames, the demon fully emerging, burning ruins, orange and black palette. Identity that must match the reference card: gaunt man with burning red eyes and black veins; shadowy demon clawing out of his back. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/possessed.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "possessed_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Possessed character: the same possessed man frozen in ice as the demon tries to escape, cracked ice, pale blue palette. Identity that must match the reference card: gaunt man with burning red eyes and black veins; shadowy demon clawing out of his back. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/possessed.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dragon_hunter_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Dragon Hunter character: the same dragon hunter standing on a slain dragon's head, armour scorched and torn, smoke rising. Identity that must match the reference card: rugged hunter in scaled leather armour and a fur cloak; heavy double-bladed axe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dragon_hunter.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dragon_hunter_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Dragon Hunter character: the same dragon hunter tracking a white ice dragon across a snowy mountain, axe ready, pale blue. Identity that must match the reference card: rugged hunter in scaled leather armour and a fur cloak; heavy double-bladed axe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dragon_hunter.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "fire_wizard_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Fire Wizard character: the same fire wizard calling a rain of fire from the night sky, meteors streaking, deep blue and orange. Identity that must match the reference card: robed wizard in crimson and orange with glowing eyes; flames from his hands. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/fire_wizard.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "fire_wizard_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Fire Wizard character: the same fire wizard wreathed in golden flames in a sunlit temple, gold palette. Identity that must match the reference card: robed wizard in crimson and orange with glowing eyes; flames from his hands. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/fire_wizard.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dragon_rider_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Dragon Rider character: the same dragon rider flying through a thunderstorm, lightning around the bronze dragon, steel blue. Identity that must match the reference card: noble rider in gleaming armour; saddled bronze dragon and lance. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dragon_rider.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dragon_rider_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Dragon Rider character: the same dragon rider on a golden dragon above clouds at sunrise, gold palette. Identity that must match the reference card: noble rider in gleaming armour; saddled bronze dragon and lance. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dragon_rider.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "conjurer_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Conjurer character: the same conjurer performing at a night market under lanterns, glowing butterflies, deep blue and amber. Identity that must match the reference card: flamboyant conjurer in a star-spangled cloak and pointed hat; glowing orbs of light. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/conjurer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "conjurer_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Conjurer character: the same conjurer performing for a king and queen in a palace hall, dazzling light orbs, purple and gold. Identity that must match the reference card: flamboyant conjurer in a star-spangled cloak and pointed hat; glowing orbs of light. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/conjurer.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dragon_priestess_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Dragon Priestess character: the same dragon priestess before a blazing altar, a dragon's fiery breath behind her, red and black. Identity that must match the reference card: sinister priestess in dark red robes with a dragon-skull headdress; ritual dagger. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dragon_priestess.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dragon_priestess_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Dragon Priestess character: the same dragon priestess under a moon shaped like a dragon eye, ritual circle glowing, deep crimson night. Identity that must match the reference card: sinister priestess in dark red robes with a dragon-skull headdress; ritual dagger. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dragon_priestess.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "minotaur_scarred",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"scarred\" version of the Minotaur character: the same minotaur battle-scarred and bleeding in the heart of the labyrinth, broken horn, axe ready. Identity that must match the reference card: hulking minotaur with massive horns and a brass nose ring; huge battle axe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/minotaur.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "minotaur_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Minotaur character: the same minotaur in golden armour on a throne at the center of a golden labyrinth, gold palette. Identity that must match the reference card: hulking minotaur with massive horns and a brass nose ring; huge battle axe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/minotaur.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "arcane_scion_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Arcane Scion character: the same arcane scion awakening in a storm of raw magic, runes whirling, lightning, violet and blue palette. Identity that must match the reference card: young sorcerer heir in tattered noble robes; swirling arcane runes. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/arcane_scion.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "arcane_scion_royal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"royal court\" version of the Arcane Scion character: the same arcane scion restored to a rebuilt throne room, runes glowing on the walls, purple and gold. Identity that must match the reference card: young sorcerer heir in tattered noble robes; swirling arcane runes. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/arcane_scion.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "barbarian_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Barbarian character: the same barbarian roaring on a frozen wasteland in a blizzard, greatsword raised, pale blue palette. Identity that must match the reference card: massive barbarian in furs with braided hair and war paint; huge greatsword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/barbarian.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "barbarian_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Barbarian character: the same barbarian charging through flames with the greatsword ablaze, embers and smoke. Identity that must match the reference card: massive barbarian in furs with braided hair and war paint; huge greatsword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/barbarian.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "black_knight_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Black Knight character: the same black knight on a cliff in a thunderstorm, lightning on armour, cape whipping. Identity that must match the reference card: menacing knight in black plate armour; spiked shield and longsword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/black_knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "black_knight_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Black Knight character: the same black knight before a burning castle gate, embers, red and black palette. Identity that must match the reference card: menacing knight in black plate armour; spiked shield and longsword. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/black_knight.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "mutant_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Mutant character: the same mutant prowling a wasteland under a green-tinted moon, glowing eyes, eerie palette. Identity that must match the reference card: twisted mutant with mismatched limbs, glowing eyes and scaly skin patches; crude club. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/mutant.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "mutant_ember",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"ember\" version of the Mutant character: the same mutant in a burning wasteland, glowing veins, orange and toxic green palette. Identity that must match the reference card: twisted mutant with mismatched limbs, glowing eyes and scaly skin patches; crude club. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/mutant.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "scavenger_storm",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Scavenger character: the same scavenger pushing through a dust storm in the ruins, goggles down, pack loaded. Identity that must match the reference card: resourceful scavenger in goggles and patchwork armour; overloaded pack of salvage. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/scavenger.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "scavenger_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Scavenger character: the same scavenger discovering a buried golden treasure in the ruins, lantern light, gold palette. Identity that must match the reference card: resourceful scavenger in goggles and patchwork armour; overloaded pack of salvage. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/scavenger.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "prophetess_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Prophetess character: the same prophetess gazing into the crystal under a starry night sky on a hilltop, visions of light swirling, deep blue palette. Identity that must match the reference card: serene dark-skinned woman in flowing blue robes; glowing crystal. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/prophetess.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "assassin_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Assassin character: the same assassin poised on a golden balcony in a palace, curved dagger drawn, gold palette. Identity that must match the reference card: lean hooded man in black leather with a crimson cloak lining; curved dagger. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/assassin.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "priest_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Priest character: the same priest praying in a graveyard at midnight, holy symbol glowing, candles, deep blue palette. Identity that must match the reference card: stern middle-aged priest in white and gold vestments; radiant holy symbol. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/priest.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "dwarf_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Dwarf character: the same dwarf in a vast gold mine, golden ore and gems glittering, gilded axe, lantern-lit gold palette. Identity that must match the reference card: stocky red-bearded dwarf in chainmail; double-bladed axe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/dwarf.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "druid_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Druid character: the same druid in a snowy forest stone circle at the winter solstice, mistletoe staff glowing, pale blue palette. Identity that must match the reference card: elderly bearded druid in mossy green robes; oak staff crowned with mistletoe. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/druid.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "minstrel_night",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"night battle\" version of the Minstrel character: the same minstrel playing a serenade beneath a balcony on a moonlit night, lanterns, deep blue palette. Identity that must match the reference card: cheerful young man in a feathered cap and patchwork doublet; lute. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/minstrel.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "monk_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Monk character: the same monk practising martial forms in a golden temple courtyard at sunrise, gold palette. Identity that must match the reference card: East Asian monk with a shaved head in saffron robes; bare hands in a martial stance. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/monk.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "characters",
+      "id": "ghoul_frost",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"snowfield\" version of the Ghoul character: the same ghoul crouching in a frozen crypt, icicles, breath of mist, pale blue palette. Identity that must match the reference card: gaunt grey-skinned ghoul with hollow glowing eyes, clawed hands and a ragged shroud. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 768,
+      "h": 1024,
+      "ref": "art-src/characters/ghoul.trim.png",
+      "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
     }
   ]
 }
