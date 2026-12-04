@@ -6,13 +6,17 @@
 // 两张都按 canvas 补黑边（经典底图放在 canvas.x / y），再按 boards.<版图>.strip 展开成横条、切成 n 段
 //   （strip-masked-<k>.png、strip-layout-<k>.png，给 Codex 的就是这些；几何见 board-strip.ts）。
 // 主版图另把中心那块裁出来：center-masked.png、center-layout.png（中心图的参考）。
+// 龙之塔（tower，没有扫描图）：scene-layout.png（格子按塔底 / 塔层 / 阶梯 / 塔顶涂色、螺旋坡道、塔心）+ scene-height.png（高度图：越亮越高），4:3 画布。
+// 主版图覆盖风景（overlays）：<spot>-layout.png = 主版图示意图把覆盖后的格子换色（center 裁出中心图那块；patch 只亮出要换的格子、其余压暗，再展开成横条窗口）；
+//   patch 另要 <spot>-<a|b|c>-base.png = 主版图拼好的横条（art-src/board-redraw/main/<候选>.strip.png）上那个窗口，主版图画好后才有（overlayBaseRefs）。
 // 用法：`npx tsx scripts/artgen/board-ref.ts [--force] [--board <版图>]`；board-gen.ts 生图前也会自动补齐缺的参考图。
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { BOARD_FILE, type BoardManifest, type BoardSpec } from './board-manifest';
-import { MESH_PY, unrollMesh } from './board-strip';
+import { BOARD_FILE, STAGE_DIR, overlayBaseRef, type BoardManifest, type BoardSpec, type OverlaySpec, type TowerSpec } from './board-manifest';
+import { MESH_PY, WINDOW_PY, unrollMesh, windowMesh } from './board-strip';
+import { SCENE_IDS } from '../../src/client/game/board-art';
 
 const REF_PY = String.raw`
 import sys, json
@@ -104,7 +108,114 @@ export function sceneRefs(spec: BoardSpec): void {
   });
 }
 
-/** 补齐缺的参考图，返回新生成了几块版图的 */
+const TOWER_PY = String.raw`
+import sys, json
+from PIL import Image, ImageDraw
+T = json.load(open(sys.argv[1]))
+hex2 = lambda s: tuple(int(s[i:i+2], 16) for i in (1, 3, 5))
+cv = T['canvas']
+def canvas(fill):
+    return Image.new('RGB', (cv['w'], cv['h']), fill)
+ox, oy = cv['x'], cv['y']
+box = lambda r, d=0: [r[0] + ox + d, r[1] + oy + d, r[2] + ox - 1 - d, r[3] + oy - 1 - d]
+# 1. 示意图：塔外涂“远处的地面”，格子按种类涂色，塔心一块，螺旋坡道一条土路，塔底 / 塔顶画圆点
+lay = canvas(hex2(T['ground']))
+d = ImageDraw.Draw(lay)
+for c in T['cells']: d.rectangle(box(c['rect']), fill=hex2(c['color']))
+for r in T['core']: d.rectangle(box(r), fill=hex2(T['coreColor']))
+pts = [(x + ox, y + oy) for x, y in T['path']]
+d.line(pts, fill=(120, 84, 48), width=34, joint='curve')
+d.line(pts, fill=(205, 165, 105), width=24, joint='curve')
+for c in (T['cells'][0], T['cells'][-1]):
+    x = (c['rect'][0] + c['rect'][2]) / 2 + ox; y = (c['rect'][1] + c['rect'][3]) / 2 + oy; R = 30
+    d.ellipse([x - R - 6, y - R - 6, x + R + 6, y + R + 6], fill=(20, 14, 10))
+    d.ellipse([x - R, y - R, x + R, y + R], fill=hex2(c['color']), outline=(250, 240, 210), width=5)
+lay.save(T['refs']['layout'])
+# 2. 高度图：塔外全黑，塔底最暗、一格比一格亮，塔顶最亮；塔心和塔顶一样高
+n = len(T['cells'])
+hm = canvas((0, 0, 0))
+d = ImageDraw.Draw(hm)
+lv = lambda i: int(70 + 185 * i / (n - 1))
+for c in T['cells']: d.rectangle(box(c['rect']), fill=(lv(c['step']),) * 3)
+for r in T['core']: d.rectangle(box(r), fill=(lv(n - 1),) * 3)
+hm.save(T['refs']['height'])
+`;
+
+/** 龙之塔的两张参考图 */
+export function towerRefs(t: TowerSpec): void {
+  mkdirSync(dirname(t.refs.layout), { recursive: true });
+  const tmp = join(tmpdir(), `board-tower-${process.pid}.json`);
+  writeFileSync(tmp, JSON.stringify(t));
+  execFileSync('python3', ['-I', '-c', TOWER_PY, tmp], { stdio: 'inherit' });
+}
+
+const OVL_LAYOUT_PY = String.raw`
+import sys, json
+from PIL import Image, ImageDraw
+J = json.load(open(sys.argv[1]))
+hex2 = lambda s: tuple(int(s[i:i+2], 16) for i in (1, 3, 5))
+ox, oy = J['canvas']['x'], J['canvas']['y']
+im = Image.open(J['base']).convert('RGB')
+if J['dim']: im = im.point(lambda v: int(v * 0.3))
+d = ImageDraw.Draw(im)
+for c in J['cells']:
+    for r in c['rects']: d.rectangle([r[0] + ox, r[1] + oy, r[2] + ox - 1, r[3] + oy - 1], fill=hex2(c['color']))
+for pts in J['roads']:
+    p = [(x + ox, y + oy) for x, y in pts]
+    d.line(p, fill=(120, 84, 48), width=34, joint='curve')
+    d.line(p, fill=(205, 165, 105), width=24, joint='curve')
+for c in J['cells']:
+    if not c['mark']: continue
+    r = c['rects'][0]; x = (r[0] + r[2]) / 2 + ox; y = (r[1] + r[3]) / 2 + oy; R = 30
+    d.ellipse([x - R - 6, y - R - 6, x + R + 6, y + R + 6], fill=(20, 14, 10))
+    d.ellipse([x - R, y - R, x + R, y + R], fill=hex2(c['color']), outline=(250, 240, 210), width=5)
+if J.get('crop'):
+    x0, y0, x1, y1 = J['crop']
+    im = im.crop((x0 + ox, y0 + oy, x1 + ox, y1 + oy))
+im.save(J['dst'])
+`;
+
+/** 覆盖风景的示意图参考（不依赖已画好的风景）：主版图示意图上把覆盖后的格子换色 */
+export function overlayLayoutRefs(main: BoardSpec, o: OverlaySpec): void {
+  if (!existsSync(main.refs.layout)) sceneRefs(main);
+  mkdirSync(dirname(o.layout), { recursive: true });
+  const inner = (p: [number, number]) => p[0] >= main.hole[0] && p[0] < main.hole[2] && p[1] >= main.hole[1] && p[1] < main.hole[3];
+  // 中心图：重画内域的路（换色把示意图上的路盖掉了）；patch：只亮出要换的格子
+  const roads = o.kind === 'center' ? (main.map.lines ?? []).filter((l) => l.kind === 'road' && l.pts.every(inner)).map((l) => l.pts) : [];
+  const tmp = join(tmpdir(), `board-ovl-${process.pid}.json`);
+  const flat = o.kind === 'center' ? o.layout : join(tmpdir(), `board-ovl-${process.pid}-${o.spot}.png`);
+  writeFileSync(tmp, JSON.stringify({ base: main.refs.layout, canvas: main.canvas, cells: o.cells, roads, dim: o.kind === 'patch', dst: flat, ...(o.kind === 'center' ? { crop: o.rect } : {}) }));
+  execFileSync('python3', ['-I', '-c', OVL_LAYOUT_PY, tmp], { stdio: 'inherit' });
+  if (o.kind === 'patch') {
+    const mesh = join(tmpdir(), `board-ovl-mesh-${process.pid}.json`);
+    writeFileSync(mesh, JSON.stringify(windowMesh(main.strip, o.window!, main.canvas.x, main.canvas.y)));
+    execFileSync('python3', ['-I', '-c', MESH_PY, flat, o.layout, String(o.window!.w), String(o.window!.h), mesh], { stdio: 'inherit' });
+  }
+}
+
+/** 拼好的主版图横条（STITCH_PY 顺手存下的） */
+export const stripOf = (scene: string) => `${STAGE_DIR}/main/${scene}.strip.png`;
+/**
+ * patch 的底图参考：从拼好的主版图横条上裁出窗口（闭合环取模接上）。横条还没有（主版图这档画风没画好）就跳过；
+ * 横条比参考图新（主版图重画过）就重裁。返回裁了几张。
+ */
+export function overlayBaseRefs(m: BoardManifest, force = false): number {
+  let n = 0;
+  for (const o of Object.values(m.overlays)) {
+    if (o.kind !== 'patch') continue;
+    for (const scene of SCENE_IDS) {
+      const src = stripOf(scene), dst = overlayBaseRef(o.spot, 'patch', scene);
+      if (!existsSync(src)) continue;
+      if (!force && existsSync(dst) && statSync(dst).mtimeMs >= statSync(src).mtimeMs) continue;
+      mkdirSync(dirname(dst), { recursive: true });
+      execFileSync('python3', ['-I', '-c', WINDOW_PY, src, dst, String(o.window!.u0), String(o.window!.w)], { stdio: 'inherit' });
+      n++;
+    }
+  }
+  return n;
+}
+
+/** 补齐缺的参考图，返回新生成了几块版图的（龙之塔、覆盖风景各算一块） */
 export function cropRefs(m: BoardManifest, force = false, only?: string | null): number {
   let n = 0;
   for (const [board, spec] of Object.entries(m.boards)) {
@@ -113,6 +224,14 @@ export function cropRefs(m: BoardManifest, force = false, only?: string | null):
     if (!force && all.every((f) => existsSync(f))) continue;
     try { sceneRefs(spec); n++; } catch (e) { console.error(`${board} 的参考图没生成：${String(e).slice(0, 160)}`); }
   }
+  if (m.tower && (!only || only === 'tower') && (force || ![m.tower.refs.layout, m.tower.refs.height].every((f) => existsSync(f)))) {
+    try { towerRefs(m.tower); n++; } catch (e) { console.error(`龙之塔的参考图没生成：${String(e).slice(0, 160)}`); }
+  }
+  if (m.overlays && (!only || only === 'main')) {
+    const todo = Object.values(m.overlays).filter((o) => force || !existsSync(o.layout));
+    try { for (const o of todo) overlayLayoutRefs(m.boards.main, o); if (todo.length) n++; } catch (e) { console.error(`覆盖风景的示意图没生成：${String(e).slice(0, 160)}`); }
+    overlayBaseRefs(m, force);
+  }
   return n;
 }
 
@@ -120,5 +239,5 @@ if (process.argv[1]?.endsWith('board-ref.ts')) {
   const m = JSON.parse(readFileSync(BOARD_FILE, 'utf8')) as BoardManifest;
   const i = process.argv.indexOf('--board');
   const only = i > 0 ? process.argv[i + 1] : null;
-  console.log(`参考图：新生成 ${cropRefs(m, process.argv.includes('--force'), only)} 块版图 → art-src/board-ref/<版图>/scene-{masked,layout}.png + strip-{masked,layout}-<k>.png（主版图另有 center-{masked,layout}.png）`);
+  console.log(`参考图：新生成 ${cropRefs(m, process.argv.includes('--force'), only)} 块版图 → art-src/board-ref/<版图>/scene-{masked,layout}.png + strip-{masked,layout}-<k>.png（主版图另有 center-{masked,layout}.png、覆盖风景 <spot>-layout.png / <spot>-<a|b|c>-base.png；龙之塔 scene-{layout,height}.png）`);
 }

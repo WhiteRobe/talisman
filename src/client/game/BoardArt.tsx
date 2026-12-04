@@ -2,6 +2,8 @@
 // 所以格子坐标、点击、高亮、镜头、动画、特效都不受影响。素材判断与回退见 board-art.ts。
 // 自下而上：
 //   1. 连续风景：一整张图，尺寸与经典底图相同，按经典底图的 crop 裁切（用哪张看版图画风；开发模式下可用经典底图占位，见 prefs.boardPlaceholder）；
+//      龙之塔没有经典底图（classic.href 为空），占位时这一层不画，由 BoardMap 垫底色；
+//   1b. 覆盖风景（主版图开了龙之国度 / 大灾变时，见 board-overlay.ts）：带透明羽化边的小图，贴在各自的 rect，和风景融成一片；
 //   2. 格线：每格（拐角格是主矩形 + 附加区的并集轮廓）描一圈很细的金线，下面垫一道暗色外晕，亮暗画面上都看得清；
 //      线宽按屏幕像素算（non-scaling-stroke），镜头怎么缩放都一样细；整块版图外缘再描粗一点；
 //   3. 名牌：每格左上角一张小羊皮纸标签写中文格名；镜头放大到 DETAIL_ZOOM 以上时多一行规则摘要。
@@ -17,8 +19,8 @@ export function BoardArt({ plan, up = 0, zoom = 1, classic }: {
   up?: number;
   /** 屏幕上每个版图图片像素对应多少 CSS 像素（决定名牌要不要显示规则摘要） */
   zoom?: number;
-  /** 经典扫描图：风景图的尺寸、裁切范围都照它；占位时直接画它 */
-  classic: { href: string; w: number; h: number; crop?: Rect };
+  /** 经典扫描图：风景图的尺寸、裁切范围都照它；占位时直接画它（没有扫描图的龙之塔不给 href） */
+  classic: { href?: string; w: number; h: number; crop?: Rect };
 }) {
   const pre = `ba-${plan.board}`;
   const crop = classic.crop ?? [0, 0, classic.w, classic.h];
@@ -33,7 +35,8 @@ export function BoardArt({ plan, up = 0, zoom = 1, classic }: {
         <linearGradient id={`${pre}-parch`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e9c6" /><stop offset="1" stop-color="#dcc391" /></linearGradient>
       </defs>
       {/* 1. 连续风景（占位：经典底图） */}
-      <image href={plan.scene ?? classic.href} width={classic.w} height={classic.h} preserveAspectRatio="none" clip-path={`url(#${pre}-crop)`} />
+      {(plan.scene ?? classic.href) && <image href={plan.scene ?? classic.href} width={classic.w} height={classic.h} preserveAspectRatio="none" clip-path={`url(#${pre}-crop)`} />}
+      {plan.overlays.map((o) => <image key={o.id} href={o.href} x={o.rect[0]} y={o.rect[1]} width={o.rect[2] - o.rect[0]} height={o.rect[3] - o.rect[1]} preserveAspectRatio="none" clip-path={`url(#${pre}-crop)`} />)}
       {/* 2. 格线：先画所有暗晕，再画所有金线，免得相邻格的暗晕压住金线 */}
       <g class="ba-grid">
         {cellPaths.map((d) => <path d={d} class="ba-halo" vector-effect="non-scaling-stroke" />)}

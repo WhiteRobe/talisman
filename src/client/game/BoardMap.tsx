@@ -22,7 +22,8 @@ import { luxTokenMove } from './lux/token';
 import { useLinger } from './lux/paper';
 import { unionPath } from './outline';
 import { BoardArt } from './BoardArt';
-import { SCENE_PLACEHOLDER, redrawPlan, type RedrawBoard } from './board-art';
+import { SCENE_PLACEHOLDER, redrawPlan, type RedrawBoard, type RedrawOpts } from './board-art';
+import { activeOverlays, overlaySpace, type OverlayFlags } from './board-overlay';
 import { TokenForm } from './vfx/TokenForm';
 import { SpaceInfo } from './SpacePeek';
 import { SvgIcon, TYPE_ICON_NAME } from '../icons';
@@ -218,6 +219,13 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   const redrawn = prefs.value.boardStyle === 'redrawn';
   // 风景按版图画风（成就奖励，没解锁的退回晨雾）；开发模式可以用经典底图占位
   const scenePick = import.meta.env.DEV && prefs.value.boardPlaceholder ? SCENE_PLACEHOLDER : myBoardScene.value;
+  // 主版图的覆盖区（龙之国度 / 大灾变）：重绘时叠覆盖风景，名牌显示覆盖后的格名（经典风格仍是下面的 SVG 标签）
+  const ovl: OverlayFlags = { realm: view.ext.dragonOverlay === 'realm', cataclysm: view.options.packs.includes('cataclysm') };
+  const mainOpts: RedrawOpts = { space: (id) => overlaySpace(id, ovl), overlays: activeOverlays(ovl) };
+  const planOf = (b: RedrawBoard) => redrawPlan(b, undefined, scenePick, b === 'main' ? mainOpts : undefined);
+  const mainArt = redrawn && board === 'main' && !!planOf('main');
+  // 龙之塔：重绘时换成塔顶俯视的风景 + 格线 + 名牌（格子 / 点击区不变，王冠挑战时格子 id 是 dt0–dt15）
+  const towerPlan = redrawn && board === 'tower' ? redrawPlan('tower', undefined, scenePick, { rects: RECTS, summary: towerHint }) : null;
   const BOARD_W = geo.w;
   const BOARD_H = geo.h;
   const cam = camIn ?? { x: 0, y: 0, w: BOARD_W, h: BOARD_H };
@@ -329,7 +337,12 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           <clipPath id="frame"><rect x={MAIN_FRAME[0]} y={MAIN_FRAME[1]} width={MAIN_FRAME[2] - MAIN_FRAME[0]} height={MAIN_FRAME[3] - MAIN_FRAME[1]} rx="18" /></clipPath>
           {geo.hole && <clipPath id="hole"><rect x={geo.hole[0]} y={geo.hole[1]} width={geo.hole[2] - geo.hole[0]} height={geo.hole[3] - geo.hole[1]} /></clipPath>}
         </defs>
-        {board === 'tower' || board === 'deep'
+        {towerPlan
+          ? <g>
+            <rect width={BOARD_W} height={BOARD_H} fill="#2a1410" />
+            <BoardArt plan={towerPlan} zoom={pxPerUnit} classic={{ w: TOWER_W, h: TOWER_H }} />
+          </g>
+          : board === 'tower' || board === 'deep'
           ? <g>
             <rect width={BOARD_W} height={BOARD_H} fill="#2a1410" />
             {Object.entries(RECTS).map(([id, r]) => (
@@ -344,7 +357,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           : <g>
             {geo.imgs.length > 2 && <rect width={BOARD_W} height={BOARD_H} class="table-bg" />}
             <g transform={geo.imgTransform}>
-            {geo.imgs.map((im) => { const plan = redrawn && im.board ? redrawPlan(im.board, undefined, scenePick) : null; return im.clip === 'hole'
+            {geo.imgs.map((im) => { const plan = redrawn && im.board ? planOf(im.board) : null; return im.clip === 'hole'
               ? <g clip-path="url(#hole)">
                 <g transform={im.transform}><image href={im.href} width={im.w} height={im.h} clip-path="url(#frame)" /></g>
                 {im.dim && <rect x={im.dim[0]} y={im.dim[1]} width={im.dim[2] - im.dim[0]} height={im.dim[3] - im.dim[1]} class="hole-dim" />}
@@ -493,10 +506,11 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           const r = RECTS[id];
           const nm = spaceAt(view as unknown as GameState, id).name;
           const rem = ((view.ext.remnants as Record<string, string[]> | undefined) ?? {})[id]?.length ?? 0;
-          if ((nm === SPACE[id]?.name || (view.ext.terrain as Record<string, string> | undefined)?.[id]) && !rem) return null;
+          // 重绘主版图上换了名字的格子由名牌显示覆盖后的名字，这里只剩遗物
+          if ((nm === SPACE[id]?.name || (view.ext.terrain as Record<string, string> | undefined)?.[id] || mainArt) && !rem) return null;
           return (
             <g key={'cx' + id} transform={`translate(${(r[0] + r[2]) / 2},${r[1] + 40})`} pointer-events="none">
-              {nm !== SPACE[id]?.name && !(view.ext.terrain as Record<string, string> | undefined)?.[id] && <>
+              {nm !== SPACE[id]?.name && !(view.ext.terrain as Record<string, string> | undefined)?.[id] && !mainArt && <>
                 <rect x="-100" y="-26" width="200" height="40" rx="10" fill="#2a2a40dd" stroke="#c0c0ff" stroke-width="2" />
                 <text y="4" class="badge-n small">{nm}</text>
               </>}
@@ -508,7 +522,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           );
         })}
         {/* 龙：龙之国度覆盖板的格子名 */}
-        {board === 'main' && view.ext.dragonOverlay === 'realm' && DRAGON_REALM_SPACES.map((x) => {
+        {board === 'main' && view.ext.dragonOverlay === 'realm' && !mainArt && DRAGON_REALM_SPACES.map((x) => {
           const r = RECTS[x.id];
           if (!r) return null;
           return (

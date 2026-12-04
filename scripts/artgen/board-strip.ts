@@ -362,3 +362,110 @@ if len(sys.argv) > 7:
     out.paste(F.crop((0, 0, ovr, segH)), (segW - ovr, 0))
 out.save(dst)
 `;
+
+// ======================= 覆盖风景（主版图的龙之国度 / 大灾变）与单张版图（龙之塔） =======================
+
+/** 横条上的一个 16:9 窗口（覆盖格的 patch）：u0 = 窗口左边在横条上的 u（闭合环取模到 [0, len)），w × h = 段宽 × 横条高；box = 覆盖格在窗口里的外接矩形 */
+export interface PatchWindow { u0: number; w: number; h: number; box: Rect }
+/**
+ * 几个格子（版图坐标的矩形）落在横条的哪个窗口里：把格子里的点都换算成 (u, v)，闭合环跨过终点时接起来，
+ * 窗口宽 = 段宽、以这些格子的 u 范围为中心。格子必须都在横条上（不在空洞里），总跨度要比段宽窄，两边留出参考用的已画部分。
+ */
+export function patchWindow(s: StripSpec, rects: Rect[], minSide = 80): PatchWindow {
+  const uv: Pt[] = [];
+  for (const r of rects) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
+    const x = r[0] + ((r[2] - r[0] - 1) * i) / 8, y = r[1] + ((r[3] - r[1] - 1) * j) / 8;
+    const p = toStrip(s, x, y);
+    if (!p) throw new Error(`(${x}, ${y}) 在空洞里，不在横条上`);
+    uv.push(p);
+  }
+  let us = uv.map((p) => p[0]);
+  if (s.closed && Math.max(...us) - Math.min(...us) > s.len / 2) us = us.map((u) => (u < s.len / 2 ? u + s.len : u));
+  const lo = Math.min(...us), hi = Math.max(...us);
+  const w = s.segW, h = s.padTop + s.t + s.padBot;
+  if (hi - lo > w - minSide * 2) throw new Error(`格子跨度 ${Math.round(hi - lo)} 超过一个窗口（${w}）`);
+  const raw = Math.round((lo + hi) / 2 - w / 2);
+  const vs = uv.map((p) => p[1] + s.padTop);
+  const box: Rect = [Math.floor(lo - raw), Math.max(0, Math.floor(Math.min(...vs))), Math.ceil(hi - raw), Math.min(h, Math.ceil(Math.max(...vs)))];
+  return { u0: s.closed ? ((raw % s.len) + s.len) % s.len : raw, w, h, box };
+}
+/** 版图上一点在窗口里的百分比位置（提示词点名用）；不在窗口里返回 null */
+export function pctOnWindow(s: StripSpec, win: PatchWindow, x: number, y: number): Pt | null {
+  const uv = toStrip(s, x, y);
+  if (!uv) return null;
+  for (const u of s.closed ? [uv[0], uv[0] + s.len, uv[0] - s.len] : [uv[0]]) {
+    const fx = (u - win.u0) / win.w;
+    if (fx >= 0 && fx <= 1) return [Math.round(fx * 100), Math.round(((uv[1] + s.padTop) / win.h) * 100)];
+  }
+  return null;
+}
+/** 窗口的展开网格（参考图用）：同 unrollMesh，只是起点是任意 u0 */
+export const windowMesh = (s: StripSpec, win: PatchWindow, ox = 0, oy = 0, step = 6): MeshCell[] => unrollMesh({ ...s, segs: [win.u0], segW: win.w }, 0, ox, oy, step);
+
+/** 覆盖风景 / 单张版图的后处理参数（OVERLAY_PY 读这个 JSON） */
+export type OverlayJob = { src: string; dst: string; quality: number } & (
+  /** 中心图：缩放到 rect，按 hole 外扩羽化（同 STITCH_PY 贴中心图的蒙版），输出带透明边的 rect 大小的图 */
+  | { mode: 'center'; rect: Rect; hole: Rect; feather: number }
+  /**
+   * 中圈 patch：src 是横条上 [u0, u0 + w) 那个窗口重画后的样子；贴回横条（闭合环两头都贴）、按 mesh 弯回 W × H，
+   * 透明度 = 覆盖格（cells）的并集按 blur 羽化，再扣掉主版图中心图的羽化带（center：主版图本身那一圈是中心图的画面），裁出 rect
+   */
+  | { mode: 'patch'; u0: number; w: number; h: number; len: number; mesh: string; W: number; H: number; rect: Rect; cells: Rect[]; blur: number; center: { rect: Rect; hole: Rect; feather: number } }
+  /** 单张版图（龙之塔）：缩放到画布 canvas，裁出版图那一块（W × H） */
+  | { mode: 'single'; canvas: { w: number; h: number; x: number; y: number }; W: number; H: number }
+);
+/** python3 -I -c OVERLAY_PY job.json */
+export const OVERLAY_PY = String.raw`
+import sys, json
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
+J = json.load(open(sys.argv[1]))
+BG = (14, 10, 7)
+def center_mask(rect, hole, feather):
+    x0, y0, x1, y1 = rect
+    m = Image.new('L', (x1 - x0, y1 - y0), 0)
+    g = feather * 0.6
+    ImageDraw.Draw(m).rectangle([hole[0] - x0 - g, hole[1] - y0 - g, hole[2] - x0 - 1 + g, hole[3] - y0 - 1 + g], fill=255)
+    return m.filter(ImageFilter.GaussianBlur(feather / 3))
+src = Image.open(J['src']).convert('RGB')
+mode = J['mode']
+if mode == 'center':
+    x0, y0, x1, y1 = J['rect']
+    out = src.resize((x1 - x0, y1 - y0), Image.LANCZOS).convert('RGBA')
+    out.putalpha(center_mask(J['rect'], J['hole'], J['feather']))
+elif mode == 'patch':
+    w, h, L, u0 = J['w'], J['h'], J['len'], J['u0']
+    win = src.resize((w, h), Image.LANCZOS)
+    ext = L + w
+    strip = Image.new('RGB', (ext, h), BG)
+    for off in (u0 - L, u0, u0 + L):
+        if off < ext and off + w > 0: strip.paste(win, (off, 0))
+    mesh = json.load(open(J['mesh']))
+    full = strip.transform((J['W'], J['H']), Image.MESH, [(tuple(b), tuple(q)) for b, q in mesh], Image.BICUBIC, fillcolor=BG)
+    m = Image.new('L', (J['W'], J['H']), 0)
+    d = ImageDraw.Draw(m)
+    for r in J['cells']: d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(J['blur']))
+    c = J['center']
+    cm = Image.new('L', (J['W'], J['H']), 0)
+    cm.paste(center_mask(c['rect'], c['hole'], c['feather']), tuple(c['rect'][:2]))
+    m = ImageChops.multiply(m, ImageChops.invert(cm))
+    full = full.convert('RGBA')
+    full.putalpha(m)
+    out = full.crop(tuple(J['rect']))
+else:
+    cv = J['canvas']
+    out = src.resize((cv['w'], cv['h']), Image.LANCZOS).crop((cv['x'], cv['y'], cv['x'] + J['W'], cv['y'] + J['H']))
+dst = J['dst']
+out.save(dst, 'WEBP', quality=J['quality'], method=6) if dst.endswith('.webp') else out.save(dst)
+`;
+
+/** 横条窗口裁图（patch 的底图参考）：python3 -I -c WINDOW_PY strip.png dst u0 w（横条图宽 = len，闭合环取模接上） */
+export const WINDOW_PY = String.raw`
+import sys
+from PIL import Image
+S = Image.open(sys.argv[1]).convert('RGB')
+u0, w = int(sys.argv[3]), int(sys.argv[4])
+L, H = S.size
+T = Image.new('RGB', (L * 2, H)); T.paste(S, (0, 0)); T.paste(S, (L, 0))
+T.crop((u0, 0, u0 + w, H)).save(sys.argv[2])
+`;
