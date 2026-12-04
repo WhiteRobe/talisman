@@ -2869,3 +2869,10 @@ html.lux-paper-off .side-drawer .g-right, html.lux-paper-off .drawer-scrim { tra
 .cx-empty .cx-emb.big { opacity: .55; filter: grayscale(.4); }
 .cx-empty b { font: 700 18px var(--serif); color: var(--parch); }
 .cx-empty p { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* 窄屏左栏：紧凑角色条不能比左栏宽（属性格原来是 1fr，按内容最小宽度撑开，溢出到版图那边、被版图切换栏盖住） */
+.pmini { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.pm-stats { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.35fr); }
+.pm-s { min-width: 0; overflow: hidden; white-space: nowrap; }
+.g-left .pcard { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.g-players { align-self: stretch; min-width: 0; max-width: 100%; box-sizing: border-box; }
