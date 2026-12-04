@@ -35,6 +35,66 @@
   "by": "codex",
   "at": "2026-12-04T02:21:57.785Z"
  },
+ "board-redraw/main/cataclysm-center-a": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:24.251Z"
+ },
+ "board-redraw/main/cataclysm-center-b": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:26.569Z"
+ },
+ "board-redraw/main/cataclysm-center-c": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:28.877Z"
+ },
+ "board-redraw/main/cataclysm-left-a": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:15.360Z"
+ },
+ "board-redraw/main/cataclysm-left-b": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:18.658Z"
+ },
+ "board-redraw/main/cataclysm-left-c": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:21.930Z"
+ },
+ "board-redraw/main/cataclysm-m1-a": {
+  "by": "codex",
+  "at": "2026-12-04T03:08:56.675Z"
+ },
+ "board-redraw/main/cataclysm-m1-b": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:00.178Z"
+ },
+ "board-redraw/main/cataclysm-m1-c": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:03.230Z"
+ },
+ "board-redraw/main/cataclysm-m3-a": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:06.294Z"
+ },
+ "board-redraw/main/cataclysm-m3-b": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:09.135Z"
+ },
+ "board-redraw/main/cataclysm-m3-c": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:11.981Z"
+ },
+ "board-redraw/main/realm-a": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:31.117Z"
+ },
+ "board-redraw/main/realm-b": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:33.456Z"
+ },
+ "board-redraw/main/realm-c": {
+  "by": "codex",
+  "at": "2026-12-04T03:09:35.668Z"
+ },
  "board-redraw/main/scene-a": {
   "by": "codex",
   "at": "2026-12-03T21:17:50.045Z"
@@ -46,6 +106,18 @@
  "board-redraw/main/scene-c": {
   "by": "codex",
   "at": "2026-12-03T21:17:54.074Z"
+ },
+ "board-redraw/tower/scene-a": {
+  "by": "codex",
+  "at": "2026-12-04T02:56:49.646Z"
+ },
+ "board-redraw/tower/scene-b": {
+  "by": "codex",
+  "at": "2026-12-04T02:56:50.365Z"
+ },
+ "board-redraw/tower/scene-c": {
+  "by": "codex",
+  "at": "2026-12-04T02:56:51.000Z"
  },
  "board-redraw/woodland/blasted_heath": {
   "by": "codex",
