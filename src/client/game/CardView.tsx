@@ -71,7 +71,8 @@ function ClampText({ fixed, children }: { fixed?: boolean; children: preact.Comp
   );
 }
 
-export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
+/** art：指定立绘网址（图鉴里预览替换立绘），缺省用自己选的那套 */
+export function CharacterCard({ id, fixed, art }: { id: string; fixed?: boolean; art?: string }) {
   const c = CHARACTER[id];
   return (
     <div class={`card ${fixed ? 'card-md card-fixed' : 'card-lg'} type-character`} data-wm="♛">
@@ -79,7 +80,7 @@ export function CharacterCard({ id, fixed }: { id: string; fixed?: boolean }) {
       <div class="card-art tall">
         <span class={`art-ph ${hasCharArt(id) ? 'loading' : 'missing'}`} data-ic={c.name.slice(0, 1)} />
         {/* 本人看到的角色卡用自己选的替换立绘（成就奖励；没画好时是默认立绘） */}
-        {hasCharArt(id) && <img decoding="async" src={myCharArt(id)} alt="" onError={hideOnError} />}
+        {hasCharArt(id) && <img key={art} decoding="async" src={art ?? myCharArt(id)} alt="" onError={hideOnError} class={art ? 'art-swap' : undefined} />}
       </div>
       <div class="char-stats">
         <span class="st-str">力量 {c.str}</span>

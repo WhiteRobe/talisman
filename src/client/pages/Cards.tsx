@@ -5,6 +5,9 @@ import { go } from '../store';
 import { GROUPS, SHORT } from './Options';
 import { Icon, TYPE_ICON_NAME } from '../icons';
 import { PACK_LOOK } from '../pack-look';
+import { REWARDS, sourceText } from '../../shared/rewards';
+import { charArtV, hasVariantArt, hideOnError } from '../art';
+import { myEquip, myUnlocked } from '../cosmetics/store';
 
 const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'follower', 'place', 'spell'] as const;
 /** 图鉴里不单独列出的牌堆（购买牌、护符、任务、结局、阵营标记） */
@@ -100,7 +103,33 @@ export function Cards() {
           ))}
       </div>
       {open && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpen(null)}><div class="modal-card"><CardView id={open} size="lg" /></div></div>}
-      {openChar && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpenChar(null)}><div class="modal-card"><CharacterCard id={openChar} /></div></div>}
+      {openChar && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpenChar(null)}><CharZoom id={openChar} /></div>}
+    </div>
+  );
+}
+
+/** 角色大图：左边一列立绘缩略图，原画 + 这个角色的替换立绘；解锁了的点一下就换着看，没解锁的蒙着锁（悬停看怎么解锁），✓ 是正在用的那套 */
+function CharZoom({ id }: { id: string }) {
+  const vars = REWARDS.filter((r) => r.kind === 'portrait' && r.char === id && hasVariantArt(id, r.variant));
+  const using = myEquip.value.art[id] ?? '';
+  const [cur, setCur] = useState<string>(vars.some((r) => r.variant === using) ? using : '');
+  const opts = [{ v: '', name: '原画', open: true, hint: '原画' }, ...vars.map((r) => ({ v: r.variant!, name: r.name.split('·')[1] ?? r.name, open: myUnlocked.value.has(r.id), hint: sourceText(r.id) }))];
+  return (
+    <div class="cx-zoom" onClick={(e) => e.stopPropagation()}>
+      {vars.length > 0 && (
+        <div class="cx-arts" role="radiogroup" aria-label="立绘">
+          {opts.map((o) => (
+            <button type="button" key={o.v} role="radio" aria-checked={cur === o.v} class={`cx-art ${cur === o.v ? 'on' : ''} ${o.open ? '' : 'locked'}`}
+              title={o.open ? o.name : `${o.name} · ${o.hint}`} aria-disabled={!o.open} onClick={() => o.open && setCur(o.v)}>
+              <img decoding="async" src={charArtV(id, o.v || undefined, true)} alt="" onError={hideOnError} />
+              {!o.open && <i class="cx-art-lock" aria-hidden="true">🔒</i>}
+              {o.v === using && <i class="cx-art-use" aria-label="正在用">✓</i>}
+              <span>{o.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="modal-card"><CharacterCard id={id} art={charArtV(id, cur || undefined)} /></div>
     </div>
   );
 }
