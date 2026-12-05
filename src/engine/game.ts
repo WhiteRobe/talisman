@@ -700,7 +700,7 @@ export class Game {
     if (worth <= 0 || !alive(p)) return false;
     const f = p.followers.find((x) => x.id === 'fetch');
     if (!f) return false;
-    if (!(yield* this.yesNo(p.seat, `弃掉生魂替身，免掉这次${what}？`, '弃掉替身', '不用', [worth >= FETCH_WORTH ? 0.6 : -0.1, 0], { resp: { src: 'fetch' } }))) return false;
+    if (!(yield* this.yesNo(p.seat, `弃掉【生魂替身】，免掉这次${what}？`, '弃掉替身', '不用', [worth >= FETCH_WORTH ? 0.6 : -0.1, 0], { resp: { src: 'fetch' } }))) return false;
     yield* this.loseFollower(p, f, '生魂替身');
     this.log(`${p.name} 弃掉【生魂替身】，免掉了这次${what}`, { seat: p.seat });
     return true;
@@ -893,7 +893,7 @@ export class Game {
       // 生魂替身：弃掉它忽略这次效果——这次还没抵掉的生命一并免掉
       const fetch = noFol || fetchAsked ? undefined : p.followers.find((f) => f.id === 'fetch');
       if (fetch) fetchAsked = true;
-      if (fetch && (yield* this.yesNo(p.seat, `弃掉生魂替身，免掉这次失去 ${n - i} 条生命？`, '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'fetch', stakes: lifeStakes(p, n - i) } }))) {
+      if (fetch && (yield* this.yesNo(p.seat, `弃掉【生魂替身】，免掉这次失去 ${n - i} 条生命？`, '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'fetch', stakes: lifeStakes(p, n - i) } }))) {
         yield* this.loseFollower(p, fetch, '生魂替身');
         this.log(`【${cardName(fetch.id)}】代 ${p.name} 承受了这次伤害`, { seat: p.seat });
         break;

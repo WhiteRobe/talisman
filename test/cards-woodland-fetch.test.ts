@@ -37,7 +37,7 @@ describe('生魂替身', () => {
       const r = drive(g, g.loseLife(p, 3, '测试'), fetchYes);
       expect(r.thrown).toBeUndefined();
       expect(fetchAsks(r.asked)).toHaveLength(1);
-      expect(fetchAsks(r.asked)[0].prompt).toBe('弃掉生魂替身，免掉这次失去 3 条生命？');
+      expect(fetchAsks(r.asked)[0].prompt).toBe('弃掉【生魂替身】，免掉这次失去 3 条生命？');
       expect(p.lives).toBe(5);
       expect(hasFetch(p)).toBe(false);
     });
@@ -106,7 +106,7 @@ describe('生魂替身', () => {
       const r = drive(g, REG.stranger.nefarious_vizier(g, p, pull(g, 'nefarious_vizier')), fetchYes);
       expect(r.thrown).toBeUndefined();
       expect(fetchAsks(r.asked)).toHaveLength(1);
-      expect(fetchAsks(r.asked)[0].prompt).toBe('弃掉生魂替身，免掉这次失去 1 点技巧？');
+      expect(fetchAsks(r.asked)[0].prompt).toBe('弃掉【生魂替身】，免掉这次失去 1 点技巧？');
       expect(p.craft).toBe(1);
     });
   });
