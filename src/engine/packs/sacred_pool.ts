@@ -1,6 +1,6 @@
 // 扩展包：圣池（The Sacred Pool）。任务奖励（可选规则）、马厩牌、阵营类卡牌、4 名角色、3 张结局和卡牌效果。
 import { CARD, CHARACTER, SACRED_POOL_ALIGNMENT_STR, SACRED_POOL_LIVERY_PRICES, SPACE, SPACES } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, cardWorth, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
 import {
   alive, charDef, craft, craftValue, darkFate, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, lightFate, magicUsable, regionOf, spaceAt, spellImmune, spellLimit, spendLight, strength,
 } from '../stats';
@@ -467,6 +467,7 @@ register({
     },
     *fallen_angel(g, p) {
       if (p.fate > 0) {
+        if (yield* g.fetchSave(p, '失去全部命运', p.fate)) return;
         p.fate = 0;
         p.dark = 0;
         g.log(`${p.name} 失去了全部命运`, { kind: 'loss', seat: p.seat });
@@ -481,6 +482,8 @@ register({
       const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
       if (!fol.length) return;
       const f = fol[g.rand(fol.length)];
+      // 生魂替身：这名随从反目（战斗后离开）整个免掉
+      if (yield* g.fetchSave(p, `【${cardName(f.id)}】受煽动反目离开`, cardWorth(f))) return;
       g.log(`【${cardName(f.id)}】受到煽动，向 ${p.name} 发起攻击`, { kind: 'warn', seat: p.seat });
       yield* fightCreature(g, p, { name: cardName(f.id), value: 3, psychic: true }, { noEvade: true });
       if (p.followers.includes(f)) yield* g.loseFollower(p, f, '仇恨煽动者');
@@ -582,15 +585,15 @@ register({
       return true;
     },
     *redeemer(g, p, c) {
-      collect(g, c);
+      yield* collect(g, c);
       return false;
     },
     *renegade(g, p, c) {
-      collect(g, c);
+      yield* collect(g, c);
       return false;
     },
     *ritual_master(g, p, c) {
-      collect(g, c);
+      yield* collect(g, c);
       return false;
     },
   },
@@ -710,6 +713,7 @@ register({
       rate: 0.3,
       *castOn(g, p, t) {
         const n = t.fate;
+        if (yield* g.fetchSave(t, `被 ${p.name} 夺走全部命运`, n)) return;
         t.fate = 0;
         t.dark = 0;
         g.gainFate(p, n);
@@ -759,8 +763,10 @@ register({
         if (d === 1) yield* g.die(t, '神裁术');
         else if (d === 2) yield* g.loseLife(t, 2, '神裁术');
         else if (d === 3) {
-          t.fate = 0;
-          t.dark = 0;
+          if (!(yield* g.fetchSave(t, '失去全部命运', t.fate))) {
+            t.fate = 0;
+            t.dark = 0;
+          }
         } else if (d === 5) g.heal(t);
         else if (d === 6) g.replenishFate(t);
       },
@@ -790,7 +796,7 @@ register({
         if (!list.length) return;
         const sp = list.length === 1 ? list[0] : yield* g.ask(p.seat, 'choice', '小漩涡：对哪一格施放？', list.map((x) => ({ v: x, label: spaceName(x), rate: vortexScore(g, p, x) / 3 })), { spaces: list });
         g.log(`小漩涡席卷了${spaceName(sp)}`, { kind: 'warn', space: sp });
-        for (const q of g.living()) if (q.space === sp && !spellImmune(g.s, q) && q.spells.length) nullifyEffect(g, q);
+        for (const q of g.living()) if (q.space === sp && !spellImmune(g.s, q) && q.spells.length) yield* nullifyEffect(g, q);
         const st = g.s.spaces[sp];
         for (const c of st.cards.filter((x) => x.id === 'hex' || x.id === 'barrier')) {
           st.cards = st.cards.filter((x) => x !== c);
@@ -1247,7 +1253,7 @@ register({
         if (!(yield* g.yesNo(win.seat, `${lose.name} 的随从也参加了灵能战斗：要不要再杀死其中一名？`, '杀死', '不杀', [0.4, 0]))) return false;
         const v = yield* g.ask(win.seat, 'target', '杀死哪名随从？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: itemValue(g, lose, f) })));
         const f = fol.find((x) => String(x.uid) === v)!;
-        if (!(yield* g.killFollower(lose, f, `${win.name} 杀死`))) g.log(`${win.name} 杀死了 ${lose.name} 的【${cardName(f.id)}】`, { seat: win.seat });
+        if (!(yield* g.fetchSave(lose, `被 ${win.name} 杀死【${cardName(f.id)}】`, cardWorth(f))) && !(yield* g.killFollower(lose, f, `${win.name} 杀死`))) g.log(`${win.name} 杀死了 ${lose.name} 的【${cardName(f.id)}】`, { seat: win.seat });
         yield* g.fixObjects(lose);
         return false;
       },
@@ -1360,7 +1366,7 @@ function* visitKind(g: Game, p: Player, kind: string): Gen {
 }
 
 /** 救赎者等翻开时收取 */
-function collect(g: Game, c: CardInst) {
+function* collect(g: Game, c: CardInst): Gen {
   const rule = COLLECTORS[kindOf(c.id)];
   if (!rule) return;
   let n = 0;
@@ -1369,12 +1375,12 @@ function collect(g: Game, c: CardInst) {
     if (rule.what === 'gold' && q.gold > 0) {
       q.gold--;
       n++;
-    } else if (rule.what === 'fate' && q.fate > 0) {
+    } else if (rule.what === 'fate' && q.fate > 0 && !(yield* g.fetchSave(q, `被【${cardName(c.id)}】收走 1 点命运`, 1))) {
       if (lightFate(q) > 0) q.dark = darkFate(q);
       else q.dark = darkFate(q) - 1;
       q.fate--;
       n++;
-    } else if (rule.what === 'life' && q.lives > 1) {
+    } else if (rule.what === 'life' && q.lives > 1 && !(yield* g.fetchSave(q, `被【${cardName(c.id)}】收走 1 条生命`, 2))) {
       q.lives--;
       n++;
     }

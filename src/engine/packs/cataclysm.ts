@@ -6,7 +6,7 @@ import {
   CULT_CULTIST, CULT_DENIZEN_SPACES, DUNGEON, HIGHLAND, WOODLAND, ETERNAL_CROWN_CHART, LANDS_OF_WONDER_GOAL, MIDDLE, MUTANT_MUTATION_TABLE, MUTANT_START_BONUS, ONE_TALISMAN_BONUS,
   OUTER, SCAVENGER_REMNANTS, SPACE, SPACES, type DenizenTrait,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
+import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, cardWorth, castSpell, craftLoss, lifeStakes, lossWorth, pickWorth, spaceName, strLoss, takeReflected } from '../game';
 import {
   alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellImmune, spellLimit, strength, weaponBonus,
 } from '../stats';
@@ -60,17 +60,26 @@ function* gainStrOrCraft(g: Game, p: Player, n = 1): Gen {
 }
 function* loseStrOrCraft(g: Game, p: Player): Gen<'str' | 'craft' | null> {
   if (p.str <= 0 && p.craft <= 0) return null;
+  if (yield* g.fetchSave(p, '失去 1 点力量或技巧', Math.max(strLoss(g, p), craftLoss(p)) * 2)) return null;
   const v = p.str <= 0 ? 'craft' : p.craft <= 0 ? 'str' : (yield* g.yesNo(p.seat, '失去 1 点力量还是技巧？', '力量', '技巧', [strength(g.s, p) < craft(g.s, p) ? -0.6 : -0.4, -0.5])) ? 'str' : 'craft';
   if (v === 'str') g.loseStr(p, 1);
   else yield* g.loseCraft(p, 1);
   return v;
 }
-/** 弃掉 / 抛弃自己的 1 张牌（由自己选；random 随机） */
-function* dropOne(g: Game, p: Player, from: ('object' | 'follower' | 'spell')[], why: string, ditch = false, random = false): Gen<boolean> {
+/**
+ * 弃掉 / 抛弃自己的 1 张牌（由自己选；random 随机）。
+ * 被要求弃掉时（不是抛弃、不是 voluntary 的自愿献出）可以弃生魂替身免掉：自己挑的先问，随机的抽中后再问
+ */
+function* dropOne(g: Game, p: Player, from: ('object' | 'follower' | 'spell')[], why: string, ditch = false, random = false, voluntary = false): Gen<boolean> {
   const list = [...(from.includes('object') ? p.objects : []), ...(from.includes('follower') ? p.followers : []), ...(from.includes('spell') ? p.spells : [])];
   if (!list.length) return false;
-  const v = random || list.length === 1 ? String(list[g.rand(list.length)].uid) : yield* g.ask(p.seat, 'drop', why, list.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: -itemValue(g, p, c) })));
+  const pick = random || list.length === 1;
+  const fetchOk = !ditch && !voluntary;
+  const what = `弃掉 1 ${from.map((k) => (k === 'object' ? '件物品' : k === 'follower' ? '名随从' : '个法术')).join('或 1 ')}`;
+  if (fetchOk && !pick && (yield* g.fetchSave(p, what, pickWorth(list)))) return true;
+  const v = pick ? String(list[g.rand(list.length)].uid) : yield* g.ask(p.seat, 'drop', why, list.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: -itemValue(g, p, c) })));
   const c = list.find((x) => String(x.uid) === v)!;
+  if (fetchOk && pick && (yield* g.fetchSave(p, `弃掉【${cardName(c.id)}】`, cardWorth(c)))) return true;
   // 背囊：须失去另一件物品时，可以弃掉背囊来取消
   if (p.objects.includes(c) && (yield* haversackSaves(g, p, c))) return true;
   if (ditch && !p.spells.includes(c)) g.ditch(p, c);
@@ -331,8 +340,8 @@ const DENIZEN: Record<string, DFx> = {
   *dz_enchantress(g, p) {
     const d = yield* d6(g, p, '女魔法师', [0, -1, -0.5, -0.5, 0.5, 0.6, 0.5]);
     if (d === 1) toadOrLife(g, p);
-    else if (d === 2) g.loseStr(p, 1);
-    else if (d === 3) yield* g.loseCraft(p, 1);
+    else if (d === 2) yield* g.forceStr(p, 1);
+    else if (d === 3) yield* g.forceCraft(p, 1);
     else if (d === 4) yield* g.gainCraft(p, 1);
     else if (d === 5) g.gainStr(p, 1);
     else yield* g.gainSpell(p, 1);
@@ -530,9 +539,9 @@ const DENIZEN: Record<string, DFx> = {
       if (!(yield* orPray(g, p, '黑暗存在', '把命运补满', p.fate < fateValue(p) - 1 ? 0.6 : 0))) return void g.replenishFate(p);
       const d = yield* d6(g, p, '黑暗存在的祈祷', [0, -0.3, 0, 0, 0.3, 0.3, 0.6]);
       if (d === 1) {
-        for (const q of g.living()) if (q.fate > 0) q.fate--;
+        for (const q of g.living()) if (q.fate > 0 && !(yield* g.fetchSave(q, '失去 1 点命运', 1))) q.fate--;
       } else if (d === 4 || d === 5) g.gainFate(p, 1);
-      else if (d === 6) for (const q of g.others(p)) if (q.fate > 0) {
+      else if (d === 6) for (const q of g.others(p)) if (q.fate > 0 && !(yield* g.fetchSave(q, '失去 1 点命运', 1))) {
         q.fate--;
         g.gainFate(p, 1);
       }
@@ -540,10 +549,11 @@ const DENIZEN: Record<string, DFx> = {
       const t = g.others(p).filter((q) => q.fate > 0);
       if (t.length) {
         const q = yield* pickPlayer(g, p, t, '黑暗存在：让谁失去 1 点命运？', (x) => x.fate / 5);
+        if (yield* g.fetchSave(q, '失去 1 点命运', 1)) return;
         q.fate--;
         g.log(`${q.name} 失去 1 点命运`, { kind: 'loss', seat: q.seat });
       }
-    } else for (const q of g.living()) if (q.align === 'good') {
+    } else for (const q of g.living()) if (q.align === 'good' && !(yield* g.fetchSave(q, '失去全部命运', q.fate))) {
       q.fate = 0;
       q.dark = 0;
     }
@@ -572,16 +582,16 @@ const DENIZEN: Record<string, DFx> = {
     if (p.align === 'good') {
       if (!(yield* orPray(g, p, '开悟僧侣', '把生命恢复满', p.lives < lifeValue(p) - 1 ? 0.6 : 0))) return void g.heal(p);
       const d = yield* d6(g, p, '开悟僧侣的祈祷', [0, -0.5, 0, 0, 0.4, 0.4, 0.6]);
-      if (d === 1) yield* g.loseCraft(p, 1);
+      if (d === 1) yield* g.forceCraft(p, 1);
       else if (d === 4 || d === 5) yield* g.gainSpell(p, 1);
       else if (d === 6) yield* g.gainCraft(p, 1);
     } else if (p.align === 'neutral') g.heal(p, 1);
-    else yield* g.loseCraft(p, 1);
+    else yield* g.forceCraft(p, 1);
   },
   *dz_wanderer(g, p) {
     const d = yield* d6(g, p, '流浪者', [0, -0.4, -0.2, 0, 0.2, 0.2, 0.5]);
     if (d === 1) {
-      for (const q of g.living()) if (q.fate > 0) q.fate--;
+      for (const q of g.living()) if (q.fate > 0 && !(yield* g.fetchSave(q, '失去 1 点命运', 1))) q.fate--;
     } else if (d === 2) p.slow = Math.max(p.slow ?? 0, 2);
     else if ((d === 4 || d === 5) && p.gold >= 1 && (g.s.purchase.p_map ?? 0) > 0 && (yield* g.yesNo(p.seat, '要不要花 1 金币买一张地图？', '买', '不买', [0.2, 0]))) {
       g.loseGold(p, 1);
@@ -610,7 +620,7 @@ const DENIZEN: Record<string, DFx> = {
     if (p.align === 'evil') {
       if (!(yield* orPray(g, p, '教团首领', '恢复 1 点命运', p.fate < fateValue(p) ? 0.3 : -0.2))) return void g.replenishFate(p, 1);
       const plus = p.followers.length && (yield* g.yesNo(p.seat, '要不要弃 1 名随从，让祈祷点数 +2？', '弃', '不弃', [-0.1, 0])) ? 2 : 0;
-      if (plus) yield* dropOne(g, p, ['follower'], '献出哪名随从？');
+      if (plus) yield* dropOne(g, p, ['follower'], '献出哪名随从？', false, false, true);
       const [d0] = yield* g.roll(p, 1, '教团首领的祈祷', {});
       const d = d0 + plus;
       if (d === 1) yield* g.loseLife(p, 1, '教团首领');
@@ -623,6 +633,7 @@ const DENIZEN: Record<string, DFx> = {
     } else if (p.align === 'neutral') {
       if (!(p.followers.length && (yield* g.yesNo(p.seat, '弃 1 名随从，还是变为邪恶？', '弃随从', '变邪恶', [-0.2, -0.1])) && (yield* dropOne(g, p, ['follower'], '弃哪名随从？')))) g.setAlign(p, 'evil');
     } else if (p.followers.length && (yield* g.yesNo(p.seat, '弃掉全部随从，还是变为邪恶？', '弃随从', '变邪恶', [-0.4, -0.2]))) {
+      if (yield* g.fetchSave(p, '弃掉全部随从', lossWorth(p.followers))) return;
       for (const f of [...p.followers]) yield* g.loseFollower(p, f, '教团首领');
       yield* g.fixObjects(p);
     } else g.setAlign(p, 'evil');
@@ -636,7 +647,7 @@ const DENIZEN: Record<string, DFx> = {
     else if (d === 2) {
       // 弃掉 1 个法术或 1 件魔法物品（由自己选）
       const list = [...p.spells, ...p.objects.filter((o) => CARD[o.id]?.type === 'magic')];
-      if (list.length) {
+      if (list.length && !(yield* g.fetchSave(p, '弃掉 1 个法术或 1 件魔法物品', pickWorth(list)))) {
         const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', '老巫师：弃掉哪个法术或魔法物品？', list.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: p.spells.includes(x) ? -0.3 : -itemValue(g, p, x) })));
         const x = list.find((y) => String(y.uid) === v)!;
         if (!(p.objects.includes(x) && (yield* haversackSaves(g, p, x)))) {
@@ -700,8 +711,10 @@ const DENIZEN: Record<string, DFx> = {
   *dz_fortune_teller(g, p) {
     const d = yield* d6(g, p, '算命师', [0, -0.6, -0.3, 0, 0.3, 0.3, 0.6]);
     if (d === 1) {
-      p.fate = 0;
-      p.dark = 0;
+      if (!(yield* g.fetchSave(p, '失去全部命运', p.fate))) {
+        p.fate = 0;
+        p.dark = 0;
+      }
     } else if (d === 2) g.s.ext[`cursedRolls${p.seat}`] = 'next';
     else if (d === 4 || d === 5) yield* arrangeTop(g, p, 4);
     else if (d === 6) g.gainFate(p, 2);
@@ -1366,7 +1379,7 @@ register({
       const [d] = yield* g.roll(p, 1, '巫妖', { rate: (x) => -x[0] / 6 });
       let n = d;
       while (n > 0 && p.followers.length && (yield* g.yesNo(p.seat, `要不要弃 1 名随从，少失去 1 条生命？（还要失去 ${n} 条）`, '弃随从', '不弃', [n >= p.lives ? 1 : 0.1, 0]))) {
-        yield* dropOne(g, p, ['follower'], '弃哪名随从？');
+        yield* dropOne(g, p, ['follower'], '弃哪名随从？', false, false, true);
         n--;
       }
       if (n) yield* g.loseLife(p, n, '巫妖');
@@ -1474,7 +1487,7 @@ register({
     },
     *lost_knowledge(g, p) {
       const d = yield* d6(g, p, '失落的知识', [0, -0.6, -0.4, 0.3, 0.3, 0.6, 0.6]);
-      if (d === 1) yield* g.loseCraft(p, 1);
+      if (d === 1) yield* g.forceCraft(p, 1);
       else if (d === 2) p.miss++;
       else if (d <= 4) yield* g.gainSpell(p, 1);
       else yield* g.gainCraft(p, 1);
@@ -1486,9 +1499,11 @@ register({
       g.s.spaces[p.space].cards.push(c);
       for (const q of g.living()) {
         const n = q.spells.length;
+        // 生魂替身：弃法术和随之而来的惩罚是同一个效果，问一次
+        if (n && (yield* g.fetchSave(q, `弃掉全部 ${n} 个法术${n === 1 ? '并失去 1 条生命' : n === 2 ? '并失去 1 点技巧' : '并变成蟾蜍或失去生命'}`, n + 2))) continue;
         for (const s of q.spells) g.discard(s);
         q.spells = [];
-        if (n === 1) yield* g.loseLife(q, 1, '远古巫妖');
+        if (n === 1) yield* g.loseLife(q, 1, '远古巫妖', { fetchAsked: true });
         else if (n === 2) yield* g.loseCraft(q, 1);
         else if (n >= 3) toadOrLife(g, q);
       }
@@ -1668,7 +1683,7 @@ register({
     },
     *junk_dealer(g, p, c) {
       if (p.objects.length && (yield* g.yesNo(p.seat, '废品商人：要不要随机弃掉 1 件物品，换购买牌堆里任选的 1 件？', '换', '不换', [0.1, 0]))) {
-        yield* dropOne(g, p, ['object'], '废品商人', false, true);
+        yield* dropOne(g, p, ['object'], '废品商人', false, true, true);
         yield* takePurchase(g, p, '挑一件');
       }
       moveCardClockwise(g, p.space, c, 4);
@@ -1867,13 +1882,20 @@ register({
         const list = g.others(p).filter((q) => q.space === p.space && q.objects.length && !spellImmune(g.s, q));
         if (!list.length) return;
         const q = yield* pickPlayer(g, p, list, '锈蚀诅咒：对谁施放？', (x) => x.objects.length / 5);
+        let asked = false;
+        let saved = false;
         for (const o of [...q.objects]) {
           const d = g.d6();
-          if (d <= 3) {
-            q.objects = q.objects.filter((x) => x !== o);
-            g.discard(o);
-            g.log(`${q.name} 的【${cardName(o.id)}】锈坏了`, { kind: 'loss', seat: q.seat });
+          if (d > 3 || saved) continue;
+          // 生魂替身：第一件要锈坏、值得保的物品出现时问一次，免掉整个锈蚀诅咒
+          if (!asked && cardWorth(o) > 0) {
+            asked = true;
+            saved = yield* g.fetchSave(q, '物品被锈蚀诅咒锈坏', cardWorth(o));
+            if (saved) continue;
           }
+          q.objects = q.objects.filter((x) => x !== o);
+          g.discard(o);
+          g.log(`${q.name} 的【${cardName(o.id)}】锈坏了`, { kind: 'loss', seat: q.seat });
         }
         yield* g.fixSpells(q);
       },
@@ -2149,12 +2171,14 @@ register({
           const t = MUTANT_MUTATION_TABLE[d - 2];
           g.log(`变异（${d}）：${t}`, { kind: 'warn', seat: p.seat });
           if (d === 2) {
-            g.loseStr(p, 1);
-            yield* g.loseCraft(p, 1);
+            if (!(yield* g.fetchSave(p, '失去 1 点力量和 1 点技巧', (strLoss(g, p) + craftLoss(p)) * 2))) {
+              g.loseStr(p, 1);
+              yield* g.loseCraft(p, 1);
+            }
           } else if (d === 3) yield* loseStrOrCraft(g, p);
           else if (d === 4) yield* g.loseLife(p, 1, '变异');
           else if (d === 5) {
-            if (p.fate > 0) p.fate--;
+            if (p.fate > 0 && !(yield* g.fetchSave(p, '失去 1 点命运', 1))) p.fate--;
           } else if (d <= 7) {
             g.heal(p, 1);
             g.replenishFate(p, 1);
@@ -2196,7 +2220,7 @@ register({
           p.objects = p.objects.filter((x) => x !== o);
           g.discard(o);
           const d = yield* d6(g, p, '神秘药剂', [0, -0.6, -0.4, 0.3, 0.3, 0.6, 0.6]);
-          if (d === 1) g.loseStr(p, 1);
+          if (d === 1) yield* g.forceStr(p, 1);
           else if (d === 2) yield* g.loseLife(p, 1, '神秘药剂');
           else if (d <= 4) g.gainLife(p, 1);
           else g.gainStr(p, 1);

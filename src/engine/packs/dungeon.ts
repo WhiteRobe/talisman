@@ -1,6 +1,6 @@
 // 扩展包：地下城（The Dungeon）。地牢格子效果、黑暗领主、宝藏室出口。卡牌效果见文件后半部分。
 import { CARD, CHARACTER, DUNGEON, TREASURE_EXIT } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, cardWorth, lossWorth, pickWorth, spaceName } from '../game';
 import { alive, craft, fateValue, lifeValue, regionOf, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
@@ -170,8 +170,8 @@ register({
       opts.push({ v: 'craft', label: '失去 1 点技巧', rate: p.craft ? -0.4 : 0.1 });
       const v = yield* g.ask(p.seat, 'choice', '刑讯室：付 1 金币，或失去 1 点力量或技巧', opts);
       if (v === 'gold') g.loseGold(p, 1);
-      else if (v === 'str') g.loseStr(p, 1);
-      else yield* g.loseCraft(p, 1);
+      else if (v === 'str') yield* g.forceStr(p, 1);
+      else yield* g.forceCraft(p, 1);
     },
     *hall_of_darkness(g, p) {
       p.next = 'darkness';
@@ -237,6 +237,7 @@ function* loseRandomFollower(g: Game, p: Player, why: string): Gen {
     return;
   }
   const f = p.followers[g.rand(p.followers.length)];
+  if (yield* g.fetchSave(p, `失去【${cardName(f.id)}】（${why}）`, cardWorth(f))) return;
   g.log(`${p.name} 失去了【${cardName(f.id)}】（${why}）`, { kind: 'loss', seat: p.seat });
   yield* g.loseFollower(p, f, why);
   yield* g.fixObjects(p);
@@ -296,6 +297,7 @@ function usedWeapons(g: Game, p: Player): CardInst[] {
 function* meltWeapons(g: Game, p: Player): Gen {
   const ws = usedWeapons(g, p);
   if (!ws.length) return;
+  if (yield* g.fetchSave(p, `${ws.length} 件武器被酸液熔化`, lossWorth(ws))) return;
   for (const o of ws) {
     p.objects = p.objects.filter((x) => x !== o);
     g.discard(o);
@@ -364,6 +366,8 @@ register({
       g.log(`大火烧毁了本区域所有的${type === 'place' ? '地点' : type === 'stranger' ? '陌生人' : '敌人'}`, { kind: 'warn' });
     },
     *green_mist(g, p) {
+      const hit = p.objects.filter((o) => CARD[o.id].sub === 'weapon' || CARD[o.id].sub === 'armour');
+      if (yield* g.fetchSave(p, `${hit.length} 件武器和盔甲被绿雾腐蚀`, lossWorth(hit))) return;
       for (const o of [...p.objects]) if (CARD[o.id].sub === 'weapon' || CARD[o.id].sub === 'armour') {
         p.objects = p.objects.filter((x) => x !== o);
         g.discard(o);
@@ -490,6 +494,7 @@ register({
       if (d > st) {
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag' && f.id !== 'poltergeist');
         if (fol.length && (yield* g.yesNo(p.seat, '掉进蛇坑：失去 1 名随从，还是 1 条生命？', '失去随从', '失去生命', [p.lives <= 2 ? 0.8 : 0, 0.1]))) {
+          if (yield* g.fetchSave(p, '失去 1 名随从', pickWorth(fol))) return;
           const v = fol.length === 1 ? String(fol[0].uid) : yield* g.ask(p.seat, 'drop', '失去哪名随从？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
           yield* g.loseFollower(p, fol.find((x) => String(x.uid) === v)!, '蛇坑');
           yield* g.fixObjects(p);

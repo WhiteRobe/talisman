@@ -1,6 +1,6 @@
 // 战斗与灵能战斗：角色对生物、角色对角色。
 import { CARD, SPACE } from '../data';
-import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, counterWindow, fateRerollGate, lifeStakes, rerollStakes } from './game';
+import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, cardWorth, counterWindow, fateRerollGate, lifeStakes, rerollStakes } from './game';
 import {
   alive, darkFate, lightFate, spendDark, canEvadeIn, canOwn, charDef, protectedObj, craft, craftParts, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, spellImmune, strength, strengthParts, weaponBonus, type StatPart,
 } from './stats';
@@ -1221,7 +1221,7 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
   if (!psychic && isChar(lose, 'gladiator') && lose.followers.length && (yield* g.yesNo(win.seat, `角斗士的随从也参战了：要不要再杀死他 1 名随从？`, '杀死', '不杀', [0.4, 0], { resp: { src: 'char:gladiator' } }))) {
     const v = yield* g.ask(win.seat, 'target', '杀死哪名随从？', lose.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
     const f = lose.followers.find((x) => String(x.uid) === v)!;
-    if (!(yield* g.killFollower(lose, f, `${win.name} 杀死`))) g.log(`${win.name} 杀死了 ${lose.name} 的${cardName(f.id)}`, { seat: win.seat });
+    if (!(yield* g.fetchSave(lose, `被 ${win.name} 杀死${cardName(f.id)}`, cardWorth(f))) && !(yield* g.killFollower(lose, f, `${win.name} 杀死`))) g.log(`${win.name} 杀死了 ${lose.name} 的${cardName(f.id)}`, { seat: win.seat });
     yield* g.fixObjects(lose);
     yield* g.fixSpells(lose);
   }

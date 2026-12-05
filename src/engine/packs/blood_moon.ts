@@ -3,7 +3,7 @@
 import {
   BLOOD_MOON_FLIP_TO, BLOOD_MOON_LUNAR, CARD, CHARACTER, DAY, NIGHT, SPACE, SPACES, WEREWOLF_START, WEREWOLF_STR, isDeepRealmSpace,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, lifeStakes, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, cardWorth, lifeStakes, spaceName } from '../game';
 import {
   alive, craft, fateValue, hasFol, hasObj, isChar, isCursed, kindOf, lifeValue, magicUsable, regionOf, spaceAt, spellLimit, strength,
 } from '../stats';
@@ -125,6 +125,7 @@ function* werewolfChart(g: Game, q: Player, depth = 0): Gen {
     const fol = q.followers.filter((f) => f.id !== 'cursed_by_a_hag');
     if (fol.length) {
       const f = fol[g.rand(fol.length)];
+      if (yield* g.fetchSave(q, `被狼人叼走【${cardName(f.id)}】`, cardWorth(f))) return;
       if (!(yield* g.killFollower(q, f, '狼人'))) g.log(`狼人叼走了 ${q.name} 的【${cardName(f.id)}】`, { kind: 'loss', seat: q.seat });
       // 叼走的可能是骡子之类加上限的随从
       yield* g.fixObjects(q);
@@ -552,8 +553,10 @@ register({
     vampire_prince_blood_moon: {
       *onDefeat(g, p) {
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
-        if (fol.length) yield* g.killFollower(p, fol[g.rand(fol.length)], '吸血鬼亲王');
-        else yield* g.loseLife(p, 1, '吸血鬼亲王');
+        if (fol.length) {
+          const f = fol[g.rand(fol.length)];
+          if (!(yield* g.fetchSave(p, `被吸血鬼亲王杀死【${cardName(f.id)}】`, cardWorth(f)))) yield* g.killFollower(p, f, '吸血鬼亲王');
+        } else yield* g.loseLife(p, 1, '吸血鬼亲王');
       },
     },
   },
@@ -597,6 +600,7 @@ register({
     },
     *black_cat(g, p, c) {
       p.followers.push(c);
+      if (yield* g.fetchSave(p, '失去全部命运', p.fate)) return true;
       p.fate = 0;
       p.dark = 0;
       g.log(`黑猫跟上了 ${p.name}，他的命运全都溜走了`, { kind: 'warn', seat: p.seat });
@@ -643,8 +647,8 @@ register({
       if (d === 1) {
         g.toadify(p);
         throw new EndTurn('变成蟾蜍');
-      } else if (d === 2) yield* g.loseCraft(p, 1);
-      else if (d === 3) g.loseStr(p, 1);
+      } else if (d === 2) yield* g.forceCraft(p, 1);
+      else if (d === 3) yield* g.forceStr(p, 1);
       else if (d === 4) g.gainStr(p, 1);
       else if (d === 5) yield* g.gainCraft(p, 1);
       else {
@@ -1350,6 +1354,7 @@ register({
           const which = lose.str > 0 && lose.craft > 0
             ? yield* g.ask(win.seat, 'choice', `汲能权杖：拿走 ${lose.name} 的哪一项？`, [{ v: 'str', label: '1 点力量', rate: 0.5 }, { v: 'craft', label: '1 点技巧', rate: 0.4 }])
             : lose.str > 0 ? 'str' : 'craft';
+          if (yield* g.fetchSave(lose, `被 ${win.name} 拿走 1 点${which === 'str' ? '力量' : '技巧'}`, 2)) return true;
           if (which === 'str') {
             g.loseStr(lose, 1);
             g.gainStr(win, 1);

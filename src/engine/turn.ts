@@ -754,8 +754,8 @@ function* openPortal(g: Game, p: Player): Gen<boolean> {
     return true;
   }
   g.log(`${p.name} 没能打开威能之门`, { seat: p.seat });
-  if (v === 'str') g.loseStr(p, 1);
-  else yield* g.loseCraft(p, 1);
+  if (v === 'str') yield* g.forceStr(p, 1);
+  else yield* g.forceCraft(p, 1);
   throw new EndTurn('威能之门');
 }
 

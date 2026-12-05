@@ -5,7 +5,7 @@ import {
   CARD, DEEP_REALMS_LOOT, DEEP_REALMS_PRESS_ON, DEEP_REALMS_RULERS,
   DEEP_REALMS_TUNNEL_STACK, OUTER, SPACE, TRAP, isRatEnemy,
 } from '../../data';
-import { EndTurn, Moved, type Game, type Gen, cardName } from '../game';
+import { EndTurn, Moved, type Game, type Gen, cardName, cardWorth, strLoss } from '../game';
 import { alive, craft, hasFol, hasObj, isTalismanId, magicUsable, regionOf, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { REG, register } from '../registry';
@@ -142,7 +142,7 @@ function* rulerFight(g: Game, p: Player): Gen {
   if (res === 'lose' && alive(p)) {
     if (r.id === 'rat_queen' && p.objects.length) g.ditch(p, p.objects[g.rand(p.objects.length)]);
     if (r.id === 'wraith_lord') {
-      yield* g.loseCraft(p, 1);
+      yield* g.forceCraft(p, 1);
       if (g.s.treasures.length) {
         const id = g.s.treasures.splice(g.rand(g.s.treasures.length), 1)[0];
         st.cards.push(g.inst(id));
@@ -160,8 +160,13 @@ register({
   event: {
     *falling_slab(g, p) {
       if (p.followers.length) {
-        yield* g.killFollower(p, p.followers[g.rand(p.followers.length)], '坠石');
+        const f = p.followers[g.rand(p.followers.length)];
+        // 生魂替身：砸死随从和失去生命是同一个效果，问一次
+        if (yield* g.fetchSave(p, `被坠石砸死【${cardName(f.id)}】并失去 1 条生命`, cardWorth(f) + 2)) return;
+        yield* g.killFollower(p, f, '坠石');
         yield* g.fixObjects(p);
+        yield* g.loseLife(p, 1, '坠石', { fetchAsked: true });
+        return;
       }
       yield* g.loseLife(p, 1, '坠石');
     },
@@ -195,9 +200,16 @@ register({
     rat_pack: { *before(g, p, c) { c.n = g.d6() + g.d6(); g.log(`鼠群的力量：${c.n}`); }, *onKill(g, p, c) { g.discard(c); g.gainStr(p, 1); } },
     will_o_the_wisps: { *before(g, p, c) { c.n = g.d6() + g.d6(); g.log(`鬼火的技巧：${c.n}`); }, *onKill(g, p, c) { g.discard(c); yield* g.gainCraft(p, 1); } },
     plague_rat: { *onDefeat(g, p) { yield* g.loseLife(p, 1, '瘟疫鼠的伤口化脓'); } },
-    void_minotaur: { *onDefeat(g, p, c) { g.loseStr(p, 1); c.n = (c.n ?? 0) + 1; } },
+    void_minotaur: {
+      *onDefeat(g, p, c) {
+        if (yield* g.fetchSave(p, '失去 1 点力量', strLoss(g, p) * 2)) return;
+        g.loseStr(p, 1);
+        c.n = (c.n ?? 0) + 1;
+      },
+    },
     harbinger_wraith: {
       *before(g, p) {
+        if (yield* g.fetchSave(p, '失去全部命运和法术', p.fate + p.spells.length)) return;
         p.fate = 0;
         p.dark = 0;
         for (const s of p.spells) g.discard(s);

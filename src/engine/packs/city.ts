@@ -3,7 +3,7 @@
 import {
   CARD, CITY_ENTRANCE, CITY_JAIL, CITY_NEXT, CITY_PREV, CITY_PRICES, CITY_SHOP_STREET, CITY_SHOPS, CITY_STREETS, DUNGEON, MIDDLE, OUTER, SPACE,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, cardWorth, spaceName } from '../game';
 import {
   alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength,
 } from '../stats';
@@ -332,8 +332,8 @@ function* useItem(g: Game, p: Player, o: CardInst): Gen {
       if (d === 1) {
         g.toadify(p);
         p.toad = 1;
-      } else if (d === 2) g.loseStr(p, 1);
-      else if (d === 3) yield* g.loseCraft(p, 1);
+      } else if (d === 2) yield* g.forceStr(p, 1);
+      else if (d === 3) yield* g.forceCraft(p, 1);
       else if (d === 4) g.gainLife(p, 1);
       else if (d === 5) yield* g.gainCraft(p, 1);
       else g.gainStr(p, 1);
@@ -786,7 +786,7 @@ register({
         g.discard(c);
         const def = REG.spell[c.id];
         if (kindOf(c.id) === 'random') return yield* randomEffect(g, p);
-        if (kindOf(c.id) === 'nullify') return nullifyEffect(g, p);
+        if (kindOf(c.id) === 'nullify') return yield* nullifyEffect(g, p);
         if (kindOf(c.id) === 'healing') return void g.heal(p);
         if (kindOf(c.id) === 'immobility') {
           g.log(`${p.name} 被定住了`, { kind: 'warn', seat: p.seat });
@@ -1084,6 +1084,8 @@ register({
       yield* g.give(p, it);
       const [d] = yield* g.roll(p, 1, '黑市', { rate: (x) => (x[0] >= 4 ? 1 : -1) });
       if (d <= 3) {
+        // 生魂替身：没收和坐牢是同一个效果，身上的东西被没收时问一次
+        if ((p.objects.includes(it) || p.followers.includes(it)) && (yield* g.fetchSave(p, `【${cardName(it.id)}】被没收并坐牢`, cardWorth(it) + 1))) return;
         // 没收：从身上或格上拿走
         if (p.objects.includes(it) || p.followers.includes(it)) yield* g.discardOwn(p, it, '黑市没收');
         else if (g.s.spaces[p.space].cards.includes(it)) discardHere(g, p, it);

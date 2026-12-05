@@ -1,6 +1,6 @@
 // 扩展包：收割者（The Reaper）。卡牌效果、敌人规则、法术、角色能力、死神棋子、术士任务卡。
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACES } from '../../data';
-import { EndTurn, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
+import { EndTurn, Moved, type Game, type Gen, canCastNow, castSpell, cardName, cardWorth, craftLoss, lossWorth, pickWorth, spaceName, strLoss } from '../game';
 import { alive, craft, craftValue, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register, type AnyAt } from '../registry';
@@ -57,11 +57,12 @@ function* followerOrLife(g: Game, p: Player, why: string): Gen {
     yield* g.loseLife(p, 1, why);
     return;
   }
+  if (yield* g.fetchSave(p, `失去 1 名随从或 1 条生命（${why}）`, Math.min(2, pickWorth(fols)))) return;
   const v = yield* g.ask(p.seat, 'drop', `${why}：失去 1 名随从或 1 条生命`, [
     { v: 'life', label: '失去 1 条生命', rate: p.lives > 2 ? 0.2 : -1 },
     ...fols.map((f) => ({ v: String(f.uid), label: `失去【${cardName(f.id)}】`, rate: 0 })),
   ]);
-  if (v === 'life') yield* g.loseLife(p, 1, why);
+  if (v === 'life') yield* g.loseLife(p, 1, why, { fetchAsked: true });
   else {
     const f = fols.find((x) => String(x.uid) === v)!;
     g.log(`${p.name} 失去了【${cardName(f.id)}】`, { seat: p.seat });
@@ -152,6 +153,7 @@ export function* reaperVisit(g: Game, q: Player, depth = 0): Gen {
         return;
       }
       const f = fols[g.rand(fols.length)];
+      if (yield* g.fetchSave(q, `被死神带走【${cardName(f.id)}】`, cardWorth(f))) return;
       g.log(`死神带走了 ${q.name} 的【${cardName(f.id)}】`, { seat: q.seat });
       yield* g.loseFollower(q, f, '死神');
       yield* g.fixObjects(q);
@@ -256,6 +258,8 @@ register({
       }
     },
     *horse_thief(g, p) {
+      const mounts = p.followers.filter((f) => ['horse_and_cart', 'mule', 'riding_horse', 'warhorse'].includes(kindOf(f.id)));
+      if (yield* g.fetchSave(p, `被偷马贼牵走 ${mounts.length} 匹坐骑`, lossWorth(mounts))) return;
       for (const f of [...p.followers]) if (['horse_and_cart', 'mule', 'riding_horse', 'warhorse'].includes(kindOf(f.id))) {
         g.log(`偷马贼牵走了 ${p.name} 的【${cardName(f.id)}】`, { seat: p.seat });
         yield* g.loseFollower(p, f, '偷马贼');
@@ -283,6 +287,8 @@ register({
       }
       const best: CardInst | null = pool[0];
       g.log(`【${cardName(best!.id)}】原来是狼人！`, { kind: 'warn', seat: p.seat });
+      // 生魂替身：失去这名随从（和随后的战斗）整个免掉
+      if (yield* g.fetchSave(p, `失去【${cardName(best!.id)}】并和狼人战斗`, cardWorth(best!))) return;
       yield* g.loseFollower(p, best!, '狼人');
       yield* g.fixObjects(p);
       const r = yield* fightCreature(g, p, { name: '狼人', value: 3, psychic: false }, {});
@@ -433,6 +439,7 @@ register({
     },
     *wheel_of_fate(g, p) {
       const [d] = yield* g.roll(p, 1, '命运之轮', { rate: (x) => [0, -1, -0.3, -0.3, 0.3, 0.3, 0.6][x[0]] });
+      if (d <= 3 && (yield* g.fetchSave(p, d === 1 ? '失去全部命运' : '失去 1 点命运', d === 1 ? p.fate : Math.min(1, p.fate)))) return;
       if (d === 1) p.fate = 0;
       else if (d <= 3) p.fate = Math.max(0, p.fate - 1);
       else if (d <= 5) g.gainFate(p, 1);
@@ -585,6 +592,7 @@ register({
     },
     succubus: {
       *onDefeat(g, p, c) {
+        if (yield* g.fetchSave(p, '被魅魔吸走 1 点技巧', craftLoss(p) * 2)) return;
         if (p.craft > 0) yield* g.loseCraft(p, 1);
         c.n = (c.n ?? 0) + 1;
         g.log(`魅魔吸走了 ${p.name} 的技巧，变得更强了`, { seat: p.seat });
@@ -673,6 +681,7 @@ register({
       *castOn(g, p, t) {
         const v = yield* g.ask(p.seat, 'target', `粉碎 ${t.name} 的哪件物品？`, t.objects.filter((o) => !protectedObj(o)).map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: kindOf(o.id) === 'talisman' ? 1 : 0.3 })));
         const o = t.objects.find((x) => String(x.uid) === v)!;
+        if (yield* g.fetchSave(t, `【${cardName(o.id)}】被粉碎`, cardWorth(o))) return;
         t.objects = t.objects.filter((x) => x !== o);
         g.discard(o);
         g.log(`${t.name} 的【${cardName(o.id)}】被粉碎了`, { kind: 'loss', seat: t.seat });
@@ -684,6 +693,8 @@ register({
       usable: (g, p, t) => !!t && 'objects' in t && t.objects.some((o) => (CARD[o.id].sub === 'weapon' || CARD[o.id].sub === 'armour') && CARD[o.id].type !== 'magic'),
       rate: 0,
       *castOn(g, p, t) {
+        const hit = t.objects.filter((o) => (CARD[o.id].sub === 'weapon' || CARD[o.id].sub === 'armour') && CARD[o.id].type !== 'magic');
+        if (yield* g.fetchSave(t, `${hit.length} 件武器和盔甲变成木头`, lossWorth(hit))) return;
         for (const o of [...t.objects]) if ((CARD[o.id].sub === 'weapon' || CARD[o.id].sub === 'armour') && CARD[o.id].type !== 'magic') {
           t.objects = t.objects.filter((x) => x !== o);
           g.discard(o);
@@ -1017,6 +1028,8 @@ function* useReaper(g: Game, p: Player, v: string, a: AnyAt): Gen<boolean> {
       { v: 'both', label: '力量、技巧各 1 点', rate: Math.min(t.str, 1) * 0.5 + Math.min(t.craft, 1) * 0.5 },
     ]);
     drop();
+    const lossW = how === 'str' ? strLoss(g, t, 2) * 2 : how === 'craft' ? craftLoss(t, 2) * 2 : (strLoss(g, t) + craftLoss(t)) * 2;
+    if (yield* g.fetchSave(t, how === 'str' ? '失去 2 点力量' : how === 'craft' ? '失去 2 点技巧' : '失去 1 点力量和 1 点技巧', lossW)) return true;
     if (how === 'str') g.loseStr(t, 2);
     else if (how === 'craft') yield* g.loseCraft(t, 2);
     else {

@@ -5,7 +5,7 @@ import {
   SPACE, SPACES, SWAMPLAND, WOODLAND, WOODLAND_GATE, CHARACTER, CHARACTERS,
 } from '../../data';
 import {
-  EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, fateRerollGate, lifeStakes, spaceName, takeReflected,
+  EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, fateRerollGate, lifeStakes, lossWorth, pickWorth, spaceName, takeReflected,
 } from '../game';
 import {
   alive, bound, canOwn, craft, darkFate, destiniesOf, fateValue, hasFol, hasObj, hasTalisman, isChar, isCursed, kindOf, lifeValue, lightFate, magicUsable,
@@ -93,6 +93,18 @@ function loseOne(g: Game, p: Player, side: Side) {
   else p.dark = darkFate(p);
   p.fate--;
   g.log(`${p.name} 失去 1 点${ZH[side]}命运`, { kind: 'loss', seat: p.seat });
+}
+/** 被要求失去全部某一种命运（生魂替身可以忽略）。also：同一效果里一起免掉的其他损失的说法和估值 */
+function* forceAll(g: Game, p: Player, side: Side, also = '', alsoWorth = 0): Gen<boolean> {
+  const n = side === 'dark' ? darkFate(p) : lightFate(p);
+  if (yield* g.fetchSave(p, `失去全部${ZH[side]}命运${also}`, n + alsoWorth)) return true;
+  loseAll(g, p, side);
+  return false;
+}
+/** 被要求失去 1 点某一种命运（生魂替身可以忽略） */
+function* forceOne(g: Game, p: Player, side: Side): Gen {
+  if (yield* g.fetchSave(p, `失去 1 点${ZH[side]}命运`, (side === 'dark' ? darkFate(p) : lightFate(p)) > 0 ? 1 : 0)) return;
+  loseOne(g, p, side);
 }
 /** 花费 1 点某一种命运（调用前确认够）。天选者没有这一种时花另一种 */
 function spend(p: Player, side: Side) {
@@ -195,8 +207,10 @@ function* meetDestiny(g: Game, p: Player): Gen {
     const win = v === 'ob' ? yield* royalFight(g, p, '奥伯龙', ob, false) : yield* royalFight(g, p, '提泰妮娅', ti, true);
     if (win) throw new GameOver(p.seat, `在四季之战中击败了${v === 'ob' ? '奥伯龙' : '提泰妮娅'}`);
     if (!alive(p)) return;
-    p.fate = 0;
-    p.dark = 0;
+    if (!(yield* g.fetchSave(p, '失去全部命运', p.fate))) {
+      p.fate = 0;
+      p.dark = 0;
+    }
     dropPath(g, p, '天命之约');
     g.moveTo(p, FOREST, '败退回');
     throw new EndTurn('四季之战落败');
@@ -326,6 +340,7 @@ function* pathDestiny(g: Game, p: Player, id: string): Gen<string | null> {
     case 'runebound_path': {
       let n = 0;
       for (const q of g.living()) {
+        if (yield* g.fetchSave(q, `弃掉全部 ${q.spells.length} 个法术`, q.spells.length)) continue;
         n += q.spells.length;
         for (const c of q.spells) g.discard(c);
         q.spells = [];
@@ -414,9 +429,11 @@ function* cutThread(g: Game, spender: Player): Gen<boolean> {
     if (s === 'light' && !reflected) g.replenishFate(q);
     else if (s === 'dark') {
       const t = reflected ? q : spender;
-      t.fate = 0;
-      t.dark = 0;
-      g.log(`${t.name} 失去了全部命运`, { kind: 'loss', seat: t.seat });
+      if (!(yield* g.fetchSave(t, '失去全部命运', t.fate))) {
+        t.fate = 0;
+        t.dark = 0;
+        g.log(`${t.name} 失去了全部命运`, { kind: 'loss', seat: t.seat });
+      }
     }
     return !reflected;
   }
@@ -606,10 +623,11 @@ register({
         if (r <= 2) yield* g.loseLife(p, p.lives, '命运审判');
         else if (r <= 4) yield* g.loseLife(p, 1, '命运审判');
         else if (r <= 6) {
+          if (yield* g.fetchSave(p, '失去全部命运', p.fate)) return;
           p.fate = 0;
           p.dark = 0;
           g.log(`${p.name} 失去了全部命运`, { kind: 'loss', seat: p.seat });
-        } else loseOne(g, p, lightFate(p) > 0 ? 'light' : 'dark');
+        } else yield* forceOne(g, p, lightFate(p) > 0 ? 'light' : 'dark');
       },
       *crownTurn() {
         return true;
@@ -622,6 +640,7 @@ register({
       g.replenishFate(p, 1);
       const [d] = yield* g.roll(p, 1, '妖精环', { rate: (x) => [0, -1, -0.6, -0.5, 0.4, 0.5, 0.6][x[0]] });
       if (d === 1) {
+        if (yield* g.fetchSave(p, '失去全部命运', p.fate)) return;
         p.fate = 0;
         p.dark = 0;
         g.log(`${p.name} 受到诅咒，失去全部命运`, { kind: 'loss', seat: p.seat });
@@ -683,21 +702,21 @@ register({
       *before(g, p, c) {
         const s = fbSide(p, c.id);
         if (s === 'light') for (const q of g.living()) g.gainFate(q, 1);
-        else if (s === 'dark') for (const q of g.living()) loseOne(g, q, lightFate(q) > 0 ? 'light' : 'dark');
+        else if (s === 'dark') for (const q of g.living()) yield* forceOne(g, q, lightFate(q) > 0 ? 'light' : 'dark');
       },
     },
     breeze_sylph: {
       *before(g, p, c) {
         const s = fbSide(p, c.id);
         if (s === 'light') g.gainFate(p, 1, 'light');
-        else if (s === 'dark') loseOne(g, p, 'dark');
+        else if (s === 'dark') yield* forceOne(g, p, 'dark');
       },
     },
     storm_sylph: {
       *before(g, p, c) {
         const s = fbSide(p, c.id);
         if (s === 'dark') g.gainFate(p, 1, 'dark');
-        else if (s === 'light') loseOne(g, p, 'light');
+        else if (s === 'light') yield* forceOne(g, p, 'light');
       },
     },
     white_stag: {
@@ -724,8 +743,8 @@ register({
     vassal_of_mab: {
       *before(g, p, c) {
         const s = fbSide(p, c.id);
-        if (s === 'light') g.loseStr(p, 1);
-        else if (s === 'dark') yield* g.loseCraft(p, 1);
+        if (s === 'light') yield* g.forceStr(p, 1);
+        else if (s === 'dark') yield* g.forceCraft(p, 1);
       },
     },
     coblynau: { *before(g, p, c) { yield* digUp(g, p, c, { dark: ['object', 'magic', 'place'], light: ['enemy', 'stranger'] }); } },
@@ -749,6 +768,7 @@ register({
         const s = fbSide(p, c.id);
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
         if (!fol.length || !s) return;
+        if (yield* g.fetchSave(p, s === 'dark' ? '被斯鲁亚带走 1 名随从' : '被斯鲁亚带走全部随从', s === 'dark' ? pickWorth(fol) : lossWorth(fol))) return;
         let kill = fol;
         if (s === 'dark' && fol.length > 1) {
           const v = yield* g.ask(p.seat, 'drop', '斯鲁亚：哪名随从被带走？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
@@ -804,7 +824,7 @@ register({
           g.log(`宿命异种吞掉了 ${p.name} 的这一回合`, { kind: 'warn', seat: p.seat });
           throw new EndTurn('宿命异种');
         }
-        if (s) loseAll(g, p, s);
+        if (s) yield* forceAll(g, p, s);
       },
       forceStat: (g, p) => (bound(p) === 'dark' || (bound(p) === 'fateless' && fbSide(p, 'wyrdling') === 'dark') ? 'craft' : 'str'),
     },
@@ -855,7 +875,7 @@ register({
         yield* loseDestiny(g, p);
         for (const q of g.others(p)) {
           const s = fbSide(q, c.id);
-          if (s) loseAll(g, q, s);
+          if (s) yield* forceAll(g, q, s);
         }
       },
     },
@@ -1110,28 +1130,28 @@ register({
         throw new EndTurn('变成蟾蜍');
       } else if (r === 4) {
         const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
-        if (fol.length) {
+        if (fol.length && !(yield* g.fetchSave(p, '被芭芭雅嘎杀死 1 名随从', pickWorth(fol)))) {
           const v = fol.length === 1 ? String(fol[0].uid) : yield* g.ask(p.seat, 'drop', '芭芭雅嘎：哪名随从被杀死？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
           yield* g.killFollower(p, fol.find((f) => String(f.uid) === v)!, '芭芭雅嘎');
           yield* g.fixObjects(p);
         }
       } else if (r === 5) {
         const list = p.objects.filter((o) => !protectedObj(o));
-        if (list.length) {
+        if (list.length && !(yield* g.fetchSave(p, '弃掉 1 件物品', pickWorth(list)))) {
           const v = yield* g.ask(p.seat, 'drop', '芭芭雅嘎：弃掉哪件物品？', list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, p, o) })));
           dropCard(g, p, list.find((o) => String(o.uid) === v)!);
           yield* g.fixSpells(p);
         }
       } else if (r === 6) yield* g.loseLife(p, 1, '芭芭雅嘎');
       else if (r === 7) {
-        if (p.spells.length) {
+        if (p.spells.length && !(yield* g.fetchSave(p, '失去 1 个法术', 1))) {
           const v = p.spells.length === 1 ? String(p.spells[0].uid) : yield* g.ask(p.seat, 'drop', '芭芭雅嘎：失去哪个法术？', p.spells.map((x) => ({ v: String(x.uid), label: cardName(x.id), rate: 0 })));
           const s = p.spells.find((x) => String(x.uid) === v)!;
           p.spells = p.spells.filter((x) => x !== s);
           g.discard(s);
           g.log(`${p.name} 失去了法术【${cardName(s.id)}】`, { kind: 'loss', seat: p.seat });
         }
-      } else loseOne(g, p, lightFate(p) > 0 ? 'light' : 'dark');
+      } else yield* forceOne(g, p, lightFate(p) > 0 ? 'light' : 'dark');
     },
     *faerie_godmother(g, p, c) {
       // “然后前往弃牌堆”是普通文字：无缚时也离开
@@ -1162,8 +1182,10 @@ register({
           yield* g.fixObjects(q);
         }
       } else if (s === 'light') {
-        loseAll(g, p, 'light');
-        yield* g.loseLife(p, Math.ceil(p.lives / 2), '奥伯龙');
+        // 生魂替身：命运、生命、弃牌是同一个效果，问一次
+        const list0 = [...p.objects.filter((o) => !protectedObj(o)), ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag')];
+        if (yield* forceAll(g, p, 'light', `、失去 ${Math.ceil(p.lives / 2)} 条生命${list0.length ? '并弃掉 1 件物品或随从' : ''}`, 2 + pickWorth(list0))) return;
+        yield* g.loseLife(p, Math.ceil(p.lives / 2), '奥伯龙', { fetchAsked: true });
         if (!alive(p)) return;
         const list = [...p.objects.filter((o) => !protectedObj(o)), ...p.followers.filter((f) => f.id !== 'cursed_by_a_hag')];
         if (list.length) {
@@ -1182,8 +1204,8 @@ register({
         g.gainLife(p, 2);
         yield* g.fillSpells(p);
       } else if (s === 'dark') {
-        loseAll(g, p, 'dark');
-        yield* g.loseLife(p, Math.ceil(p.lives / 2), '提泰妮娅');
+        if (yield* forceAll(g, p, 'dark', `、失去 ${Math.ceil(p.lives / 2)} 条生命并弃掉全部法术`, 2 + p.spells.length)) return;
+        yield* g.loseLife(p, Math.ceil(p.lives / 2), '提泰妮娅', { fetchAsked: true });
         for (const x of p.spells) g.discard(x);
         p.spells = [];
       }
@@ -1208,12 +1230,12 @@ register({
       const s = fbSide(p, 'queen_mab');
       if (s === 'dark') {
         const n = lightFate(p);
-        loseAll(g, p, 'dark');
-        if (n) yield* g.loseLife(p, n, '玛布女王');
+        if (yield* forceAll(g, p, 'dark', n ? `并失去 ${n} 条生命` : '', n * 2)) return;
+        if (n) yield* g.loseLife(p, n, '玛布女王', { fetchAsked: true });
       } else if (s === 'light') {
         const n = darkFate(p);
-        loseAll(g, p, 'light');
-        if (n) yield* g.loseLife(p, n, '玛布女王');
+        if (yield* forceAll(g, p, 'light', n ? `并失去 ${n} 条生命` : '', n * 2)) return;
+        if (n) yield* g.loseLife(p, n, '玛布女王', { fetchAsked: true });
       }
     },
     *toad_king(g, p, c) {
@@ -1339,7 +1361,7 @@ register({
       if (pairs) {
         yield* g.gainSpell(p, pairs);
         discardHere(g, p, c);
-      } else {
+      } else if (!(yield* g.fetchSave(p, `失去全部 ${p.spells.length} 个法术`, p.spells.length))) {
         for (const x of p.spells) g.discard(x);
         p.spells = [];
         g.log(`一个对子都没有：${p.name} 失去了全部法术`, { kind: 'loss', seat: p.seat });
@@ -1360,7 +1382,7 @@ register({
         const qs = g.living().filter((q) => (other === 'dark' ? darkFate(q) : lightFate(q)) > 0);
         if (qs.length) {
           const t = g.p(Number(yield* g.ask(p.seat, 'target', `兀尔德之泉：让谁失去 1 点${ZH[other]}命运？`, qs.map((q) => ({ v: String(q.seat), label: q === p ? '你自己' : q.name, rate: q === p ? -0.5 : 0.5 })))));
-          loseOne(g, t, other);
+          yield* forceOne(g, t, other);
         }
         g.gainFate(p, 1, s);
       }
