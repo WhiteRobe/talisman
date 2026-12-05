@@ -7399,6 +7399,74 @@
   "by": "codex",
   "at": "2026-12-04T10:05:39.351Z"
  },
+ "ui/brand/app": {
+  "by": "codex",
+  "at": "2026-12-05T17:48:47.766Z"
+ },
+ "ui/emblems/base": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:16.894Z"
+ },
+ "ui/emblems/blood_moon": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:29.956Z"
+ },
+ "ui/emblems/cataclysm": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:36.281Z"
+ },
+ "ui/emblems/city": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:23.805Z"
+ },
+ "ui/emblems/deep_realms": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:39.540Z"
+ },
+ "ui/emblems/dragon": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:34.651Z"
+ },
+ "ui/emblems/dungeon": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:19.981Z"
+ },
+ "ui/emblems/firelands": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:31.493Z"
+ },
+ "ui/emblems/frostmarch": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:22.372Z"
+ },
+ "ui/emblems/harbinger": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:33.137Z"
+ },
+ "ui/emblems/highland": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:25.273Z"
+ },
+ "ui/emblems/nether_realm": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:37.928Z"
+ },
+ "ui/emblems/promo": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:41.156Z"
+ },
+ "ui/emblems/reaper": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:18.377Z"
+ },
+ "ui/emblems/sacred_pool": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:28.402Z"
+ },
+ "ui/emblems/woodland": {
+  "by": "codex",
+  "at": "2026-12-05T17:41:26.702Z"
+ },
  "ui/finales/command": {
   "by": "codex",
   "at": "2026-12-05T11:02:30.533Z"
@@ -7579,6 +7647,10 @@
   "by": "codex",
   "at": "2026-12-02T16:38:27.779Z"
  },
+ "ui/icons/chronicle": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:50.526Z"
+ },
  "ui/icons/craft": {
   "by": "codex",
   "at": "2026-12-02T16:37:22.641Z"
@@ -7590,6 +7662,22 @@
  "ui/icons/crown_coin": {
   "by": "codex",
   "at": "2026-12-04T11:36:31.098Z"
+ },
+ "ui/icons/daily": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:28.691Z"
+ },
+ "ui/icons/daily_easy": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:31.081Z"
+ },
+ "ui/icons/daily_hard": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:35.411Z"
+ },
+ "ui/icons/daily_mid": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:33.290Z"
  },
  "ui/icons/denizen": {
   "by": "codex",
@@ -7675,9 +7763,17 @@
   "by": "codex",
   "at": "2026-12-02T16:38:51.512Z"
  },
+ "ui/icons/hourglass": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:48.630Z"
+ },
  "ui/icons/key": {
   "by": "codex",
   "at": "2026-12-02T16:38:41.827Z"
+ },
+ "ui/icons/laurel": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:39.591Z"
  },
  "ui/icons/life": {
   "by": "codex",
@@ -7715,9 +7811,17 @@
   "by": "codex",
   "at": "2026-12-02T16:37:34.590Z"
  },
+ "ui/icons/offline": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:46.497Z"
+ },
  "ui/icons/place": {
   "by": "codex",
   "at": "2026-12-02T16:37:47.830Z"
+ },
+ "ui/icons/podium": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:37.432Z"
  },
  "ui/icons/pray": {
   "by": "codex",
@@ -7734,6 +7838,14 @@
  "ui/icons/reaper": {
   "by": "codex",
   "at": "2026-12-02T16:38:32.333Z"
+ },
+ "ui/icons/reconnect": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:44.150Z"
+ },
+ "ui/icons/replay": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:52.420Z"
  },
  "ui/icons/reroll": {
   "by": "codex",
@@ -7790,6 +7902,10 @@
  "ui/icons/turn": {
   "by": "codex",
   "at": "2026-12-02T16:38:25.826Z"
+ },
+ "ui/icons/undo": {
+  "by": "codex",
+  "at": "2026-12-05T17:47:41.750Z"
  },
  "ui/icons/web": {
   "by": "codex",
