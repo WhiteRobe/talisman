@@ -31,6 +31,9 @@ function Price({ n, was }: { n: number; was?: number }) {
   return <span class="shop-cost"><Icon name="crown_coin" size={16} /><b>{n}</b>{was && was !== n && <s>{was}</s>}</span>;
 }
 
+/** 每日任务三档的星级图标（简单 / 中等 / 困难） */
+const DAILY_TIER = ['daily_easy', 'daily_mid', 'daily_hard'];
+
 export function ShopView() {
   const account = achAccount.value;
   const st = account ? shopState.value : null;
@@ -94,12 +97,12 @@ export function ShopView() {
 
       {st.daily && (
         <section class="panel shop-daily" aria-label="今日任务">
-          <h3><i aria-hidden="true">📅</i>今日任务<small>每天 0 点换新 · 奖励不占对局上限</small></h3>
+          <h3><Icon name="daily" size={22} />今日任务<small>每天 0 点换新 · 奖励不占对局上限</small></h3>
           <div class="sd-list">
-            {st.daily.quests.map((q) => (
+            {st.daily.quests.map((q, i) => (
               <div class={`sd-q ${q.done ? 'done' : ''}`}>
                 <i class="sd-ic" aria-hidden="true">{q.done ? '✓' : q.icon}</i>
-                <span class="sd-t">{q.text}</span>
+                <span class="sd-t"><Icon name={DAILY_TIER[i] ?? 'daily'} size={18} class="sd-tier" />{q.text}</span>
                 <div class="sd-bar"><i style={{ width: `${(q.progress / q.goal) * 100}%` }} /></div>
                 <span class="sd-n">{q.progress}/{q.goal}</span>
                 <span class="sd-r"><Icon name="crown_coin" size={14} />{q.reward}</span>

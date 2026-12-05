@@ -1,3 +1,5 @@
+import { Icon } from '../icons';
+import { PageScene } from '../ui/PageScene';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { RoomConfig } from '../../shared/protocol';
 import { api } from '../api';
@@ -69,14 +71,14 @@ function ReconnectMask({ s }: { s: OnlineRoom }) {
     }
     was.current = st;
   }, [st]);
-  if (back) return <div class="reconn-ok" role="status">✓ 已连回</div>;
+  if (back) return <div class="reconn-ok" role="status"><Icon name="reconnect" size={18} /> 已连回</div>;
   if (st !== 'closed') return null;
   return (
     <div class="reconn-mask" role="alert">
       <div class="reconn-card">
-        <i class="reconn-spin" aria-hidden="true">⟳</i>
+        <span class="reconn-spin" aria-hidden="true"><Icon name="reconnect" size={44} /></span>
         <b>断线了，正在重连</b>
-        <button type="button" class="btn small primary" onClick={() => s.reconnect()}>⟳ 立即重连</button>
+        <button type="button" class="btn small primary" onClick={() => s.reconnect()}><Icon name="reconnect" size={16} /> 立即重连</button>
       </div>
     </div>
   );
@@ -189,6 +191,7 @@ function RoomInner({ id }: { id: string }) {
   const setConfig = (config: RoomConfig) => s.send({ type: 'config', config });
   return (
     <div class="page">
+      <PageScene id="room" />
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/online')}>← 大厅</button>
         <h1>{room.name}</h1>

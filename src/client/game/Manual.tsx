@@ -3,6 +3,7 @@ import { CARD, CHARACTER, CARDS, CHARACTERS, PACKS } from '../../data';
 import { MANUAL, type ManualSection } from '../manual';
 import { cardArt, charArt, hasCardArt, hasCharArt, hideOnError } from '../art';
 import { Icon } from '../icons';
+import { uiArtIf } from '../ui-art';
 import { usePageTurn } from '../pageturn';
 import { TYPE_ZH } from './CardView';
 import '../book.css';
@@ -249,6 +250,7 @@ export function ManualModal({ packs, start, onClose }: { packs?: string[]; start
                 <h2 class="chap-title">{sec.title}</h2>
                 <Flourish />
               </header>
+              {uiArtIf('vignettes', sec.id) && <figure class="chap-vig" aria-hidden="true"><img decoding="async" src={uiArtIf('vignettes', sec.id)!} alt="" onError={hideOnError} /></figure>}
               <Incipit text={sec.brief} icon={iconOf(sec)} />
               <div class="chap-main">
                 {plate && !short && plateFig}

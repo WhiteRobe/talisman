@@ -1,3 +1,4 @@
+import { PageScene } from '../ui/PageScene';
 // 单机冒险的开局页（#/play）：玩家、扩展、更多规则，吸底开始栏。版式和在线大厅的“创建房间”一致
 import { useState } from 'preact/hooks';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
@@ -32,6 +33,7 @@ export function Play() {
 
   return (
     <div class="page setup-page">
+      <PageScene id="play" />
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回首页</button>
         <h1>单机冒险</h1>

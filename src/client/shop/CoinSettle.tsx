@@ -77,7 +77,7 @@ function SettleView({ r }: { r: CoinSettle }) {
         ))}
         {r.daily?.map((d, i) => (
           <span class="cs-chip daily" style={{ '--i': String(lines.length + i) } as Record<string, string>} title={`每日任务完成：${d.text}`}>
-            <i aria-hidden="true">📅</i><span class="cs-lab">{d.text}</span><b>+{d.reward}</b>
+            <Icon name="daily" size={16} /><span class="cs-lab">{d.text}</span><b>+{d.reward}</b>
           </span>
         ))}
         {r.capped > 0 && (

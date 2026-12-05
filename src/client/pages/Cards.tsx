@@ -4,10 +4,11 @@ import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
 import { GROUPS, SHORT } from './Options';
 import { Icon, TYPE_ICON_NAME } from '../icons';
-import { PACK_LOOK } from '../pack-look';
+import { PACK_LOOK, PackEmblem } from '../pack-look';
 import { REWARDS, sourceText } from '../../shared/rewards';
 import { charArtV, hasVariantArt, hideOnError } from '../art';
 import { myEquip, myUnlocked } from '../cosmetics/store';
+import { hasUi, uiArtIf } from '../ui-art';
 
 const TABS = ['character', 'enemy', 'event', 'stranger', 'object', 'magic', 'follower', 'place', 'spell'] as const;
 /** 图鉴里不单独列出的牌堆（购买牌、护符、任务、结局、阵营标记） */
@@ -59,11 +60,11 @@ export function Cards() {
             <small class="cx-sec-t">{g.title}</small>
             <div class="cx-sec-row">
               {g.ids.filter((id) => PACKS.some((p) => p.id === id)).map((id) => {
-                const [ic, col] = PACK_LOOK[id] ?? ['misc', '#c89a3a'];
+                const col = (PACK_LOOK[id] ?? ['misc', '#c89a3a'])[1];
                 return (
                   <button type="button" key={id} class={`cx-pack ${pack === id ? 'on' : ''}`} style={{ '--pk': col } as Record<string, string>}
                     aria-pressed={pack === id} title={SHORT[id] ?? packName(id)} onClick={() => pickPack(id)}>
-                    <span class="cx-emb"><Icon name={ic} /></span>
+                    <span class="cx-emb"><PackEmblem id={id} /></span>
                     <span class="cx-name">{packName(id)}</span>
                     <em class="cx-n">{total(id)}</em>
                   </button>
@@ -108,11 +109,13 @@ export function Cards() {
   );
 }
 
-/** 角色大图：左边一列立绘缩略图，原画 + 这个角色的替换立绘；解锁了的点一下就换着看，没解锁的蒙着锁（悬停看怎么解锁），✓ 是正在用的那套 */
+/** 角色大图：右边是版图上的立牌；左边一列立绘缩略图，原画 + 这个角色的替换立绘；解锁了的点一下就换着看，没解锁的蒙着锁（悬停看怎么解锁），✓ 是正在用的那套 */
 function CharZoom({ id }: { id: string }) {
   const vars = REWARDS.filter((r) => r.kind === 'portrait' && r.char === id && hasVariantArt(id, r.variant));
   const using = myEquip.value.art[id] ?? '';
   const [cur, setCur] = useState<string>(vars.some((r) => r.variant === using) ? using : '');
+  // 右边立着这套立绘对应的立牌（变体没画立牌时用原版）
+  const std = uiArtIf('standees', cur && hasUi('standees', `${id}_${cur}`) ? `${id}_${cur}` : id);
   const opts = [{ v: '', name: '原画', open: true, hint: '原画' }, ...vars.map((r) => ({ v: r.variant!, name: r.name.split('·')[1] ?? r.name, open: myUnlocked.value.has(r.id), hint: sourceText(r.id) }))];
   return (
     <div class="cx-zoom" onClick={(e) => e.stopPropagation()}>
@@ -130,6 +133,12 @@ function CharZoom({ id }: { id: string }) {
         </div>
       )}
       <div class="modal-card"><CharacterCard id={id} art={charArtV(id, cur || undefined)} /></div>
+      {std && (
+        <figure class="cx-std" key={std} title="版图上的立牌">
+          <img decoding="async" src={std} alt="" onError={hideOnError} />
+          <i class="cx-std-base" aria-hidden="true" />
+        </figure>
+      )}
     </div>
   );
 }

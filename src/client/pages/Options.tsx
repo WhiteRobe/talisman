@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { GameOptions } from '../../engine/types';
 import { PACKS } from '../../data';
+import { PackEmblem } from '../pack-look';
 import { REG } from '../../engine/registry';
 import { RichSelect } from '../RichSelect';
 import { Chip, Seg } from '../ui/controls';
@@ -152,6 +153,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
                           <button type="button" class={`pack-pill${sel ? ' on' : ''}`} aria-pressed={sel} aria-describedby={hot?.id === id ? `pp-${id}` : undefined}
                             onClick={() => toggle(id)} onFocus={enter(id)} onBlur={leave}>
                             <i class="pp-tick" aria-hidden="true">{sel ? '✓' : ''}</i>
+                            <span class="pp-emb"><PackEmblem id={id} /></span>
                             {p.name}
                             {needs && <small class="pp-need">需{needs.map((x) => NAME[x]).join('、')}</small>}
                           </button>

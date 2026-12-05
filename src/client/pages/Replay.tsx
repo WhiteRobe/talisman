@@ -1,3 +1,4 @@
+import { PageScene } from '../ui/PageScene';
 import { signal } from '@preact/signals';
 import { RichSelect } from '../RichSelect';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -27,8 +28,8 @@ export function Replay({ id }: { id: string }) {
       setData({ setup: { seed: s.seed, options: s.options, seats: s.seats, v: s.v ?? 1 }, history: s.history });
     } else api.replay(id).then(setData).catch((e) => setErr((e as Error).message));
   }, [id]);
-  if (err) return <div class="page"><header class="page-top"><button class="btn ghost" onClick={() => go('/')}>← 返回</button><h1>复盘</h1></header><div class="empty-hint">{err}</div></div>;
-  if (!data) return <div class="page"><div class="empty-hint">加载中……</div></div>;
+  if (err) return <div class="page"><PageScene id="replay" /><header class="page-top"><button class="btn ghost" onClick={() => go('/')}>← 返回</button><h1>复盘</h1></header><div class="empty-hint">{err}</div></div>;
+  if (!data) return <div class="page"><PageScene id="replay" /><div class="empty-hint">加载中……</div></div>;
   // 导出回放：本机存档原样导出；在线对局转成一份已结束的存档
   const exportFile = () => {
     const s = id.startsWith('local:') ? getSave(id.slice(6)) : replayToSave(data.setup, data.history, id);

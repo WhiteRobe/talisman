@@ -67,6 +67,12 @@ export const IDENTITY: Record<string, string> = {
   minstrel: 'cheerful young man in a feathered cap and patchwork doublet; lute',
   monk: 'East Asian monk with a shaved head in saffron robes; bare hands in a martial stance',
   ghoul: 'gaunt grey-skinned ghoul with hollow glowing eyes, clawed hands and a ragged shroud',
+  elf: 'elven woman with pointed ears and long flowing silver-white hair in green and cream leathers; longbow',
+  sorceress: 'beautiful dark-haired sorceress in a black and crimson gown; glowing green witchfire',
+  thief: 'wiry young thief in a dark hooded cloak; dagger and bulging coin purse',
+  troll: 'huge green-skinned troll with tusks and a heavy brow; massive stone club',
+  warrior: 'battle-hardened human warrior with a short beard in chainmail and a red tabard; broadsword and round shield',
+  wizard: 'ancient man with a very long white beard in crimson star-embroidered robes and a pointed hat; gnarled staff',
 };
 
 export type VariantRow = [char: string, variant: string, unlock: number | 'shop', zh: string, scene: string];
@@ -203,4 +209,90 @@ export const VARIANTS2: VariantRow[] = [
   ['minstrel', 'night', 3, '月下小夜曲', 'minstrel playing a serenade beneath a balcony on a moonlit night, lanterns, deep blue palette.'],
   ['monk', 'gold', 3, '金色寺院的晨练', 'monk practising martial forms in a golden temple courtyard at sunrise, gold palette.'],
   ['ghoul', 'frost', 3, '冰封墓穴里的食尸鬼', 'ghoul crouching in a frozen crypt, icicles, breath of mist, pale blue palette.'],
+];
+
+/** 第三批替换立绘（2026-12-06）：每个角色再加一套，用这个角色赢 6 局解锁（战士已有 6 局的那套，这套要 10 局） */
+export const VARIANTS3: VariantRow[] = [
+  // ---------- 基础 ----------
+  ['assassin', 'shadow', 6, '烛影里从帷幕后现身', 'assassin stepping out from behind a velvet curtain in a candlelit palace bedchamber, dagger drawn, only his eyes caught in the light, deep shadow and crimson palette.'],
+  ['druid', 'autumn', 6, '秋林里与雄鹿同行', 'druid walking through a blazing autumn forest beside a great white stag, falling red and gold leaves, mist between the trunks, warm amber palette.'],
+  ['dwarf', 'ember', 6, '熔炉前锻造符文斧', 'dwarf hammering a glowing rune axe at a great mountain forge, sparks flying, molten metal pouring behind him, fiery orange and soot-black palette.'],
+  ['elf', 'autumn', 6, '金秋林梢上张弓', 'elven archer perched on a high branch in a golden autumn canopy, bow drawn, leaves swirling on the wind, warm gold and russet palette.'],
+  ['ghoul', 'shadow', 6, '墓穴深处啃食残骨', 'ghoul crouched in a dripping catacomb among bones and broken coffins, eyes glowing out of the darkness, a single shaft of grey light, sickly green and black palette.'],
+  ['minstrel', 'autumn', 6, '丰收节篝火旁弹唱', 'minstrel playing the lute for dancing villagers at an autumn harvest festival bonfire, pumpkins and sheaves of wheat, lanterns strung overhead, warm amber palette.'],
+  ['monk', 'storm', 6, '暴雨瀑布下练拳', 'monk training under a thundering waterfall in a storm, rain lashing, lightning over the cliffs, perfectly balanced stance, steel blue and white palette.'],
+  ['priest', 'frost', 6, '雪中修道院的晨祷', 'priest leading dawn prayers in a snow-covered mountain monastery courtyard, holy symbol glowing, breath misting, pale blue and soft gold palette.'],
+  ['prophetess', 'arcane', 6, '星图之间预见未来', 'prophetess floating amid a vast glowing star map, constellations forming visions around her, crystal blazing, deep indigo and silver palette.'],
+  ['sorceress', 'ember', 6, '火焰法阵中央施咒', 'sorceress standing at the centre of a blazing fire circle in a ruined tower, witchfire turning to roaring flame around her, embers and smoke, crimson and orange palette.'],
+  ['thief', 'shadow', 6, '屋檐阴影里盯上目标', 'thief crouched in the deep shadow of a rooftop eave above a busy night market, eyeing a noble\'s purse below, lantern light far beneath, dark blue and amber palette.'],
+  ['troll', 'verdant', 6, '苔藓沼泽里守桥', 'troll guarding an old mossy stone bridge in a lush green swamp, club over his shoulder, ferns and hanging vines, dragonflies, deep green palette.'],
+  ['warrior', 'frost', 10, '雪原上独战狼群', 'warrior standing alone in a snowstorm on a frozen plain surrounded by a wolf pack, sword raised, shield frosted, pale blue palette.'],
+  ['wizard', 'arcane', 6, '秘法书库里召唤群星', 'wizard in a towering arcane library conjuring a swirling galaxy of stars between his hands, floating books and runes, deep violet and gold palette.'],
+  // ---------- 收割者 ----------
+  ['dark_cultist', 'frost', 6, '冰封神殿里唤醒古神', 'cultist chanting before a colossal frozen idol in an ice temple, cracks of red light spreading through the ice, cold blue and blood red palette.'],
+  ['knight', 'frost', 6, '雪夜里守卫城门', 'knight standing guard at a snow-covered castle gate on a winter night, torches flickering, snow on his helm and shoulders, pale blue and warm torchlight palette.'],
+  ['merchant', 'tide', 6, '商船甲板上清点货物', 'merchant on the deck of a great trading ship in rough seas, checking his ledger beside chests of spices and silk, spray and gulls, sea green and gold palette.'],
+  ['sage', 'arcane', 6, '古老符文阵中参悟', 'sage seated within a vast floating circle of glowing ancient runes, the owl spreading its wings, scrolls orbiting, deep blue and gold palette.'],
+  // ---------- 地下城 ----------
+  ['amazon', 'verdant', 6, '密林瀑布前的女猎手', 'amazon hunting in a lush jungle beside a waterfall, spear poised, exotic birds and vines, emerald and sunlit gold palette.'],
+  ['gladiator', 'night', 6, '火把照亮的夜场角斗', 'gladiator fighting a lion in a torchlit arena at night, net cast wide, crowd shadowed in the stands, orange torchlight and deep blue night palette.'],
+  ['gypsy', 'autumn', 6, '秋日集市上看手相', 'fortune teller reading a traveller\'s palm at a colourful autumn fair, painted wagon and falling leaves, warm russet and gold palette.'],
+  ['philosopher', 'arcane', 6, '星空下推演宇宙', 'philosopher on an observatory terrace drawing geometric diagrams of the cosmos that glow in the air, planets and stars wheeling overhead, deep indigo and gold palette.'],
+  ['swashbuckler', 'tide', 6, '风暴海上跳帮', 'swashbuckler swinging on a rope between two ships in a stormy sea battle, rapier raised, waves crashing, cannon smoke, sea green and grey palette.'],
+  // ---------- 冰霜之地 ----------
+  ['leprechaun', 'autumn', 6, '秋叶堆里藏金币', 'leprechaun hiding gold coins under a heap of red and gold autumn leaves at the foot of an old oak, mischievous grin, warm amber palette.'],
+  ['necromancer', 'shadow', 6, '古墓里唤起亡灵大军', 'necromancer raising a horde of skeletons in a vast dark crypt, green witchlight casting long shadows, black and sickly green palette.'],
+  ['ogre_chieftain', 'ember', 6, '篝火盛宴上狂饮', 'ogre chieftain feasting at a roaring bonfire with his tribe, roasting a whole ox, tankard raised, fiery orange palette.'],
+  ['warlock', 'shadow', 6, '暗影契约', 'warlock signing a pact in his own blood with a towering shadow demon in a dark crypt, the tome glowing violet, black and violet palette.'],
+  // ---------- 城市 ----------
+  ['bounty_hunter', 'sand', 6, '沙漠里追踪悬赏犯', 'bounty hunter tracking footprints across red desert dunes under a blazing sun, crossbow slung, wanted poster fluttering, ochre and gold palette.'],
+  ['cat_burglar', 'shadow', 6, '影子里避开守卫', 'cat burglar flattened in the shadow of a pillar as a lantern-carrying guard passes in a marble gallery, dark blue and amber palette.'],
+  ['elementalist', 'tide', 6, '海浪中唤起水龙卷', 'elementalist on a sea cliff raising a towering waterspout from the waves, spray and wind, deep sea green and white palette.'],
+  ['spy', 'gold', 6, '金碧舞会上换走密信', 'spy at a glittering masked ball in a golden palace, slipping a sealed letter from a noble\'s pocket, chandeliers and gilded mirrors, gold palette.'],
+  ['tavern_maid', 'autumn', 6, '秋收节端上热汤', 'tavern maid serving steaming bowls at a crowded autumn harvest feast, garlands of wheat and apples, warm firelit amber palette.'],
+  ['tinkerer', 'arcane', 6, '启动魔法机械', 'tinkerer powering up a great arcane clockwork machine of gears and glowing crystals in his workshop, the brass companion cheering, gold and blue palette.'],
+  // ---------- 高地 ----------
+  ['alchemist_char', 'arcane', 6, '炼出点金石的瞬间', 'alchemist holding up a blazing philosopher\'s stone in a cluttered laboratory, light exploding from the crucible, arcane symbols glowing, gold and violet palette.'],
+  ['highlander', 'storm', 6, '雷雨中的高地冲锋', 'highlander charging across a heather moor in a thunderstorm, claymore raised, kilt whipping in the wind, lightning on the hills, grey and purple palette.'],
+  ['rogue', 'royal', 6, '宫廷牌局上出老千', 'rogue cheating at cards with nobles in a lavish palace salon, an ace hidden in her sleeve, piles of gold, purple and gold palette.'],
+  ['sprite', 'verdant', 6, '花海里的晨露', 'sprite dancing among giant dewy wildflowers in a sunlit meadow at dawn, butterflies and glittering dew, fresh green and pink palette.'],
+  ['valkyrie', 'frost', 6, '冰峰之上迎接英灵', 'valkyrie descending on white wings to a frozen mountain battlefield to carry away fallen heroes, aurora in the sky, pale blue and silver palette.'],
+  ['vampiress', 'shadow', 6, '古堡长廊里的血宴', 'vampiress gliding down a dark castle corridor of candelabras and portraits, a goblet of blood in hand, bats in the shadows, black and crimson palette.'],
+  // ---------- 林地 ----------
+  ['ancient_oak', 'autumn', 6, '满身秋叶的古树', 'ancient oak treant covered in blazing red and gold autumn leaves striding through a misty forest, leaves falling around it, warm amber palette.'],
+  ['leywalker', 'arcane', 6, '地脉交汇处', 'leywalker standing where many glowing blue and gold leylines converge in a stone circle, energy spiralling up into the sky, deep blue palette.'],
+  ['scout', 'night', 6, '夜里潜行探路', 'scout creeping through a moonlit forest at night, bow half-drawn, fireflies and owl eyes in the dark, deep green and silver palette.'],
+  ['spider_queen', 'verdant', 6, '密林中央的巨网', 'spider queen enthroned on a vast web strung between giant trees in a deep green jungle, spiders weaving, dappled green light, emerald and black palette.'],
+  ['totem_warrior', 'autumn', 6, '秋猎', 'totem warrior hunting in an autumn forest, axe raised, ghostly bear, wolf and eagle spirits running beside him through falling leaves, russet and gold palette.'],
+  // ---------- 圣池 ----------
+  ['chivalric_knight', 'night', 6, '月夜救下被困的村民', 'chivalric knight on his white horse rescuing villagers from bandits on a moonlit road, lance lowered, burning cart behind, deep blue and orange palette.'],
+  ['cleric', 'night', 6, '夜里驱散亡灵', 'cleric driving back a horde of ghosts in a graveyard at night with the blazing holy symbol, warhammer raised, deep blue and gold palette.'],
+  ['dread_knight', 'shadow', 6, '黑雾中的冲锋', 'dread knight charging out of a wall of black mist on his black warhorse, dark blade glowing, eyes burning in the helm, black and violet palette.'],
+  ['magus', 'arcane', 6, '操纵人心的秘法', 'magus weaving glowing violet threads of mind control over a crowd of entranced nobles in a candlelit hall, purple and gold palette.'],
+  // ---------- 血月 ----------
+  ['doomsayer', 'night', 6, '血月下宣告末日', 'doomsayer on a ruined tower under a huge blood moon proclaiming doom to a terrified crowd below, scrolls of omens flying, crimson and black palette.'],
+  ['grave_robber', 'shadow', 6, '午夜墓园挖宝', 'grave robber digging open a tomb at midnight in a fog-bound graveyard, lantern low, crows watching, black and sickly green palette.'],
+  ['vampire_hunter', 'ember', 6, '烧毁吸血鬼的巢穴', 'vampire hunter walking away from a burning vampire manor, crossbow on her shoulder, flames and bats against the night, fiery orange and black palette.'],
+  // ---------- 火域 ----------
+  ['warlord', 'storm', 6, '雷暴下的千军', 'warlord on a hilltop commanding his army in a thunderstorm, blade pointed forward, banners whipping, lightning over the battlefield, steel grey palette.'],
+  ['dervish', 'sand', 6, '沙暴中旋舞双刀', 'dervish whirling his twin curved swords in the heart of a roaring sandstorm, robes spinning, ochre and gold palette.'],
+  ['jin_blooded', 'arcane', 6, '星界的火焰之门', 'jin blooded sorcerer opening a glowing gate of fire and stars in the desert night, smoky blue markings blazing, indigo and orange palette.'],
+  ['nomad', 'sand', 6, '沙海里的驼队', 'nomad leading a camel caravan over vast golden dunes at sunset, veil fluttering, long shadows, ochre and rose gold palette.'],
+  // ---------- 先驱者 ----------
+  ['ascendant_divine', 'arcane', 6, '群星环绕的升华', 'ascendant divine rising into the heavens surrounded by orbiting stars and glowing spell cards, robes streaming, indigo and white-gold palette.'],
+  ['celestial', 'royal', 6, '天庭的加冕', 'celestial being crowned in a radiant heavenly palace of clouds and marble, wings spread, choirs of light, white and gold palette.'],
+  ['possessed', 'shadow', 6, '黑影吞噬自我', 'possessed man half-consumed by a towering shadow demon in a ruined chapel, red eyes blazing, black veins spreading, black and red palette.'],
+  // ---------- 龙 ----------
+  ['dragon_hunter', 'ember', 6, '火龙巢穴前', 'dragon hunter standing before the burning lair of a red dragon, axe ready, dragon fire roaring around him, fiery orange palette.'],
+  ['fire_wizard', 'storm', 6, '火焰与雷暴', 'fire wizard on a volcanic peak summoning a storm of fire and lightning together, crimson robes billowing, orange and steel blue palette.'],
+  ['dragon_rider', 'frost', 6, '冰龙掠过雪峰', 'dragon rider on the bronze dragon soaring over icy mountain peaks, snow streaming off its wings, pale blue palette.'],
+  ['conjurer', 'gold', 6, '金色舞台的压轴戏法', 'conjurer performing a grand illusion on a golden theatre stage, glowing orbs becoming golden doves, cheering audience, gold and crimson palette.'],
+  ['dragon_priestess', 'royal', 6, '龙神殿的祭典', 'dragon priestess leading a grand ceremony in a vast dragon temple, a great dragon skull altar, worshippers bowing, purple and gold palette.'],
+  ['minotaur', 'shadow', 6, '迷宫深处', 'minotaur stalking through a dark stone labyrinth, axe dragging on the floor, torchlight behind him, black and amber palette.'],
+  // ---------- 大灾变 ----------
+  ['arcane_scion', 'ember', 6, '废墟中觉醒的血脉', 'arcane scion awakening his power in a burning ruined palace, runes erupting in flame, embers swirling, orange and violet palette.'],
+  ['barbarian', 'storm', 6, '雷电中的狂战', 'barbarian roaring in battle rage on a cliff in a lightning storm, greatsword raised to the sky, war paint streaked by rain, steel grey palette.'],
+  ['black_knight', 'frost', 6, '冰原上的黑色身影', 'black knight riding alone across a frozen wasteland, black armour rimed with frost, snow swirling, pale blue and black palette.'],
+  ['mutant', 'verdant', 6, '毒沼里的变异', 'mutant lurking in a glowing toxic swamp overgrown with strange plants, eyes glowing, acid green palette.'],
+  ['scavenger', 'sand', 6, '沙漠废墟里淘宝', 'scavenger digging through the half-buried ruins of a fallen city in the desert, goggles on, pack overflowing, ochre and rust palette.'],
 ];

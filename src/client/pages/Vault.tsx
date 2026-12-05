@@ -12,7 +12,7 @@ import { cosMine, loadCosmetics } from '../cosmetics/store';
 import { DemoLayer, LOOK_GROUPS, Show, Vis, demoOf, isOn, type Demo } from '../cosmetics/Show';
 import { debugDo, debugMode } from '../debug';
 import { Icon } from '../icons';
-import { packLook } from '../pack-look';
+import { PackEmblem, packLook } from '../pack-look';
 import { go, me } from '../store';
 import { AchLoginGuide } from './Achievements';
 
@@ -175,13 +175,13 @@ function PortraitSec({ c }: { c: Ctx }) {
       <h2>{KIND_ZH.portrait.icon} {KIND_ZH.portrait.name} <Vis k="portrait" /> <small>{got} / {list.length}</small></h2>
       <div class="vault-packs" role="tablist" aria-label="扩展">
         {CHAR_PACKS.map((p) => {
-          const [ic, col] = packLook(p.id);
+          const col = packLook(p.id)[1];
           const rs = list.filter((r) => CHARACTER[r.char!]?.pack === p.id);
           const n = CHARACTERS.filter((x) => x.pack === p.id).length;
           return (
             <button type="button" role="tab" aria-selected={p.id === pack} class={`vault-pack ${p.id === pack ? 'on' : ''}`} style={{ '--pk': col } as Record<string, string>}
               title={`${p.name}：${n} 名角色`} onClick={() => setPack(p.id)}>
-              <i><Icon name={ic} /></i><span>{p.id === 'base' ? '基础' : p.name}</span>
+              <i><PackEmblem id={p.id} /></i><span>{p.id === 'base' ? '基础' : p.name}</span>
               <em>{rs.length ? `${rs.filter((r) => c.unlocked.has(r.id)).length}/${rs.length}` : '🎨'}</em>
             </button>
           );

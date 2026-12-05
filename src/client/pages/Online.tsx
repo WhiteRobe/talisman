@@ -1,3 +1,4 @@
+import { PageScene } from '../ui/PageScene';
 import { useEffect, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
@@ -23,6 +24,7 @@ export function Online() {
   const u = me.value;
   return (
     <div class="page">
+      <PageScene id="online" />
       <header class="page-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回首页</button>
         <h1>在线对局</h1>

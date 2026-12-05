@@ -50,7 +50,7 @@ describe('立牌与卡面', () => {
     const keys = new Set(REWARDS.filter((r) => r.kind === 'portrait').map((r) => r.key));
     const vs = prompts.items.filter((x) => x.kind === 'characters' && keys.has(x.id));
     expect(vs.length).toBe(keys.size);
-    expect(keys.size).toBe(138);
+    expect(keys.size).toBe(207);
     for (const v of vs) {
       const base = REWARDS.find((r) => r.key === v.id)!.char!;
       expect(v.ref, v.id).toBe(`art-src/characters/${base}.trim.png`);

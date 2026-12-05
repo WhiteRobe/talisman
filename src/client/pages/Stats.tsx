@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
+import { PageScene } from '../ui/PageScene';
 import { CHARACTER } from '../../data';
 import { api, matchWinnerNames, matchWon, type MatchRow, type MatchStatRow } from '../api';
 import { deleteSave, listSaves } from '../game/offline';
@@ -40,12 +41,12 @@ async function exportOnline(m: MatchRow) {
 }
 
 /** 主页签：战绩（#/stats）、成就（#/achievements）、宝库（#/vault）、商店（#/shop）、排行（#/rank） */
-const MAIN: { id: 'rec' | 'ach' | 'vault' | 'shop' | 'rank'; name: string; icon: string; path: string; online?: boolean }[] = [
-  { id: 'rec', name: '战绩', icon: '📜', path: '/stats' },
-  { id: 'ach', name: '成就', icon: '🏆', path: '/achievements', online: true },
-  { id: 'vault', name: '宝库', icon: '💎', path: '/vault', online: true },
-  { id: 'shop', name: '商店', icon: '🛒', path: '/shop', online: true },
-  { id: 'rank', name: '排行', icon: '🏅', path: '/rank', online: true },
+const MAIN: { id: 'rec' | 'ach' | 'vault' | 'shop' | 'rank'; name: string; icon: string; path: string; online?: boolean; scene: string }[] = [
+  { id: 'rec', name: '战绩', icon: 'chronicle', path: '/stats', scene: 'stats' },
+  { id: 'ach', name: '成就', icon: 'trophy', path: '/achievements', online: true, scene: 'rank' },
+  { id: 'vault', name: '宝库', icon: 'reward', path: '/vault', online: true, scene: 'vault' },
+  { id: 'shop', name: '商店', icon: 'crown_coin', path: '/shop', online: true, scene: 'shop' },
+  { id: 'rank', name: '排行', icon: 'podium', path: '/rank', online: true, scene: 'rank' },
 ];
 
 /** “我的”：账号相关的唯一入口（首页右上角点头像进来）。
@@ -82,6 +83,7 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' | 'ran
   const coins = acc ? shopState.value?.balance : undefined;
   return (
     <div class="page">
+      <PageScene id={MAIN.find((t) => t.id === main)?.scene ?? 'stats'} />
       <header class="page-top me-top">
         <button type="button" class="btn ghost" onClick={() => go('/')}>← 返回</button>
         {me.value ? (
@@ -100,7 +102,7 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' | 'ran
         {MAIN.map((t) => (
           <button type="button" role="tab" aria-selected={t.id === main} class={`me-tab ${t.id === main ? 'on' : ''} ${t.online && !acc ? 'locked' : ''}`}
             title={t.online && !acc ? '登录正式账号后开启' : undefined} onClick={() => go(t.path)}>
-            <i>{t.icon}</i><span>{t.name}</span>{t.online && !acc && <em aria-hidden="true">🔒</em>}
+            <Icon name={t.icon} size={20} /><span>{t.name}</span>{t.online && !acc && <em aria-hidden="true">🔒</em>}
           </button>
         ))}
       </nav>

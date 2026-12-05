@@ -8,7 +8,7 @@
 import { ACH, ACHIEVEMENTS, charWinKey, pointsOf } from './achievements';
 import { CHARACTER } from '../data/chars';
 import { COIN_NAME, TIER_PRICE, type ShopTier } from './coins';
-import { VARIANTS2 } from './portrait-variants';
+import { VARIANTS2, VARIANTS3 } from './portrait-variants';
 
 /** 每类只装备一件的外观 */
 export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name' | 'land' | 'aura';
@@ -57,7 +57,7 @@ export interface RewardDef {
 const r = (kind: RewardKind, key: string, name: string, desc: string, base = false): RewardDef => ({ id: `${kind}:${key}`, kind, key, name, desc, ...(base ? { base } : {}) });
 
 /** 立绘变体的名字 */
-export const VARIANT_ZH: Record<string, string> = { night: '夜战版', gold: '黄金版', scarred: '伤痕版', frost: '雪原版', royal: '王庭版', ember: '烈焰版', storm: '雷暴版', verdant: '翠林版' };
+export const VARIANT_ZH: Record<string, string> = { night: '夜战版', gold: '黄金版', scarred: '伤痕版', frost: '雪原版', royal: '王庭版', ember: '烈焰版', storm: '雷暴版', verdant: '翠林版', shadow: '暗影版', autumn: '秋猎版', arcane: '秘法版', tide: '怒潮版', sand: '沙海版' };
 
 const portrait = (char: string, variant: string, wins: number, desc: string): RewardDef =>
   ({ id: `portrait:${char}_${variant}`, kind: 'portrait', key: `${char}_${variant}`, name: `${CHARACTER[char]?.name ?? char}·${VARIANT_ZH[variant]}`, desc, char, variant, wins });
@@ -285,6 +285,8 @@ export const REWARDS: RewardDef[] = [
   sp('thief', 'night', '月夜里翻过城墙的身影'),
   // 第二批：扩展角色每人两套（一套赢 3 局、一套商店），基础版补齐到两套（shared/portrait-variants.ts）
   ...VARIANTS2.map(([c, v, u, zh]) => (u === 'shop' ? sp(c, v, zh) : portrait(c, v, u, zh))),
+  // 第三批：每个角色再加一套，用这个角色赢 6 局解锁
+  ...VARIANTS3.map(([c, v, u, zh]) => (u === 'shop' ? sp(c, v, zh) : portrait(c, v, u, zh))),
 ];
 
 export const REWARD: Record<string, RewardDef> = Object.fromEntries(REWARDS.map((x) => [x.id, x]));
