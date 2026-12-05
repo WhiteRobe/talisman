@@ -11685,7 +11685,7 @@
     {
       "kind": "characters",
       "id": "dervish_gold",
-      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Dervish character: the same dervish spinning inside a golden sandstorm, light glinting from his blades, rich gold palette. Identity that must match the reference card: lean man in flowing white robes and a turban; a curved sword in each hand. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"golden\" version of the Dervish character: the same dervish whirling on a dune in golden evening light, golden sand spiralling around him but his figure, face and two curved swords sharp and clearly visible in the foreground, rich gold palette. Identity that must match the reference card: lean man in flowing white robes and a turban; a curved sword in each hand. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
       "w": 768,
       "h": 1024,
       "ref": "art-src/characters/dervish.trim.png",
@@ -11721,7 +11721,7 @@
     {
       "kind": "characters",
       "id": "nomad_storm",
-      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Nomad character: the same nomad leading the camel through a raging sandstorm, veil drawn, staff planted, ochre palette. Identity that must match the reference card: weathered woman in layered sand-coloured wraps and a veil; staff and camel. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Alternate \"storm\" version of the Nomad character: the same nomad woman leading the camel at the edge of a sandstorm, wall of swirling sand behind her but her figure clearly lit in the foreground, veil drawn, staff planted, ochre palette. Identity that must match the reference card: weathered woman in layered sand-coloured wraps and a veil; staff and camel. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
       "w": 768,
       "h": 1024,
       "ref": "art-src/characters/nomad.trim.png",
@@ -12050,6 +12050,258 @@
       "h": 1024,
       "ref": "art-src/characters/ghoul.trim.png",
       "refNote": "Attached image {1} is the original card illustration of this same character. Keep the character's identity exactly as in that image: same face, gender, age, race, build, skin tone, hair colour and hairstyle, beard and signature weapon. Paint the new scene, outfit changes and lighting described in the prompt; do not copy the reference's composition or background, and never reproduce any text."
+    },
+    {
+      "kind": "cards",
+      "id": "q_life",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A hooded warlock in a candlelit cave pointing a bony finger at a glowing talisman mark on the chest of a distant rival hero shown in a scrying pool, a dagger dripping a single drop of blood. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_enemy",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer standing over a slain snarling monster at a forest crossroads, the ghostly face of a hooded warlock watching approvingly from the smoke of a torch. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_follower",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A sorrowful loyal servant being led away in chains into a warlock's dark cave while the adventurer looks back, blood-red runes glowing on the cave mouth. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_gold3",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Three heavy gold coins laid on a stone altar before a hooded warlock, candle flames bending toward the gold, an adventurer's hand withdrawing. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_gold2",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Two gold coins tossed into a black iron bowl held by a skeletal hand of a warlock, a faint sneer under his hood, cave shadows. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_magic",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer handing a glowing enchanted amulet to a warlock who places it into a bubbling cauldron of violet light, arcane symbols swirling. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_spell",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Glowing runes of a spell being drawn out of an adventurer's mind as ribbons of light into an open tome held by a warlock, candlelit cave. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fate",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A wisp of golden soul-light being pulled from an adventurer's chest into a crystal phial held by a hooded warlock, eerie blue glow. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_trophy_str",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer dragging a pile of monster trophies, horns, claws and a troll head, to a warlock's cave entrance, bloodied armour, dusk light. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_trophy_craft",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer laying mystical spirit trophies, ghostly lanterns, wraith veils and enchanted bones, before a warlock in a rune-lit cave. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_city",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer carrying a small sealed iron casket along the road toward the gates and towers of a walled medieval city at sunset. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_glade",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer carrying a lump of black wax into a twisted cursed glade, dead trees, swirling mist and malevolent glowing eyes. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_sentinel",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A towering stone sentinel statue cracking apart in battle with an adventurer on an ancient bridge, a glowing talisman visible inside its stone heart. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_trophy7",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer facing their own fear as a huge shadow monster, laying a massive dragon-head trophy at a warlock's feet in a dark cave. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_armour",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer unbuckling and laying down a gleaming suit of armour before a warlock, standing vulnerable in a simple tunic, cave torchlight. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_weapon",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer surrendering a fine sword, laying it across a stone slab where a warlock's hand reaches for it, cold blue cave light. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_followers2",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. Two followers, a hireling and a mule driver, walking away down a lonely road at dusk while the adventurer stands alone, a warlock's raven watching. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_objects2",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A warlock weighing two objects, a lantern and a rope coil, on golden scales in his cave, the adventurer waiting impatiently. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_gain_craft",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer meditating cross-legged in a quiet cave, glowing threads of focus gathering around their head, a warlock watching from the shadows. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_gain_str",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer training fiercely, lifting a huge boulder in a snowy mountain clearing, muscles straining, a warlock observing from a ridge. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_give_gold",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer kindly handing a gold coin to another travelling hero on a muddy village road, the other surprised, warm afternoon light. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_animal",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer battling a great snarling bear in a frosty pine forest, claws raking, snow flying. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_dragon",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer staring down a huge red dragon in its lair of treasure, eye to eye, sword raised, fire glowing in the dragon's throat. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_monster",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer striking down a hideous many-eyed monster in a ruined shrine, holy light breaking through the clouds. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_spirit",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer freeing a weeping ghost in a misty graveyard, the spirit dissolving into peaceful light as a talisman glows. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_lose_craft",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An exhausted adventurer slumped at a desk of scattered books and broken quills, mind clouded with grey fog, a warlock smiling. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_life",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer letting a drop of blood fall from a cut palm into a warlock's silver chalice, candles flickering red. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_lose_str",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A weary adventurer collapsed in the snow beside a dropped heavy sword, breath steaming, a warlock's shadow looming above. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_temple",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer kneeling in prayer before a towering temple altar of strange gods, shafts of divine light, incense smoke. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_roll",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A warlock spinning a great wheel of fate carved with six symbols, a giant bone die tumbling in the air before an anxious adventurer. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_skip2",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer sitting motionless in deep meditation in a silent snowy mountain hermitage, time passing as candles burn down and seasons blur. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_alchemist",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer entering a cluttered city alchemist's shop full of bubbling flasks, the old alchemist looking up from a glowing retort. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_enchantress",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer handing an ancient leather-bound book to a beautiful enchantress in a candlelit city tower, magic sparkling around her. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_black_knight",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer facing the Black Knight guarding a bridge in black plate armour, demanding gold or blood, stormy sky. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_mystic",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer visiting a robed mystic in a cosy village cottage filled with charms, herbs and a glowing crystal. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
+    },
+    {
+      "kind": "cards",
+      "id": "q_fm_tavern",
+      "prompt": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. An adventurer inspecting a carved wooden ornament above the door of a lively village tavern at dusk, lantern light and laughter inside. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark.",
+      "w": 1024,
+      "h": 768
     }
   ]
 }

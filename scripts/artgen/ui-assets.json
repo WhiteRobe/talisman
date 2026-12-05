@@ -63,6 +63,15 @@
    "fit": "square",
    "quality": 82,
    "style": "Seamless tileable surface texture for a fantasy board game component, hand-painted with realistic material detail in the style of classic 1990s Games Workshop Talisman, evenly lit from above, no perspective, no vignette, edge to edge with no border, no central object, no text. Texture:"
+  },
+  "medals": {
+   "aspect": "1:1",
+   "width": 128,
+   "thumb": 0,
+   "alpha": true,
+   "fit": "square",
+   "quality": 86,
+   "style": "Round achievement medal for a fantasy board game, in the style of classic 1990s Games Workshop Talisman components: one bold painted emblem in the centre of a circular medallion, thick dark brown outline, soft top-left lighting, gentle bevel, rich enamel colours, simple silhouette readable at 32 pixels, centred with generous padding. Isolated on a perfectly flat pure white (#FFFFFF) background with no shadow, no ribbon, no text, no scenery. Medal:"
   }
  },
  "items": [
@@ -1260,6 +1269,471 @@
    "kind": "textures",
    "id": "back_ivory",
    "prompt": "carved ivory relief panel with gilded floral corner ornaments, creamy white with soft gold, for the back of a playing card."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_game",
+   "prompt": "a worn leather boot on a dirt road, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_fight",
+   "prompt": "a short sword with a small spark of victory, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_talisman",
+   "prompt": "a glowing talisman amulet, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_crown",
+   "prompt": "a jewelled crown on a stone pedestal, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_win",
+   "prompt": "a golden trophy cup with laurels, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_upset_5",
+   "prompt": "a small knight outweighing a giant on a balance scale, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_streak_5",
+   "prompt": "a sword wreathed in flame, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_streak_10",
+   "prompt": "two crossed swords blazing with fire, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_clutch",
+   "prompt": "a single red heart cracked but still glowing, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_pvp_win",
+   "prompt": "two crossed duelling rapiers, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_dragon_king",
+   "prompt": "a crowned dragon skull pierced by a sword, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_win_good",
+   "prompt": "a radiant white sun with angel wings, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_win_neutral",
+   "prompt": "a balanced yin-yang of light and dark stone, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_win_evil",
+   "prompt": "a horned demon mask with red eyes, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_comeback",
+   "prompt": "a phoenix rising from a gravestone, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_chars_10",
+   "prompt": "a pair of theatre masks, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_chars_base",
+   "prompt": "an open book of tiny hero portraits, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_chars_all",
+   "prompt": "a starry cosmos full of tiny figures, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_dungeon",
+   "prompt": "a dungeon key over a dark stair, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_frostmarch",
+   "prompt": "an ice crystal crown, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_city",
+   "prompt": "city towers behind a wall, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_highland",
+   "prompt": "a snowy mountain peak with an eagle, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_woodland",
+   "prompt": "an ancient oak with a glowing path, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_sacred_pool",
+   "prompt": "a sacred pool with a white horse, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_blood_moon",
+   "prompt": "a blood-red full moon with a wolf silhouette, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_firelands",
+   "prompt": "a burning sun over desert dunes, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_harbinger",
+   "prompt": "a hooded harbinger with an omen eye, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_dragon",
+   "prompt": "a dragon wing over a tower, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_nether_realm",
+   "prompt": "a swirling purple nether portal, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_end_cataclysm",
+   "prompt": "a cracked world split by fire, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_endings_5",
+   "prompt": "a folded map with five wax seals, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_talisman_3",
+   "prompt": "three talismans fanned out, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_objects_10",
+   "prompt": "an overstuffed adventurer backpack, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_followers_5",
+   "prompt": "five small followers marching in a row, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_str_12",
+   "prompt": "a flexed muscular arm, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_craft_12",
+   "prompt": "a glowing crystal ball with runes, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_toad_win",
+   "prompt": "a toad wearing a crown, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_reaper_3",
+   "prompt": "a grim reaper scythe narrowly missing a boot, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_die_3",
+   "prompt": "a coffin with a cracked lid, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_regions_5",
+   "prompt": "a compass rose over a map, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_games_10",
+   "prompt": "a foaming tavern tankard, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_games_50",
+   "prompt": "a stone castle keep, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_wins_10",
+   "prompt": "a crown with ten jewels, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_kills_25",
+   "prompt": "a hunting bow with arrows, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_kills_100",
+   "prompt": "a battle-scarred shield, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_spell",
+   "prompt": "a magic wand with sparkles, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_buy",
+   "prompt": "a coin purse under a hanging shop sign, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_first_quest",
+   "prompt": "a sealed warlock scroll, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_pvp_3",
+   "prompt": "three crossed rapiers, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_big_hit_20",
+   "prompt": "a lightning bolt striking a sword, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_psy_win_5",
+   "prompt": "a glowing brain with psychic rays, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_no_hurt_crown",
+   "prompt": "a crown resting on an unbroken shield, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_quick_crown",
+   "prompt": "a winged boot racing toward a crown, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_psy_only_win",
+   "prompt": "a third eye radiating light, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_fate_free_win",
+   "prompt": "a single die lying face down, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_casts_10",
+   "prompt": "a whirlwind of magic sparks, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_fate_10",
+   "prompt": "a spinning wheel of fate, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_spells_4",
+   "prompt": "four spell cards fanned, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_str_craft_10",
+   "prompt": "a sword and a wizard staff crossed, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_shop_5",
+   "prompt": "a merchant stall with goods, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_gold_15",
+   "prompt": "a towering stack of gold coins, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_wonchars_4",
+   "prompt": "four hero banners, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_wonchars_base",
+   "prompt": "a page of fourteen stamped seals, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_slay_dark_lord",
+   "prompt": "a broken dark lord helm, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_bounty_3",
+   "prompt": "three wanted posters pinned by a dagger, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_slay_eagle_king",
+   "prompt": "a falling crowned eagle, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_destiny_3",
+   "prompt": "three four-leaf clovers, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_deep_ruler",
+   "prompt": "a crown over a dark abyss, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_deep_both",
+   "prompt": "a double crown with a rat and a skull, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_scales_3",
+   "prompt": "three dragon scales in red, green and blue, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_dragon_tower",
+   "prompt": "a tall tower with a crown at the top, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_one_talisman",
+   "prompt": "a single golden talisman glowing alone, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_magic_lamp",
+   "prompt": "a brass magic lamp with blue smoke, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_werewolf",
+   "prompt": "a wolf howling at the moon, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_nether_hunt",
+   "prompt": "a target pierced by four arrows, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_pandora",
+   "prompt": "an open ornate box with escaping wisps, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_ice_queen_hit",
+   "prompt": "a cracked ice crown, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_demon_lord_hit",
+   "prompt": "a cracked horned demon head, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_endings_10",
+   "prompt": "a marble column wrapped with ten scrolls, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_extra_turn",
+   "prompt": "an hourglass with a golden arrow, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_petrified",
+   "prompt": "a grey stone statue of an adventurer, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_poor_win",
+   "prompt": "an empty turned-out coin purse with a leaf, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_light_win",
+   "prompt": "a single white feather, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_align_3",
+   "prompt": "a wheat stalk bending three ways, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_long_game",
+   "prompt": "an old clock with a long pendulum, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_games_200",
+   "prompt": "a grand pagoda fortress, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_wins_50",
+   "prompt": "a crown encrusted with diamonds, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_kills_500",
+   "prompt": "a skull with crossed swords, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_casts_50",
+   "prompt": "an apprentice spellbook, on a medallion with a bronze rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_casts_200",
+   "prompt": "a wizard hat with stars, on a medallion with a burnished gold rim with tiny gems."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_pvp_25",
+   "prompt": "an arena colosseum, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_quests_10",
+   "prompt": "a warlock hand holding scrolls, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "medals",
+   "id": "ach_talismans_20",
+   "prompt": "a necklace of many talismans, on a medallion with a polished silver rim."
   }
  ]
 }

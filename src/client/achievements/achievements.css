@@ -92,3 +92,8 @@
 .ach-stamp img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .ach-stamp b { font: 700 11px var(--serif); color: #c8a870; }
 .ach-stamp.on { filter: none; border-color: #ffd860; box-shadow: 0 0 6px #e8b83088; }
+/* 画好的奖章：奖章自带金属边，去掉圆底和描边，图稍微出血一点 */
+.ach-badge.medal { background: none; border: 0; box-shadow: none; overflow: visible; }
+.ach-badge.medal img { width: 118%; height: 118%; object-fit: contain; filter: drop-shadow(0 2px 3px #0009); }
+.ach-pop .ach-badge.medal img { filter: drop-shadow(0 0 10px var(--ach-glow, #e8b83088)); }
+.ach-card.locked .ach-badge.medal { filter: grayscale(1) brightness(0.55) contrast(.9); }

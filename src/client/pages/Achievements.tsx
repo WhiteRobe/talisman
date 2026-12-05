@@ -11,6 +11,7 @@ import { me } from '../store';
 import { Login } from './Online';
 import { Seg } from '../ui/controls';
 import { debugDo, debugMode } from '../debug';
+import { AchIcon } from '../achievements/AchIcon';
 import { DebugToggle } from './Vault';
 import '../achievements/achievements.css';
 
@@ -134,7 +135,7 @@ function AchCard({ a, at, n, rate, totals }: { a: AchievementDef; at?: number; n
   const rateText = rate === null ? null : `全站 ${rate < 0.01 && rate > 0 ? '<1' : Math.round(rate * 100)}% 解锁`;
   return (
     <div class={`ach-card r-${a.rarity}${done ? '' : ' locked'}${secret ? ' secret' : ''}`}>
-      <i class="ach-badge">{secret ? '?' : a.icon}</i>
+      <AchIcon a={a} secret={secret} />
       <div style={{ minWidth: 0, flex: 1 }}>
         <b>{secret ? '???' : a.name}</b>
         <p>{secret ? '隐藏成就，达成后揭晓' : a.desc}</p>

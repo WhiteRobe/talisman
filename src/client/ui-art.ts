@@ -2,8 +2,8 @@
 // scripts/art-manifest.ts 把已有的登记进 ART_UI。没有位图的条目由代码里的手绘 SVG 顶上。
 import { ART_UI } from './art-manifest';
 
-/** badges：称号小徽章、边框装饰；textures：成就奖励外观的纹理（龙纹底座等） */
-export type UiKind = 'icons' | 'tokens' | 'backs' | 'standees' | 'badges' | 'textures';
+/** badges：称号小徽章、边框装饰；textures：成就奖励外观的纹理（龙纹底座等）；medals：成就奖章（ach_<成就 id>） */
+export type UiKind = 'icons' | 'tokens' | 'backs' | 'standees' | 'badges' | 'textures' | 'medals';
 
 /** 这张界面素材的位图是否已经生成 */
 export const hasUi = (kind: UiKind, id: string) => ART_UI.has(`${kind}/${id}`);
