@@ -6347,6 +6347,10 @@
   "by": "codex",
   "at": "2026-12-01T18:33:45.683Z"
  },
+ "characters/alchemist_char_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T18:51:18.134Z"
+ },
  "characters/alchemist_char_ember": {
   "by": "codex",
   "at": "2026-12-04T17:10:52.864Z"
@@ -6367,9 +6371,17 @@
   "by": "codex",
   "at": "2026-12-04T16:55:53.242Z"
  },
+ "characters/amazon_verdant": {
+  "by": "codex",
+  "at": "2026-12-05T18:41:38.016Z"
+ },
  "characters/ancient_oak": {
   "by": "codex",
   "at": "2026-12-01T18:55:55.098Z"
+ },
+ "characters/ancient_oak_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T18:57:45.760Z"
  },
  "characters/ancient_oak_ember": {
   "by": "codex",
@@ -6383,6 +6395,10 @@
   "by": "codex",
   "at": "2026-12-02T16:08:21.767Z"
  },
+ "characters/arcane_scion_ember": {
+  "by": "codex",
+  "at": "2026-12-05T19:21:35.076Z"
+ },
  "characters/arcane_scion_royal": {
   "by": "codex",
   "at": "2026-12-04T17:51:16.768Z"
@@ -6394,6 +6410,10 @@
  "characters/ascendant_divine": {
   "by": "codex",
   "at": "2026-12-02T16:02:58.376Z"
+ },
+ "characters/ascendant_divine_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T19:14:33.607Z"
  },
  "characters/ascendant_divine_gold": {
   "by": "codex",
@@ -6415,6 +6435,10 @@
   "by": "codex",
   "at": "2026-12-03T16:17:52.441Z"
  },
+ "characters/assassin_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T18:22:53.405Z"
+ },
  "characters/barbarian": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.778Z"
@@ -6427,6 +6451,10 @@
   "by": "codex",
   "at": "2026-12-04T17:51:17.117Z"
  },
+ "characters/barbarian_storm": {
+  "by": "codex",
+  "at": "2026-12-05T19:21:35.426Z"
+ },
  "characters/black_knight": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.779Z"
@@ -6434,6 +6462,10 @@
  "characters/black_knight_ember": {
   "by": "codex",
   "at": "2026-12-04T17:51:45.641Z"
+ },
+ "characters/black_knight_frost": {
+  "by": "codex",
+  "at": "2026-12-05T19:25:51.885Z"
  },
  "characters/black_knight_storm": {
   "by": "codex",
@@ -6451,6 +6483,10 @@
   "by": "codex",
   "at": "2026-12-04T17:05:25.051Z"
  },
+ "characters/bounty_hunter_sand": {
+  "by": "codex",
+  "at": "2026-12-05T18:44:21.428Z"
+ },
  "characters/cat_burglar": {
   "by": "codex",
   "at": "2026-12-01T17:21:23.929Z"
@@ -6458,6 +6494,10 @@
  "characters/cat_burglar_gold": {
   "by": "codex",
   "at": "2026-12-04T17:04:31.475Z"
+ },
+ "characters/cat_burglar_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T18:44:21.720Z"
  },
  "characters/cat_burglar_storm": {
   "by": "codex",
@@ -6470,6 +6510,10 @@
  "characters/celestial_gold": {
   "by": "codex",
   "at": "2026-12-04T17:40:15.321Z"
+ },
+ "characters/celestial_royal": {
+  "by": "codex",
+  "at": "2026-12-05T19:14:33.935Z"
  },
  "characters/celestial_storm": {
   "by": "codex",
@@ -6487,6 +6531,10 @@
   "by": "codex",
   "at": "2026-12-04T17:28:05.278Z"
  },
+ "characters/chivalric_knight_night": {
+  "by": "codex",
+  "at": "2026-12-05T19:04:04.501Z"
+ },
  "characters/cleric": {
   "by": "codex",
   "at": "2026-12-01T23:10:47.216Z"
@@ -6495,6 +6543,10 @@
   "by": "codex",
   "at": "2026-12-04T17:28:06.208Z"
  },
+ "characters/cleric_night": {
+  "by": "codex",
+  "at": "2026-12-05T19:04:04.836Z"
+ },
  "characters/cleric_scarred": {
   "by": "codex",
   "at": "2026-12-04T17:28:05.909Z"
@@ -6502,6 +6554,10 @@
  "characters/conjurer": {
   "by": "codex",
   "at": "2026-12-02T16:02:37.731Z"
+ },
+ "characters/conjurer_gold": {
+  "by": "codex",
+  "at": "2026-12-05T19:21:34.073Z"
  },
  "characters/conjurer_night": {
   "by": "codex",
@@ -6519,6 +6575,10 @@
   "by": "codex",
   "at": "2026-12-04T16:50:15.708Z"
  },
+ "characters/dark_cultist_frost": {
+  "by": "codex",
+  "at": "2026-12-05T18:35:35.631Z"
+ },
  "characters/dark_cultist_night": {
   "by": "codex",
   "at": "2026-12-04T16:50:14.983Z"
@@ -6535,6 +6595,10 @@
   "by": "codex",
   "at": "2026-12-04T17:36:45.328Z"
  },
+ "characters/dervish_sand": {
+  "by": "codex",
+  "at": "2026-12-05T19:10:39.605Z"
+ },
  "characters/doomsayer": {
   "by": "codex",
   "at": "2026-12-01T23:12:24.131Z"
@@ -6543,6 +6607,10 @@
   "by": "codex",
   "at": "2026-12-04T17:32:22.323Z"
  },
+ "characters/doomsayer_night": {
+  "by": "codex",
+  "at": "2026-12-05T19:10:38.014Z"
+ },
  "characters/doomsayer_storm": {
   "by": "codex",
   "at": "2026-12-04T17:32:22.027Z"
@@ -6550,6 +6618,10 @@
  "characters/dragon_hunter": {
   "by": "codex",
   "at": "2026-12-02T16:02:36.870Z"
+ },
+ "characters/dragon_hunter_ember": {
+  "by": "codex",
+  "at": "2026-12-05T19:14:34.663Z"
  },
  "characters/dragon_hunter_frost": {
   "by": "codex",
@@ -6571,9 +6643,17 @@
   "by": "codex",
   "at": "2026-12-04T17:45:28.106Z"
  },
+ "characters/dragon_priestess_royal": {
+  "by": "codex",
+  "at": "2026-12-05T19:21:34.408Z"
+ },
  "characters/dragon_rider": {
   "by": "codex",
   "at": "2026-12-02T16:02:37.450Z"
+ },
+ "characters/dragon_rider_frost": {
+  "by": "codex",
+  "at": "2026-12-05T19:21:33.637Z"
  },
  "characters/dragon_rider_gold": {
   "by": "codex",
@@ -6595,9 +6675,17 @@
   "by": "codex",
   "at": "2026-12-04T17:26:59.727Z"
  },
+ "characters/dread_knight_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T19:04:05.169Z"
+ },
  "characters/druid": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.780Z"
+ },
+ "characters/druid_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T18:22:53.954Z"
  },
  "characters/druid_frost": {
   "by": "codex",
@@ -6610,6 +6698,10 @@
  "characters/dwarf": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.781Z"
+ },
+ "characters/dwarf_ember": {
+  "by": "codex",
+  "at": "2026-12-05T18:22:54.308Z"
  },
  "characters/dwarf_gold": {
   "by": "codex",
@@ -6631,9 +6723,17 @@
   "by": "codex",
   "at": "2026-12-04T17:04:32.194Z"
  },
+ "characters/elementalist_tide": {
+  "by": "codex",
+  "at": "2026-12-05T18:44:22.054Z"
+ },
  "characters/elf": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.782Z"
+ },
+ "characters/elf_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T18:22:54.647Z"
  },
  "characters/elf_gold": {
   "by": "codex",
@@ -6655,6 +6755,10 @@
   "by": "codex",
   "at": "2026-12-04T17:41:24.906Z"
  },
+ "characters/fire_wizard_storm": {
+  "by": "codex",
+  "at": "2026-12-05T19:14:34.995Z"
+ },
  "characters/ghoul": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.783Z"
@@ -6667,6 +6771,10 @@
   "by": "codex",
   "at": "2026-12-04T11:35:26.329Z"
  },
+ "characters/ghoul_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T18:22:55.012Z"
+ },
  "characters/gladiator": {
   "by": "codex",
   "at": "2026-12-01T16:47:19.464Z"
@@ -6674,6 +6782,10 @@
  "characters/gladiator_gold": {
   "by": "codex",
   "at": "2026-12-04T16:55:54.107Z"
+ },
+ "characters/gladiator_night": {
+  "by": "codex",
+  "at": "2026-12-05T18:41:38.859Z"
  },
  "characters/gladiator_scarred": {
   "by": "codex",
@@ -6691,9 +6803,17 @@
   "by": "codex",
   "at": "2026-12-04T17:32:22.872Z"
  },
+ "characters/grave_robber_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T19:10:38.581Z"
+ },
  "characters/gypsy": {
   "by": "codex",
   "at": "2026-12-01T16:47:19.783Z"
+ },
+ "characters/gypsy_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T18:41:39.162Z"
  },
  "characters/gypsy_night": {
   "by": "codex",
@@ -6715,9 +6835,17 @@
   "by": "codex",
   "at": "2026-12-04T17:14:10.413Z"
  },
+ "characters/highlander_storm": {
+  "by": "codex",
+  "at": "2026-12-05T18:51:18.478Z"
+ },
  "characters/jin_blooded": {
   "by": "codex",
   "at": "2026-12-02T16:02:57.799Z"
+ },
+ "characters/jin_blooded_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T19:10:39.926Z"
  },
  "characters/jin_blooded_ember": {
   "by": "codex",
@@ -6731,6 +6859,10 @@
   "by": "codex",
   "at": "2026-12-01T16:32:34.326Z"
  },
+ "characters/knight_frost": {
+  "by": "codex",
+  "at": "2026-12-05T18:35:35.997Z"
+ },
  "characters/knight_gold": {
   "by": "codex",
   "at": "2026-12-04T16:50:16.305Z"
@@ -6742,6 +6874,10 @@
  "characters/leprechaun": {
   "by": "codex",
   "at": "2026-12-01T17:07:12.402Z"
+ },
+ "characters/leprechaun_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T18:41:40.172Z"
  },
  "characters/leprechaun_gold": {
   "by": "codex",
@@ -6755,6 +6891,10 @@
   "by": "codex",
   "at": "2026-12-01T18:56:39.679Z"
  },
+ "characters/leywalker_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T18:57:46.116Z"
+ },
  "characters/leywalker_night": {
   "by": "codex",
   "at": "2026-12-04T17:21:30.722Z"
@@ -6766,6 +6906,10 @@
  "characters/magus": {
   "by": "codex",
   "at": "2026-12-01T23:10:47.737Z"
+ },
+ "characters/magus_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T19:04:05.486Z"
  },
  "characters/magus_night": {
   "by": "codex",
@@ -6787,6 +6931,10 @@
   "by": "codex",
   "at": "2026-12-04T16:51:01.945Z"
  },
+ "characters/merchant_tide": {
+  "by": "codex",
+  "at": "2026-12-05T18:35:36.350Z"
+ },
  "characters/minotaur": {
   "by": "codex",
   "at": "2026-12-02T15:59:38.422Z"
@@ -6799,9 +6947,17 @@
   "by": "codex",
   "at": "2026-12-04T17:45:28.377Z"
  },
+ "characters/minotaur_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T19:21:34.758Z"
+ },
  "characters/minstrel": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.784Z"
+ },
+ "characters/minstrel_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T18:22:55.354Z"
  },
  "characters/minstrel_night": {
   "by": "codex",
@@ -6823,6 +6979,10 @@
   "by": "codex",
   "at": "2026-12-04T17:57:17.571Z"
  },
+ "characters/monk_storm": {
+  "by": "codex",
+  "at": "2026-12-05T18:28:45.185Z"
+ },
  "characters/mutant": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.786Z"
@@ -6834,6 +6994,10 @@
  "characters/mutant_night": {
   "by": "codex",
   "at": "2026-12-04T17:51:45.907Z"
+ },
+ "characters/mutant_verdant": {
+  "by": "codex",
+  "at": "2026-12-05T19:25:52.429Z"
  },
  "characters/necromancer": {
   "by": "codex",
@@ -6847,6 +7011,10 @@
   "by": "codex",
   "at": "2026-12-04T17:00:23.369Z"
  },
+ "characters/necromancer_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T18:44:20.465Z"
+ },
  "characters/nomad": {
   "by": "codex",
   "at": "2026-12-02T16:02:58.091Z"
@@ -6855,6 +7023,10 @@
   "by": "codex",
   "at": "2026-12-04T17:37:00.488Z"
  },
+ "characters/nomad_sand": {
+  "by": "codex",
+  "at": "2026-12-05T19:14:32.943Z"
+ },
  "characters/nomad_storm": {
   "by": "codex",
   "at": "2026-12-04T17:37:00.770Z"
@@ -6862,6 +7034,10 @@
  "characters/ogre_chieftain": {
   "by": "codex",
   "at": "2026-12-01T17:07:32.557Z"
+ },
+ "characters/ogre_chieftain_ember": {
+  "by": "codex",
+  "at": "2026-12-05T18:44:20.806Z"
  },
  "characters/ogre_chieftain_frost": {
   "by": "codex",
@@ -6874,6 +7050,10 @@
  "characters/philosopher": {
   "by": "codex",
   "at": "2026-12-01T16:48:44.827Z"
+ },
+ "characters/philosopher_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T18:41:39.494Z"
  },
  "characters/philosopher_night": {
   "by": "codex",
@@ -6895,9 +7075,17 @@
   "by": "codex",
   "at": "2026-12-04T17:40:15.897Z"
  },
+ "characters/possessed_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T19:14:34.320Z"
+ },
  "characters/priest": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.787Z"
+ },
+ "characters/priest_frost": {
+  "by": "codex",
+  "at": "2026-12-05T18:28:45.669Z"
  },
  "characters/priest_gold": {
   "by": "codex",
@@ -6910,6 +7098,10 @@
  "characters/prophetess": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.788Z"
+ },
+ "characters/prophetess_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T18:28:45.979Z"
  },
  "characters/prophetess_gold": {
   "by": "codex",
@@ -6931,9 +7123,17 @@
   "by": "codex",
   "at": "2026-12-04T17:14:10.683Z"
  },
+ "characters/rogue_royal": {
+  "by": "codex",
+  "at": "2026-12-05T18:51:18.827Z"
+ },
  "characters/sage": {
   "by": "codex",
   "at": "2026-12-01T16:32:35.093Z"
+ },
+ "characters/sage_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T18:35:36.704Z"
  },
  "characters/sage_frost": {
   "by": "codex",
@@ -6951,6 +7151,10 @@
   "by": "codex",
   "at": "2026-12-04T17:55:49.001Z"
  },
+ "characters/scavenger_sand": {
+  "by": "codex",
+  "at": "2026-12-05T19:25:52.779Z"
+ },
  "characters/scavenger_storm": {
   "by": "codex",
   "at": "2026-12-04T17:55:48.683Z"
@@ -6963,6 +7167,10 @@
   "by": "codex",
   "at": "2026-12-04T17:21:31.506Z"
  },
+ "characters/scout_night": {
+  "by": "codex",
+  "at": "2026-12-05T18:57:46.464Z"
+ },
  "characters/scout_verdant": {
   "by": "codex",
   "at": "2026-12-04T17:21:31.808Z"
@@ -6970,6 +7178,10 @@
  "characters/sorceress": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.789Z"
+ },
+ "characters/sorceress_ember": {
+  "by": "codex",
+  "at": "2026-12-05T18:28:46.321Z"
  },
  "characters/sorceress_night": {
   "by": "codex",
@@ -6991,6 +7203,10 @@
   "by": "codex",
   "at": "2026-12-04T17:21:55.931Z"
  },
+ "characters/spider_queen_verdant": {
+  "by": "codex",
+  "at": "2026-12-05T19:04:03.722Z"
+ },
  "characters/sprite": {
   "by": "codex",
   "at": "2026-12-01T18:35:11.975Z"
@@ -7003,9 +7219,17 @@
   "by": "codex",
   "at": "2026-12-04T17:15:37.216Z"
  },
+ "characters/sprite_verdant": {
+  "by": "codex",
+  "at": "2026-12-05T18:57:44.747Z"
+ },
  "characters/spy": {
   "by": "codex",
   "at": "2026-12-01T17:24:55.065Z"
+ },
+ "characters/spy_gold": {
+  "by": "codex",
+  "at": "2026-12-05T18:51:16.919Z"
  },
  "characters/spy_night": {
   "by": "codex",
@@ -7027,9 +7251,17 @@
   "by": "codex",
   "at": "2026-12-04T17:01:36.154Z"
  },
+ "characters/swashbuckler_tide": {
+  "by": "codex",
+  "at": "2026-12-05T18:41:39.799Z"
+ },
  "characters/tavern_maid": {
   "by": "codex",
   "at": "2026-12-01T17:24:55.372Z"
+ },
+ "characters/tavern_maid_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T18:51:17.446Z"
  },
  "characters/tavern_maid_night": {
   "by": "codex",
@@ -7051,9 +7283,17 @@
   "by": "codex",
   "at": "2026-12-04T11:34:21.958Z"
  },
+ "characters/thief_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T18:28:46.649Z"
+ },
  "characters/tinkerer": {
   "by": "codex",
   "at": "2026-12-01T17:24:55.676Z"
+ },
+ "characters/tinkerer_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T18:51:17.797Z"
  },
  "characters/tinkerer_gold": {
   "by": "codex",
@@ -7066,6 +7306,10 @@
  "characters/totem_warrior": {
   "by": "codex",
   "at": "2026-12-01T18:56:40.670Z"
+ },
+ "characters/totem_warrior_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T19:04:04.161Z"
  },
  "characters/totem_warrior_frost": {
   "by": "codex",
@@ -7087,9 +7331,17 @@
   "by": "codex",
   "at": "2026-12-03T16:17:51.551Z"
  },
+ "characters/troll_verdant": {
+  "by": "codex",
+  "at": "2026-12-05T18:28:47.013Z"
+ },
  "characters/valkyrie": {
   "by": "codex",
   "at": "2026-12-01T18:35:12.281Z"
+ },
+ "characters/valkyrie_frost": {
+  "by": "codex",
+  "at": "2026-12-05T18:57:45.120Z"
  },
  "characters/valkyrie_gold": {
   "by": "codex",
@@ -7102,6 +7354,10 @@
  "characters/vampire_hunter": {
   "by": "codex",
   "at": "2026-12-01T23:12:24.695Z"
+ },
+ "characters/vampire_hunter_ember": {
+  "by": "codex",
+  "at": "2026-12-05T19:10:38.911Z"
  },
  "characters/vampire_hunter_frost": {
   "by": "codex",
@@ -7123,6 +7379,10 @@
   "by": "codex",
   "at": "2026-12-04T17:18:05.982Z"
  },
+ "characters/vampiress_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T18:57:45.427Z"
+ },
  "characters/warlock": {
   "by": "codex",
   "at": "2026-12-01T17:07:32.873Z"
@@ -7134,6 +7394,10 @@
  "characters/warlock_night": {
   "by": "codex",
   "at": "2026-12-04T17:05:24.449Z"
+ },
+ "characters/warlock_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T18:44:21.128Z"
  },
  "characters/warlord": {
   "by": "codex",
@@ -7147,9 +7411,17 @@
   "by": "codex",
   "at": "2026-12-04T17:33:42.989Z"
  },
+ "characters/warlord_storm": {
+  "by": "codex",
+  "at": "2026-12-05T19:10:39.263Z"
+ },
  "characters/warrior": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.792Z"
+ },
+ "characters/warrior_frost": {
+  "by": "codex",
+  "at": "2026-12-05T18:35:34.831Z"
  },
  "characters/warrior_gold": {
   "by": "codex",
@@ -7162,6 +7434,10 @@
  "characters/wizard": {
   "by": "codex",
   "at": "2026-12-02T16:08:21.793Z"
+ },
+ "characters/wizard_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T18:35:35.284Z"
  },
  "characters/wizard_frost": {
   "by": "codex",
@@ -8395,6 +8671,10 @@
   "by": "codex",
   "at": "2026-12-05T12:14:19.235Z"
  },
+ "ui/standees/assassin_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T19:38:39.805Z"
+ },
  "ui/standees/barbarian": {
   "by": "codex",
   "at": "2026-12-02T16:42:47.507Z"
@@ -8579,6 +8859,10 @@
   "by": "codex",
   "at": "2026-12-02T16:39:23.572Z"
  },
+ "ui/standees/druid_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T19:38:43.814Z"
+ },
  "ui/standees/druid_frost": {
   "by": "codex",
   "at": "2026-12-05T12:21:40.887Z"
@@ -8590,6 +8874,10 @@
  "ui/standees/dwarf": {
   "by": "codex",
   "at": "2026-12-02T16:39:26.631Z"
+ },
+ "ui/standees/dwarf_ember": {
+  "by": "codex",
+  "at": "2026-12-05T19:38:47.328Z"
  },
  "ui/standees/dwarf_gold": {
   "by": "codex",
@@ -8614,6 +8902,10 @@
  "ui/standees/elf": {
   "by": "codex",
   "at": "2026-12-02T16:39:29.599Z"
+ },
+ "ui/standees/elf_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T19:38:52.190Z"
  },
  "ui/standees/elf_gold": {
   "by": "codex",
@@ -8658,6 +8950,10 @@
  "ui/standees/ghoul_night": {
   "by": "codex",
   "at": "2026-12-05T12:14:45.713Z"
+ },
+ "ui/standees/ghoul_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T19:38:57.154Z"
  },
  "ui/standees/gladiator": {
   "by": "codex",
@@ -8795,6 +9091,10 @@
   "by": "codex",
   "at": "2026-12-02T16:39:36.456Z"
  },
+ "ui/standees/minstrel_autumn": {
+  "by": "codex",
+  "at": "2026-12-05T19:39:01.234Z"
+ },
  "ui/standees/minstrel_night": {
   "by": "codex",
   "at": "2026-12-05T12:21:44.346Z"
@@ -8814,6 +9114,10 @@
  "ui/standees/monk_gold": {
   "by": "codex",
   "at": "2026-12-05T12:21:47.868Z"
+ },
+ "ui/standees/monk_storm": {
+  "by": "codex",
+  "at": "2026-12-05T19:39:05.251Z"
  },
  "ui/standees/mutant": {
   "by": "codex",
@@ -8891,6 +9195,10 @@
   "by": "codex",
   "at": "2026-12-02T16:39:42.713Z"
  },
+ "ui/standees/priest_frost": {
+  "by": "codex",
+  "at": "2026-12-05T19:39:09.036Z"
+ },
  "ui/standees/priest_gold": {
   "by": "codex",
   "at": "2026-12-05T12:14:25.287Z"
@@ -8902,6 +9210,10 @@
  "ui/standees/prophetess": {
   "by": "codex",
   "at": "2026-12-02T16:39:45.698Z"
+ },
+ "ui/standees/prophetess_arcane": {
+  "by": "codex",
+  "at": "2026-12-05T19:39:12.625Z"
  },
  "ui/standees/prophetess_gold": {
   "by": "codex",
@@ -8962,6 +9274,10 @@
  "ui/standees/sorceress": {
   "by": "codex",
   "at": "2026-12-02T16:39:48.678Z"
+ },
+ "ui/standees/sorceress_ember": {
+  "by": "codex",
+  "at": "2026-12-05T19:39:16.641Z"
  },
  "ui/standees/sorceress_night": {
   "by": "codex",
@@ -9043,6 +9359,10 @@
   "by": "codex",
   "at": "2026-12-05T12:15:02.837Z"
  },
+ "ui/standees/thief_shadow": {
+  "by": "codex",
+  "at": "2026-12-05T19:39:20.413Z"
+ },
  "ui/standees/tinkerer": {
   "by": "codex",
   "at": "2026-12-02T16:40:59.176Z"
@@ -9078,6 +9398,10 @@
  "ui/standees/troll_scarred": {
   "by": "codex",
   "at": "2026-12-05T12:14:13.164Z"
+ },
+ "ui/standees/troll_verdant": {
+  "by": "codex",
+  "at": "2026-12-05T19:39:24.168Z"
  },
  "ui/standees/valkyrie": {
   "by": "codex",
