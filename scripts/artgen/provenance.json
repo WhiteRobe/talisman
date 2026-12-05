@@ -8179,101 +8179,301 @@
   "by": "codex",
   "at": "2026-12-02T16:41:02.296Z"
  },
+ "ui/standees/alchemist_char_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:15.197Z"
+ },
+ "ui/standees/alchemist_char_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:18.604Z"
+ },
  "ui/standees/amazon": {
   "by": "codex",
   "at": "2026-12-02T16:40:15.917Z"
+ },
+ "ui/standees/amazon_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:35.567Z"
+ },
+ "ui/standees/amazon_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:32.264Z"
  },
  "ui/standees/ancient_oak": {
   "by": "codex",
   "at": "2026-12-02T16:41:21.789Z"
  },
+ "ui/standees/ancient_oak_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:58.271Z"
+ },
+ "ui/standees/ancient_oak_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:03.103Z"
+ },
  "ui/standees/arcane_scion": {
   "by": "codex",
   "at": "2026-12-02T16:42:44.188Z"
+ },
+ "ui/standees/arcane_scion_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:57.293Z"
+ },
+ "ui/standees/arcane_scion_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:53.521Z"
  },
  "ui/standees/ascendant_divine": {
   "by": "codex",
   "at": "2026-12-02T16:42:14.314Z"
  },
+ "ui/standees/ascendant_divine_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:54.313Z"
+ },
+ "ui/standees/ascendant_divine_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:50.146Z"
+ },
  "ui/standees/assassin": {
   "by": "codex",
   "at": "2026-12-02T16:39:20.710Z"
+ },
+ "ui/standees/assassin_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:31.624Z"
+ },
+ "ui/standees/assassin_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:19.235Z"
  },
  "ui/standees/barbarian": {
   "by": "codex",
   "at": "2026-12-02T16:42:47.507Z"
  },
+ "ui/standees/barbarian_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:04.730Z"
+ },
+ "ui/standees/barbarian_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:01.335Z"
+ },
  "ui/standees/black_knight": {
   "by": "codex",
   "at": "2026-12-02T16:42:50.774Z"
+ },
+ "ui/standees/black_knight_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:11.293Z"
+ },
+ "ui/standees/black_knight_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:08.118Z"
  },
  "ui/standees/bounty_hunter": {
   "by": "codex",
   "at": "2026-12-02T16:40:43.439Z"
  },
+ "ui/standees/bounty_hunter_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:35.555Z"
+ },
+ "ui/standees/bounty_hunter_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:31.956Z"
+ },
  "ui/standees/cat_burglar": {
   "by": "codex",
   "at": "2026-12-02T16:40:46.679Z"
+ },
+ "ui/standees/cat_burglar_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:38.920Z"
+ },
+ "ui/standees/cat_burglar_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:42.651Z"
  },
  "ui/standees/celestial": {
   "by": "codex",
   "at": "2026-12-02T16:42:17.404Z"
  },
+ "ui/standees/celestial_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:00.732Z"
+ },
+ "ui/standees/celestial_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:57.371Z"
+ },
  "ui/standees/chivalric_knight": {
   "by": "codex",
   "at": "2026-12-02T16:41:37.711Z"
+ },
+ "ui/standees/chivalric_knight_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:38.565Z"
+ },
+ "ui/standees/chivalric_knight_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:34.950Z"
  },
  "ui/standees/cleric": {
   "by": "codex",
   "at": "2026-12-03T17:51:34.237Z"
  },
+ "ui/standees/cleric_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:44.331Z"
+ },
+ "ui/standees/cleric_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:41.483Z"
+ },
  "ui/standees/conjurer": {
   "by": "codex",
   "at": "2026-12-03T16:09:59.543Z"
+ },
+ "ui/standees/conjurer_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:32.163Z"
+ },
+ "ui/standees/conjurer_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:35.523Z"
  },
  "ui/standees/dark_cultist": {
   "by": "codex",
   "at": "2026-12-02T16:40:03.918Z"
  },
+ "ui/standees/dark_cultist_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:09.664Z"
+ },
+ "ui/standees/dark_cultist_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:06.118Z"
+ },
  "ui/standees/dervish": {
   "by": "codex",
   "at": "2026-12-02T16:42:04.326Z"
+ },
+ "ui/standees/dervish_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:32.634Z"
+ },
+ "ui/standees/dervish_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:29.020Z"
  },
  "ui/standees/doomsayer": {
   "by": "codex",
   "at": "2026-12-02T16:41:51.024Z"
  },
+ "ui/standees/doomsayer_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:04.227Z"
+ },
+ "ui/standees/doomsayer_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:01.128Z"
+ },
  "ui/standees/dragon_hunter": {
   "by": "codex",
   "at": "2026-12-02T16:42:24.555Z"
+ },
+ "ui/standees/dragon_hunter_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:15.182Z"
+ },
+ "ui/standees/dragon_hunter_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:11.775Z"
  },
  "ui/standees/dragon_priestess": {
   "by": "codex",
   "at": "2026-12-02T16:42:37.337Z"
  },
+ "ui/standees/dragon_priestess_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:38.752Z"
+ },
+ "ui/standees/dragon_priestess_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:41.961Z"
+ },
  "ui/standees/dragon_rider": {
   "by": "codex",
   "at": "2026-12-02T16:42:31.260Z"
+ },
+ "ui/standees/dragon_rider_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:29.043Z"
+ },
+ "ui/standees/dragon_rider_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:25.625Z"
  },
  "ui/standees/dread_knight": {
   "by": "codex",
   "at": "2026-12-02T16:41:44.356Z"
  },
+ "ui/standees/dread_knight_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:51.250Z"
+ },
+ "ui/standees/dread_knight_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:47.736Z"
+ },
  "ui/standees/druid": {
   "by": "codex",
   "at": "2026-12-02T16:39:23.572Z"
+ },
+ "ui/standees/druid_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:40.887Z"
+ },
+ "ui/standees/druid_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:35.053Z"
  },
  "ui/standees/dwarf": {
   "by": "codex",
   "at": "2026-12-02T16:39:26.631Z"
  },
+ "ui/standees/dwarf_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:37.730Z"
+ },
+ "ui/standees/dwarf_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:28.452Z"
+ },
  "ui/standees/elementalist": {
   "by": "codex",
   "at": "2026-12-02T16:40:49.859Z"
  },
+ "ui/standees/elementalist_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:51.773Z"
+ },
+ "ui/standees/elementalist_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:47.787Z"
+ },
  "ui/standees/elf": {
   "by": "codex",
   "at": "2026-12-02T16:39:29.599Z"
+ },
+ "ui/standees/elf_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:49.195Z"
+ },
+ "ui/standees/elf_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:10.014Z"
  },
  "ui/standees/fig_harbinger": {
   "by": "codex",
@@ -8291,177 +8491,529 @@
   "by": "codex",
   "at": "2026-12-02T16:42:27.823Z"
  },
+ "ui/standees/fire_wizard_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:22.069Z"
+ },
+ "ui/standees/fire_wizard_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:18.371Z"
+ },
  "ui/standees/ghoul": {
   "by": "codex",
   "at": "2026-12-02T16:39:33.060Z"
+ },
+ "ui/standees/ghoul_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:51.730Z"
+ },
+ "ui/standees/ghoul_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:45.713Z"
  },
  "ui/standees/gladiator": {
   "by": "codex",
   "at": "2026-12-03T17:51:30.734Z"
  },
+ "ui/standees/gladiator_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:42.722Z"
+ },
+ "ui/standees/gladiator_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:39.092Z"
+ },
  "ui/standees/grave_robber": {
   "by": "codex",
   "at": "2026-12-02T16:41:54.182Z"
+ },
+ "ui/standees/grave_robber_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:07.584Z"
+ },
+ "ui/standees/grave_robber_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:10.779Z"
  },
  "ui/standees/gypsy": {
   "by": "codex",
   "at": "2026-12-02T16:40:22.232Z"
  },
+ "ui/standees/gypsy_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:46.066Z"
+ },
+ "ui/standees/gypsy_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:49.164Z"
+ },
  "ui/standees/highlander": {
   "by": "codex",
   "at": "2026-12-02T16:41:05.651Z"
+ },
+ "ui/standees/highlander_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:22.251Z"
+ },
+ "ui/standees/highlander_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:25.567Z"
  },
  "ui/standees/jin_blooded": {
   "by": "codex",
   "at": "2026-12-02T16:42:07.502Z"
  },
+ "ui/standees/jin_blooded_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:36.431Z"
+ },
+ "ui/standees/jin_blooded_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:39.910Z"
+ },
  "ui/standees/knight": {
   "by": "codex",
   "at": "2026-12-03T16:09:39.757Z"
+ },
+ "ui/standees/knight_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:16.862Z"
+ },
+ "ui/standees/knight_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:13.180Z"
  },
  "ui/standees/leprechaun": {
   "by": "codex",
   "at": "2026-12-02T16:40:31.689Z"
  },
+ "ui/standees/leprechaun_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:05.228Z"
+ },
+ "ui/standees/leprechaun_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:08.487Z"
+ },
  "ui/standees/leywalker": {
   "by": "codex",
   "at": "2026-12-03T16:09:46.631Z"
+ },
+ "ui/standees/leywalker_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:06.184Z"
+ },
+ "ui/standees/leywalker_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:09.178Z"
  },
  "ui/standees/magus": {
   "by": "codex",
   "at": "2026-12-02T16:41:47.828Z"
  },
+ "ui/standees/magus_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:54.476Z"
+ },
+ "ui/standees/magus_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:57.898Z"
+ },
  "ui/standees/merchant": {
   "by": "codex",
   "at": "2026-12-02T16:40:09.799Z"
+ },
+ "ui/standees/merchant_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:19.787Z"
+ },
+ "ui/standees/merchant_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:22.719Z"
  },
  "ui/standees/minotaur": {
   "by": "codex",
   "at": "2026-12-02T16:42:40.766Z"
  },
+ "ui/standees/minotaur_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:48.940Z"
+ },
+ "ui/standees/minotaur_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:45.396Z"
+ },
  "ui/standees/minstrel": {
   "by": "codex",
   "at": "2026-12-02T16:39:36.456Z"
+ },
+ "ui/standees/minstrel_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:44.346Z"
+ },
+ "ui/standees/minstrel_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:38.402Z"
  },
  "ui/standees/monk": {
   "by": "codex",
   "at": "2026-12-02T16:39:39.660Z"
  },
+ "ui/standees/monk_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:41.622Z"
+ },
+ "ui/standees/monk_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:47.868Z"
+ },
  "ui/standees/mutant": {
   "by": "codex",
   "at": "2026-12-03T16:10:03.379Z"
+ },
+ "ui/standees/mutant_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:18.425Z"
+ },
+ "ui/standees/mutant_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:14.687Z"
  },
  "ui/standees/necromancer": {
   "by": "codex",
   "at": "2026-12-02T16:40:34.787Z"
  },
+ "ui/standees/necromancer_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:16.095Z"
+ },
+ "ui/standees/necromancer_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:12.443Z"
+ },
  "ui/standees/nomad": {
   "by": "codex",
   "at": "2026-12-02T16:42:10.876Z"
+ },
+ "ui/standees/nomad_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:43.119Z"
+ },
+ "ui/standees/nomad_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:46.762Z"
  },
  "ui/standees/ogre_chieftain": {
   "by": "codex",
   "at": "2026-12-02T16:40:37.681Z"
  },
+ "ui/standees/ogre_chieftain_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:19.778Z"
+ },
+ "ui/standees/ogre_chieftain_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:22.828Z"
+ },
  "ui/standees/philosopher": {
   "by": "codex",
   "at": "2026-12-02T16:40:25.095Z"
+ },
+ "ui/standees/philosopher_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:52.065Z"
+ },
+ "ui/standees/philosopher_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:55.003Z"
  },
  "ui/standees/possessed": {
   "by": "codex",
   "at": "2026-12-02T16:42:21.404Z"
  },
+ "ui/standees/possessed_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:04.787Z"
+ },
+ "ui/standees/possessed_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:20:08.513Z"
+ },
  "ui/standees/priest": {
   "by": "codex",
   "at": "2026-12-02T16:39:42.713Z"
+ },
+ "ui/standees/priest_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:25.287Z"
+ },
+ "ui/standees/priest_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:34.656Z"
  },
  "ui/standees/prophetess": {
   "by": "codex",
   "at": "2026-12-02T16:39:45.698Z"
  },
+ "ui/standees/prophetess_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:16.035Z"
+ },
+ "ui/standees/prophetess_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:28.650Z"
+ },
  "ui/standees/rogue": {
   "by": "codex",
   "at": "2026-12-02T16:41:09.017Z"
+ },
+ "ui/standees/rogue_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:31.965Z"
+ },
+ "ui/standees/rogue_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:28.667Z"
  },
  "ui/standees/sage": {
   "by": "codex",
   "at": "2026-12-02T16:40:12.684Z"
  },
+ "ui/standees/sage_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:28.620Z"
+ },
+ "ui/standees/sage_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:25.658Z"
+ },
  "ui/standees/scavenger": {
   "by": "codex",
   "at": "2026-12-03T16:10:06.850Z"
+ },
+ "ui/standees/scavenger_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:25.555Z"
+ },
+ "ui/standees/scavenger_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:21:22.088Z"
  },
  "ui/standees/scout": {
   "by": "codex",
   "at": "2026-12-03T16:09:50.361Z"
  },
+ "ui/standees/scout_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:12.551Z"
+ },
+ "ui/standees/scout_verdant": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:15.940Z"
+ },
  "ui/standees/sorceress": {
   "by": "codex",
   "at": "2026-12-02T16:39:48.678Z"
+ },
+ "ui/standees/sorceress_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:32.091Z"
+ },
+ "ui/standees/sorceress_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:55.555Z"
  },
  "ui/standees/spider_queen": {
   "by": "codex",
   "at": "2026-12-03T16:09:53.384Z"
  },
+ "ui/standees/spider_queen_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:19.521Z"
+ },
+ "ui/standees/spider_queen_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:22.923Z"
+ },
  "ui/standees/sprite": {
   "by": "codex",
   "at": "2026-12-03T16:09:43.401Z"
+ },
+ "ui/standees/sprite_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:40.584Z"
+ },
+ "ui/standees/sprite_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:36.085Z"
  },
  "ui/standees/spy": {
   "by": "codex",
   "at": "2026-12-02T16:40:52.784Z"
  },
+ "ui/standees/spy_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:54.845Z"
+ },
+ "ui/standees/spy_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:57.784Z"
+ },
  "ui/standees/swashbuckler": {
   "by": "codex",
   "at": "2026-12-02T16:40:28.380Z"
+ },
+ "ui/standees/swashbuckler_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:02.041Z"
+ },
+ "ui/standees/swashbuckler_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:58.450Z"
  },
  "ui/standees/tavern_maid": {
   "by": "codex",
   "at": "2026-12-02T16:40:55.986Z"
  },
+ "ui/standees/tavern_maid_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:01.116Z"
+ },
+ "ui/standees/tavern_maid_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:04.274Z"
+ },
  "ui/standees/thief": {
   "by": "codex",
   "at": "2026-12-02T16:39:51.738Z"
+ },
+ "ui/standees/thief_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:22.323Z"
+ },
+ "ui/standees/thief_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:15:02.837Z"
  },
  "ui/standees/tinkerer": {
   "by": "codex",
   "at": "2026-12-02T16:40:59.176Z"
  },
+ "ui/standees/tinkerer_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:07.903Z"
+ },
+ "ui/standees/tinkerer_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:11.785Z"
+ },
  "ui/standees/totem_warrior": {
   "by": "codex",
   "at": "2026-12-02T16:41:34.229Z"
+ },
+ "ui/standees/totem_warrior_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:31.184Z"
+ },
+ "ui/standees/totem_warrior_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:18:27.475Z"
  },
  "ui/standees/troll": {
   "by": "codex",
   "at": "2026-12-02T16:39:54.527Z"
  },
+ "ui/standees/troll_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:59.270Z"
+ },
+ "ui/standees/troll_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:13.164Z"
+ },
  "ui/standees/valkyrie": {
   "by": "codex",
   "at": "2026-12-02T16:41:15.220Z"
+ },
+ "ui/standees/valkyrie_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:47.451Z"
+ },
+ "ui/standees/valkyrie_storm": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:44.378Z"
  },
  "ui/standees/vampire_hunter": {
   "by": "codex",
   "at": "2026-12-02T16:41:57.469Z"
  },
+ "ui/standees/vampire_hunter_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:17.551Z"
+ },
+ "ui/standees/vampire_hunter_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:14.113Z"
+ },
  "ui/standees/vampiress": {
   "by": "codex",
   "at": "2026-12-02T16:41:18.026Z"
+ },
+ "ui/standees/vampiress_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:53.790Z"
+ },
+ "ui/standees/vampiress_royal": {
+  "by": "codex",
+  "at": "2026-12-05T12:17:50.557Z"
  },
  "ui/standees/warlock": {
   "by": "codex",
   "at": "2026-12-02T16:40:40.338Z"
  },
+ "ui/standees/warlock_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:28.675Z"
+ },
+ "ui/standees/warlock_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:16:25.516Z"
+ },
  "ui/standees/warlord": {
   "by": "codex",
   "at": "2026-12-02T16:42:00.772Z"
+ },
+ "ui/standees/warlord_ember": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:20.849Z"
+ },
+ "ui/standees/warlord_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:19:24.091Z"
  },
  "ui/standees/warrior": {
   "by": "codex",
   "at": "2026-12-02T16:39:57.460Z"
  },
+ "ui/standees/warrior_gold": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:03.122Z"
+ },
+ "ui/standees/warrior_scarred": {
+  "by": "codex",
+  "at": "2026-12-05T12:13:59.864Z"
+ },
  "ui/standees/wizard": {
   "by": "codex",
   "at": "2026-12-02T16:40:00.630Z"
+ },
+ "ui/standees/wizard_frost": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:52.274Z"
+ },
+ "ui/standees/wizard_night": {
+  "by": "codex",
+  "at": "2026-12-05T12:14:06.340Z"
  },
  "ui/textures/back_abyss": {
   "by": "codex",
