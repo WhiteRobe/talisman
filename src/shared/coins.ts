@@ -1,6 +1,7 @@
 // 金冠币：账号上的货币。对局结束时由服务端结算发放，只发给登录的正式账号（游客、没登录没有），在商店里买外观。
 // 客户端（结局页明细、商店）和服务端（结算、扣款）共用这一份：收入公式、每日上限、商品价格、今日精选。
 // 金额一律以服务端算的为准：客户端只拿来显示。
+import type { DailyState } from './daily';
 import type { GameState } from '../engine/types';
 import { aiLevelOf, type AiLevel } from './ai-level';
 
@@ -41,6 +42,9 @@ export interface EarnInput {
   aiOpp?: AiTier[];
   /** 结局 id（command 为标准谕令术） */
   ending: string;
+  /** 结束时的角色和阵营（每日任务用；旧数据没有） */
+  char?: string;
+  align?: 'good' | 'neutral' | 'evil';
 }
 
 /** 明细的一行：加法项（add）或乘法项（mul） */
@@ -150,6 +154,7 @@ export function earnInputOf(s: GameState, seat: number, o: { humans: number; ai?
     ai: o.ai ?? 'adventurer',
     ...(aiOpp?.length ? { aiOpp } : {}),
     ending: s.ending || 'command',
+    ...(p?.char ? { char: p.char, align: p.align } : {}),
   };
 }
 
@@ -173,6 +178,8 @@ export interface CoinSettle {
   today: number;
   /** 这局之前已经结算过（重复请求、悔棋 / 重开后再打完） */
   dup?: boolean;
+  /** 这局结算后完成的每日任务（各送多少金冠币） */
+  daily?: { id: string; text: string; reward: number }[];
 }
 
 // ---------------------------------------------------------------------------
@@ -227,12 +234,14 @@ export interface ShopState {
   prices: Record<string, number>;
   /** 今日精选：奖励 id 和原价 */
   deals: { id: string; was: number }[];
+  /** 今日任务 */
+  daily?: DailyState;
 }
 
 /** 交易记录的一行 */
 export interface LedgerRow {
   ref: string;
-  kind: 'earn' | 'buy';
+  kind: 'earn' | 'buy' | 'daily';
   amount: number;
   at: number;
   /** 买：奖励 id；赚：这局本来能拿多少 */

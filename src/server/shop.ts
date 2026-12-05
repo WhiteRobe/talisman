@@ -6,6 +6,7 @@ import {
   type CoinSettle, type EarnCalc, type EarnInput, type LedgerRow, type ShopState,
 } from '../shared/coins';
 import { REWARD, SHOP_ITEMS, type RewardDef } from '../shared/rewards';
+import { dailyOf, dailyProgress, dailyText, type DailyState } from '../shared/daily';
 import { ART_CHARS } from '../client/art-manifest';
 import type { AppDb } from './types';
 
@@ -58,15 +59,16 @@ export async function ownedItems(db: AppDb, user: string): Promise<string[]> {
 export async function shopState(db: AppDb, user: string, now = Date.now()): Promise<ShopState> {
   const day = dayKey(now);
   const { prices, deals } = priceList(day);
-  return { balance: await balanceOf(db, user), day, today: await earnedOn(db, user, day), cap: DAILY_CAP, owned: await ownedItems(db, user), prices, deals };
+  return { balance: await balanceOf(db, user), day, today: await earnedOn(db, user, day), cap: DAILY_CAP, owned: await ownedItems(db, user), prices, deals, daily: await dailyState(db, user, now) };
 }
 
 export async function ledgerOf(db: AppDb, user: string, limit = 60): Promise<LedgerRow[]> {
-  const rows = await db.all<{ ref: string; kind: 'earn' | 'buy'; amount: number; at: number; detail: string | null }>(
+  const rows = await db.all<{ ref: string; kind: 'earn' | 'buy' | 'daily'; amount: number; at: number; detail: string | null }>(
     "SELECT ref, kind, amount, at, detail FROM coin_ledger WHERE user_id = ? AND kind != 'grant' ORDER BY at DESC, id DESC LIMIT ?", user, limit,
   );
   return rows.map((r) => {
     // 本地调试账号加的币：当作一笔结算显示
+    if (r.kind === 'daily') return { ref: r.ref, kind: 'daily' as const, amount: Number(r.amount), at: Number(r.at) };
     if ((r.kind as string) === 'debug') return { ref: r.ref, kind: 'earn' as const, amount: Number(r.amount), at: Number(r.at), total: Number(r.amount) };
     const out: LedgerRow = { ref: r.ref, kind: r.kind, amount: Number(r.amount), at: Number(r.at) };
     if (r.kind === 'buy') out.item = r.ref.slice(4);
@@ -84,7 +86,8 @@ export async function ledgerOf(db: AppDb, user: string, limit = 60): Promise<Led
 async function settleRow(db: AppDb, user: string, ref: string, dup: boolean, now: number): Promise<CoinSettle | null> {
   const row = await db.first<{ amount: number; detail: string; day: string }>("SELECT amount, detail, day FROM coin_ledger WHERE user_id = ? AND ref = ? AND kind = 'earn'", user, ref);
   if (!row) return null;
-  const calc = JSON.parse(row.detail) as EarnCalc;
+  // detail 里还记着这局的结算输入（每日任务用），不发给客户端
+  const { input: _input, ...calc } = JSON.parse(row.detail) as EarnCalc & { input?: EarnInput };
   const amount = Number(row.amount);
   return {
     ref, amount, calc, capped: Math.max(0, calc.total - amount),
@@ -102,10 +105,59 @@ export async function creditEarn(db: AppDb, user: string, ref: string, input: Ea
   const { changes } = await db.run(
     `INSERT OR IGNORE INTO coin_ledger (user_id, ref, kind, amount, day, detail, at)
      SELECT ?, ?, 'earn', MAX(0, MIN(?, ? - COALESCE((SELECT SUM(amount) FROM coin_ledger WHERE user_id = ? AND day = ? AND kind = 'earn'), 0))), ?, ?, ?`,
-    user, ref, calc.total, DAILY_CAP, user, day, day, JSON.stringify(calc), now,
+    user, ref, calc.total, DAILY_CAP, user, day, day, JSON.stringify({ ...calc, input }), now,
   );
   const out = await settleRow(db, user, ref, changes === 0, now);
   if (!out) throw new Error('结算失败');
+  // 这局算进今天的每日任务；新完成的跟着结算结果一起返回
+  if (changes) {
+    const daily = await creditDaily(db, user, now);
+    if (daily.length) {
+      out.daily = daily;
+      out.balance = await balanceOf(db, user);
+    }
+  }
+  return out;
+}
+
+// ---------- 每日任务 ----------
+
+/** 今天结算过的各局输入（旧记录没有输入，不算） */
+async function gamesOn(db: AppDb, user: string, day: string): Promise<EarnInput[]> {
+  const rows = await db.all<{ detail: string | null }>("SELECT detail FROM coin_ledger WHERE user_id = ? AND day = ? AND kind = 'earn' AND ref NOT LIKE 'dbg:%'", user, day);
+  const out: EarnInput[] = [];
+  for (const r of rows) {
+    try {
+      const d = JSON.parse(r.detail ?? '{}') as { input?: EarnInput };
+      if (d.input) out.push(d.input);
+    } catch { /* 旧格式 */ }
+  }
+  return out;
+}
+
+/** 今日任务的进度（商店顶部显示） */
+export async function dailyState(db: AppDb, user: string, now = Date.now()): Promise<DailyState> {
+  const day = dayKey(now);
+  const games = await gamesOn(db, user, day);
+  const done = new Set((await db.all<{ ref: string }>("SELECT ref FROM coin_ledger WHERE user_id = ? AND day = ? AND kind = 'daily'", user, day)).map((r) => r.ref.split(':')[2]));
+  return {
+    day,
+    quests: dailyOf(day).map((d) => ({ id: d.id, icon: d.icon, text: dailyText(d), reward: d.reward, goal: d.goal, progress: dailyProgress(d, games), done: done.has(d.id) })),
+  };
+}
+
+/** 发放今天新完成的每日任务（幂等：每个任务每天一条 daily:<日期>:<任务> 流水） */
+export async function creditDaily(db: AppDb, user: string, now = Date.now()): Promise<{ id: string; text: string; reward: number }[]> {
+  const st = await dailyState(db, user, now);
+  const out: { id: string; text: string; reward: number }[] = [];
+  for (const q of st.quests) {
+    if (q.done || q.progress < q.goal) continue;
+    const { changes } = await db.run(
+      "INSERT OR IGNORE INTO coin_ledger (user_id, ref, kind, amount, day, detail, at) VALUES (?, ?, 'daily', ?, ?, NULL, ?)",
+      user, `daily:${st.day}:${q.id}`, q.reward, st.day, now,
+    );
+    if (changes) out.push({ id: q.id, text: q.text, reward: q.reward });
+  }
   return out;
 }
 

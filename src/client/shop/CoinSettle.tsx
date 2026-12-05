@@ -75,6 +75,11 @@ function SettleView({ r }: { r: CoinSettle }) {
             {l.mul !== undefined && <b>×{l.mul}</b>}
           </span>
         ))}
+        {r.daily?.map((d, i) => (
+          <span class="cs-chip daily" style={{ '--i': String(lines.length + i) } as Record<string, string>} title={`每日任务完成：${d.text}`}>
+            <i aria-hidden="true">📅</i><span class="cs-lab">{d.text}</span><b>+{d.reward}</b>
+          </span>
+        ))}
         {r.capped > 0 && (
           <span class="cs-chip cap" style={{ '--i': String(lines.length) } as Record<string, string>} title={`每天从对局里最多拿 ${DAILY_CAP}，超出的不发`}>
             <i aria-hidden="true">⛔</i><span class="cs-lab">今日上限</span><b>−{r.capped}</b>

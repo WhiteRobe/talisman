@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { RoomConfig } from '../../shared/protocol';
 import { api } from '../api';
 import { SEAT_COLORS } from '../art';
@@ -55,6 +55,33 @@ function Qr({ text }: { text: string }) {
 }
 
 /** 顶部状态条：连接状态 + 当前在等谁和倒计时 */
+/** 对局中断线（断开超过 2.5 秒才显示）：盖一层半透明遮罩挡住操作，转圈 + 立即重连；连回来闪一下“已连回” */
+function ReconnectMask({ s }: { s: OnlineRoom }) {
+  const st = s.status.value;
+  const [back, setBack] = useState(false);
+  const was = useRef(st);
+  useEffect(() => {
+    if (was.current === 'closed' && st === 'open') {
+      setBack(true);
+      const t = setTimeout(() => setBack(false), 1600);
+      was.current = st;
+      return () => clearTimeout(t);
+    }
+    was.current = st;
+  }, [st]);
+  if (back) return <div class="reconn-ok" role="status">✓ 已连回</div>;
+  if (st !== 'closed') return null;
+  return (
+    <div class="reconn-mask" role="alert">
+      <div class="reconn-card">
+        <i class="reconn-spin" aria-hidden="true">⟳</i>
+        <b>断线了，正在重连</b>
+        <button type="button" class="btn small primary" onClick={() => s.reconnect()}>⟳ 立即重连</button>
+      </div>
+    </div>
+  );
+}
+
 function OnlineHud({ s, names }: { s: OnlineRoom; names: string[] }) {
   const [, setTick] = useState(0);
   const waits = s.turn.value;
@@ -148,7 +175,12 @@ function RoomInner({ id }: { id: string }) {
     const leave = seated
       ? { to: '/online', label: '回大厅', note: '离开后 AI 代打', hint: '回到大厅（对局继续，你的座位由 AI 代打，回到房间就能接着玩）', confirm: '离开这局？你的座位 20 秒后由 AI 代打，从大厅回到这个房间就能接着玩。' }
       : { to: '/online', label: '回大厅', hint: '回到大厅' };
-    return <Board session={s} extra={extra} top={<OnlineHud s={s} names={names} />} leave={leave} />;
+    return (
+      <>
+        <Board session={s} extra={extra} top={<OnlineHud s={s} names={names} />} leave={leave} />
+        <ReconnectMask s={s} />
+      </>
+    );
   }
 
   const link = `${invite.base}/#/room/${room.id}`;

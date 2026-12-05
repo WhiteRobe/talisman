@@ -138,6 +138,12 @@ export class Conn<In, Out> {
     };
   }
 
+  /** 手动重连（断线遮罩上的“立即重连”）：连着的不动，断着的马上重试，不等退避 */
+  reconnect() {
+    if (this.ws?.readyState === WebSocket.OPEN && Date.now() - this.lastRx > DEAD_MS) this.drop();
+    else this.kick();
+  }
+
   send(m: Out) {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
     else this.queue.push(m);

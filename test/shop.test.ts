@@ -20,6 +20,8 @@ import { myCosmetics } from '../src/server/cosmetics';
 
 const base: EarnInput = { won: false, turns: 20, kills: 0, pvp: 0, talismans: 0, deaths: 1, alive: true, crown: false, opponents: 1, humans: 0, ai: 'adventurer', ending: 'command' };
 const db = () => new LocalDb(':memory:', 'migrations');
+/** 每日任务发的币（对局结算之外的收入，余额里要减掉它再比） */
+const dailySum = async (d: LocalDb, user: string) => Number((await d.app.first<{ n: number | null }>("SELECT SUM(amount) AS n FROM coin_ledger WHERE user_id = ? AND kind = 'daily'", user))?.n ?? 0);
 const NOW = Date.UTC(2026, 11, 4, 4); // 北京时间 2026-12-04 中午
 const give = (d: LocalDb, user: string, n: number, ref = `test:${n}:${Math.random()}`) =>
   d.app.run("INSERT INTO coin_ledger (user_id, ref, kind, amount, day, detail, at) VALUES (?, ?, 'earn', ?, 'x', '{}', 0)", user, ref, n);
@@ -92,7 +94,8 @@ describe('结算：幂等与每日上限', () => {
     expect(a.amount).toBe(36);
     expect(a.dup).toBeUndefined();
     const b = await creditEarn(d.app, 'u1', 'o:1', { ...base, won: true, kills: 9 }, NOW);
-    expect(b).toMatchObject({ amount: 36, dup: true, balance: 36 });
+    expect(b).toMatchObject({ amount: 36, dup: true });
+    expect(b.balance).toBe(36 + await dailySum(d, 'u1'));
     expect(b.calc.total).toBe(36);
     // 别人结算同一局不受影响
     expect((await creditEarn(d.app, 'u2', 'o:1', base, NOW)).amount).toBe(6);
@@ -113,7 +116,7 @@ describe('结算：幂等与每日上限', () => {
     expect(last!.today).toBe(DAILY_CAP);
     const next = await creditEarn(d.app, 'u1', 'r:tomorrow', base, NOW + 86400_000);
     expect(next.amount).toBe(6);
-    expect(next.balance).toBe(DAILY_CAP + 6);
+    expect(next.balance).toBe(DAILY_CAP + 6 + await dailySum(d, 'u1'));
   });
 
   it('在线对局：写战绩时给每个正式账号结算，同一房间只记一次', async () => {
@@ -126,7 +129,7 @@ describe('结算：幂等与每日上限', () => {
     await recordMatch(d.app, rec);
     await recordMatch(d.app, rec);
     const st = await shopState(d.app, 'u1', NOW);
-    expect(st.balance).toBe(36);
+    expect(st.balance).toBe(36 + await dailySum(d, 'u1'));
     expect(st.today).toBe(36);
   });
 });

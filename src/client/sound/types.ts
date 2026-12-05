@@ -25,7 +25,7 @@ export type Track =
   | 'dragon' | 'fire' | 'frost' | 'wraith' | 'ruin';
 
 /** 短乐句：关键时刻的 1–3 秒标志性旋律，播放时背景音乐让开 */
-export type Stinger = 'talisman' | 'crown' | 'death' | 'out' | 'toad' | 'levelup' | 'achievement' | 'reveal' | 'victory' | 'defeat';
+export type Stinger = 'talisman' | 'crown' | 'death' | 'out' | 'toad' | 'levelup' | 'achievement' | 'reveal' | 'victory' | 'defeat' | 'yourturn';
 
 export interface Mood {
   /** 有人登上王冠、末日倒计时快到了 */

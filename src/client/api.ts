@@ -1,3 +1,4 @@
+import type { BoardData, BoardId } from '../shared/leaderboard';
 import type { GameSetup } from '../engine/types';
 import type { HistoryEntry } from '../engine/game';
 import type { Me, RoomConfig } from '../shared/protocol';
@@ -62,6 +63,7 @@ export const api = {
   cosmetics: () => call<CosmeticsMine>('GET', '/api/cosmetics'),
   saveCosmetics: (e: Partial<Equip>) => call<CosmeticsMine>('PUT', '/api/cosmetics', e),
   shop: () => call<ShopState>('GET', '/api/shop'),
+  leaderboard: (board: BoardId) => call<BoardData>('GET', `/api/leaderboard?board=${board}`),
   ledger: () => call<LedgerRow[]>('GET', '/api/shop/ledger'),
   buy: (id: string, price: number) => call<{ ok: true; state: ShopState; item: string; price: number }>('POST', '/api/shop/buy', { id, price }),
   settleOffline: (setup: GameSetup, history: HistoryEntry[]) => call<CoinSettle>('POST', '/api/shop/settle', { setup, history }),

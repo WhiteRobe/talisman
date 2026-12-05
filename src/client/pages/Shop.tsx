@@ -92,6 +92,23 @@ export function ShopView() {
         <button type="button" class={`btn small ${showLedger ? 'on' : ''}`} onClick={() => setShowLedger(!showLedger)} title="收支记录">📜 记录</button>
       </section>
 
+      {st.daily && (
+        <section class="panel shop-daily" aria-label="今日任务">
+          <h3><i aria-hidden="true">📅</i>今日任务<small>每天 0 点换新 · 奖励不占对局上限</small></h3>
+          <div class="sd-list">
+            {st.daily.quests.map((q) => (
+              <div class={`sd-q ${q.done ? 'done' : ''}`}>
+                <i class="sd-ic" aria-hidden="true">{q.done ? '✓' : q.icon}</i>
+                <span class="sd-t">{q.text}</span>
+                <div class="sd-bar"><i style={{ width: `${(q.progress / q.goal) * 100}%` }} /></div>
+                <span class="sd-n">{q.progress}/{q.goal}</span>
+                <span class="sd-r"><Icon name="crown_coin" size={14} />{q.reward}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {showLedger && (
         <section class="panel shop-ledger">
           {!ledger ? <div class="empty-hint">加载中……</div> : !ledger.length ? <div class="empty-hint">还没有收支，打完一局就有了</div> : (

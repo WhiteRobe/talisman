@@ -19,7 +19,7 @@ const pv = (amt = 0.04) => jitter(1, amt);
 
 /** 各音效的电平修正（按试听台“测响度”的结果把峰值拉到差不多的水平） */
 const TRIM: Partial<Record<Sfx, number>> = { dice: 1.6, card: 1.6, flip: 1.6, coin: 1.6, clash: 2.5, impact: 2.5, step: 2, click: 2, hover: 2 };
-const STING_TRIM: Partial<Record<Stinger, number>> = { talisman: 2, levelup: 2, achievement: 2, reveal: 2, toad: 1.6, victory: 0.8, crown: 0.85 };
+const STING_TRIM: Partial<Record<Stinger, number>> = { talisman: 2, levelup: 2, achievement: 2, reveal: 2, toad: 1.6, victory: 0.8, crown: 0.85, yourturn: 2 };
 
 function trimmed(to: AudioNode, k = 1): AudioNode {
   if (k === 1) return to;
@@ -271,7 +271,7 @@ export function pageTurn(dur: number) {
 
 /** 各短乐句的长度（秒）：音乐让位这么久 */
 export const STINGER_LEN: Record<Stinger, number> = {
-  talisman: 2.6, crown: 3, death: 3.2, out: 2.6, toad: 1.6, levelup: 1.3, achievement: 1.9, reveal: 2.4, victory: 3.8, defeat: 3.4,
+  talisman: 2.6, crown: 3, death: 3.2, out: 2.6, toad: 1.6, levelup: 1.3, achievement: 1.9, reveal: 2.4, victory: 3.8, defeat: 3.4, yourturn: 1.2,
 };
 
 let lastSting = -1;
@@ -321,6 +321,15 @@ export function playStinger(name: Stinger) {
         v.tone(150, at, 0.15, 0.08, d, { type: 'square', slide: 0.55, filter: 900 });
         v.noise(at, 0.1, 0.07, d, { f: 500, q: 3 });
       }
+      break;
+    case 'yourturn':
+      // 轮到你：两声清亮的钟片 + 号角上行短句，比回合号角醒目、不抢音乐
+      v.glass(88, t, 0.03, d, 0.9);
+      v.glass(95, t + 0.12, 0.028, d, 1.1);
+      v.horn(67, t + 0.05, 0.16, 0.045, d);
+      v.horn(74, t + 0.2, 0.16, 0.048, d);
+      v.horn(79, t + 0.36, 0.55, 0.052, d);
+      v.pluck(79, t + 0.36, 0.08, d, { bright: 0.8, decay: 1.2 });
       break;
     case 'levelup':
       // 属性提升：快速上行的拨弦 + 号角短音 + 闪光

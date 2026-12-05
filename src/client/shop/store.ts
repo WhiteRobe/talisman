@@ -1,4 +1,5 @@
 // 商店的客户端状态：余额、价目表、今日精选、已买下的（服务端为准）。只有登录正式账号时才拉；买东西走 POST，成功后刷新宝库（已解锁的奖励）。
+import { DAILY, dailyText } from '../../shared/daily';
 import { signal } from '@preact/signals';
 import type { CoinSettle, LedgerRow, ShopState } from '../../shared/coins';
 import { REWARD } from '../../shared/rewards';
@@ -63,5 +64,6 @@ export async function loadLedger(): Promise<LedgerRow[]> {
 /** 交易记录一行的文字 */
 export function ledgerText(r: LedgerRow): string {
   if (r.kind === 'buy') return `买下【${REWARD[r.item ?? '']?.name ?? r.item}】`;
+  if (r.kind === 'daily') return `每日任务【${DAILY[r.ref.split(':')[2]] ? dailyText(DAILY[r.ref.split(':')[2]]) : '已完成'}】`;
   return r.ref.startsWith('r:') ? '在线对局结算' : '单机对局结算';
 }

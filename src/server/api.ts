@@ -10,6 +10,8 @@ import { myCosmetics, saveCosmetics } from './cosmetics';
 import { sanitizeConfig } from './room';
 import { buyItem, ledgerOf, settledOf, settleOffline, shopState } from './shop';
 import { ADMIN_ID, ADMIN_NAME, debugOp } from './debug';
+import { leaderboard } from './leaderboard';
+import { BOARDS, type BoardId } from '../shared/leaderboard';
 import type { AppDb, Identity } from './types';
 
 /**
@@ -107,6 +109,16 @@ export async function handleApi(req: Request, b: Backend, path: string, ip: stri
     if (!(await b.rateLimit('guest:' + ip, 30))) return fail('操作太频繁，请稍后再试', 429);
     const n = crypto.getRandomValues(new Uint16Array(1))[0] % 10000;
     return login(req, b, { id: randomId('g_'), name: `游客${String(n).padStart(4, '0')}`, guest: true });
+  }
+
+  // 排行榜：登录正式账号后看（带上自己的名次）
+  if (path === '/api/leaderboard' && method === 'GET') {
+    const u = await currentUser(req, b.secret);
+    if (!u || u.guest) return fail('登录正式账号后才能看排行榜', 401);
+    if (!(await b.rateLimit('lb:' + u.id, 120))) return fail('操作太频繁，请稍后再试', 429);
+    const board = new URL(req.url).searchParams.get('board') as BoardId;
+    if (!BOARDS.some((x) => x.id === board)) return fail('没有这张榜');
+    return json(await leaderboard(b.db, board, u.id));
   }
 
   // 全站成就解锁率（不用登录）

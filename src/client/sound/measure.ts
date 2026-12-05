@@ -42,7 +42,7 @@ export async function measureAll(prefs: () => AudioPrefs, progress: (s: string) 
     eng.setMood({ tension: false, low: false });
   }
   eng.setMood({ tension: false, low: false });
-  const st: Stinger[] = ['talisman', 'crown', 'death', 'out', 'toad', 'levelup', 'achievement', 'reveal', 'victory', 'defeat'];
+  const st: Stinger[] = ['talisman', 'crown', 'death', 'out', 'toad', 'levelup', 'achievement', 'reveal', 'victory', 'defeat', 'yourturn'];
   for (const s of st) {
     progress(s);
     out.push({ name: `乐句:${s}`, ...(await render(4.5, prefs, () => eng.playStinger(s), 0, false)) });

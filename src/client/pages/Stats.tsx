@@ -11,6 +11,7 @@ import { StatsView } from '../stats/StatsView';
 import { AchievementsView } from './Achievements';
 import { VaultView } from './Vault';
 import { ShopView } from './Shop';
+import { LeaderboardView } from './Leaderboard';
 import { myEquip } from '../cosmetics/store';
 import { achAccount } from '../achievements/store';
 import { loadShop, shopState } from '../shop/store';
@@ -38,17 +39,18 @@ async function exportOnline(m: MatchRow) {
   }
 }
 
-/** 主页签：战绩（#/stats）、成就（#/achievements）、宝库（#/vault）、商店（#/shop） */
-const MAIN: { id: 'rec' | 'ach' | 'vault' | 'shop'; name: string; icon: string; path: string; online?: boolean }[] = [
+/** 主页签：战绩（#/stats）、成就（#/achievements）、宝库（#/vault）、商店（#/shop）、排行（#/rank） */
+const MAIN: { id: 'rec' | 'ach' | 'vault' | 'shop' | 'rank'; name: string; icon: string; path: string; online?: boolean }[] = [
   { id: 'rec', name: '战绩', icon: '📜', path: '/stats' },
   { id: 'ach', name: '成就', icon: '🏆', path: '/achievements', online: true },
   { id: 'vault', name: '宝库', icon: '💎', path: '/vault', online: true },
   { id: 'shop', name: '商店', icon: '🛒', path: '/shop', online: true },
+  { id: 'rank', name: '排行', icon: '🏅', path: '/rank', online: true },
 ];
 
 /** “我的”：账号相关的唯一入口（首页右上角点头像进来）。
  *  战绩 = 在线对局（登录用户）+ 本机已结束的单机对局，都能复盘，另有“统计”；成就、宝库、商店要登录正式账号（没登录时是登录引导 + 预览） */
-export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' }) {
+export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' | 'rank' }) {
   const [rows, setRows] = useState<MatchRow[] | null>(null);
   // 统计用的在线战绩（带统计列）：切到统计页签才拉；未登录为 null
   const [statRows, setStatRows] = useState<MatchStatRow[] | null | undefined>(undefined);
@@ -107,7 +109,7 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' }) {
           <Seg label="战绩" value={cur} set={(v) => (tab.value = v as 'list' | 'stats')} list={[['list', '对局列表'], ['stats', '统计']]} />
         </div>
       )}
-      {cur === 'ach' ? <AchievementsView /> : cur === 'vault' ? <VaultView /> : cur === 'shop' ? <ShopView /> : cur === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
+      {cur === 'rank' ? <LeaderboardView /> : cur === 'ach' ? <AchievementsView /> : cur === 'vault' ? <VaultView /> : cur === 'shop' ? <ShopView /> : cur === 'stats' ? <StatsView saves={saves} rows={mine ? statRows : null} myId={mine} /> : (
       <div class="home-grid">
         <section class="panel">
           <h2>在线对局</h2>

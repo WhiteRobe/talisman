@@ -15,6 +15,8 @@ export interface OnlineRoom extends GameSession {
   you: ReturnType<typeof signal<number | null>>;
   host: ReturnType<typeof signal<boolean>>;
   status: ReturnType<typeof signal<ConnStatus>>;
+  /** 断线时手动重连 */
+  reconnect: () => void;
   chat: ReturnType<typeof signal<{ from: string; text: string; at: number }[]>>;
   /** 当前在等谁（含倒计时） */
   turn: Signal<TurnWait[]>;
@@ -84,6 +86,7 @@ export function onlineSession(roomId: string): OnlineRoom {
     you,
     host,
     status,
+    reconnect: () => conn.reconnect(),
     chat,
     turn,
     clockSkew,

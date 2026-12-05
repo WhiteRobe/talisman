@@ -1,4 +1,4 @@
-// 卡牌插画映射（src/client/art.ts 的 artId）：自己有图优先，重复收录的牌用基础卡的图，术士任务牌共用通用任务图
+// 卡牌插画映射（src/client/art.ts 的 artId）：自己有图优先，重复收录的牌用基础卡的图，没画的术士任务牌退回通用任务图
 import { describe, expect, it } from 'vitest';
 import { artId } from '../src/client/art';
 import { CARD } from '../src/data';
@@ -25,9 +25,10 @@ describe('artId', () => {
       expect(CARD[to].en, `${id} → ${to}`).toBe(CARD[id].en);
     }
   });
-  it('术士任务牌共用通用任务图，大灾变的 q_cx_ 各用自己的', () => {
-    expect(artId('q_life')).toBe('warlock_quest');
-    expect(artId('q_fm_dragon')).toBe('warlock_quest');
+  it('术士任务牌各用自己的图（2026-12-05 起每张单独画了），没画的才退回通用任务图', () => {
+    expect(artId('q_life')).toBe('q_life');
+    expect(artId('q_fm_dragon')).toBe('q_fm_dragon');
     expect(artId('q_cx_hunt_them_down')).toBe('q_cx_hunt_them_down');
+    expect(artId('q_not_drawn_yet')).toBe('warlock_quest');
   });
 });

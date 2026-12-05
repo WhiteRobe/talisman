@@ -409,8 +409,26 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   }, [want, view?.active, view?.decision?.prompt]);
   // 每来一个新选择，轮盘重新展开
   useEffect(() => setDockMin(false), [view?.decision?.prompt, view?.seq]);
+  // 轮到你：自己的回合开始后第一次要你做决定时，播“轮到你”短乐句、屏幕四周泛起你的座位色光（窗口在后台时标签页标题闪烁）；
+  // 别人回合里问到你（响应、被攻击……）只轻轻叮一声。同一回合里接下来的选择不再提示
+  const turnSeen = useRef<string | null>(null);
+  const [myTurnFx, setMyTurnFx] = useState(0);
   useEffect(() => {
-    if (view?.decision && view.decision.tag === 'turnMenu') sfx('turn');
+    if (!view || view.phase !== 'play' || !view.decision || view.me === null || view.me === undefined) return;
+    if (view.active === view.me) {
+      const key = `${view.me}:${view.round}:${view.active}`;
+      if (turnSeen.current === key) {
+        if (view.decision.tag === 'turnMenu') sfx('turn');
+        return;
+      }
+      turnSeen.current = key;
+      stinger('yourturn');
+      setMyTurnFx((n) => n + 1);
+      flashTitle();
+    } else {
+      sfx('chime');
+      flashTitle();
+    }
   }, [view?.decision?.prompt, view?.seq]);
 
   // 快捷键：1–9 选择选项，空格选第一个，Esc 关闭弹窗 / 收起总结 / 收起托盘，L 开关日志，? 打开快捷键说明。
@@ -613,6 +631,9 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
               </div>
             )}
           </nav>
+          {myTurnFx > 0 && fxLevel('turn') > 0 && view.me !== null && view.me !== undefined && (
+            <div key={'mt' + myTurnFx} class="myturn-glow" aria-hidden="true" style={{ '--seat': SEAT_COLORS[view.me], '--k': String(fxLevel('turn')) } as Record<string, string>} />
+          )}
           {active && view.phase === 'play' && (
             <div key={`${active.seat}-${myTurn}`} class={`turn-banner ${myTurn ? 'mine' : ''} ${fxLevel('turn') ? '' : 'still'}`}>
               {/* 别人回合里问到你（响应、被攻击时重掷……）：写清楚是谁的回合 */}
@@ -992,6 +1013,23 @@ function SetRow({ icon, label, hint, children }: { icon: string; label: string; 
   );
 }
 
+/** 窗口在后台时，标签页标题闪“⚔ 轮到你了”，回到窗口就停 */
+let titleTimer: ReturnType<typeof setInterval> | undefined;
+function flashTitle() {
+  if (document.visibilityState === 'visible' || titleTimer) return;
+  const base = document.title;
+  let on = false;
+  titleTimer = setInterval(() => { on = !on; document.title = on ? '⚔ 轮到你了' : base; }, 900);
+  const stop = () => {
+    if (document.visibilityState !== 'visible') return;
+    clearInterval(titleTimer);
+    titleTimer = undefined;
+    document.title = base;
+    document.removeEventListener('visibilitychange', stop);
+  };
+  document.addEventListener('visibilitychange', stop);
+}
+
 /** 悔一步：设置里开了“悔棋前二次确认”时，第一次点只是亮出“再点确认”，3 秒内再点一次才撤回 */
 function useUndoConfirm(undo?: () => void): [armed: boolean, press: () => void] {
   const [armed, setArmed] = useState(false);
@@ -1028,6 +1066,19 @@ function Hud({ undo, onManual, leave }: { undo?: () => void; onManual: () => voi
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open]);
   const [armed, pressUndo] = useUndoConfirm(undo);
+  // Ctrl / ⌘ + Z：悔一步（输入框里不抢）
+  useEffect(() => {
+    if (!undo) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+      const t = (e.target as HTMLElement)?.tagName;
+      if (t === 'INPUT' || t === 'TEXTAREA') return;
+      e.preventDefault();
+      pressUndo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const snd = audioPrefs.value.music || audioPrefs.value.sfx;
   const close = () => setOpen(false);
   // 合上时面板多留一会儿，往齿轮那边翻回去（纸张展开强度 0 时直接消失）
@@ -1051,7 +1102,7 @@ function Hud({ undo, onManual, leave }: { undo?: () => void; onManual: () => voi
           <button class="hs-main" onClick={() => { close(); openSettings(); }}>⚙ 设置<em>›</em></button>
         </div>
       )}
-      {undo && <button class={`hud-undo ${armed ? 'armed' : ''}`} title={armed ? '再点一次确认悔棋' : '撤回你刚才的选择'} onClick={pressUndo}>↶<small>{armed ? '确认？' : '悔一步'}</small></button>}
+      {undo && <button class={`hud-undo ${armed ? 'armed' : ''}`} title={armed ? '再点一次确认悔棋' : '撤回你刚才的选择（Ctrl / ⌘ + Z）'} onClick={pressUndo}>↶<small>{armed ? '确认？' : '悔一步'}</small></button>}
       <button aria-label={`倍速 ${speedLabel()}`} class={`hud-speed ${undo ? '' : 'solo'} ${prefs.value.turbo && prefs.value.speed ? 'turbo' : ''}`} title="倍速：加快动画和 AI 的动作（点一下切换；♾️ 超级快进）" onClick={nextSpeed}>⏩<small>{speedLabel()}</small></button>
       <button class="hud-gear" title="快捷菜单：倍速、声音、悔棋、手册、设置" aria-label="快捷菜单" aria-expanded={open} onClick={() => setOpen(!open)}>⚙</button>
     </div>

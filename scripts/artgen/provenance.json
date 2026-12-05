@@ -4191,6 +4191,10 @@
   "by": "codex",
   "at": "2026-12-02T21:39:43.495Z"
  },
+ "cards/q_city": {
+  "by": "codex",
+  "at": "2026-12-05T03:16:44.858Z"
+ },
  "cards/q_cx_champion_of_the_people": {
   "by": "codex",
   "at": "2026-12-03T02:29:51.360Z"
@@ -4214,6 +4218,146 @@
  "cards/q_cx_witness_strange": {
   "by": "codex",
   "at": "2026-12-03T02:29:51.366Z"
+ },
+ "cards/q_enemy": {
+  "by": "codex",
+  "at": "2026-12-05T03:13:44.854Z"
+ },
+ "cards/q_fate": {
+  "by": "codex",
+  "at": "2026-12-05T03:14:02.802Z"
+ },
+ "cards/q_fm_alchemist": {
+  "by": "codex",
+  "at": "2026-12-05T03:24:00.456Z"
+ },
+ "cards/q_fm_animal": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:50.997Z"
+ },
+ "cards/q_fm_armour": {
+  "by": "codex",
+  "at": "2026-12-05T03:17:56.922Z"
+ },
+ "cards/q_fm_black_knight": {
+  "by": "codex",
+  "at": "2026-12-05T03:27:38.904Z"
+ },
+ "cards/q_fm_dragon": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:51.387Z"
+ },
+ "cards/q_fm_enchantress": {
+  "by": "codex",
+  "at": "2026-12-05T03:27:38.149Z"
+ },
+ "cards/q_fm_followers2": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:38.319Z"
+ },
+ "cards/q_fm_gain_craft": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:39.019Z"
+ },
+ "cards/q_fm_gain_str": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:39.321Z"
+ },
+ "cards/q_fm_give_gold": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:50.638Z"
+ },
+ "cards/q_fm_life": {
+  "by": "codex",
+  "at": "2026-12-05T03:23:34.366Z"
+ },
+ "cards/q_fm_lose_craft": {
+  "by": "codex",
+  "at": "2026-12-05T03:23:33.934Z"
+ },
+ "cards/q_fm_lose_str": {
+  "by": "codex",
+  "at": "2026-12-05T03:23:34.793Z"
+ },
+ "cards/q_fm_monster": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:51.727Z"
+ },
+ "cards/q_fm_mystic": {
+  "by": "codex",
+  "at": "2026-12-05T03:27:39.308Z"
+ },
+ "cards/q_fm_objects2": {
+  "by": "codex",
+  "at": "2026-12-05T03:20:38.699Z"
+ },
+ "cards/q_fm_roll": {
+  "by": "codex",
+  "at": "2026-12-05T03:23:59.817Z"
+ },
+ "cards/q_fm_sentinel": {
+  "by": "codex",
+  "at": "2026-12-05T03:17:56.212Z"
+ },
+ "cards/q_fm_skip2": {
+  "by": "codex",
+  "at": "2026-12-05T03:24:00.133Z"
+ },
+ "cards/q_fm_spirit": {
+  "by": "codex",
+  "at": "2026-12-05T03:23:33.446Z"
+ },
+ "cards/q_fm_tavern": {
+  "by": "codex",
+  "at": "2026-12-05T03:27:40.140Z"
+ },
+ "cards/q_fm_temple": {
+  "by": "codex",
+  "at": "2026-12-05T03:23:59.453Z"
+ },
+ "cards/q_fm_trophy7": {
+  "by": "codex",
+  "at": "2026-12-05T03:17:56.610Z"
+ },
+ "cards/q_fm_weapon": {
+  "by": "codex",
+  "at": "2026-12-05T03:17:57.242Z"
+ },
+ "cards/q_follower": {
+  "by": "codex",
+  "at": "2026-12-05T03:13:45.167Z"
+ },
+ "cards/q_glade": {
+  "by": "codex",
+  "at": "2026-12-05T03:16:45.191Z"
+ },
+ "cards/q_gold2": {
+  "by": "codex",
+  "at": "2026-12-05T03:14:01.699Z"
+ },
+ "cards/q_gold3": {
+  "by": "codex",
+  "at": "2026-12-05T03:13:45.478Z"
+ },
+ "cards/q_life": {
+  "by": "codex",
+  "at": "2026-12-05T03:13:44.174Z"
+ },
+ "cards/q_magic": {
+  "by": "codex",
+  "at": "2026-12-05T03:14:02.045Z"
+ },
+ "cards/q_spell": {
+  "by": "codex",
+  "at": "2026-12-05T03:14:02.340Z"
+ },
+ "cards/q_trophy_craft": {
+  "by": "codex",
+  "at": "2026-12-05T03:16:44.551Z"
+ },
+ "cards/q_trophy_str": {
+  "by": "codex",
+  "at": "2026-12-05T03:16:44.123Z"
  },
  "cards/qr_a_familiar_prize": {
   "by": "codex",
@@ -7510,6 +7654,378 @@
  "ui/icons/yes": {
   "by": "codex",
   "at": "2026-12-02T16:38:16.709Z"
+ },
+ "ui/medals/ach_align_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:52.527Z"
+ },
+ "ui/medals/ach_big_hit_20": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:51.720Z"
+ },
+ "ui/medals/ach_bounty_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:18.282Z"
+ },
+ "ui/medals/ach_casts_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:02.641Z"
+ },
+ "ui/medals/ach_casts_200": {
+  "by": "codex",
+  "at": "2026-12-05T04:02:01.437Z"
+ },
+ "ui/medals/ach_casts_50": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:59.908Z"
+ },
+ "ui/medals/ach_chars_10": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:50.759Z"
+ },
+ "ui/medals/ach_chars_all": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:54.729Z"
+ },
+ "ui/medals/ach_chars_base": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:52.295Z"
+ },
+ "ui/medals/ach_clutch": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:38.080Z"
+ },
+ "ui/medals/ach_comeback": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:49.276Z"
+ },
+ "ui/medals/ach_craft_12": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:27.591Z"
+ },
+ "ui/medals/ach_deep_both": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:26.237Z"
+ },
+ "ui/medals/ach_deep_ruler": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:24.526Z"
+ },
+ "ui/medals/ach_demon_lord_hit": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:42.397Z"
+ },
+ "ui/medals/ach_destiny_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:21.770Z"
+ },
+ "ui/medals/ach_die_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:32.235Z"
+ },
+ "ui/medals/ach_dragon_king": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:41.174Z"
+ },
+ "ui/medals/ach_dragon_tower": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:29.884Z"
+ },
+ "ui/medals/ach_end_blood_moon": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:08.533Z"
+ },
+ "ui/medals/ach_end_cataclysm": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:17.371Z"
+ },
+ "ui/medals/ach_end_city": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:00.863Z"
+ },
+ "ui/medals/ach_end_dragon": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:13.965Z"
+ },
+ "ui/medals/ach_end_dungeon": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:56.701Z"
+ },
+ "ui/medals/ach_end_firelands": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:10.460Z"
+ },
+ "ui/medals/ach_end_frostmarch": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:59.115Z"
+ },
+ "ui/medals/ach_end_harbinger": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:12.007Z"
+ },
+ "ui/medals/ach_end_highland": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:02.642Z"
+ },
+ "ui/medals/ach_end_nether_realm": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:15.672Z"
+ },
+ "ui/medals/ach_end_sacred_pool": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:06.579Z"
+ },
+ "ui/medals/ach_end_woodland": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:04.462Z"
+ },
+ "ui/medals/ach_endings_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:44.030Z"
+ },
+ "ui/medals/ach_endings_5": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:18.712Z"
+ },
+ "ui/medals/ach_extra_turn": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:45.704Z"
+ },
+ "ui/medals/ach_fate_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:04.355Z"
+ },
+ "ui/medals/ach_fate_free_win": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:00.328Z"
+ },
+ "ui/medals/ach_first_buy": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:46.149Z"
+ },
+ "ui/medals/ach_first_crown": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:30.476Z"
+ },
+ "ui/medals/ach_first_fight": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:27.072Z"
+ },
+ "ui/medals/ach_first_game": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:25.332Z"
+ },
+ "ui/medals/ach_first_quest": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:47.598Z"
+ },
+ "ui/medals/ach_first_spell": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:44.916Z"
+ },
+ "ui/medals/ach_first_talisman": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:28.469Z"
+ },
+ "ui/medals/ach_first_win": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:32.195Z"
+ },
+ "ui/medals/ach_followers_5": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:24.003Z"
+ },
+ "ui/medals/ach_games_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:36.213Z"
+ },
+ "ui/medals/ach_games_200": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:55.276Z"
+ },
+ "ui/medals/ach_games_50": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:38.172Z"
+ },
+ "ui/medals/ach_gold_15": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:10.766Z"
+ },
+ "ui/medals/ach_ice_queen_hit": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:40.901Z"
+ },
+ "ui/medals/ach_kills_100": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:43.431Z"
+ },
+ "ui/medals/ach_kills_25": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:41.516Z"
+ },
+ "ui/medals/ach_kills_500": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:58.392Z"
+ },
+ "ui/medals/ach_light_win": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:51.031Z"
+ },
+ "ui/medals/ach_long_game": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:53.857Z"
+ },
+ "ui/medals/ach_magic_lamp": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:33.207Z"
+ },
+ "ui/medals/ach_nether_hunt": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:36.282Z"
+ },
+ "ui/medals/ach_no_hurt_crown": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:55.045Z"
+ },
+ "ui/medals/ach_objects_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:22.097Z"
+ },
+ "ui/medals/ach_one_talisman": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:31.735Z"
+ },
+ "ui/medals/ach_pandora": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:38.251Z"
+ },
+ "ui/medals/ach_petrified": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:47.657Z"
+ },
+ "ui/medals/ach_poor_win": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:49.429Z"
+ },
+ "ui/medals/ach_psy_only_win": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:58.347Z"
+ },
+ "ui/medals/ach_psy_win_5": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:53.616Z"
+ },
+ "ui/medals/ach_pvp_25": {
+  "by": "codex",
+  "at": "2026-12-05T04:02:03.303Z"
+ },
+ "ui/medals/ach_pvp_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:49.730Z"
+ },
+ "ui/medals/ach_pvp_win": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:39.682Z"
+ },
+ "ui/medals/ach_quests_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:02:05.164Z"
+ },
+ "ui/medals/ach_quick_crown": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:56.541Z"
+ },
+ "ui/medals/ach_reaper_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:30.726Z"
+ },
+ "ui/medals/ach_regions_5": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:33.824Z"
+ },
+ "ui/medals/ach_scales_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:28.090Z"
+ },
+ "ui/medals/ach_shop_5": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:09.235Z"
+ },
+ "ui/medals/ach_slay_dark_lord": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:16.445Z"
+ },
+ "ui/medals/ach_slay_eagle_king": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:20.076Z"
+ },
+ "ui/medals/ach_spells_4": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:06.104Z"
+ },
+ "ui/medals/ach_str_12": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:25.711Z"
+ },
+ "ui/medals/ach_str_craft_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:07.861Z"
+ },
+ "ui/medals/ach_streak_10": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:36.600Z"
+ },
+ "ui/medals/ach_streak_5": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:35.121Z"
+ },
+ "ui/medals/ach_talisman_3": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:20.406Z"
+ },
+ "ui/medals/ach_talismans_20": {
+  "by": "codex",
+  "at": "2026-12-05T04:02:07.152Z"
+ },
+ "ui/medals/ach_toad_win": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:29.101Z"
+ },
+ "ui/medals/ach_upset_5": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:33.543Z"
+ },
+ "ui/medals/ach_werewolf": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:34.603Z"
+ },
+ "ui/medals/ach_win_evil": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:47.488Z"
+ },
+ "ui/medals/ach_win_good": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:43.614Z"
+ },
+ "ui/medals/ach_win_neutral": {
+  "by": "codex",
+  "at": "2026-12-05T03:59:45.779Z"
+ },
+ "ui/medals/ach_wins_10": {
+  "by": "codex",
+  "at": "2026-12-05T04:00:39.705Z"
+ },
+ "ui/medals/ach_wins_50": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:56.972Z"
+ },
+ "ui/medals/ach_wonchars_4": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:12.968Z"
+ },
+ "ui/medals/ach_wonchars_base": {
+  "by": "codex",
+  "at": "2026-12-05T04:01:14.528Z"
  },
  "ui/standees/alchemist_char": {
   "by": "codex",
