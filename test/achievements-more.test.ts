@@ -196,8 +196,8 @@ describe('第二批奖励', () => {
     expect(n('name')).toBeGreaterThanOrEqual(8);
     expect(n('land')).toBeGreaterThanOrEqual(6);
     expect(n('aura')).toBeGreaterThanOrEqual(5);
-    // 成就奖励的替换立绘 12 张（商店专属的另算）
-    expect(REWARDS.filter((r) => r.kind === 'portrait' && !r.shop).length).toBe(12);
+    // 赢局解锁的替换立绘：第一批 12 张 + 第二批 58 张（商店专属的另算）
+    expect(REWARDS.filter((r) => r.kind === 'portrait' && !r.shop).length).toBe(70);
     for (const r of REWARDS) expect(sourceText(r.id), r.id).not.toBe('');
   });
 

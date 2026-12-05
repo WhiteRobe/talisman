@@ -13,7 +13,6 @@ worker-configuration.d.ts
 dist-art/
 docs/ref/private/
 art-src/
-art/
+/art/
 assets-src/
-public/art/
 /data/

@@ -22,7 +22,7 @@ interface BoardPrefs {
  * - ambient（开 / 简 / 关）→ fx（已有 fx 时以 fx 为准），然后去掉 ambient；
  * - fx 里的数值夹到 0–1，不是数字的分项丢掉；
  * - boardScene（旧版按版图选风景）：'classic' 占位 → boardPlaceholder（开发模式的调试开关），指定的候选不再保留（画风改由成就奖励决定），然后去掉 boardScene；
- * - boardStyle 不是 'classic' / 'redrawn' 的去掉（回到缺省经典）；
+ * - boardStyle 不是 'classic' / 'redrawn' 的去掉（回到缺省的重绘）；
  * - 其余字段原样保留。
  */
 export function migratePrefs<T extends { ambient?: Amb; fx?: FxPrefs } & BoardPrefs>(raw: T): { prefs: T; changed: boolean } {

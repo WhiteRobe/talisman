@@ -148,9 +148,9 @@ function BoardCards() {
   );
 }
 
-/** 恢复本页默认：全部换回默认外观（版图风格回到经典） */
+/** 恢复本页默认：全部换回默认外观（版图风格回到晨雾） */
 export function resetLook() {
-  void pickBoardStyle('classic');
+  void pickBoardStyle('mist');
   const cur = cosMine.value;
   if (!achAccount.value || !cur) return;
   const art = Object.fromEntries(Object.keys(cur.equip.art).map((c) => [c, '']));

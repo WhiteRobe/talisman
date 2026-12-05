@@ -21,7 +21,7 @@
 </div>
 
 > 非商业的爱好者复刻，仅供自娱。Talisman 的名称、规则与原版美术版权归 Games Workshop 及其授权方所有。
-> 本仓库**只有代码**，不含任何美术资源（原版扫描图、插画都不进 git），详见文末「美术资源」。
+> 仓库里有代码和游戏运行要用的全部图片（`public/art/`，约 100 MB），拉下来就能跑；生成用的原图不在仓库里，详见文末「美术资源」。
 
 ---
 
@@ -268,11 +268,10 @@ docs/          设计文档、调研、裁定记录
 
 ### 美术资源
 
-仓库**不包含**任何图片资源（`public/art/`、`art-src/` 都在 `.gitignore` 里）：原版版图扫描图有版权，AI 生成的插画体积也很大（原图约 10 GB）。
-
-- **没有美术也能跑起来**：先运行 `npx tsx scripts/art-manifest.ts`，按你本地实际有的图片重新生成插画清单（仓库里提交的清单登记的是作者机器上的全部图片），之后图标和卡背走手绘 SVG 兜底，卡牌和角色显示文字与数值；但版图底图缺失时版图会是空的，体验不完整。
-- **自己生成**：有 Codex 账号（或 Cloudflare Workers AI）的话，可以用 `scripts/artgen/` 按清单重新生成插画、图标、立牌等，命令见 [`docs/ART.md`](docs/ART.md)。生成后放进 `public/art/`，`npm run deploy` / `npm run local` 会自动生成插画清单。
-- 版图重绘依赖原版扫描图作参考，需要你自己准备扫描图（放到 `public/art/board/`）。
+- **游戏运行用的图都在仓库里**：`public/art/`（约 100 MB、3700 张 webp，带低清预览和缩略图），拉下代码后 `npm run local` 或 `npm run deploy` 就是完整的样子。
+- **原图不在仓库里**：`art-src/`（约 11 GB 的 png 原图）只在重新加工时用，放在作者本机和备份里。
+- **版图默认是重绘的风景**（晨雾 / 暖阳 / 秋色）。「经典」是原版版图扫描图，版权归 Games Workshop，只在设置 → 装扮里手动选择时才用。
+- **自己重画**：有 Codex 账号的话，可以用 `scripts/artgen/` 按清单重新生成插画、图标、立牌等，命令见 [`docs/ART.md`](docs/ART.md)。生成后放进 `public/art/`，`npm run deploy` / `npm run local` 会自动更新插画清单。
 
 ---
 

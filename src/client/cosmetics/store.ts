@@ -39,7 +39,7 @@ export function boardStyleLock(k: BoardStyleKey): string {
 
 /** 当前的版图风格：经典，或装备着的画风（没解锁的算晨雾） */
 export const myBoardStyle = computed<BoardStyleKey>(() => {
-  if (prefs.value.boardStyle !== 'redrawn') return 'classic';
+  if (prefs.value.boardStyle === 'classic') return 'classic';
   const k = myEquip.value.board;
   return boardStyleOpen(k as BoardStyleKey) && k in BOARD_SCENE ? (k as BoardStyleKey) : 'mist';
 });

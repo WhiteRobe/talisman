@@ -12,7 +12,7 @@ describe('旧版图设置的迁移', () => {
     expect(a.prefs).toEqual({ boardStyle: 'redrawn' });
     expect(migratePrefs({ boardStyle: 'classic', boardScene: undefined }).prefs).toEqual({ boardStyle: 'classic' });
   });
-  it('不认识的 boardStyle 回到缺省经典；干净的设置不算改动', () => {
+  it('不认识的 boardStyle 回到缺省的重绘；干净的设置不算改动', () => {
     const bad = migratePrefs({ boardStyle: 'warm' as unknown as 'redrawn' });
     expect(bad.changed).toBe(true);
     expect('boardStyle' in bad.prefs).toBe(false);

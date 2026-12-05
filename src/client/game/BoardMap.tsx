@@ -234,7 +234,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   const geo = boardGeometry(board, rot, view.options.packs, !!view.ext.dragonChallenge);
   const RECTS = geo.rects;
   // 重绘版图：画好风景的版图（角落版图和主版图）换成 BoardArt（没画好的版图自动退回经典扫描图）
-  const redrawn = prefs.value.boardStyle === 'redrawn';
+  const redrawn = prefs.value.boardStyle !== 'classic';
   // 风景按版图画风（成就奖励，没解锁的退回晨雾）；开发模式可以用经典底图占位
   const scenePick = import.meta.env.DEV && prefs.value.boardPlaceholder ? SCENE_PLACEHOLDER : myBoardScene.value;
   // 主版图的覆盖区（龙之国度 / 大灾变）：重绘时叠覆盖风景，名牌显示覆盖后的格名（经典风格仍是下面的 SVG 标签）

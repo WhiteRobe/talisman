@@ -18,7 +18,7 @@ export function gameArtUrls(view: GameView): string[] {
   // 版图：主版图（全景）和每块启用的扩展版图单看时的底图；重绘风格换成风景和覆盖图
   const boards: BoardId[] = ['main', ...CORNERS.filter((b) => packs.includes(b))];
   if (packs.includes('dragon')) boards.push('tower');
-  const redrawn = prefs.value.boardStyle === 'redrawn';
+  const redrawn = prefs.value.boardStyle !== 'classic';
   for (const b of boards) {
     for (const im of boardGeometry(b, 0, packs).imgs) {
       const plan = redrawn && im.board ? redrawPlan(im.board as RedrawBoard, undefined, myBoardScene.value) : null;

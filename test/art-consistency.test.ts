@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHARACTERS } from '../src/data';
+import { REWARDS } from '../src/shared/rewards';
 import { ART_CHARS, ART_UI } from '../src/client/art-manifest';
 import { FIGURE_IDS } from '../src/client/game/pieces';
 import { promptOf, refOf, type UiManifest } from '../scripts/artgen/ui-gen';
@@ -45,11 +46,13 @@ describe('立牌与卡面', () => {
     }
   });
   it('替换立绘以原角色卡面为参考，保持人物身份', () => {
-    // 成就奖励 12 张 + 商店专属 8 张
-    const vs = prompts.items.filter((x) => x.kind === 'characters' && /_(scarred|gold|night|frost|royal)$/.test(x.id));
-    expect(vs.length).toBe(20);
+    // 每套替换立绘（第一批 20 套 + 第二批 118 套）都有提示词，参考图是原卡面
+    const keys = new Set(REWARDS.filter((r) => r.kind === 'portrait').map((r) => r.key));
+    const vs = prompts.items.filter((x) => x.kind === 'characters' && keys.has(x.id));
+    expect(vs.length).toBe(keys.size);
+    expect(keys.size).toBe(138);
     for (const v of vs) {
-      const base = v.id.replace(/_(scarred|gold|night|frost|royal)$/, '');
+      const base = REWARDS.find((r) => r.key === v.id)!.char!;
       expect(v.ref, v.id).toBe(`art-src/characters/${base}.trim.png`);
       expect(v.refNote).toMatch(/same character/);
       expect(v.prompt).toContain('Identity that must match the reference card');
