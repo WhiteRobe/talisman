@@ -858,7 +858,8 @@ register({
         return opts;
       },
       *turnAction(g, p, v) {
-        if (!v.startsWith('dg:')) return false;
+        // 龙扩展的回合菜单也用 dg: 前缀（dg:hunt、dg:luck……）：只认自己的选项，别的交给后面的钩子
+        if (v !== 'dg:door' && v !== 'dg:tunnel' && v !== 'dg:rune' && !v.startsWith('dg:use:')) return false;
         if (v === 'dg:door') {
           delete g.s.ext[`door${p.seat}`];
           g.moveTo(p, 'd1', '穿过地牢之门，来');

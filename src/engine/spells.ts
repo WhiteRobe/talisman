@@ -42,6 +42,13 @@ function usable(g: Game, p: Player, id: string): boolean {
   return false;
 }
 
+/** 这个回合开始类法术此刻有没有可用的目标（扩展法术按注册的 usable）：灯神代施放时用 */
+export function spellUsable(g: Game, p: Player, id: string): boolean {
+  const def = REG.spell[id];
+  if (def) return !def.usable || def.usable(g, p);
+  return usable(g, p, id);
+}
+
 const RATE: Record<string, number> = { acquisition: 0.2, alchemy: -0.3, destroy_magic: -0.4, destruction: -0.2, divination: -0.3, hex: -0.1, mesmerism: 0.2, temporal_warp: 0.3, healing: 0.1, nullify: -0.1, random: -0.3 };
 
 export function spellMenu(g: Game, p: Player, timing: Timing): Option[] {
