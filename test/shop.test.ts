@@ -138,6 +138,9 @@ describe('结算：幂等与每日上限', () => {
 function playOut(seed: number, level: 'novice' | 'adventurer' = 'adventurer'): { setup: GameSetup; history: { seat: number; v: string }[]; g: Game } {
   const setup: GameSetup = { seed, options: { ...DEFAULT_OPTIONS, raceToCrown: true, trophy: 3 }, seats: [{ name: '我', ai: false }, { name: 'AI', ai: true, ...(level === 'novice' ? { aiLevel: level } : {}) }], v: ENGINE_VERSION };
   const g = new Game(setup);
+  // AI 的随机性固定下来：同一个种子每次都打出同一局（不然偶尔会顺手完成每日任务，余额对不上）
+  let r = seed >>> 0 || 1;
+  g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
   for (let i = 0; i < 40000 && !g.over; i++) {
     const d = g.waiting.find((_, j) => g.answers[j] === undefined)!;
     if (g.submit(d.seat, aiChoose(g, d, d.seat === 1 ? level : 'adventurer'))) g.submit(d.seat, d.options[0].v);
@@ -159,7 +162,8 @@ describe('单机对局：服务端回放后结算', () => {
     expect(r.ref).toBe(`o:${game.setup.seed}`);
     // 重复上报（或悔棋后再打完）：不再回放、不重复发
     const again = await settleOffline(d.app, 'u1', { setup: game.setup, history: game.history.slice(0, -1) }, NOW);
-    expect(again).toMatchObject({ amount: expectTotal, dup: true, balance: expectTotal });
+    // 余额按第一次结算后的算（这局顺手完成每日任务时，任务奖励也在余额里）
+    expect(again).toMatchObject({ amount: expectTotal, dup: true, balance: r.balance });
   });
 
   it('对手是新手档 AI：回放校验通过，系数 ×0.8 写进明细', async () => {
