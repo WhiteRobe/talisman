@@ -62,13 +62,14 @@
 | 🏠 **局域网开服** | 一条命令在自己电脑上开服，同一 Wi-Fi 的手机、平板直接用浏览器加入，完全离线 |
 | 🎓 **新手友好** | 3 章剧本教学、图文规则手册、术语悬停解释、战斗胜率提示、推荐选项、落点风险预览 |
 | 🏆 **成就与外观** | 登录后记录成就和战绩，解锁骰子皮肤、卡背、版图画风、头像框、称号、击杀特效…… |
-| 💾 **存档与回放** | 本地存档导入导出；每局都能按「种子 + 选择」完整回放 |
+| 🪙 **金冠币、每日任务、排行榜** | 打完对局按胜负和表现拿金冠币，每天三个任务额外奖励；商店买商店专属外观和替换立绘；胜场、击败、成就点数、金冠币四张排行榜 |
+| 💾 **存档、悔棋与回放** | 本地存档导入导出；单机随时悔一步（Ctrl / ⌘ + Z）；每局都能按「种子 + 选择」完整回放 |
 
 ### 看一眼
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/home.webp" alt="首页"><br><sub><b>首页</b>：单机、在线、教学关一目了然</sub></td>
+<td width="50%"><img src="docs/screenshots/home.webp" alt="首页"><br><sub><b>首页</b>：单机、在线、教学关；右下图鉴和规则手册，右上角头像进「我的」</sub></td>
 <td width="50%"><img src="docs/screenshots/pick-character.webp" alt="选角色"><br><sub><b>选角色</b>：三选一，属性、出发地、阵营、能力都在卡上</sub></td>
 </tr>
 <tr>
@@ -81,13 +82,21 @@
 </tr>
 <tr>
 <td><img src="docs/screenshots/vault.webp" alt="宝库"><br><sub><b>宝库</b>：所有外观奖励，拿到的写明什么时候、从哪来，没拿到的写怎么拿</sub></td>
-<td><img src="docs/screenshots/achievements.webp" alt="成就"><br><sub><b>成就</b>：分类、稀有度、进度和奖励预览</sub></td>
+<td><img src="docs/screenshots/achievements.webp" alt="成就"><br><sub><b>成就</b>：手绘奖章、分类、稀有度、进度和奖励预览</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/shop.webp" alt="商店"><br><sub><b>商店</b>：打完对局拿金冠币，每日任务和今日精选，买骰子、卡背、特效、替换立绘</sub></td>
+<td><img src="docs/screenshots/leaderboard.webp" alt="排行榜"><br><sub><b>排行榜</b>：胜场、击败、成就点数、金冠币四张榜，前三名上领奖台</sub></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/look.webp" alt="装扮"><br><sub><b>装扮</b>：设置里从拥有的外观中挑着换上，带当场示范</sub></td>
+<td></td>
 </tr>
 </table>
 
 ### 重绘版图
 
-原版扫描图之外，所有版图都用 AI 按原版布局整块重绘过一遍，三种光线季节作为成就奖励解锁（「经典」原版画风随时可选）：
+所有版图都用 AI 按原版布局整块重绘过一遍，默认就用重绘版；三种光线季节作为成就奖励解锁（「经典」原版扫描图要在设置 → 装扮里手动选）：
 
 <div align="center">
 <img src="docs/screenshots/board-styles.webp" alt="主版图三档画风：晨雾、暖阳、秋色" width="900">
