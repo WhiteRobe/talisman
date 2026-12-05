@@ -47,8 +47,11 @@ export function rerollStakes(p: Player, mine: number, theirs: number, base: numb
  *    大灾变哨兵选战斗方式、虚空恶魔拿标记还是留战利品、治疗药水保随从、烈焰王冠路过时交出、吉普赛人 / 星盘避开别人抽到的事件、
  *    私人请柬换居民、拾荒选牌堆、星界幽魂 / 裂隙从任意弃牌堆挑牌等询问；回合菜单里收割者药剂、毁灭之杖、圣约瑟芬、
  *    德鲁伊法杖、占星师、寒冬之油的选项值也改了（any: 开头）。同样没有按版本号分支，旧存档回放到这些位置会错位。
+ * 7：生魂替身（W22）全部接入：被要求失去命运 / 力量 / 技巧、弃掉（含被杀死、焚毁）物品 / 随从 / 法术时，持有替身的角色多一次
+ *    “弃掉替身免掉这次”的询问；失去生命时弃替身改为免掉这次还没抵掉的全部生命（原来只免 1 条）。只有持有生魂替身的对局受影响：
+ *    没有替身时不多出任何决策、不多动随机数，v6 存档照常回放；持有替身的 v6 存档回放到这些位置会错位。
  */
-export const ENGINE_VERSION = 6;
+export const ENGINE_VERSION = 7;
 
 /** 结束当前角色的回合 */
 export class EndTurn {
@@ -145,6 +148,29 @@ function initialState(setup: GameSetup): GameState {
     extraTurns: 0,
     log: [],
   };
+}
+
+/** 生魂替身：AI 弃替身的门槛（损失估值） */
+const FETCH_WORTH = 2;
+/** 巴不得甩掉的随从（诅咒类）：失去它们不算损失，不值得弃替身 */
+const UNWANTED = ['fetch', 'cursed_by_a_hag', 'poltergeist', 'black_cat', 'deathstalker', 'false_prophet', 'gremlin', 'old_man_of_the_sea', 'haunt'];
+/** 生魂替身：失去这张牌的估值（物品 / 随从 2，法术 1；替身自己、诅咒类随从、受诅咒的物品 0） */
+export function cardWorth(c: CardInst): number {
+  if (UNWANTED.includes(c.id) || isCursed(c.id)) return 0;
+  return CARD[c.id]?.type === 'spell' ? 1 : 2;
+}
+/** 一组牌全部失去的估值 */
+export const lossWorth = (cs: CardInst[]) => cs.reduce((a, c) => a + cardWorth(c), 0);
+/** 从一组牌里自己挑 n 张失去的估值（挑最不值钱的） */
+export const pickWorth = (cs: CardInst[], n = 1) => cs.map(cardWorth).sort((a, b) => a - b).slice(0, n).reduce((a, b) => a + b, 0);
+/** 失去 n 点力量实际会少几点（努阿达的项环挡住时为 0） */
+export function strLoss(g: Game, p: Player, n = 1): number {
+  if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(g.s, {}, p)) return 0;
+  return Math.min(n, p.toad > 0 ? p.tStr : p.str);
+}
+/** 失去 n 点技巧实际会少几点 */
+export function craftLoss(p: Player, n = 1): number {
+  return Math.min(n, p.toad > 0 ? p.tCraft : p.craft);
 }
 
 export class Game {
@@ -660,6 +686,39 @@ export class Game {
   }
 
   // =====================================================================
+  // 生魂替身（W22）
+  // =====================================================================
+
+  /**
+   * 生魂替身：p 被外部效果要求失去生命 / 命运 / 力量 / 技巧，或弃掉自己的物品 / 随从 / 法术时，可以弃掉替身忽略整个效果。
+   * what 是这次效果的说法（“失去 1 点力量”）；worth 是损失的估值（力量 / 技巧 / 物品 / 随从每样 2，命运 / 法术每样 1），
+   * AI 在 worth ≥ 2 时用。返回 true 表示效果被忽略（调用方跳过整个效果）。
+   * 身上没有替身、或这次实际上没有损失（worth ≤ 0）时直接返回 false：不产生任何询问，也不动随机数。
+   * 自愿花费 / 交换 / 献祭、超出上限自己选的丢弃、用完即弃、随从按自己卡面离开、被别人拿走都不经过这里
+   */
+  *fetchSave(p: Player, what: string, worth = 2): Gen<boolean> {
+    if (worth <= 0 || !alive(p)) return false;
+    const f = p.followers.find((x) => x.id === 'fetch');
+    if (!f) return false;
+    if (!(yield* this.yesNo(p.seat, `弃掉生魂替身，免掉这次${what}？`, '弃掉替身', '不用', [worth >= FETCH_WORTH ? 0.6 : -0.1, 0], { resp: { src: 'fetch' } }))) return false;
+    yield* this.loseFollower(p, f, '生魂替身');
+    this.log(`${p.name} 弃掉【生魂替身】，免掉了这次${what}`, { seat: p.seat });
+    return true;
+  }
+
+  /** 被要求失去力量（生魂替身可以忽略）：只在真的会少力量时才问 */
+  *forceStr(p: Player, n = 1): Gen {
+    if (yield* this.fetchSave(p, `失去 ${n} 点力量`, strLoss(this, p, n) * 2)) return;
+    this.loseStr(p, n);
+  }
+
+  /** 被要求失去技巧（生魂替身可以忽略） */
+  *forceCraft(p: Player, n = 1): Gen {
+    if (yield* this.fetchSave(p, `失去 ${n} 点技巧`, craftLoss(p, n) * 2)) return;
+    yield* this.loseCraft(p, n);
+  }
+
+  // =====================================================================
   // 属性增减
   // =====================================================================
 
@@ -775,6 +834,8 @@ export class Game {
    */
   *loseLife(p: Player, n: number, why: string, opts: LoseOpts = {}): Gen<number> {
     let lost = 0;
+    // 生魂替身：同一次失去生命只问一次（拒绝之后后面的几条不再问）
+    let fetchAsked = !!opts.fetchAsked;
     const noObj = !!opts.rule?.noObjects;
     const noFol = !!opts.rule?.noFollowers;
     // 扩展：死亡契约（转嫁）、守护护符（内域每回合至多 1 条）、医疗包（掷 6 防止）
@@ -829,12 +890,13 @@ export class Game {
         }
         this.log(`【${cardName(faith.id)}】没能挡住（掷出 ${d}${plus ? `+${plus}` : ''}，需要 5 以上）`, { seat: p.seat });
       }
-      // 生魂替身：弃掉它忽略这次失去生命
-      const fetch = noFol ? undefined : p.followers.find((f) => f.id === 'fetch');
-      if (fetch && (yield* this.yesNo(p.seat, '要不要弃掉【生魂替身】，免掉这次失去生命？', '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'fetch', stakes: lifeStakes(p) } }))) {
+      // 生魂替身：弃掉它忽略这次效果——这次还没抵掉的生命一并免掉
+      const fetch = noFol || fetchAsked ? undefined : p.followers.find((f) => f.id === 'fetch');
+      if (fetch) fetchAsked = true;
+      if (fetch && (yield* this.yesNo(p.seat, `弃掉生魂替身，免掉这次失去 ${n - i} 条生命？`, '弃掉替身', '不用', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'fetch', stakes: lifeStakes(p, n - i) } }))) {
         yield* this.loseFollower(p, fetch, '生魂替身');
         this.log(`【${cardName(fetch.id)}】代 ${p.name} 承受了这次伤害`, { seat: p.seat });
-        continue;
+        break;
       }
       // 不朽者（天命）：每轮一次，花 1 点黑暗命运防止失去 1 条生命
       if (destiniesOf(p).includes('the_immortal') && spendDark(p) > 0 && this.s.ext[`immortal${p.seat}`] !== this.s.round

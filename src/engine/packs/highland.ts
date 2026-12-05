@@ -3,7 +3,7 @@
 import {
   CARD, EYRIE, HIGHLAND, HIGHLAND_ENTRANCE, HIGHLAND_GATE, HIGHLAND_GEMS, LOST_CITY, MIDDLE, MOUNTAIN_PASS, OUTER, RIDGEWAY, SPACE, SPACES,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, cardWorth, castSpell, lossWorth, pickWorth, spaceName } from '../game';
 import {
   alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellLimit, strength,
 } from '../stats';
@@ -141,11 +141,13 @@ function* lostCity(g: Game, p: Player): Gen {
   const val = (s: number) => (s <= 5 ? -0.8 : s === 6 ? -0.5 : 0.3 + (s - 7) * 0.12);
   const dice = yield* g.roll(p, 2, '失落之城', { rate: (d) => val(d[0] + d[1]) });
   const s = dice[0] + dice[1];
-  if (s === 2) yield* g.loseCraft(p, 1);
-  else if (s === 3) g.loseStr(p, 1);
+  if (s === 2) yield* g.forceCraft(p, 1);
+  else if (s === 3) yield* g.forceStr(p, 1);
   else if (s === 4) yield* g.loseLife(p, 1, '失落之城');
   else if (s === 5) {
     const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
+    // 生魂替身：随从和生命二选一的效果整体免掉（没有别的随从时直接走失去生命，在那里问）
+    if (fol.length && (yield* g.fetchSave(p, '失去 1 名随从或 1 条生命', Math.min(2, pickWorth(fol))))) return;
     const v = fol.length ? yield* g.ask(p.seat, 'choice', '失落之城：失去 1 名随从还是 1 条生命？', [{ v: 'life', label: '失去 1 条生命', rate: -0.5 }, ...fol.map((f) => ({ v: String(f.uid), label: `失去【${cardName(f.id)}】`, rate: -0.3 }))]) : 'life';
     if (v === 'life') yield* g.loseLife(p, 1, '失落之城');
     else yield* g.loseFollower(p, fol.find((f) => String(f.uid) === v)!, '失落之城');
@@ -471,6 +473,8 @@ register({
       g.log(`鹰巢先锋：${top.length} 张高地牌被放到了冒险牌堆顶`, { kind: 'warn' });
     },
     *hidden_chasm(g, p) {
+      const mounts = p.followers.filter((f) => MOUNTS.includes(kindOf(f.id)));
+      if (yield* g.fetchSave(p, `失去 ${mounts.length} 名坐骑随从`, lossWorth(mounts))) return;
       for (const f of [...p.followers]) if (MOUNTS.includes(kindOf(f.id))) {
         // 原文 “are killed”：按杀死随从结算（牧师、女武神可以阻止）
         if (!(yield* g.killFollower(p, f, '隐秘裂隙'))) g.log(`【${cardName(f.id)}】掉进了裂隙`, { kind: 'loss', seat: p.seat });
@@ -573,6 +577,7 @@ register({
         const list = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
         if (list.length) {
           const f = list[g.rand(list.length)];
+          if (yield* g.fetchSave(p, `被独眼巨人杀死【${cardName(f.id)}】`, cardWorth(f))) return;
           if (!(yield* g.killFollower(p, f, '独眼巨人'))) g.log(`独眼巨人杀死了【${cardName(f.id)}】`, { kind: 'loss', seat: p.seat });
           yield* g.fixObjects(p);
         }
@@ -580,6 +585,7 @@ register({
         const list = p.objects.filter((o) => !protectedObj(o));
         if (list.length) {
           const o = list[g.rand(list.length)];
+          if (yield* g.fetchSave(p, `被独眼巨人砸烂【${cardName(o.id)}】`, cardWorth(o))) return;
           dropCard(g, p, o);
           g.log(`独眼巨人砸烂了【${cardName(o.id)}】`, { kind: 'loss', seat: p.seat });
           yield* g.fixSpells(p);
@@ -625,6 +631,7 @@ register({
           g.toadify(p);
           throw new EndTurn('变成蟾蜍');
         }
+        if (d <= 3 && (yield* g.fetchSave(p, d === 2 ? '失去全部命运' : '失去 1 点命运', d === 2 ? p.fate : Math.min(1, p.fate)))) return;
         if (d === 2) p.fate = 0;
         else if (d === 3) p.fate = Math.max(0, p.fate - 1);
         else if (d <= 5) g.replenishFate(p, d - 3);
@@ -725,9 +732,20 @@ register({
     },
     *narrow_path(g, p) {
       const [d] = yield* g.roll(p, 1, '狭窄小径', { rate: (x) => (x[0] >= 3 ? 1 : -1) });
+      let asked = false;
+      let saved = false;
       for (const f of [...p.followers]) {
         const x = g.d6();
-        if (x <= 2 && !(yield* g.killFollower(p, f, '狭窄小径'))) g.log(`【${cardName(f.id)}】跌下了小径（掷出 ${x}）`, { kind: 'loss', seat: p.seat });
+        if (x > 2 || saved) continue;
+        // 生魂替身：第一名要跌下去、值得保的随从出现时问一次，免掉整个小径对随从的效果
+        if (!asked && cardWorth(f) > 0) {
+          asked = true;
+          if (yield* g.fetchSave(p, '在狭窄小径上失去随从', cardWorth(f))) {
+            saved = true;
+            continue;
+          }
+        }
+        if (!(yield* g.killFollower(p, f, '狭窄小径'))) g.log(`【${cardName(f.id)}】跌下了小径（掷出 ${x}）`, { kind: 'loss', seat: p.seat });
       }
       yield* g.fixObjects(p);
       if (d <= 2) yield* g.loseLife(p, 1, '跌落');
@@ -746,6 +764,7 @@ register({
       const dice = yield* g.roll(p, 2, '攀爬岩壁', { rate: (d) => (d[0] + d[1] < sum ? 1 : -1) });
       if (dice[0] + dice[1] < sum) return void g.log(`${p.name} 成功攀上了岩壁`, { seat: p.seat });
       const fol = p.followers.filter((f) => f.id !== 'cursed_by_a_hag');
+      if (fol.length && (yield* g.fetchSave(p, '失去 1 条生命或弃掉 1 名随从', Math.min(2, pickWorth(fol))))) return;
       const v = fol.length ? yield* g.ask(p.seat, 'choice', '岩壁：失去 1 条生命，还是弃掉 1 名随从？', [{ v: 'life', label: '失去 1 条生命', rate: -0.5 }, ...fol.map((f) => ({ v: String(f.uid), label: `弃掉【${cardName(f.id)}】`, rate: -0.3 }))]) : 'life';
       if (v === 'life') yield* g.loseLife(p, 1, '岩壁');
       else {

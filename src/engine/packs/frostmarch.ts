@@ -1,6 +1,6 @@
 // 扩展包：冰霜之地（The Frostmarch）。三张替代结局、4 名角色和全部卡牌效果。任务判定见 encounter.ts。
 import { CARD, MIDDLE, OUTER, RAFT_OPPOSITE, SPACES } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName, strLoss } from '../game';
 import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
@@ -152,6 +152,7 @@ register({
     },
     *fate_bound(g, p) {
       for (const q of g.living()) {
+        if (yield* g.fetchSave(q, '失去全部命运', q.fate)) continue;
         q.fate = 0;
       }
       g.log('所有角色失去了全部命运', { kind: 'warn' });
@@ -496,6 +497,8 @@ register({
       usable: (g, p, t) => !!t && 'str' in t && t.str > 0,
       rate: 0.3,
       *castOn(g, p, t) {
+        // 生魂替身：整个效果免掉（施法者也拿不到这点力量）
+        if (yield* g.fetchSave(t, `被 ${p.name} 吸走 1 点力量`, strLoss(g, t) * 2)) return;
         g.loseStr(t, 1);
         g.gainStr(p, 1);
       },

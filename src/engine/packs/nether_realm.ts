@@ -1,7 +1,7 @@
 // 扩展包：冥界（The Nether Realm）与促销卡。冥界牌堆、三张冥界结局（潘多拉魔盒、试炼长廊、狩猎）、冥界牌效果；
 // 促销：教官、二重身、谕令王冠 / 死亡之舞两张结局。
 import { CARD, NETHER_FORMS, PLAIN, SPACE } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, cardWorth, lossWorth } from '../game';
 import { alive, craft, hasObj, isChar, regionOf, strength } from '../stats';
 import type { CardInst, Player } from '../types';
 import { register } from '../registry';
@@ -145,14 +145,21 @@ register({
 
   event: {
     *aerochanter(g, p) {
-      for (const c of p.spells) g.discard(c, p);
-      p.spells = [];
-      for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) yield* g.loseLife(q, 1, '风咒师');
+      // 生魂替身：弃法术和失去生命是同一个效果，抽到的人问一次（免掉的话自己也不失去生命）
+      const saved = yield* g.fetchSave(p, `弃掉全部 ${p.spells.length} 个法术并失去 1 条生命`, p.spells.length + 2);
+      if (!saved) {
+        for (const c of p.spells) g.discard(c, p);
+        p.spells = [];
+      }
+      for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) if (q !== p || !saved) yield* g.loseLife(q, 1, '风咒师', { fetchAsked: q === p });
     },
     *hydrochanter(g, p) {
-      for (const c of [...p.followers]) yield* g.loseFollower(p, c, '水咒师');
-      yield* g.fixObjects(p);
-      for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) yield* g.loseLife(q, 1, '水咒师');
+      const saved = yield* g.fetchSave(p, `弃掉全部 ${p.followers.length} 名随从并失去 1 条生命`, lossWorth(p.followers) + 2);
+      if (!saved) {
+        for (const c of [...p.followers]) yield* g.loseFollower(p, c, '水咒师');
+        yield* g.fixObjects(p);
+      }
+      for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) if (q !== p || !saved) yield* g.loseLife(q, 1, '水咒师', { fetchAsked: q === p });
     },
     *pyrochanter(g, p) {
       for (const c of p.objects) g.discard(c, p);
@@ -188,6 +195,7 @@ register({
       *before(g, p) {
         if (!p.followers.length) return void (yield* g.loseLife(p, 1, '神庙幼龙'));
         const f = p.followers[g.rand(p.followers.length)];
+        if (yield* g.fetchSave(p, `【${cardName(f.id)}】被献给神庙幼龙`, cardWorth(f))) return;
         g.log(`【${cardName(f.id)}】被献给了神庙幼龙`, { kind: 'loss', seat: p.seat });
         yield* g.loseFollower(p, f, '神庙幼龙');
         yield* g.fixObjects(p);

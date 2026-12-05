@@ -230,6 +230,8 @@ function* eventEffect(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
     }
     case 'magical_vortex':
       for (const q of g.living()) {
+        // 生魂替身：被要求弃掉全部法术
+        if (yield* g.fetchSave(q, `弃掉全部 ${q.spells.length} 个法术`, q.spells.length)) continue;
         for (const sp of q.spells) g.discard(sp);
         q.spells = [];
       }

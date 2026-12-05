@@ -192,8 +192,8 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
       g.heal(target!);
       return;
     case 'nullify':
-      nullifyEffect(g, target!);
-      yield* hydraWindow(g, c.id, target!, function* (t) { nullifyEffect(g, t); });
+      yield* nullifyEffect(g, target!);
+      yield* hydraWindow(g, c.id, target!, (t) => nullifyEffect(g, t));
       return;
     case 'random':
       yield* randomEffect(g, target!);
@@ -223,7 +223,9 @@ function* hydraWindow(g: Game, id: string, first: Player, apply: (t: Player) => 
   }
 }
 
-export function nullifyEffect(g: Game, q: Player) {
+export function* nullifyEffect(g: Game, q: Player): Gen {
+  // 生魂替身：被要求弃掉全部法术
+  if (yield* g.fetchSave(q, `弃掉全部 ${q.spells.length} 个法术`, q.spells.length)) return;
   for (const x of q.spells) g.discard(x);
   q.spells = [];
   g.log(`${q.name} 的法术全部失效`, { kind: 'warn', seat: q.seat });
@@ -234,10 +236,12 @@ export function* randomEffect(g: Game, q: Player): Gen {
   g.log(`${q.name} 掷骰决定随机效果：${d}`, { kind: 'roll', seat: q.seat, dice: [d] });
   if (d === 1) g.toadify(q);
   else if (d === 2) {
+    if (yield* g.fetchSave(q, '失去所有获得的力量', (q.toad ? q.tStr : q.str) * 2)) return;
     if (q.toad) q.tStr = 0;
     else q.str = 0;
     g.log(`${q.name} 失去了所有获得的力量`, { kind: 'loss', seat: q.seat });
   } else if (d === 3) {
+    if (yield* g.fetchSave(q, '失去所有获得的技巧', (q.toad ? q.tCraft : q.craft) * 2)) return;
     if (q.toad) q.tCraft = 0;
     else q.craft = 0;
     g.log(`${q.name} 失去了所有获得的技巧`, { kind: 'loss', seat: q.seat });
@@ -291,9 +295,9 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
   if (!(yield* castSpell(g, q, c, false, p))) return false;
   if (c.id === 'nullify' || c.id === 'random') {
     const t = takeReflected(g) ? q : p;
-    if (c.id === 'nullify') nullifyEffect(g, t);
+    if (c.id === 'nullify') yield* nullifyEffect(g, t);
     else yield* randomEffect(g, t);
-    yield* hydraWindow(g, c.id, t, c.id === 'nullify' ? function* (x) { nullifyEffect(g, x); } : (x) => randomEffect(g, x));
+    yield* hydraWindow(g, c.id, t, c.id === 'nullify' ? (x) => nullifyEffect(g, x) : (x) => randomEffect(g, x));
     return false;
   }
   if (takeReflected(g)) {

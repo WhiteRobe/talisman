@@ -1,6 +1,6 @@
 // 遭遇：格子上的角色、抽牌、按遭遇编号结算卡牌、格子本身的效果。
 import { CARD, OUTER, MIDDLE, SPACE } from '../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, lifeStakes, castSpell, cardName, charName as charNameOf, spaceName } from './game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, lifeStakes, cardWorth, pickWorth, castSpell, cardName, charName as charNameOf, spaceName } from './game';
 import {
   spaceAt, alive, canOwn, capacity, isCursed, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
 } from './stats';
@@ -740,10 +740,21 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       if (mayNotRoll(p, 'chasm') && !(yield* g.yesNo(p.seat, '深渊：要不要掷骰？（你可以不掷）', '掷骰', '不掷（安全）', [p.followers.some((f) => f.id === 'cursed_by_a_hag' || f.id === 'poltergeist') ? 0.2 : -0.3, 0.1]))) return;
       const [d] = yield* g.roll(p, 1, '深渊', { rate: (x) => (x[0] <= 2 ? -1 : 0.3) });
       if (d <= 2) yield* g.loseLife(p, 1, '跌入深渊');
+      let saved = false;
+      let asked = false;
       for (const f of [...p.followers]) {
         const fd = g.d6();
         g.log(`为${cardName(f.id)}掷骰：${fd}`, { kind: 'roll', seat: p.seat, dice: [fd] });
-        if (fd <= 2 && !(yield* g.killFollower(p, f, '深渊'))) g.log(`${cardName(f.id)}跌入深渊`, { seat: p.seat });
+        if (fd > 2 || saved) continue;
+        // 生魂替身：第一名要跌下去、值得保的随从出现时问一次，免掉的是整个深渊对随从的效果
+        if (!asked && cardWorth(f) > 0) {
+          asked = true;
+          if (yield* g.fetchSave(p, '在深渊里失去随从', cardWorth(f))) {
+            saved = true;
+            continue;
+          }
+        }
+        if (!(yield* g.killFollower(p, f, '深渊'))) g.log(`${cardName(f.id)}跌入深渊`, { seat: p.seat });
       }
       yield* g.fixObjects(p);
       yield* g.fixSpells(p);
@@ -844,6 +855,7 @@ export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'templ
           g.log(`${p.name} 没有随从可以失去`);
           break;
         }
+        if (yield* g.fetchSave(p, '失去 1 名随从', pickWorth(list))) break;
         const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', '失去哪名随从？', list.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
         const f = list.find((x) => String(x.uid) === v)!;
         g.log(`${p.name} 失去了随从${cardName(f.id)}`, { seat: p.seat });
@@ -962,8 +974,8 @@ function* city(g: Game, p: Player): Gen {
     markVisit(p, 'enchantress');
     const d = yield* rogueRoll(g, p, '女魔法师', (x) => [0, -1, -0.3, -0.3, 0.5, 0.5, 0.6][x]);
     if (d === 1) g.toadify(p);
-    else if (d === 2) g.loseStr(p, 1);
-    else if (d === 3) yield* g.loseCraft(p, 1);
+    else if (d === 2) yield* g.forceStr(p, 1);
+    else if (d === 3) yield* g.forceCraft(p, 1);
     else if (d === 4) yield* g.gainCraft(p, 1);
     else if (d === 5) g.gainStr(p, 1);
     else yield* g.gainSpell(p, 1);

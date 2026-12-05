@@ -5,7 +5,7 @@ import {
   END_OF_DAYS_SPACES, HARBINGER_CHART, HARBINGER_EVENT_TERRAIN, HARBINGER_OMEN_SET_NAMES, HARBINGER_OMEN_SETS, PLAIN,
   RISE_OF_THE_DEAD_SPACE, SPACE, type OmenSet,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
+import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, cardWorth, castSpell, craftLoss, lifeStakes, lossWorth, pickWorth, spaceName, strLoss, takeReflected } from '../game';
 import {
   alive, craft, fateValue, hasFol, hasObj, hasTalisman, isChar, isCursed, isUndeadOrSpirit, kindOf, lifeValue, regionOf, spaceAt, spellImmune, spellLimit, strength, topOmen,
 } from '../stats';
@@ -47,8 +47,12 @@ const discardHere = (g: Game, p: Player, c: CardInst) => {
 function* killFollower(g: Game, q: Player, why: string, random = false): Gen {
   const list = q.followers;
   if (!list.length) return;
-  const v = random || list.length === 1 ? String(list[g.rand(list.length)].uid) : yield* g.ask(q.seat, 'drop', `${why}：失去哪名随从？`, list.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, q, f) })));
+  const pick = random || list.length === 1;
+  // 生魂替身：自己挑的先问（按最不值钱的那名估值），随机的抽中之后再问
+  if (!pick && (yield* g.fetchSave(q, `被${why}杀死 1 名随从`, pickWorth(list)))) return;
+  const v = pick ? String(list[g.rand(list.length)].uid) : yield* g.ask(q.seat, 'drop', `${why}：失去哪名随从？`, list.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, q, f) })));
   const f = list.find((x) => String(x.uid) === v)!;
+  if (pick && (yield* g.fetchSave(q, `被${why}杀死【${cardName(f.id)}】`, cardWorth(f)))) return;
   // 卡面都是“杀死”：牧师、女武神可以救下
   if (!(yield* g.killFollower(q, f, why))) g.log(`${q.name} 失去了随从【${cardName(f.id)}】（${why}）`, { kind: 'loss', seat: q.seat });
   yield* g.fixObjects(q);
@@ -57,8 +61,11 @@ function* killFollower(g: Game, q: Player, why: string, random = false): Gen {
 function* discardObject(g: Game, q: Player, why: string, random = false, followersToo = false): Gen {
   const list = [...q.objects, ...(followersToo ? q.followers : [])];
   if (!list.length) return;
-  const v = random || list.length === 1 ? String(list[g.rand(list.length)].uid) : yield* g.ask(q.seat, 'drop', `${why}：弃掉 1 ${followersToo ? '件物品或 1 名随从' : '件物品'}，选哪个？`, list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, q, o) })));
+  const pick = random || list.length === 1;
+  if (!pick && (yield* g.fetchSave(q, `弃掉 1 ${followersToo ? '件物品或 1 名随从' : '件物品'}（${why}）`, pickWorth(list)))) return;
+  const v = pick ? String(list[g.rand(list.length)].uid) : yield* g.ask(q.seat, 'drop', `${why}：弃掉 1 ${followersToo ? '件物品或 1 名随从' : '件物品'}，选哪个？`, list.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, q, o) })));
   const o = list.find((x) => String(x.uid) === v)!;
+  if (pick && (yield* g.fetchSave(q, `弃掉【${cardName(o.id)}】（${why}）`, cardWorth(o)))) return;
   g.log(`${q.name} 弃掉了【${cardName(o.id)}】（${why}）`, { kind: 'loss', seat: q.seat });
   yield* g.discardOwn(q, o, why);
   yield* g.fixObjects(q);
@@ -68,6 +75,7 @@ function* loseStrOrCraft(g: Game, q: Player, why: string): Gen {
   const s = q.toad > 0 ? q.tStr : q.str;
   const c = q.toad > 0 ? q.tCraft : q.craft;
   if (s <= 0 && c <= 0) return void g.log(`${q.name} 没有可失去的力量或技巧（${why}）`, { seat: q.seat });
+  if (yield* g.fetchSave(q, `失去 1 点力量或技巧（${why}）`, Math.max(strLoss(g, q), craftLoss(q)) * 2)) return;
   const v = s <= 0 ? 'craft' : c <= 0 ? 'str' : yield* g.ask(q.seat, 'choice', `${why}：失去 1 点力量还是技巧？`, [
     { v: 'str', label: '失去 1 点力量', rate: strength(g.s, q) < craft(g.s, q) ? -0.6 : -0.4 },
     { v: 'craft', label: '失去 1 点技巧', rate: craft(g.s, q) < strength(g.s, q) ? -0.6 : -0.4 },
@@ -302,23 +310,31 @@ function* omenArrive(g: Game, id: string): Gen {
     case 'omen_burnt_away':
       for (const q of who()) {
         const n = q.spells.length;
+        // 生魂替身：弃法术和随之失去的生命是同一个效果，问一次
+        if (n && (yield* g.fetchSave(q, `弃掉 ${n} 个法术并失去 ${n} 条生命`, n * 3))) continue;
         for (const c of q.spells) g.discard(c);
         q.spells = [];
-        if (n) yield* g.loseLife(q, n, '焚尽');
+        if (n) yield* g.loseLife(q, n, '焚尽', { fetchAsked: true });
       }
       return;
     case 'omen_fleeting_magic':
-      for (const q of who()) while (q.objects.filter((o) => CARD[o.id]?.type === 'magic').length > 1) {
-        const mo = q.objects.filter((o) => CARD[o.id]?.type === 'magic');
-        const v = yield* g.ask(q.seat, 'drop', '消逝的魔法：魔法物品只能留 1 件，弃掉哪一件？', mo.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, q, o) })));
-        const o = mo.find((x) => String(x.uid) === v)!;
-        q.objects = q.objects.filter((x) => x !== o);
-        g.discard(o);
-        yield* g.fixSpells(q);
+      for (const q of who()) {
+        const mo0 = q.objects.filter((o) => CARD[o.id]?.type === 'magic');
+        if (mo0.length > 1 && (yield* g.fetchSave(q, `弃掉 ${mo0.length - 1} 件魔法物品`, pickWorth(mo0, mo0.length - 1)))) continue;
+        while (q.objects.filter((o) => CARD[o.id]?.type === 'magic').length > 1) {
+          const mo = q.objects.filter((o) => CARD[o.id]?.type === 'magic');
+          const v = yield* g.ask(q.seat, 'drop', '消逝的魔法：魔法物品只能留 1 件，弃掉哪一件？', mo.map((o) => ({ v: String(o.uid), label: cardName(o.id), rate: -itemValue(g, q, o) })));
+          const o = mo.find((x) => String(x.uid) === v)!;
+          q.objects = q.objects.filter((x) => x !== o);
+          g.discard(o);
+          yield* g.fixSpells(q);
+        }
       }
       return;
     case 'omen_world_without_magic':
       for (const q of who()) {
+        const gone = [...q.spells, ...q.objects.filter((o) => CARD[o.id]?.type === 'magic')];
+        if (yield* g.fetchSave(q, '弃掉全部法术和魔法物品', lossWorth(gone))) continue;
         for (const c of [...q.spells, ...q.objects.filter((o) => CARD[o.id]?.type === 'magic')]) g.discard(c);
         q.spells = [];
         q.objects = q.objects.filter((o) => CARD[o.id]?.type !== 'magic');
@@ -344,7 +360,7 @@ function* omenArrive(g: Game, id: string): Gen {
       for (const sp of CIVILIZATION_FALLS_SPACES) placeTerrain(g, sp);
       return;
     case 'omen_doom':
-      for (const q of inHbRegion()) if (q.fate > 0) {
+      for (const q of inHbRegion()) if (q.fate > 0 && !(yield* g.fetchSave(q, '失去 1 点命运', 1))) {
         q.fate--;
         g.log(`${q.name} 失去 1 点命运（厄运）`, { kind: 'loss', seat: q.seat });
       }
@@ -551,6 +567,7 @@ register({
     },
     *fourth_sign(g) {
       for (const q of g.living()) {
+        if (yield* g.fetchSave(q, `失去全部 ${q.spells.length} 个法术`, q.spells.length)) continue;
         for (const c of q.spells) g.discard(c);
         q.spells = [];
       }
@@ -559,6 +576,7 @@ register({
     },
     *fifth_sign(g) {
       for (const q of g.living()) {
+        if (yield* g.fetchSave(q, '失去全部命运', q.fate)) continue;
         q.fate = 0;
         q.dark = 0;
       }
@@ -686,6 +704,7 @@ register({
     crypt_horror: {
       *onKill(g, p, c) {
         p.trophies.push(c);
+        if (yield* g.fetchSave(p, '失去全部命运和法术', p.fate + p.spells.length)) return;
         p.fate = 0;
         p.dark = 0;
         for (const s of p.spells) g.discard(s);
@@ -705,6 +724,7 @@ register({
         p.trophies.push(c);
         // 杀死全部随从，每杀死 1 名获得 1 条生命（被牧师 / 女武神救下的不算）
         let n = 0;
+        if (yield* g.fetchSave(p, '全部随从被吃掉', lossWorth(p.followers))) return;
         for (const f of [...p.followers]) if (!(yield* g.killFollower(p, f, '暴食恶魔'))) n++;
         if (n) {
           g.log(`${p.name} 的随从全被吃掉了`, { kind: 'loss', seat: p.seat });
@@ -741,7 +761,7 @@ register({
     putrid_zombie: {
       *onKill(g, p, c) {
         p.trophies.push(c);
-        if (p.followers.length) {
+        if (p.followers.length && !(yield* g.fetchSave(p, '全部随从被赶走', lossWorth(p.followers)))) {
           g.log(`腐烂僵尸的恶臭赶走了 ${p.name} 的随从`, { kind: 'loss', seat: p.seat });
           for (const f of [...p.followers]) yield* g.loseFollower(p, f, '腐烂僵尸');
           yield* g.fixObjects(p);
@@ -791,10 +811,11 @@ register({
       const [d] = yield* g.roll(p, 1, '异端天使', { rate: (x) => rate[x[0]] });
       if (d === 1) yield* discardOmen(g, '异端天使');
       else if (d === 2) {
+        if (yield* g.fetchSave(p, '失去 1 条生命或 1 点命运', p.fate > 0 ? 1 : 2)) return;
         if (p.fate > 0 && (p.lives <= 2 || (yield* g.yesNo(p.seat, '异端天使：失去 1 条生命还是 1 点命运？', '失去命运', '失去生命', [0.2, 0])))) {
           p.fate--;
           g.log(`${p.name} 失去 1 点命运`, { kind: 'loss', seat: p.seat });
-        } else yield* g.loseLife(p, 1, '异端天使');
+        } else yield* g.loseLife(p, 1, '异端天使', { fetchAsked: true });
       } else if (d === 3) g.setAlign(p, 'evil');
       else if (d === 4) g.setAlign(p, 'good');
       else if (d === 5) {
@@ -1242,7 +1263,7 @@ register({
         // 天界使者的灵能战斗：拿走落败者 1 点命运，代替通常的奖励
         if (g.s.ext.celestialDuel === win.seat) {
           delete g.s.ext.celestialDuel;
-          if (lose.fate > 0) {
+          if (lose.fate > 0 && !(yield* g.fetchSave(lose, `被 ${win.name} 拿走 1 点命运`, 1))) {
             lose.fate--;
             g.gainFate(win, 1);
             g.log(`${win.name} 拿走了 ${lose.name} 的 1 点命运`, { seat: win.seat });
@@ -1316,12 +1337,12 @@ register({
         if (!on(g) || !alive(p) || g.s.ext.giftCasting === p.seat) return;
         const om = omenOf(g, p);
         // 奥术反噬：施放法术后失去 1 条生命或 1 点命运
-        if (om === 'omen_arcane_feedback') {
+        if (om === 'omen_arcane_feedback' && !(yield* g.fetchSave(p, '失去 1 点命运或 1 条生命（奥术反噬）', p.fate > 0 ? 1 : 2))) {
           const fate = p.fate > 0 && (yield* g.yesNo(p.seat, '奥术反噬：失去 1 点命运还是 1 条生命？', '失去命运', '失去生命', [p.lives <= 2 ? 1 : 0.3, 0], { resp: { src: 'omen_arcane_feedback', stakes: lifeStakes(p) } }));
           if (fate) {
             p.fate--;
             g.log(`${p.name} 失去 1 点命运（奥术反噬）`, { kind: 'loss', seat: p.seat });
-          } else yield* g.loseLife(p, 1, '奥术反噬');
+          } else yield* g.loseLife(p, 1, '奥术反噬', { fetchAsked: true });
         }
         // 力量满溢：施放法术后立即获得 1 个法术（技巧允许时）
         if (om === 'omen_power_overwhelming' && alive(p) && p.spells.length < spellLimit(g.s, p)) yield* g.gainSpell(p, 1);

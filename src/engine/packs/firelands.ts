@@ -7,7 +7,7 @@ import {
   CARD, FIREPROOF, FIRELANDS_CONSCRIPT, FIRELANDS_IFRIT_ENEMIES, FIRELANDS_INVASION_TABLE, FIRELANDS_NO_TERRAIN_KINDS, FIRELANDS_TERRAIN_KIND, FIRELANDS_TERRAMORPH_TABLE,
   FIRELANDS_TOKENS, FIRELANDS_TRINKET_HOME, MIDDLE, OUTER, SPACE, SPACES,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, lifeStakes, spaceName, takeReflected } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, cardWorth, lifeStakes, pickWorth, spaceName, takeReflected } from '../game';
 import {
   alive, canOwn, craft, craftValue, fateValue, hasAmulet, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellImmune, spellLimit, strength, topOmen,
 } from '../stats';
@@ -76,8 +76,8 @@ function burnTop(g: Game, n: number) {
   deck.push(...keep);
   if (top.length > keep.length) g.log(`冒险牌堆顶的 ${top.length - keep.length} 张牌被焚毁了`, { kind: 'warn' });
 }
-/** 让角色焚毁自己的 1 张牌（物品 / 随从 / 法术），由他选择 */
-function* burnOwn(g: Game, p: Player, what: ('object' | 'follower' | 'spell')[], prompt: string): Gen<boolean> {
+/** 让角色焚毁自己的 1 张牌（物品 / 随从 / 法术），由他选择。fetch：可以弃生魂替身免掉（同一效果已经问过时传 false） */
+function* burnOwn(g: Game, p: Player, what: ('object' | 'follower' | 'spell')[], prompt: string, fetch = true): Gen<boolean> {
   const burnable = () => [
     ...(what.includes('object') ? p.objects : []),
     ...(what.includes('follower') ? p.followers.filter((f) => f.id !== 'cursed_by_a_hag') : []),
@@ -91,6 +91,7 @@ function* burnOwn(g: Game, p: Player, what: ('object' | 'follower' | 'spell')[],
     ...(what.includes('spell') ? p.spells : []),
   ].filter((c) => !isFireproof(c.id) && !ownerProof(g, p, ['object', 'magic'].includes(CARD[c.id]?.type) ? 'object' : 'other'));
   if (!list.length) return false;
+  if (fetch && (yield* g.fetchSave(p, `焚毁 1 ${what.map((k) => (k === 'object' ? '件物品' : k === 'follower' ? '名随从' : '个法术')).join('或 1 ')}`, pickWorth(list)))) return false;
   const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', prompt, list.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: -itemValue(g, p, c) })));
   const c = list.find((x) => String(x.uid) === v)!;
   p.objects = p.objects.filter((x) => x !== c);
@@ -236,10 +237,12 @@ register({
       *turnStart(g, p) {
         if (g.s.ext.flameCrown !== p.seat || !alive(p)) return;
         g.log(`${p.name} 头顶的烈焰王冠在燃烧`, { kind: 'warn', seat: p.seat });
-        yield* burnOwn(g, p, ['follower'], '烈焰王冠：焚毁哪名随从？');
-        yield* burnOwn(g, p, ['object'], '烈焰王冠：焚毁哪件物品？');
-        yield* burnOwn(g, p, ['spell'], '烈焰王冠：焚毁哪个法术？');
-        yield* g.loseLife(p, 1, '烈焰王冠');
+        // 生魂替身：随从、物品、法术各焚毁 1 张再失去 1 条生命，是同一个效果，问一次
+        if (yield* g.fetchSave(p, '被烈焰王冠焚毁随从、物品、法术各 1 张并失去 1 条生命', 4)) return;
+        yield* burnOwn(g, p, ['follower'], '烈焰王冠：焚毁哪名随从？', false);
+        yield* burnOwn(g, p, ['object'], '烈焰王冠：焚毁哪件物品？', false);
+        yield* burnOwn(g, p, ['spell'], '烈焰王冠：焚毁哪个法术？', false);
+        yield* g.loseLife(p, 1, '烈焰王冠', { fetchAsked: true });
       },
       *crownTurn() {
         return true;
@@ -299,8 +302,9 @@ register({
         return;
       }
       for (const q of g.living()) if (f[q.space]) {
-        yield* g.loseLife(q, 1, '火山喷发');
-        if (alive(q)) yield* burnOwn(g, q, ['object', 'follower', 'spell'], '火山喷发：焚毁你的哪张牌？');
+        if (yield* g.fetchSave(q, '失去 1 条生命并焚毁 1 张牌', 3)) continue;
+        yield* g.loseLife(q, 1, '火山喷发', { fetchAsked: true });
+        if (alive(q)) yield* burnOwn(g, q, ['object', 'follower', 'spell'], '火山喷发：焚毁你的哪张牌？', false);
       }
     },
     *ifrit_hoard(g, p) {
@@ -388,7 +392,7 @@ register({
         removeAt(g, p.space, c);
         g.s.spaces[t.space].cards.push(c);
         const fol = t.followers.filter((f) => f.id !== 'cursed_by_a_hag');
-        if (fol.length) {
+        if (fol.length && !(yield* g.fetchSave(t, '弃掉 1 名随从', pickWorth(fol)))) {
           const v = fol.length === 1 ? String(fol[0].uid) : yield* g.ask(t.seat, 'drop', '伊夫利特使者：弃掉哪名随从？', fol.map((f) => ({ v: String(f.uid), label: cardName(f.id) })));
           yield* g.loseFollower(t, fol.find((f) => String(f.uid) === v)!, '伊夫利特使者');
           yield* g.fixObjects(t);
@@ -443,12 +447,12 @@ register({
 
   stranger: {
     *nefarious_vizier(g, p, c) {
-      if (p.align === 'good') yield* g.loseCraft(p, 1);
+      if (p.align === 'good') yield* g.forceCraft(p, 1);
       else if (p.align === 'neutral') {
         if (yield* g.yesNo(p.seat, '奸邪维齐尔：变成邪恶，还是失去 1 点技巧？', '变成邪恶', '失去 1 点技巧', [0.2, 0])) {
           p.alignTurn = -1;
           g.setAlign(p, 'evil');
-        } else yield* g.loseCraft(p, 1);
+        } else yield* g.forceCraft(p, 1);
       } else {
         yield* g.gainCraft(p, 1);
         discardHere(g, p, c);
@@ -609,8 +613,12 @@ register({
     },
     *lava_pools(g, p) {
       const [d] = yield* g.roll(p, 1, '熔岩池', {});
-      if (d > craft(g.s, p)) yield* burnOwn(g, p, ['object'], '熔岩池：焚毁哪件物品？');
-      if (d > strength(g.s, p)) yield* burnOwn(g, p, ['follower'], '熔岩池：焚毁哪名随从？');
+      const obj = d > craft(g.s, p);
+      const fol = d > strength(g.s, p);
+      // 生魂替身：同一次掷骰的两项焚毁问一次
+      if (obj && fol && (yield* g.fetchSave(p, '焚毁 1 件物品和 1 名随从', pickWorth(p.objects) + pickWorth(p.followers)))) return;
+      if (obj) yield* burnOwn(g, p, ['object'], '熔岩池：焚毁哪件物品？', !fol);
+      if (fol) yield* burnOwn(g, p, ['follower'], '熔岩池：焚毁哪名随从？', !obj);
     },
     *house_of_wisdom(g, p) {
       const opts: Option[] = [{ v: 'none', label: '不进去', rate: 0 }];
@@ -687,6 +695,8 @@ register({
       usable: (g, p, t) => !!t && 'seat' in t && t.space === p.space,
       rate: 0.1,
       *castOn(g, p, t) {
+        // 生魂替身：失去全部命运和失去下一回合是同一个效果，一起免掉
+        if (yield* g.fetchSave(t, '失去全部命运和下一回合', Math.max(1, t.fate))) return true;
         t.fate = 0;
         t.dark = 0;
         yield* missTurn(g, t, false);
@@ -800,8 +810,11 @@ register({
           const opts: Option[] = [];
           if (p.str > 0) opts.push({ v: 'str', label: '失去 1 点力量', rate: p.spells.length >= spellLimit(g.s, p) ? 0.1 : -0.1 });
           if (p.craft > 0) opts.push({ v: 'craft', label: '失去 1 点技巧', rate: p.spells.length >= spellLimit(g.s, p) ? -0.3 : 0 });
-          const v = opts.length > 1 ? yield* g.ask(p.seat, 'choice', '海老人压在你背上：失去 1 点力量还是 1 点技巧？（放在他身上）', opts) : opts[0]?.v;
-          if (v === 'str') {
+          // 生魂替身：海老人每回合的压迫算一次效果（没有标记时改为失去生命，在失去生命里问）
+          const v = opts.length && (yield* g.fetchSave(p, '被海老人压掉 1 点力量或技巧', 2)) ? 'none'
+            : opts.length > 1 ? yield* g.ask(p.seat, 'choice', '海老人压在你背上：失去 1 点力量还是 1 点技巧？（放在他身上）', opts) : opts[0]?.v;
+          if (v === 'none') g.log('海老人这回合没压到你', { seat: p.seat });
+          else if (v === 'str') {
             g.loseStr(p, 1);
             old.held = [...(old.held ?? []), 'str'];
           } else if (v === 'craft') {
@@ -1030,7 +1043,7 @@ register({
           }
         }
         // 英雄崛起：落败失去 1 点命运（林地：先失去光明命运）
-        if (g.s.ending === 'end_a_hero_rises' && result === 'lose' && p.fate > 0) {
+        if (g.s.ending === 'end_a_hero_rises' && result === 'lose' && p.fate > 0 && !(yield* g.fetchSave(p, '落败失去 1 点命运', 1))) {
           p.fate--;
           if (p.dark !== undefined) p.dark = Math.min(p.dark, p.fate);
           g.log(`${p.name} 落败蒙羞，失去 1 点命运`, { kind: 'loss', seat: p.seat });
@@ -1540,10 +1553,12 @@ function disguiseAlign(g: Game, p: Player, a: Player['align']) {
 }
 
 /** 焚咒术：迫使一名角色随机焚毁 1 个法术 */
-function* scorchRandom(g: Game, t: Player): Gen {
+function* scorchRandom(g: Game, t: Player, fetch = true): Gen {
   if (!t.spells.length) return;
   yield* fireWard(g, t, 'other');
+  if (!t.spells.length) return;
   const s = t.spells[g.rand(t.spells.length)];
+  if (fetch && (yield* g.fetchSave(t, `焚毁法术【${cardName(s.id)}】`, cardWorth(s)))) return;
   if (!burn(g, s, t)) return void g.log(`${t.name} 的法术不怕火`, { seat: t.seat });
   t.spells = t.spells.filter((x) => x !== s);
 }
@@ -1594,6 +1609,7 @@ function* conflagration(g: Game, p: Player, c: CardInst): Gen {
   yield* fireWard(g, q, ['object', 'magic'].includes(CARD[t.card.id]?.type) ? 'object' : 'other');
   if (!q.objects.includes(t.card) && !q.followers.includes(t.card)) return;
   if (ownerProof(g, q, ['object', 'magic'].includes(CARD[t.card.id]?.type) ? 'object' : 'other')) return void g.log(`${q.name} 的牌不怕火`, { seat: q.seat });
+  if (yield* g.fetchSave(q, `被燎原大火焚毁【${cardName(t.card.id)}】`, cardWorth(t.card))) return;
   q.objects = q.objects.filter((x) => x !== t.card);
   q.followers = q.followers.filter((x) => x !== t.card);
   burn(g, t.card, q);
@@ -1616,6 +1632,8 @@ function* retribution(g: Game, p: Player, vs: Foe | Player): Gen {
   }
   const q = vs as Player;
   yield* fireWard(g, q, 'other');
+  // 生魂替身：焚毁物品、随从、法术和失去 2 条生命是同一个效果，问一次
+  if (yield* g.fetchSave(q, '被烈火报复焚毁物品、随从、法术各 1 张并失去 2 条生命', 6)) return;
   // 由你选他的 1 件物品和 1 名随从，再随机 1 个法术
   const objs = q.objects.filter((o) => !isFireproof(o.id) && !ownerProof(g, q, 'object'));
   if (objs.length) {
@@ -1631,10 +1649,10 @@ function* retribution(g: Game, p: Player, vs: Foe | Player): Gen {
     q.followers = q.followers.filter((x) => x !== f);
     burn(g, f, q);
   }
-  if (q.spells.length) yield* scorchRandom(g, q);
+  if (q.spells.length) yield* scorchRandom(g, q, false);
   yield* g.fixObjects(q);
   yield* g.fixSpells(q);
-  yield* g.loseLife(q, 2, `${p.name} 的烈火报复`);
+  yield* g.loseLife(q, 2, `${p.name} 的烈火报复`, { fetchAsked: true });
 }
 
 // ---------- 魔法物品 / 物品 ----------
@@ -1846,7 +1864,7 @@ function* rebind(g: Game, jin: Player, caster: Player, id: string): Gen {
   const t = g.p(Number(v));
   g.log(`${jin.name} 把【${cardName(id)}】改投给了 ${t.name}`, { kind: 'card', seat: jin.seat, card: id });
   let ended: boolean | void = false;
-  if (id === 'nullify') nullifyEffect(g, t);
+  if (id === 'nullify') yield* nullifyEffect(g, t);
   else if (id === 'random') yield* randomEffect(g, t);
   else if (id === 'immobility') ended = true;
   else ended = yield* def.castOn!(g, jin, t, g.inst(id));

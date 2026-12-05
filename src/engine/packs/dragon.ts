@@ -7,7 +7,7 @@ import {
   TOWER_BASE, TOWER_TOP,
   type LordId,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, lifeStakes, spaceName } from '../game';
+import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, cardWorth, lifeStakes, pickWorth, spaceName } from '../game';
 import {
   alive, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, regionOf, spellLimit, strength,
 } from '../stats';
@@ -225,6 +225,7 @@ function* dragonRage(g: Game, p: Player, l: LordId): Gen {
     yield* g.loseLife(p, 1, `${L.name}的龙怒`);
     return;
   }
+  if (yield* g.fetchSave(p, `弃掉 1 ${L.rageDiscards === 'follower' ? '名随从' : L.rageDiscards === 'object' ? '件物品' : '个法术'}（${L.name}的龙怒）`, pickWorth(list))) return;
   const v = list.length === 1 ? String(list[0].uid) : yield* g.ask(p.seat, 'drop', `${L.name}的龙怒：弃掉 1 ${L.rageDiscards === 'follower' ? '名随从' : L.rageDiscards === 'object' ? '件物品' : '个法术'}`, list.map((c) => ({ v: String(c.uid), label: cardName(c.id), rate: -itemValue(g, p, c) })));
   const c = list.find((x) => String(x.uid) === v)!;
   yield* g.discardOwn(p, c, `${L.name}的龙怒`);
@@ -479,9 +480,11 @@ register({
         if (d <= 2) {
           const t = p.objects.find((o) => kindOf(o.id) === 'talisman');
           if (t) {
-            p.objects = p.objects.filter((o) => o !== t);
-            g.discard(t);
-            g.log(`${p.name} 失去了护符`, { kind: 'loss', seat: p.seat });
+            if (!(yield* g.fetchSave(p, '弃掉护符', 3))) {
+              p.objects = p.objects.filter((o) => o !== t);
+              g.discard(t);
+              g.log(`${p.name} 失去了护符`, { kind: 'loss', seat: p.seat });
+            }
           } else yield* g.loseLife(p, p.lives, '龙王');
           return true;
         }
@@ -837,7 +840,12 @@ register({
     },
     ethereal_drake: { regen: 2 },
     ancient_dragon: { *onDefeat(g, p) { yield* dragonRage(g, p, king(g)); } },
-    radiant_dragon: breath('craft', function* (g, p) { p.fate = 0; p.dark = 0; g.log(`${p.name} 失去了全部命运`, { kind: 'loss', seat: p.seat }); }),
+    radiant_dragon: breath('craft', function* (g, p) {
+      if (yield* g.fetchSave(p, '失去全部命运', p.fate)) return;
+      p.fate = 0;
+      p.dark = 0;
+      g.log(`${p.name} 失去了全部命运`, { kind: 'loss', seat: p.seat });
+    }),
     // ---- 格里利普斯 ----
     green_dragon: {
       *replaceLoss(g, p, c) {
@@ -873,6 +881,7 @@ register({
       *onDefeat(g, p) {
         if (p.followers.length) {
           const f = p.followers[g.rand(p.followers.length)];
+          if (yield* g.fetchSave(p, `被吸血龙杀死【${cardName(f.id)}】`, cardWorth(f))) return;
           if (!(yield* g.killFollower(p, f, '吸血龙'))) g.log(`吸血龙杀死了 ${p.name} 的【${cardName(f.id)}】`, { kind: 'loss', seat: p.seat });
           yield* g.fixObjects(p);
         } else yield* g.loseLife(p, 1, '吸血龙');
@@ -882,6 +891,7 @@ register({
     // 雾龙：战前掷 2 颗骰，角色用较低的、龙用较高的
     mist_dragon: { pairRoll: true },
     spectral_dragon: breath('str', function* (g, p) {
+      if (yield* g.fetchSave(p, `失去全部 ${p.spells.length} 个法术`, p.spells.length)) return;
       for (const s of p.spells) g.discard(s);
       p.spells = [];
       g.log(`${p.name} 的法术全被吹散了`, { kind: 'loss', seat: p.seat });
@@ -897,7 +907,7 @@ register({
         }
       },
     },
-    plague_dragon: breath('str', function* (g, p) { g.loseStr(p, 1); }),
+    plague_dragon: breath('str', function* (g, p) { yield* g.forceStr(p, 1); }),
     carrion_drake: {
       *replaceLoss(g, p) {
         if (!p.trophies.length) return false;
@@ -938,6 +948,7 @@ register({
     },
     *shrine_priest(g, p) {
       if (p.followers.length && (yield* g.yesNo(p.seat, '神龛祭司：杀死 1 名随从（变为邪恶），还是失去 1 条生命（变为善良）？', '杀死随从', '失去生命', [p.lives <= 2 ? 0.5 : -0.1, 0]))) {
+        if (yield* g.fetchSave(p, '被杀死 1 名随从', pickWorth(p.followers))) return;
         const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '杀死哪名随从？', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
         const f = p.followers.find((x) => String(x.uid) === v)!;
         yield* g.killFollower(p, f, '神龛祭司');
@@ -1059,6 +1070,7 @@ register({
     },
     *temple_of_varthrax(g, p) {
       if (!p.followers.length) return void (yield* g.loseLife(p, 1, '瓦斯拉克斯神庙'));
+      if (yield* g.fetchSave(p, '弃掉 1 名随从作供品', pickWorth(p.followers))) return;
       const v = p.followers.length === 1 ? String(p.followers[0].uid) : yield* g.ask(p.seat, 'drop', '瓦斯拉克斯神庙：弃掉哪名随从作供品？', p.followers.map((f) => ({ v: String(f.uid), label: cardName(f.id), rate: -itemValue(g, p, f) })));
       const f = p.followers.find((x) => String(x.uid) === v)!;
       yield* g.loseFollower(p, f, '瓦斯拉克斯神庙');

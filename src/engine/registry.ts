@@ -382,6 +382,8 @@ export interface LoseOpts {
   psychic?: boolean;
   /** 交战对手的特殊规则：禁止使用的物品 / 随从 / 法术 / 盔甲（布卡、克雷尔、波尔杜、龙亡灵、黑龙） */
   rule?: EnemyRule;
+  /** 这次失去生命所属的效果已经问过生魂替身了（同一效果只问一次） */
+  fetchAsked?: boolean;
 }
 
 /** 战斗中双方的攻击骰（attackRolled 钩子用） */
