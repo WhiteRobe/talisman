@@ -3004,9 +3004,9 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 
 /* 页面氛围底图 */
 .page-scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; animation: page-scene-in 0.9s ease-out both; }
-.page-scene i { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(3px) saturate(1.1) brightness(0.42);
+.page-scene i { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(2px) saturate(1.15) brightness(0.95);
   animation: page-scene-drift 40s ease-in-out infinite alternate; }
-.page-scene::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #0a060355 20%, #0a0603dd 100%); }
+.page-scene::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #0a060330 25%, #0a0603b0 100%); }
 @keyframes page-scene-in { from { opacity: 0; } }
 @keyframes page-scene-drift { from { transform: scale(1.04) translate(-8px, -4px); } to { transform: scale(1.1) translate(8px, 6px); } }
 @media (prefers-reduced-motion: reduce) { .page-scene i { animation: none; } }

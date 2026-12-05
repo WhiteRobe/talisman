@@ -8291,6 +8291,38 @@
   "by": "codex",
   "at": "2026-12-05T04:01:14.528Z"
  },
+ "ui/scenes/online": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:52.641Z"
+ },
+ "ui/scenes/play": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:53.506Z"
+ },
+ "ui/scenes/rank": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:54.351Z"
+ },
+ "ui/scenes/replay": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:54.742Z"
+ },
+ "ui/scenes/room": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:53.106Z"
+ },
+ "ui/scenes/shop": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:55.581Z"
+ },
+ "ui/scenes/stats": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:53.892Z"
+ },
+ "ui/scenes/vault": {
+  "by": "codex",
+  "at": "2026-12-05T18:00:55.186Z"
+ },
  "ui/standees/alchemist_char": {
   "by": "codex",
   "at": "2026-12-02T16:41:02.296Z"
@@ -9254,5 +9286,101 @@
  "ui/tokens/web_token": {
   "by": "codex",
   "at": "2026-12-02T16:39:14.767Z"
+ },
+ "ui/vignettes/blood_moon": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:35.099Z"
+ },
+ "ui/vignettes/cards": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:30.322Z"
+ },
+ "ui/vignettes/cataclysm": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:36.566Z"
+ },
+ "ui/vignettes/city": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:33.601Z"
+ },
+ "ui/vignettes/combat": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:30.681Z"
+ },
+ "ui/vignettes/deep_realms": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:37.281Z"
+ },
+ "ui/vignettes/dragon": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:36.188Z"
+ },
+ "ui/vignettes/dungeon": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:32.839Z"
+ },
+ "ui/vignettes/firelands": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:35.475Z"
+ },
+ "ui/vignettes/frostmarch": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:33.199Z"
+ },
+ "ui/vignettes/goal": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:29.219Z"
+ },
+ "ui/vignettes/harbinger": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:35.815Z"
+ },
+ "ui/vignettes/highland": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:33.973Z"
+ },
+ "ui/vignettes/keys": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:32.091Z"
+ },
+ "ui/vignettes/nether_realm": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:36.927Z"
+ },
+ "ui/vignettes/promo": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:37.658Z"
+ },
+ "ui/vignettes/reaper": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:32.467Z"
+ },
+ "ui/vignettes/regions": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:29.951Z"
+ },
+ "ui/vignettes/rulings": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:31.739Z"
+ },
+ "ui/vignettes/sacred_pool": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:34.744Z"
+ },
+ "ui/vignettes/spaces": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:31.395Z"
+ },
+ "ui/vignettes/stats": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:31.015Z"
+ },
+ "ui/vignettes/turn": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:29.591Z"
+ },
+ "ui/vignettes/woodland": {
+  "by": "codex",
+  "at": "2026-12-05T18:15:34.364Z"
  }
 }
