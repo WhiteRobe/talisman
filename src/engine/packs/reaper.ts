@@ -8,7 +8,7 @@ import { encounterCharacter, fightCreature, type Foe } from '../combat';
 import { keepTrophy, pray, shop } from '../encounter';
 import { missTurn } from '../effects';
 import { pickSpace } from '../turn';
-import { castFromMenu } from '../spells';
+import { castFromMenu, spellUsable } from '../spells';
 
 // 黑独角兽当随从时力量、技巧各 +1（敌人牌本身没有加成）
 CARD['black_unicorn'].mods = { str: 1, craft: 1 };
@@ -847,12 +847,12 @@ register({
         const opts: Option[] = [];
         for (const o of p.objects) {
           if (kindOf(o.id) === 'casket') opts.push({ v: 'use:' + o.uid, label: '打开宝匣', rate: 0.2 });
-          if (o.id === 'concealed_pouch') opts.push({ v: 'pouch', label: p.objects.some((x) => x.pouched) ? '更换暗袋里的物品' : '把一件物品藏进暗袋', rate: p.objects.some((x) => x.pouched) ? -1 : 0.1 });
+          if (o.id === 'concealed_pouch' && p.objects.some((x) => x.id !== 'concealed_pouch')) opts.push({ v: 'pouch', label: p.objects.some((x) => x.pouched) ? '更换暗袋里的物品' : '把一件物品藏进暗袋', rate: p.objects.some((x) => x.pouched) ? -1 : 0.1 });
           if (o.id === 'hearth_rune' && p.char && ring(p.space)) opts.push({ v: 'use:' + o.uid, label: '用【归乡符文】传送回起始格', rate: -0.3 });
         }
         for (const f of p.followers) {
           if (f.id === 'colossus' && g.s.spaces[p.space].cards.some((c) => CARD[c.id]?.type === 'place')) opts.push({ v: 'use:' + f.uid, label: '让【巨像】碾碎这里的地点', rate: -0.5 });
-          if (f.id === 'genie' && f.held?.length) for (const id of new Set(f.held)) if (REG_START.has(id)) opts.push({ v: `genie:${f.uid}:${id}`, label: `让灯神施放【${cardName(id)}】`, rate: 0 });
+          if (f.id === 'genie' && f.held?.length) for (const id of new Set(f.held)) if (REG_START.has(id) && spellUsable(g, p, id)) opts.push({ v: `genie:${f.uid}:${id}`, label: `让灯神施放【${cardName(id)}】`, rate: 0 });
         }
         return opts;
       },

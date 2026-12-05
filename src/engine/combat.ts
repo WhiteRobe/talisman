@@ -127,7 +127,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     const castOk = canCastNow(g, p) && !ctx.glade && !rr?.noSpells;
     if (!psychic) {
       if (castOk) for (const c of g.castables(p).filter((x) => x.id === 'psionic_blast')) {
-        opts.push({ v: 'psionic:' + c.uid, label: `施放【心灵冲击】（力量 +${craftValue(p)}）`, rate: 0.2 });
+        opts.push({ v: 'psionic:' + c.uid, label: `施放【灵能冲击】（力量 +${craftValue(p)}）`, rate: 0.2 });
         break;
       }
       if (hasObj(p, 'potion_of_strength') && magicUsable(s, ctx, p) && p.potion === 0 && !noObj) opts.push({ v: 'potion', label: '喝下力量药水（本回合力量 +2）', rate: 0.1 });
@@ -529,9 +529,9 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     if (how) start.push({ v: 'evade', label: `回避（${how}）`, rate: 0.3 });
     if (isChar(p, 'merchant') && p.gold > 0 && foe.cards?.every((c) => CARD[c.id].sub === 'dragon' || CARD[c.id].sub === 'monster')) start.push({ v: 'pay', label: '付 1 金币回避（商人）', rate: 0.35 });
     if (canCastNow(g, p) && !ctx.glade && !rule?.noSpells) {
-      if (g.castable(p, 'invisibility')) start.push({ v: 'evade:invis', label: '施放【隐身】回避', rate: 0 });
+      if (g.castable(p, 'invisibility')) start.push({ v: 'evade:invis', label: '施放【隐身术】回避', rate: 0 });
       if (g.castable(p, 'cloak_of_shadows')) start.push({ v: 'evade:cloak', label: '施放【暗影斗篷】回避', rate: 0 });
-      if (g.castable(p, 'immobility') && !spellBlocked(g, 'immobility', foe)) start.push({ v: 'evade:immob', label: '施放【定身】定住它，然后回避', rate: 0 });
+      if (g.castable(p, 'immobility') && !spellBlocked(g, 'immobility', foe)) start.push({ v: 'evade:immob', label: '施放【定身术】定住它，然后回避', rate: 0 });
     }
   }
   const value = () => (rule?.value ? rule.value(g, p, foe.psychic) : foe.value);
@@ -940,7 +940,7 @@ function* defenderEvades(g: Game, b: Player, a: Player, psychic?: boolean): Gen<
   const opts: Option[] = [];
   const how = regionOf(b.space) !== 'crown' ? canEvadeIn(b) : null;
   if (how) opts.push({ v: 'evade', label: `回避（${how}）`, rate: 0.4 });
-  if (canCastNow(g, b) && g.castable(b, 'invisibility')) opts.push({ v: 'invis', label: '施放【隐身】回避', rate: 0.2 });
+  if (canCastNow(g, b) && g.castable(b, 'invisibility')) opts.push({ v: 'invis', label: '施放【隐身术】回避', rate: 0.2 });
   const ip = b.objects.find((o) => o.id === 'invisibility_potion');
   if (ip && magicUsable(g.s, {}, b)) opts.push({ v: 'ipotion', label: '喝下隐身药水回避', rate: 0.1 });
   if (canCastNow(g, b) && g.castable(b, 'cloak_of_shadows')) opts.push({ v: 'cloak', label: '施放【暗影斗篷】回避', rate: 0.2 });

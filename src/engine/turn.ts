@@ -143,7 +143,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
   // 回合结束时可以施放毁灭魔法
   const dm = g.castable(p, 'destroy_magic');
   if (dm && canCastNow(g, p) && s.destroyMagic === null) {
-    const ok = yield* g.yesNo(p.seat, '回合结束：要不要施放【毁灭魔法】？（到你下回合开始前，谁都不能施法，也不能用魔法物品）', '施放', '不施放', [-0.3, 0], { resp: { src: 'destroy_magic' } });
+    const ok = yield* g.yesNo(p.seat, '回合结束：要不要施放【破魔术】？（到你下回合开始前，谁都不能施法，也不能用魔法物品）', '施放', '不施放', [-0.3, 0], { resp: { src: 'destroy_magic' } });
     if (ok && (yield* castSpell(g, p, dm))) s.destroyMagic = p.seat;
   }
   // 回合结束时可以用的牌（魔法护壳）
@@ -218,7 +218,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       if (p.next === 'ferry') opts.push({ v: 'ferry', label: '乘船夫的船去神殿', rate: 0.4 });
       if (!one) {
         const tp = g.castable(p, 'teleport');
-        if (tp && canCastNow(g, p)) opts.push({ v: 'teleport', label: '施放【传送】', hint: '代替掷骰，传送到本区域任意其他格', rate: 0.3 });
+        if (tp && canCastNow(g, p)) opts.push({ v: 'teleport', label: '施放【传送术】', hint: '代替掷骰，传送到本区域任意其他格', rate: 0.3 });
         if (isChar(p, 'elf') && SPACE[p.space].kind === 'woods' && regionSpaces(p.space).some((x) => x !== p.space && SPACE[x].kind === 'woods')) opts.push({ v: 'elfwoods', label: '穿行到本区域另一片树林', rate: 0.2 });
       }
       const kind = SPACE[p.space].kind;
