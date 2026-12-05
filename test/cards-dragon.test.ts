@@ -1,12 +1,13 @@
 // 龙：每张牌的单元测试（通用逐张测试 + 三位龙主卡 + 回合菜单的龙扩展选项 + 定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { CARD, REG, drive, encounterCard, fixDice, pull, table } from './helpers/cardkit';
 import { turn } from '../src/engine/turn';
 import { fateValue } from '../src/engine/stats';
 
 const PACKS = ['base', 'dragon'];
-const LORDS = ['varthrax', 'cadorus', 'grilipus'] as const;
+const LORDS = group('dragon.lords').map((id) => id.slice(5));
 
 describe('龙', () => {
   packSuite('dragon');
@@ -70,12 +71,24 @@ describe('龙', () => {
   });
 
   describe('按卡面文字的定向断言', () => {
-    it('龙牌堆的敌人是龙主牌堆里的牌：遭遇不出错（抽样：每位龙主一张龙）', () => {
-      for (const id of ['volcanic_dragon', 'ethereal_drake', 'spectral_dragon']) {
-        const e = encounterCard(id, { strong: true });
-        expect(e.r.thrown).toBeUndefined();
-        expect(['varthrax', 'cadorus', 'grilipus']).toContain(CARD[id].deck);
-      }
+    it('突袭村庄（village_raid）：从龙王牌堆抽 4 张放到村庄（事件直接弃掉）', () => {
+      let n = 0;
+      const e = encounterCard('village_raid', { setup: (g) => { n = g.s.decks[(g.s.ext.dragonKing as string) ?? 'varthrax']?.length ?? 0; } });
+      expect(e.r.thrown).toBeUndefined();
+      const king = (e.g.s.ext.dragonKing as string | undefined) ?? 'varthrax';
+      // 村庄 o0 上的龙牌 + 被弃掉的事件 = 4 张
+      const onVillage = e.g.s.spaces.o0.cards.filter((c) => CARD[c.id].deck === king).length;
+      expect(onVillage).toBeGreaterThan(0);
+      expect(n - (e.c && CARD[e.c.id].deck === king ? 1 : 0) - e.g.s.decks[king].length).toBe(4);
+    });
+    it('火焰风暴（fire_storm）：弃掉本区域每一格上的所有牌', () => {
+      const e = encounterCard('fire_storm', { setup: (g) => { g.s.spaces.o5.cards.push(pull(g, 'ogre'), pull(g, 'p_sword')); } });
+      expect(e.g.s.spaces.o5.cards).toHaveLength(0);
+    });
+    it('龙怒（dragon_rage）：遭受龙王的龙怒，不出错', () => {
+      const e = encounterCard('dragon_rage', { setup: (g, p) => { p.objects = [pull(g, 'p_sword')]; p.followers = [pull(g, 'guide')]; } });
+      expect(e.r.thrown).toBeUndefined();
+      expect(e.g.s.log.some((l) => l.t.includes('龙怒'))).toBe(true);
     });
   });
 });

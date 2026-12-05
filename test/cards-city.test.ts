@@ -1,6 +1,7 @@
 // 城市：每张牌的单元测试（通用逐张测试 + 通缉令领赏 + 阵营卡 + 按卡面文字的定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { CARD, CARDS, REG, drive, encounterCard, fixDice, pull, table } from './helpers/cardkit';
 import { characterBattle } from '../src/engine/combat';
 
@@ -14,7 +15,8 @@ describe('城市', () => {
   packSuite('city');
 
   describe('敌人类通缉令：回合开始交出该类战利品，按点数领金币', () => {
-    for (const [id, sub] of Object.entries(POSTER_SUB)) it(`${CARD[id].name}（${id}）`, () => {
+    for (const id of group('city.posters')) it(`${CARD[id].name}（${id}）`, () => {
+      const sub = POSTER_SUB[id];
       const g = table(PACKS);
       const p = g.s.players[0];
       const foe = CARDS.find((c) => ['base', 'city'].includes(c.pack) && c.type === 'enemy' && c.sub === sub && (c.str ?? c.craft))!;
@@ -32,6 +34,20 @@ describe('城市', () => {
       expect(p.gold, '领到的金币等于战利品点数').toBe((foe.str ?? foe.craft)!);
       expect(p.trophies.map((t) => t.id), '只交出这一类战利品').not.toContain(foe.id);
       expect(p.objects.some((o) => o.id === id), '通缉令用掉了').toBe(false);
+    });
+  });
+
+  describe('商店牌：在军械库 / 魔法商行 / 马厩按卡面价格买下', () => {
+    const SHOP: Record<string, string> = { armoury: 'armoury', emporium: 'magic_emporium', stables: 'stables' };
+    for (const c of CARDS.filter((x) => x.pack === 'city' && SHOP[x.deck] && x.price !== undefined)) it(`${c.name}（${c.id}）：${c.price} 金币`, () => {
+      const g = table(PACKS);
+      const p = g.s.players[0];
+      p.gold = c.price! + 2;
+      const r = drive(g, REG.space[SHOP[c.deck]](g, p, SHOP[c.deck]), (d) => (d.tag === 'buy' ? (d.options.some((o) => o.v === 'buy:' + c.id) && p.gold === c.price! + 2 ? 'buy:' + c.id : 'done') : undefined));
+      expect(r.thrown).toBeUndefined();
+      // 中立角色什么都能拥有
+      expect(p.gold, '付了卡面价格').toBe(2);
+      expect([...p.objects, ...p.followers].some((o) => o.id === c.id), '买到了').toBe(true);
     });
   });
 

@@ -1,6 +1,7 @@
 // 圣池：每张牌的单元测试（通用逐张测试 + 24 张任务奖励 + 厄运术 / 虔敬术 / 停滞术 + 定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { CARD, CARDS, census, drive, encounterCard, expectConserved, expectSane, pull, table } from './helpers/cardkit';
 import { preferCard, useItemCard } from './helpers/spellkit';
 import { acceptQuest, drawCards, questCheck } from '../src/engine/encounter';
@@ -9,7 +10,7 @@ import { craft, fateValue, lifeValue, strength } from '../src/engine/stats';
 import type { Game } from '../src/engine/game';
 
 const PACKS = ['base', 'sacred_pool'];
-const REWARDS = CARDS.filter((c) => c.deck === 'reward');
+const REWARDS = group('sacred_pool.rewards').map((id) => CARD[id]);
 const KEEP = (id: string) => CARD[id].text.startsWith('保留此牌');
 
 /** 完成一个“交出 2 金币”的任务，选“抽任务奖励”，牌堆顶是 id */

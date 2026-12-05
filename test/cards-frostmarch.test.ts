@@ -1,6 +1,7 @@
 // 冰霜之地：每张牌的单元测试（通用逐张测试 + 24 张术士任务卡 + 九头蛇咒 + 按卡面文字的定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { drive, encounterCard, pull, table, CARD } from './helpers/cardkit';
 import { preferCard } from './helpers/spellkit';
 import { questRun } from './helpers/questkit';
@@ -40,6 +41,7 @@ describe('冰霜之地', () => {
   packSuite('frostmarch', { reactiveSpells: ['hydra_spell'] });
 
   describe('术士任务卡：接下 → 凑齐条件 → 完成并拿到护符', () => {
+    it('24 张任务卡都有用例', () => expect([...QUESTS.map((q) => q[0]), 'q_fm_skip2', 'q_fm_roll'].sort()).toEqual([...group('frostmarch.quests')].sort()));
     for (const [id, name, prime, check] of QUESTS) it(`${name}（${id}）`, () => {
       // 失去技巧 / 力量 / 生命类：接下时条件不满足（没有获得过的技巧 / 力量，只剩 1 条命）
       const r = questRun(id, prime, { packs: PACKS, pre: (g, p) => { if (id === 'q_fm_life') p.lives = 1; } });

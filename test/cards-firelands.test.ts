@@ -1,13 +1,16 @@
 // 火焰之地：每张牌的单元测试（通用逐张测试 + 地形牌 + 烈火报复 / 复原世界 + 定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
-import { CARDS, drive, encounterCard, expectConserved, expectSane, fixDice, pull, table } from './helpers/cardkit';
+import { group } from './helpers/plan';
+import { CARD, REG, drive, encounterCard, expectConserved, expectSane, fixDice, pull, table } from './helpers/cardkit';
 import { castSpellCard } from './helpers/spellkit';
 import { terrainRun } from './helpers/terrainkit';
 import { resolveCards } from '../src/engine/encounter';
+import { attackBase, hookBonus } from '../src/engine/combat';
+import { hero } from './helpers/charkit';
 
 const PACKS = ['base', 'firelands'];
-const TERRAIN = CARDS.filter((c) => c.pack === 'firelands' && c.deck === 'terrain');
+const TERRAIN = group('firelands.terrain').map((id) => CARD[id]);
 
 describe('火焰之地', () => {
   packSuite('firelands', { reactiveSpells: ['fiery_retribution', 'restore_the_world'] });
@@ -68,6 +71,26 @@ describe('火焰之地', () => {
       expect(p.objects, '自己的物品也焚毁').toHaveLength(0);
       expect((g.s.ext.burnt as string[]) ?? []).toEqual(expect.arrayContaining(['ogre']));
     });
+  });
+
+  it('被征召的随从（conscripted_follower）：军阀征召的随从无视原文字，视作“战斗中力量 +1”', () => {
+    const { g, p } = hero('warlord');
+    const f = pull(g, 'p_mule');
+    g.s.spaces[p.space].cards.push(f);
+    const foe = { name: '测试', value: 3, psychic: false };
+    const atk = () => attackBase(g, p, false, {}, foe) + hookBonus(g, p, false, foe);
+    const before = atk();
+    const opt = REG.hooks.flatMap((h) => h.pickupMenu?.(g, p, [f]) ?? [])[0];
+    expect(opt, '拿取阶段有征召选项').toBeDefined();
+    for (const h of REG.hooks) if (h.pickupAction) {
+      const r = drive(g, h.pickupAction(g, p, opt.v));
+      if (r.value) break;
+    }
+    // 征召：换成一张“被征召的随从”，原牌压在它下面
+    expect(p.followers.map((x) => x.id)).toEqual(['conscripted_follower']);
+    expect(p.followers[0].on?.map((x) => x.id)).toEqual(['p_mule']);
+    expect(atk() - before).toBe(1);
+    expect(CARD.conscripted_follower.copies).toBe(0);
   });
 
   describe('按卡面文字的定向断言', () => {

@@ -1,6 +1,7 @@
 // 先驱者：每张牌的单元测试（通用逐张测试 + 预兆牌（到来时的立即效果、在场时的持续效果）+ 先驱者人偶 + 地形牌 + 神圣献祭）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { CARD, CARDS, census, drive, encounterCard, expectConserved, expectSane, pull, table } from './helpers/cardkit';
 import { castSpellCard, useItemCard } from './helpers/spellkit';
 import { terrainRun } from './helpers/terrainkit';
@@ -8,8 +9,8 @@ import { HARBINGER_OMEN_SETS } from '../src/data';
 import { drawCards } from '../src/engine/encounter';
 
 const PACKS = ['base', 'harbinger'];
-const OMENS = Object.values(HARBINGER_OMEN_SETS).flat();
-const TERRAIN = CARDS.filter((c) => c.pack === 'harbinger' && c.deck === 'terrain');
+const OMENS = group('harbinger.omens');
+const TERRAIN = group('harbinger.terrain').map((id) => CARD[id]);
 
 describe('先驱者', () => {
   packSuite('harbinger', { reactiveSpells: ['sacred_offering'] });

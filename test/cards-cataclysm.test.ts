@@ -1,6 +1,7 @@
 // 大灾变：每张牌的单元测试（通用逐张测试 + 遗物 + 居民 + 地形牌 + 6 张术士任务 + 守财奴之握 / 回收 + 定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { CARD, CARDS, census, drive, encounterCard, expectConserved, expectSane, pull, table } from './helpers/cardkit';
 import { preferCard } from './helpers/spellkit';
 import { terrainRun } from './helpers/terrainkit';
@@ -10,9 +11,9 @@ import type { Game } from '../src/engine/game';
 import type { Player } from '../src/engine/types';
 
 const PACKS = ['base', 'cataclysm'];
-const REMNANTS = CARDS.filter((c) => c.deck === 'remnant');
-const DENIZENS = CARDS.filter((c) => c.deck === 'denizen');
-const TERRAIN = CARDS.filter((c) => c.pack === 'cataclysm' && c.deck === 'terrain');
+const REMNANTS = group('cataclysm.remnants').map((id) => CARD[id]);
+const DENIZENS = group('cataclysm.denizens').map((id) => CARD[id]);
+const TERRAIN = group('cataclysm.terrain').map((id) => CARD[id]);
 
 /** 0 号座位站在 o1：遗物面朝下放在这一格，角色停下时翻开并遭遇 */
 function remnantRun(id: string, setup?: (g: Game, p: Player) => void) {
@@ -84,6 +85,7 @@ describe('大灾变', () => {
   });
 
   describe('术士任务：每次触发放 1 个命运标记，满 2 个完成并拿护符', () => {
+    it('6 张任务都有触发方式', () => expect(Object.keys(TRIGGERS).sort()).toEqual([...group('cataclysm.quests')].sort()));
     for (const [id, trigger] of Object.entries(TRIGGERS)) it(`${CARD[id].name}（${id}）`, () => {
       const g = table(PACKS, { variants: ['quests'] });
       const p = g.s.players[0];
@@ -133,10 +135,26 @@ describe('大灾变', () => {
   });
 
   describe('按卡面文字的定向断言', () => {
-    it('大灾变冒险牌遭遇不出错（抽样 3 张事件）', () => {
-      for (const id of CARDS.filter((c) => c.pack === 'cataclysm' && c.deck === 'adventure' && c.type === 'event').slice(0, 3).map((c) => c.id)) {
-        expect(encounterCard(id).r.thrown).toBeUndefined();
+    it('重生（rebirth）：每名角色生命、命运都回满', () => {
+      const e = encounterCard('rebirth', { setup: (g) => { for (const q of g.s.players) { q.lives = 1; q.fate = 0; } } });
+      for (const q of e.g.s.players) {
+        expect(q.lives).toBe(5);
+        expect(q.fate).toBe(5);
       }
+    });
+    it('魔法凋零（dead_magic）：接下来 3 轮不能施法、不能用魔法物品', () => {
+      const e = encounterCard('dead_magic');
+      expect((e.g.s.ext.deadMagic as number) - e.g.s.round).toBeGreaterThanOrEqual(2);
+    });
+    it('神圣赐福（divine_blessings）：自己获得 1 点力量或技巧，另一名角色力量、技巧各 +1', () => {
+      const e = encounterCard('divine_blessings');
+      expect(e.p.str + e.p.craft - e.was.str - e.was.craft).toBe(1);
+      const others = e.g.s.players.slice(1);
+      expect(others.some((q) => q.str === 1 && q.craft === 1)).toBe(true);
+    });
+    it('天启风暴（apocalypse_storm）：弃掉有角色的区域里所有正面朝上的冒险牌', () => {
+      const e = encounterCard('apocalypse_storm', { setup: (g) => { g.s.spaces.o5.cards.push(pull(g, 'ogre')); } });
+      expect(e.g.s.spaces.o5.cards).toHaveLength(0);
     });
   });
 });

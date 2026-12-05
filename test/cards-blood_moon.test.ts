@@ -1,12 +1,13 @@
 // 血月：每张牌的单元测试（通用逐张测试 + 时间牌 / 月相事件 / 狼人 / 狼化者 + 野性饥渴 + 定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { CARD, CARDS, REG, census, drive, encounterCard, expectConserved, fixDice, pull, table } from './helpers/cardkit';
 import { drawCards, resolveCards } from '../src/engine/encounter';
 import { attackBase, hookBonus } from '../src/engine/combat';
 
 const PACKS = ['base', 'blood_moon'];
-const LUNAR = CARDS.filter((c) => c.pack === 'blood_moon' && c.text.startsWith('【月相事件】'));
+const LUNAR = group('blood_moon.lunar').map((id) => CARD[id]);
 
 describe('血月', () => {
   packSuite('blood_moon', { reactiveSpells: ['feral_hunger'] });

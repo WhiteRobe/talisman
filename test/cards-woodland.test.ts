@@ -1,6 +1,7 @@
 // 林地：每张牌的单元测试（通用逐张测试 + 20 张路途（旅途 / 天命两面）+ 14 张天命 + 断线术 / 铸命术 + 定向断言）
 import { describe, expect, it } from 'vitest';
 import { packSuite } from './helpers/suite';
+import { group } from './helpers/plan';
 import { CARD, CARDS, REG, census, drive, encounterCard, expectConserved, expectSane, fixDice, pull, table } from './helpers/cardkit';
 import { castSpellCard, useItemCard } from './helpers/spellkit';
 import { MEETING_WITH_DESTINY } from '../src/data';
@@ -9,8 +10,8 @@ import { resolveCards } from '../src/engine/encounter';
 import { attackBase, hookBonus } from '../src/engine/combat';
 
 const PACKS = ['base', 'woodland'];
-const PATHS = CARDS.filter((c) => c.deck === 'path');
-const DESTINIES = CARDS.filter((c) => c.deck === 'destiny');
+const PATHS = group('woodland.paths').map((id) => CARD[id]);
+const DESTINIES = group('woodland.destinies').map((id) => CARD[id]);
 
 describe('林地', () => {
   packSuite('woodland', { reactiveSpells: ['cut_the_thread', 'forge_destiny'] });
