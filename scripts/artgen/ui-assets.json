@@ -72,6 +72,15 @@
    "fit": "square",
    "quality": 86,
    "style": "Round achievement medal for a fantasy board game, in the style of classic 1990s Games Workshop Talisman components: one bold painted emblem in the centre of a circular medallion, thick dark brown outline, soft top-left lighting, gentle bevel, rich enamel colours, simple silhouette readable at 32 pixels, centred with generous padding. Isolated on a perfectly flat pure white (#FFFFFF) background with no shadow, no ribbon, no text, no scenery. Medal:"
+  },
+  "finales": {
+   "aspect": "16:9",
+   "width": 1600,
+   "thumb": 480,
+   "alpha": false,
+   "fit": "card",
+   "quality": 78,
+   "style": "Epic wide cinematic finale illustration for the fantasy board game Talisman, hand-painted oil and gouache in the style of classic 1990s Games Workshop fantasy art, dramatic lighting, rich colours, visible brushstrokes, a sense of triumph and destiny. Keep the lower third and centre slightly darker and calmer so a victory title and a hero portrait can be overlaid. No text, no letters, no border, no watermark. Scene:"
   }
  },
  "items": [
@@ -1734,6 +1743,1019 @@
    "kind": "medals",
    "id": "ach_talismans_20",
    "prompt": "a necklace of many talismans, on a medallion with a polished silver rim."
+  },
+  {
+   "kind": "standees",
+   "id": "warrior_scarred",
+   "prompt": "The scarred alternate version of this character: broad-shouldered warrior with a great sword, now battle-worn after a long campaign, fresh bandaged wounds and old scars across his face, dented and gouged steel breastplate with a torn red cloak, standing on a smoking battlefield at dusk among broken banners, grim determined expression.",
+   "traits": "broad-shouldered man with shoulder-length brown hair and stubble, scarred face; steel breastplate and pauldrons over a brown tunic, red cloak, khaki trousers, brown boots; great sword carried over one shoulder.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "warrior_gold",
+   "prompt": "The gold alternate version of this character: broad-shouldered warrior with a great sword, clad in ornate gilded plate armour engraved with lions, the blade gleaming with golden light, standing in a sunlit marble throne hall with golden banners, triumphant heroic pose, warm gold highlights everywhere.",
+   "traits": "broad-shouldered man with shoulder-length brown hair and stubble, scarred face; steel breastplate and pauldrons over a brown tunic, red cloak, khaki trousers, brown boots; great sword carried over one shoulder.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "wizard_night",
+   "prompt": "The night alternate version of this character: ancient white-bearded wizard in star-embroidered robes and pointed hat, standing on a castle battlement under a stormy full-moon night sky, calling down a blue-white lightning storm from his staff, deep blue and violet night palette lit by crackling magic.",
+   "traits": "ancient man with a very long white beard; crimson robes embroidered with golden stars and a tall pointed crimson hat; wooden staff crackling with lightning.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "elf_night",
+   "prompt": "The night alternate version of this character: graceful silver-haired elven archer, drawing a longbow with a softly glowing arrow in a moonlit forest at night, fireflies and pale blue moonlight through the branches, dark green and silver palette, poised and silent.",
+   "traits": "elven woman with pointed ears and long flowing silver-white hair; green and gold leaf-patterned cloak, green tunic and leggings, brown boots; longbow and arrow quiver.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "troll_scarred",
+   "prompt": "The scarred alternate version of this character: huge green-skinned troll with a massive stone club, now covered in battle scars and arrow wounds, one tusk broken off, crude chains and trophies of broken shields hanging from his belt, roaring on a rocky crag littered with shattered weapons.",
+   "traits": "huge hunched troll with green warty skin, tusks, pointed ears and a heavy brow; ragged fur loincloth; massive stone-headed club.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "prophetess_gold",
+   "prompt": "The gold alternate version of this character: serene dark-skinned prophetess, eyes closed in vision, now in flowing white and gold robes with a golden circlet, holding a crystal that blazes with golden prophetic light inside a radiant golden temple, rays of light and drifting golden motes.",
+   "traits": "dark-skinned woman with long dark curly hair; deep blue hooded robes with gold trim and crescent motifs, golden circlet and bracelets; glowing crystal of light held in both hands.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "assassin_night",
+   "prompt": "The night alternate version of this character: lean hooded assassin in black leather with a curved dagger, crouching on a rain-soaked rooftop at midnight as lightning flashes behind him, the wet blade reflecting the lightning, cold blue and black palette with a hint of crimson.",
+   "traits": "lean young man, short dark brown hair, pale narrow face, clean-shaven; black and dark brown leather (not blue), black hood and black cloak with a crimson lining; one curved dagger.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "thief_gold",
+   "prompt": "The gold alternate version of this character: wiry grinning thief in a brown hood, sneaking out of a royal treasure vault with arms full of gold coins, jewels and a jewelled crown, coins spilling everywhere, warm torchlight glinting on piles of gold.",
+   "traits": "wiry grinning man with a sharp face; brown hood and patched ragged brown cloak, brown leather tunic; lockpicks in one hand and a coin purse in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "priest_gold",
+   "prompt": "The gold alternate version of this character: stern middle-aged priest, now in gleaming white and gold vestments embroidered with sunbursts, raising a golden holy symbol that blazes with divine light inside a vast golden cathedral, shafts of light and drifting golden motes, triumphant and serene.",
+   "traits": "stern middle-aged man with receding dark hair, clean-shaven; white and gold vestments with a golden sun emblem on the chest; raising a radiant golden cross.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dwarf_scarred",
+   "prompt": "The scarred alternate version of this character: stocky red-bearded dwarf with a double-bladed axe, now after a long war, beard singed at the tips, a bandaged arm, dented chainmail and a chipped axe blade, standing on a smoking rocky battlefield among broken shields at dusk, grim and unbowed.",
+   "traits": "stocky dwarf, short and broad; bushy braided red beard and red hair; chainmail shirt over a brown tunic, leather bracers and belt; double-bladed battle axe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "sorceress_night",
+   "prompt": "The night alternate version of this character: raven-haired sorceress in a black and violet gown, standing in a moonlit graveyard under a blood-red full moon, green witchfire swirling around both hands, ghostly mist curling between gravestones, cold violet and green night palette.",
+   "traits": "beautiful woman with long wavy raven-black hair; off-shoulder black and violet gown with long trailing sleeves; green witchfire burning over one palm.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "druid_night",
+   "prompt": "The night alternate version of this character: elderly bearded druid in mossy green robes with an oak staff, awakening an ancient tree spirit in a moonlit forest glade at night, fireflies and pale blue moonlight, glowing green runes in the bark, deep green and silver palette.",
+   "traits": "elderly man with long white hair and a long white beard; hooded mossy green and brown robes with an oak-leaf texture; tall gnarled oak staff crowned with mistletoe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "minstrel_royal",
+   "prompt": "The royal alternate version of this character: young minstrel with his lute, now dressed in a rich velvet doublet of royal blue and gold with a plumed cap, performing before the king's high table in a candlelit royal banquet hall, courtiers in silks listening, golden goblets and tapestries, warm festive glow.",
+   "traits": "cheerful young man with curly brown hair; red cap with a tall cream feather; red, orange and gold striped puffed doublet and hose, brown boots; wooden lute.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "monk_frost",
+   "prompt": "The frost alternate version of this character: monk in saffron robes with a fur-lined mantle, sitting in meditation then rising into a martial stance on a snowy mountain monastery terrace, prayer flags snapping in the icy wind, falling snow and pale dawn light over white peaks, cold blue and saffron palette.",
+   "traits": "shaven-headed East Asian man, clean-shaven, athletic; saffron-orange robes with a red sash, cloth-wrapped shins; empty hands in an open-palm martial stance, no weapon.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ghoul_night",
+   "prompt": "The night alternate version of this character: grey-skinned ghoul, clawing open a fresh grave in a graveyard on a moonless storm night, lantern light guttering, lightning outlining crooked tombstones, rain-slick earth, sickly green and black palette.",
+   "traits": "gaunt hairless undead with withered brownish-grey skin, glowing white eyes and a wide fanged mouth; long clawed fingers and bare clawed feet; tattered brown burial-shroud rags.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "elf_gold",
+   "prompt": "The gold alternate version of this character: silver-haired elven archer in a gold-embroidered green cloak, drawing her longbow in a golden autumn forest at sunset, falling amber leaves and long warm sunbeams, the arrowhead gleaming like molten gold.",
+   "traits": "elven woman with pointed ears and long flowing silver-white hair; green and gold leaf-patterned cloak, green tunic and leggings, brown boots; longbow and arrow quiver.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "wizard_frost",
+   "prompt": "The frost alternate version of this character: ancient wizard, a fur-trimmed cloak over his starry crimson robes, standing atop a frozen ice-crusted tower summoning a howling blizzard from his staff, swirling snow and pale blue magical light against a dark winter sky.",
+   "traits": "ancient man with a very long white beard; crimson robes embroidered with golden stars and a tall pointed crimson hat; wooden staff crackling with lightning.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "sorceress_royal",
+   "prompt": "The royal alternate version of this character: raven-haired sorceress, now crowned and robed in imperial purple and black velvet with gold trim, seated on a dark throne in a torchlit throne room, holding a sceptre wreathed in green witchfire, kneeling courtiers in shadow.",
+   "traits": "beautiful woman with long wavy raven-black hair; off-shoulder black and violet gown with long trailing sleeves; green witchfire burning over one palm.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "troll_frost",
+   "prompt": "The frost alternate version of this character: huge troll, frost on his warty hide and icicles hanging from his brow, dragging a club made from a great block of ice across a windswept glacier, snow flurries and a pale grey-blue sky, his breath steaming.",
+   "traits": "huge hunched troll with green warty skin, tusks, pointed ears and a heavy brow; ragged fur loincloth; massive stone-headed club.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "thief_night",
+   "prompt": "The night alternate version of this character: wiry hooded thief, silhouetted against a huge full moon as he climbs over a crenellated city wall with a grappling rope, a stolen jewel glinting in his teeth, deep blue night palette with warm window lights far below.",
+   "traits": "wiry grinning man with a sharp face; brown hood and patched ragged brown cloak, brown leather tunic; lockpicks in one hand and a coin purse in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dark_cultist_night",
+   "prompt": "The night alternate version of this character: cultist chanting at a ring of standing stones during a lunar eclipse, black candles guttering, a summoning circle glowing blood red, deep violet and crimson night palette.",
+   "traits": "hooded man whose face is mostly in shadow; blood-red and black layered robes, skull charm at the belt; ritual dagger in one hand and a smoking black candle in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dark_cultist_ember",
+   "prompt": "The ember alternate version of this character: cultist raising the ritual dagger before a roaring sacrificial pyre in a ruined temple, embers swirling, faces of demons in the smoke, fiery orange and black palette.",
+   "traits": "hooded man whose face is mostly in shadow; blood-red and black layered robes, skull charm at the belt; ritual dagger in one hand and a smoking black candle in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "knight_scarred",
+   "prompt": "The scarred alternate version of this character: knight kneeling on one knee on a muddy battlefield after a long siege, dented plate, torn surcoat stained with mud and blood, leaning on his sword, grey dawn and broken lances.",
+   "traits": "young clean-shaven man with wavy shoulder-length blond hair; polished steel plate armour, white surcoat bearing a golden SUN rising over a golden CASTLE (not a lion, not a griffin), red cloak; longsword raised high, plumed great helm held under the other arm; no heraldic shield (at most a plain white shield with the same golden sun-and-castle).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "knight_gold",
+   "prompt": "The gold alternate version of this character: knight in gleaming gilded plate riding in a triumphal procession through a cheering city, rose petals falling, golden banners and trumpets, warm sunlit gold palette.",
+   "traits": "young clean-shaven man with wavy shoulder-length blond hair; polished steel plate armour, white surcoat bearing a golden SUN rising over a golden CASTLE (not a lion, not a griffin), red cloak; longsword raised high, plumed great helm held under the other arm; no heraldic shield (at most a plain white shield with the same golden sun-and-castle).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "merchant_gold",
+   "prompt": "The gold alternate version of this character: merchant counting towering stacks of gold coins in a candlelit treasure vault, chests overflowing with jewels, a pleased smile, warm gold palette.",
+   "traits": "portly jolly man with a black curled moustache; plum velvet doublet with gold stripes, burgundy fur-trimmed cloak, burgundy beret with a yellow feather; coin purse and leather ledger book.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "merchant_royal",
+   "prompt": "The royal alternate version of this character: merchant bowing and presenting a jewelled casket to a queen in a grand palace audience hall, silk carpets and exotic wares, purple and gold court palette.",
+   "traits": "portly jolly man with a black curled moustache; plum velvet doublet with gold stripes, burgundy fur-trimmed cloak, burgundy beret with a yellow feather; coin purse and leather ledger book.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "sage_night",
+   "prompt": "The night alternate version of this character: sage observing the night sky through a great brass telescope atop a stone tower, constellations glowing, the owl on his shoulder, deep blue and silver starlight palette.",
+   "traits": "old man with a long white beard; deep blue hooded robes with gold trim and a gold rope belt; glowing parchment scroll held open.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "sage_frost",
+   "prompt": "The frost alternate version of this character: sage in a fur-lined blue robe reading an ancient tome in a frozen library of ice-covered shelves, breath misting, pale blue light through frosted windows.",
+   "traits": "old man with a long white beard; deep blue hooded robes with gold trim and a gold rope belt; glowing parchment scroll held open.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "amazon_scarred",
+   "prompt": "The scarred alternate version of this character: amazon holding a narrow mountain pass after a fierce battle, cuts and bruises, dented bronze breastplate, shield split by an axe, defiant war cry at dusk.",
+   "traits": "tall muscular woman with long braided auburn hair; bronze breastplate, red fur-trimmed battle skirt, fur-topped boots; long spear and round bronze shield.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "amazon_gold",
+   "prompt": "The gold alternate version of this character: amazon crowned as warrior queen in gilded bronze armour, a golden spear raised before a sunlit stone citadel, her warband saluting, radiant gold palette.",
+   "traits": "tall muscular woman with long braided auburn hair; bronze breastplate, red fur-trimmed battle skirt, fur-topped boots; long spear and round bronze shield.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "gladiator_scarred",
+   "prompt": "The scarred alternate version of this character: gladiator standing victorious in a blood-soaked arena after a hundred fights, fresh wounds over old scars, crowd roaring in the stands, harsh noon sunlight and dust.",
+   "traits": "brutish scarred muscular man; crested bronze helmet with a red plume, bare torso crossed with leather straps and chains, red loincloth, sandals; trident and fishing net.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "gladiator_gold",
+   "prompt": "The gold alternate version of this character: gladiator crowned arena champion in a golden crested helmet and gilded harness, golden trident raised, laurels and coins thrown from the stands, warm gold palette.",
+   "traits": "brutish scarred muscular man; crested bronze helmet with a red plume, bare torso crossed with leather straps and chains, red loincloth, sandals; trident and fishing net.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "gypsy_night",
+   "prompt": "The night alternate version of this character: fortune teller dancing barefoot around a campfire beneath a huge full moon, tambourine in hand, painted wagons and silhouetted trees, silver and amber night palette.",
+   "traits": "young woman with long black curly hair; red headscarf, colourful red and purple shawls and skirts hung with gold coins, gold bangles and earrings; crystal ball.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "gypsy_royal",
+   "prompt": "The royal alternate version of this character: fortune teller reading tarot cards for a king at a velvet table in a palace hall, the crystal ball glowing, courtiers watching, purple and gold palette.",
+   "traits": "young woman with long black curly hair; red headscarf, colourful red and purple shawls and skirts hung with gold coins, gold bangles and earrings; crystal ball.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "philosopher_night",
+   "prompt": "The night alternate version of this character: philosopher writing by a single candle late at night in a stone study, scrolls everywhere, moonlight through an arched window, warm candle and cool blue palette.",
+   "traits": "old bald man with a long white beard; plain grey-brown draped robes, sandals; open parchment scroll and a quill.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "philosopher_royal",
+   "prompt": "The royal alternate version of this character: philosopher addressing a crowned ruler in a marble throne room, gesturing with the scroll, attentive nobles, purple and gold court palette.",
+   "traits": "old bald man with a long white beard; plain grey-brown draped robes, sandals; open parchment scroll and a quill.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "swashbuckler_night",
+   "prompt": "The night alternate version of this character: swashbuckler duelling a masked rival on moonlit rooftops, rapier flashing, cloak swirling, chimneys and spires, deep blue night palette.",
+   "traits": "dashing man with a black moustache and goatee; wide black hat with a red feather, red long coat with gold buttons, white shirt, brown breeches and boots; rapier.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "swashbuckler_gold",
+   "prompt": "The gold alternate version of this character: swashbuckler grinning atop a heap of pirate treasure in a sea cave, gold coins spilling, a golden rapier hilt, lantern-lit gold palette.",
+   "traits": "dashing man with a black moustache and goatee; wide black hat with a red feather, red long coat with gold buttons, white shirt, brown breeches and boots; rapier.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "leprechaun_gold",
+   "prompt": "The gold alternate version of this character: leprechaun dancing at the end of a rainbow on top of an overflowing pot of gold, coins raining down, sunlit green hills, rich gold and emerald palette.",
+   "traits": "small man with pointed ears, red beard and a sly grin; green coat, green buckled hat, red waistcoat, buckled shoes; pot of gold coins.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "leprechaun_night",
+   "prompt": "The night alternate version of this character: leprechaun casting mischief in a moonlit fairy ring of glowing toadstools, will-o-wisps floating, sly grin, deep green and silver night palette.",
+   "traits": "small man with pointed ears, red beard and a sly grin; green coat, green buckled hat, red waistcoat, buckled shoes; pot of gold coins.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "necromancer_frost",
+   "prompt": "The frost alternate version of this character: necromancer raising frozen skeletal warriors from the ice of a wind-swept glacier, blizzard, pale blue and sickly green light.",
+   "traits": "gaunt elderly man with wispy white hair and sunken face; tattered black robes hung with small skulls; skull-topped staff, green ghostly spirits swirling.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "necromancer_ember",
+   "prompt": "The ember alternate version of this character: necromancer seated on a throne of bones amid a burning ruined city, skull staff blazing with green fire, smoke and embers, black and fiery palette.",
+   "traits": "gaunt elderly man with wispy white hair and sunken face; tattered black robes hung with small skulls; skull-topped staff, green ghostly spirits swirling.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ogre_chieftain_frost",
+   "prompt": "The frost alternate version of this character: ogre chieftain leading his tribe through a snowstorm on a frozen mountain pass, frost in his beard, furs heavy with snow, cold blue palette.",
+   "traits": "hulking fat ogre with tan skin, bald head with a black topknot, tusks; bone-and-tooth necklace, shaggy fur mantle, ragged red loincloth; huge spiked club.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ogre_chieftain_gold",
+   "prompt": "The gold alternate version of this character: ogre chieftain lounging on a stolen golden throne wearing a too-small crown, heaps of plundered treasure, firelit cave, gold and bronze palette.",
+   "traits": "hulking fat ogre with tan skin, bald head with a black topknot, tusks; bone-and-tooth necklace, shaggy fur mantle, ragged red loincloth; huge spiked club.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "warlock_night",
+   "prompt": "The night alternate version of this character: warlock performing a midnight summoning in a stone circle, runes blazing violet, the tome open in his hand, a shadowy shape forming, deep purple night palette.",
+   "traits": "man with a long dark beard, hood up; deep violet robes with gold trim, skull at the belt; glowing parchment scroll raised in one hand and a leather arcane tome in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "warlock_frost",
+   "prompt": "The frost alternate version of this character: warlock in frost-rimed violet robes inside an ice cavern, glowing quest scroll, icicles and blue crystal light.",
+   "traits": "man with a long dark beard, hood up; deep violet robes with gold trim, skull at the belt; glowing parchment scroll raised in one hand and a leather arcane tome in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "bounty_hunter_night",
+   "prompt": "The night alternate version of this character: bounty hunter stalking a fugitive through a rain-soaked alley at night, crossbow levelled, lantern glare on wet cobbles, dark teal night palette.",
+   "traits": "grim man with dark hair and stubble; battered brown leather and chainmail, ragged brown cloak, manacles at the belt; crossbow on his back and a torn wanted poster in one hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "bounty_hunter_frost",
+   "prompt": "The frost alternate version of this character: bounty hunter dragging a chained prisoner across a snowy plain, breath steaming, fur collar, pale winter light.",
+   "traits": "grim man with dark hair and stubble; battered brown leather and chainmail, ragged brown cloak, manacles at the belt; crossbow on his back and a torn wanted poster in one hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "cat_burglar_gold",
+   "prompt": "The gold alternate version of this character: cat burglar lifting a jewelled crown from a velvet cushion in a palace treasury, golden light glinting, alarms about to sound, gold palette.",
+   "traits": "agile young woman with curly red hair; black eye mask, snug dark leather outfit with a dark hood; sack of loot over one shoulder, coiled grappling rope.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "cat_burglar_storm",
+   "prompt": "The storm alternate version of this character: cat burglar climbing a cathedral bell tower in a thunderstorm, lightning illuminating the city, rain and wind, silver-blue palette.",
+   "traits": "agile young woman with curly red hair; black eye mask, snug dark leather outfit with a dark hood; sack of loot over one shoulder, coiled grappling rope.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "elementalist_storm",
+   "prompt": "The storm alternate version of this character: elementalist meditating at the eye of a raging storm on a mountain peak, lightning, wind and rain orbiting him, steel blue palette.",
+   "traits": "young man with dark hair; flowing cream robes with a red over-robe and purple sash, barefoot; ribbons of fire, water, air and floating stones orbiting him.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "elementalist_ember",
+   "prompt": "The ember alternate version of this character: elementalist floating above a volcanic crater commanding rivers of lava and fire, orange glow, black smoke.",
+   "traits": "young man with dark hair; flowing cream robes with a red over-robe and purple sash, barefoot; ribbons of fire, water, air and floating stones orbiting him.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "spy_night",
+   "prompt": "The night alternate version of this character: spy at a masked candlelit ball slipping the sealed letter to a contact, dancers swirling, deep crimson and black palette.",
+   "traits": "man in a ragged grey hooded cloak, black cloth mask covering the lower half of his face, dark leather clothes; sealed letter held in a gloved hand, dagger at the belt.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "spy_royal",
+   "prompt": "The royal alternate version of this character: spy disguised as a royal advisor whispering beside a king on his throne, hidden dagger in his sleeve, purple and gold court palette.",
+   "traits": "man in a ragged grey hooded cloak, black cloth mask covering the lower half of his face, dark leather clothes; sealed letter held in a gloved hand, dagger at the belt.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "tavern_maid_night",
+   "prompt": "The night alternate version of this character: tavern maid counting the day's coins at a lantern-lit counter after closing, empty tables, cat asleep, warm amber night palette.",
+   "traits": "cheerful red-cheeked young woman with curly red hair tied up; white blouse, brown laced bodice, green skirt and cream apron; several foaming pewter tankards in one hand and a tray of colourful potion bottles in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "tavern_maid_royal",
+   "prompt": "The royal alternate version of this character: tavern maid pouring wine at a grand royal banquet, silver platters and nobles in finery, candelabras, gold and burgundy palette.",
+   "traits": "cheerful red-cheeked young woman with curly red hair tied up; white blouse, brown laced bodice, green skirt and cream apron; several foaming pewter tankards in one hand and a tray of colourful potion bottles in the other.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "tinkerer_gold",
+   "prompt": "The gold alternate version of this character: tinkerer unveiling a magnificent golden clockwork automaton in his workshop, gears gleaming, the brass companion cheering, warm gold palette.",
+   "traits": "kindly old man, balding with white tufts of hair, round spectacles; brown leather apron full of tools over a cream shirt; small brass clockwork gadget or mechanical bird.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "tinkerer_storm",
+   "prompt": "The storm alternate version of this character: tinkerer on a workshop rooftop catching lightning with a copper rod to power a great machine, storm clouds, electric blue palette.",
+   "traits": "kindly old man, balding with white tufts of hair, round spectacles; brown leather apron full of tools over a cream shirt; small brass clockwork gadget or mechanical bird.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "alchemist_char_ember",
+   "prompt": "The ember alternate version of this character: alchemist holding up a glowing red philosopher's stone above a roaring furnace, sparks and smoke, fiery palette.",
+   "traits": "wiry middle-aged man with wild grey-brown hair and beard, goggles; red shirt under a stained leather apron hung with potion flasks; bubbling flask and a bowl of gold coins.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "alchemist_char_gold",
+   "prompt": "The gold alternate version of this character: alchemist surrounded by objects turning to gold in a sunlit laboratory, golden mist pouring from a flask, rich gold palette.",
+   "traits": "wiry middle-aged man with wild grey-brown hair and beard, goggles; red shirt under a stained leather apron hung with potion flasks; bubbling flask and a bowl of gold coins.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "highlander_frost",
+   "prompt": "The frost alternate version of this character: highlander charging across a snowy highland moor in a blizzard, claymore raised, tartan whipping, cold blue palette.",
+   "traits": "brawny man with wild red hair and a red beard; red-and-green tartan kilt and shoulder plaid, bare muscular arms, fur sporran, fur-topped boots; claymore.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "highlander_gold",
+   "prompt": "The gold alternate version of this character: highlander as clan chieftain in fine tartan with a golden brooch, claymore planted, before a castle at golden sunset.",
+   "traits": "brawny man with wild red hair and a red beard; red-and-green tartan kilt and shoulder plaid, bare muscular arms, fur sporran, fur-topped boots; claymore.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "rogue_night",
+   "prompt": "The night alternate version of this character: rogue cheating at cards in a smoky night gambling den, hidden ace, coins piled high, deep green and amber palette.",
+   "traits": "confident woman with long black curly hair and a sly grin; red hooded cloak, brown leather bodice over a white blouse, dark trousers; twin daggers and a coin purse.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "rogue_gold",
+   "prompt": "The gold alternate version of this character: rogue escaping across a palace hall with a golden chalice, guards behind, gold light and long shadows.",
+   "traits": "confident woman with long black curly hair and a sly grin; red hooded cloak, brown leather bodice over a white blouse, dark trousers; twin daggers and a coin purse.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "sprite_night",
+   "prompt": "The night alternate version of this character: sprite dancing among fireflies over a moonlit pond, glowing trails of light, lily pads, deep blue and green night palette.",
+   "traits": "tiny fairy woman with pointed ears and golden curly hair with a small flower crown; large translucent dragonfly wings; short dress of RED, ORANGE AND RUSSET AUTUMN LEAVES (not green), barefoot; sparkling golden magic trailing from her fingertips, no staff or wand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "sprite_frost",
+   "prompt": "The frost alternate version of this character: sprite with frosted crystal wings perched on a giant frost flower in a winter forest, snowflakes sparkling, pale blue palette.",
+   "traits": "tiny fairy woman with pointed ears and golden curly hair with a small flower crown; large translucent dragonfly wings; short dress of RED, ORANGE AND RUSSET AUTUMN LEAVES (not green), barefoot; sparkling golden magic trailing from her fingertips, no staff or wand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "valkyrie_storm",
+   "prompt": "The storm alternate version of this character: valkyrie diving through thunderclouds with spear levelled, lightning crackling around her wings, steel blue palette.",
+   "traits": "woman warrior with long golden hair; winged steel helm, chainmail, red cloak, white feathered wings on her back; spear and round shield.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "valkyrie_gold",
+   "prompt": "The gold alternate version of this character: valkyrie standing before the golden gates of a great hall of heroes, golden light, spear raised in welcome.",
+   "traits": "woman warrior with long golden hair; winged steel helm, chainmail, red cloak, white feathered wings on her back; spear and round shield.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "vampiress_royal",
+   "prompt": "The royal alternate version of this character: vampiress presiding over a candlelit ball in her gothic castle, crimson gown, guests unaware, deep red and black palette.",
+   "traits": "pale woman with long black hair; crimson off-shoulder gown, large leathery bat wings; reaching out with one clawed hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "vampiress_frost",
+   "prompt": "The frost alternate version of this character: vampiress in a frost-white gown on a throne of ice in a frozen castle, snow falling, pale blue and crimson palette.",
+   "traits": "pale woman with long black hair; crimson off-shoulder gown, large leathery bat wings; reaching out with one clawed hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ancient_oak_ember",
+   "prompt": "The ember alternate version of this character: treant in blazing autumn colours, leaves of fire red and orange, striding through a golden autumn forest at sunset.",
+   "traits": "walking oak treant with a wise bark face and a beard of bark; root-like legs, branch arms and crown; glowing red and blue buds sprouting on its limbs.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ancient_oak_frost",
+   "prompt": "The frost alternate version of this character: treant covered in snow and icicles, branches bare and frosted, standing in a silent winter forest, pale blue light.",
+   "traits": "walking oak treant with a wise bark face and a beard of bark; root-like legs, branch arms and crown; glowing red and blue buds sprouting on its limbs.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "leywalker_night",
+   "prompt": "The night alternate version of this character: leywalker walking along glowing leylines under a starry night sky, constellations reflected in the lines, deep blue palette.",
+   "traits": "old man with long white hair and a long white beard, HOOD UP; rust-red / maroon travelling cloak over a cream robe, green stole with a Celtic-knot pattern, leather satchel (not blue or purple robes); gnarled staff topped with a blue crystal, blue leyline light.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "leywalker_storm",
+   "prompt": "The storm alternate version of this character: leywalker opening a shimmering portal in the middle of a storm, wind and lightning, cyan glow.",
+   "traits": "old man with long white hair and a long white beard, HOOD UP; rust-red / maroon travelling cloak over a cream robe, green stole with a Celtic-knot pattern, leather satchel (not blue or purple robes); gnarled staff topped with a blue crystal, blue leyline light.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "scout_frost",
+   "prompt": "The frost alternate version of this character: scout kneeling in a snowy forest studying tracks, breath steaming, bow ready, pale winter light.",
+   "traits": "MAN (male, not a woman) with short tousled blond hair and stubble; dark green hooded cloak, green leathers, brown bracers and boots; longbow and arrow quiver; shading his eyes with one hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "scout_verdant",
+   "prompt": "The verdant alternate version of this character: scout perched on a giant tree branch high above a lush verdant forest, sunbeams through leaves, emerald palette.",
+   "traits": "MAN (male, not a woman) with short tousled blond hair and stubble; dark green hooded cloak, green leathers, brown bracers and boots; longbow and arrow quiver; shading his eyes with one hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "spider_queen_night",
+   "prompt": "The night alternate version of this character: spider queen enthroned in a giant web glistening under moonlight, dew drops like pearls, deep violet night palette.",
+   "traits": "pale gaunt woman with long SILVER-WHITE hair (not black); dark spiky crown; flowing black silk gown with web-like silver patterns; small spiders crawling on her.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "spider_queen_royal",
+   "prompt": "The royal alternate version of this character: spider queen wearing a crown of silver web on a black throne in a dark palace, spiders as courtiers, purple and black palette.",
+   "traits": "pale gaunt woman with long SILVER-WHITE hair (not black); dark spiky crown; flowing black silk gown with web-like silver patterns; small spiders crawling on her.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "totem_warrior_storm",
+   "prompt": "The storm alternate version of this character: totem warrior calling a huge thunderbird spirit in a storm, lightning in his eyes, axe raised, steel blue palette.",
+   "traits": "muscular man with long dark braided hair with feathers, blue tribal face paint; fur, hide and feather garb; axe; faint blue spirit animals.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "totem_warrior_frost",
+   "prompt": "The frost alternate version of this character: totem warrior in white furs on a frozen tundra, a ghostly ice wolf spirit beside him, pale blue light.",
+   "traits": "muscular man with long dark braided hair with feathers, blue tribal face paint; fur, hide and feather garb; axe; faint blue spirit animals.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "chivalric_knight_gold",
+   "prompt": "The gold alternate version of this character: knight winning a tournament joust, lance shattering, golden pavilions and crowds, gold palette.",
+   "traits": "young man with wavy blond hair, clean-shaven; polished steel plate armour, blue surcoat with a golden lion rampant, blue cloak; lance with a blue pennant.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "chivalric_knight_frost",
+   "prompt": "The frost alternate version of this character: knight riding the white horse across a snowy field at dawn, frosted armour, pale gold sunrise.",
+   "traits": "young man with wavy blond hair, clean-shaven; polished steel plate armour, blue surcoat with a golden lion rampant, blue cloak; lance with a blue pennant.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "cleric_scarred",
+   "prompt": "The scarred alternate version of this character: cleric standing battered but unbroken at a besieged chapel door, warhammer dented, holy symbol blazing.",
+   "traits": "OLDER MAN (male, not a woman) with a grey-brown beard and weathered face; white hood and white-and-gold vestments with golden sun emblems; heavy warhammer and a radiant golden sun holy symbol (with a chalice) raised high.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "cleric_gold",
+   "prompt": "The gold alternate version of this character: cleric radiating golden holy light under the dome of a grand cathedral, stained glass, gold palette.",
+   "traits": "OLDER MAN (male, not a woman) with a grey-brown beard and weathered face; white hood and white-and-gold vestments with golden sun emblems; heavy warhammer and a radiant golden sun holy symbol (with a chalice) raised high.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dread_knight_frost",
+   "prompt": "The frost alternate version of this character: dread knight on a frost-covered black warhorse in a frozen graveyard, blue mist, ice on armour.",
+   "traits": "knight in black spiked plate armour with a horned helm and no visible face, tattered red cloak; sword wreathed in purple dark magic.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dread_knight_ember",
+   "prompt": "The ember alternate version of this character: dread knight charging through a burning village, armour glowing with hellfire, embers and smoke.",
+   "traits": "knight in black spiked plate armour with a horned helm and no visible face, tattered red cloak; sword wreathed in purple dark magic.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "magus_night",
+   "prompt": "The night alternate version of this character: magus under a blood-red moon, hypnotic spiral magic in his eyes, entranced crowd, crimson and purple night palette.",
+   "traits": "thin smirking man with slicked-back dark hair; high-collared purple and black robes with gold trim; staff topped with a purple orb, clawed reaching hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "magus_royal",
+   "prompt": "The royal alternate version of this character: magus controlling a whole royal court with puppet strings of light, the king a puppet on his throne, purple and gold.",
+   "traits": "thin smirking man with slicked-back dark hair; high-collared purple and black robes with gold trim; staff topped with a purple orb, clawed reaching hand.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "doomsayer_storm",
+   "prompt": "The storm alternate version of this character: doomsayer screaming prophecies from a bell tower in a thunderstorm, lightning, terrified city below.",
+   "traits": "gaunt old man with a long grey beard; hooded tattered robes of grey and brown; bundle of scrolls clutched to his chest, pointing upward with one bony finger.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "doomsayer_ember",
+   "prompt": "The ember alternate version of this character: doomsayer standing calm as the city burns behind him, scrolls of omens, red sky and embers.",
+   "traits": "gaunt old man with a long grey beard; hooded tattered robes of grey and brown; bundle of scrolls clutched to his chest, pointing upward with one bony finger.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "grave_robber_frost",
+   "prompt": "The frost alternate version of this character: grave robber digging in a frozen graveyard, pickaxe on ice, lantern glow in falling snow.",
+   "traits": "hunched ugly man; hooded ragged brown clothes; lantern in one hand, spade in the other, sack of stolen trinkets on his back.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "grave_robber_gold",
+   "prompt": "The gold alternate version of this character: grave robber in a royal tomb filled with gold, a golden death mask in hand, torchlight.",
+   "traits": "hunched ugly man; hooded ragged brown clothes; lantern in one hand, spade in the other, sack of stolen trinkets on his back.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "vampire_hunter_night",
+   "prompt": "The night alternate version of this character: vampire hunter aiming her crossbow under a blood moon in a gothic graveyard, bats scattering, crimson night palette.",
+   "traits": "determined woman with dark curly hair; wide-brimmed brown hat, long brown leather coat, red waistcoat; crossbow and a belt of wooden stakes.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "vampire_hunter_frost",
+   "prompt": "The frost alternate version of this character: vampire hunter at the gate of a snow-covered castle at night, stakes ready, breath misting, pale blue palette.",
+   "traits": "determined woman with dark curly hair; wide-brimmed brown hat, long brown leather coat, red waistcoat; crossbow and a belt of wooden stakes.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "warlord_ember",
+   "prompt": "The ember alternate version of this character: warlord standing amid a burning battlefield, blade glowing with heat, smoke columns and red banners.",
+   "traits": "grim scarred man in blackened spiked plate armour and a horned helm, tattered red cloak with a skull clasp; heavy blade raised.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "warlord_gold",
+   "prompt": "The gold alternate version of this character: warlord seated on a golden throne in a conquered palace, kneeling enemies, gold and black palette.",
+   "traits": "grim scarred man in blackened spiked plate armour and a horned helm, tattered red cloak with a skull clasp; heavy blade raised.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dervish_night",
+   "prompt": "The night alternate version of this character: dervish whirling on a dune under a starry desert night, swords catching moonlight, deep blue palette.",
+   "traits": "lean man with a black beard; white turban, flowing white robes with a red sash, red-and-white trousers; a curved scimitar in each hand, whirling.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dervish_gold",
+   "prompt": "The gold alternate version of this character: dervish whirling on a dune in golden evening light, golden sand spiralling around him but his figure, face and two curved swords sharp and clearly visible in the foreground, rich gold palette.",
+   "traits": "lean man with a black beard; white turban, flowing white robes with a red sash, red-and-white trousers; a curved scimitar in each hand, whirling.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "jin_blooded_ember",
+   "prompt": "The ember alternate version of this character: jin-blooded sorcerer wreathed in flames above a burning desert city, ember eyes blazing.",
+   "traits": "man with long dark hair, dark goatee and glowing ember eyes, blue skin markings; red headwrap, red and purple silk robes with gold trim, gold bangles; coils of fire and smoke rising from both open palms.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "jin_blooded_royal",
+   "prompt": "The royal alternate version of this character: jin-blooded sorcerer in jewelled silk robes in a sultan's palace, lamps and carpets, gold and turquoise.",
+   "traits": "man with long dark hair, dark goatee and glowing ember eyes, blue skin markings; red headwrap, red and purple silk robes with gold trim, gold bangles; coils of fire and smoke rising from both open palms.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "nomad_night",
+   "prompt": "The night alternate version of this character: nomad by a campfire under a vast starry desert sky, camel resting, deep blue and amber palette.",
+   "traits": "weathered woman with dark curly hair and a gold hoop earring; layered sand-coloured wraps with a hood-veil, rust-red scarf, coin necklace; tall wooden staff, travel bag.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "nomad_storm",
+   "prompt": "The storm alternate version of this character: nomad woman leading the camel at the edge of a sandstorm, wall of swirling sand behind her but her figure clearly lit in the foreground, veil drawn, staff planted, ochre palette.",
+   "traits": "weathered woman with dark curly hair and a gold hoop earring; layered sand-coloured wraps with a hood-veil, rust-red scarf, coin necklace; tall wooden staff, travel bag.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ascendant_divine_night",
+   "prompt": "The night alternate version of this character: ascendant divine rising among stars and nebulae, spell cards glowing like constellations, deep blue palette.",
+   "traits": "serene young woman with long golden hair; flowing white and gold robes; four glowing spell cards orbiting her.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ascendant_divine_gold",
+   "prompt": "The gold alternate version of this character: ascendant divine in a pillar of golden light above a temple, robes radiant, rich gold palette.",
+   "traits": "serene young woman with long golden hair; flowing white and gold robes; four glowing spell cards orbiting her.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "celestial_storm",
+   "prompt": "The storm alternate version of this character: celestial cleaving through dark storm clouds with the shining sword, light bursting through.",
+   "traits": "golden-haired winged warrior with a radiant golden halo; silver plate armour, red cloak, large white feathered wings; shining sword.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "celestial_gold",
+   "prompt": "The gold alternate version of this character: celestial standing before golden gates in the clouds, wings spread, gold palette.",
+   "traits": "golden-haired winged warrior with a radiant golden halo; silver plate armour, red cloak, large white feathered wings; shining sword.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "possessed_ember",
+   "prompt": "The ember alternate version of this character: possessed man engulfed in demonic flames, the demon fully emerging, burning ruins, orange and black palette.",
+   "traits": "gaunt man with shaggy dark hair and burning red eyes, black veins; torn brown rags; a shadowy clawed demon bursting out of his back.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "possessed_frost",
+   "prompt": "The frost alternate version of this character: possessed man frozen in ice as the demon tries to escape, cracked ice, pale blue palette.",
+   "traits": "gaunt man with shaggy dark hair and burning red eyes, black veins; torn brown rags; a shadowy clawed demon bursting out of his back.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_hunter_scarred",
+   "prompt": "The scarred alternate version of this character: dragon hunter standing on a slain dragon's head, armour scorched and torn, smoke rising.",
+   "traits": "rugged man with brown hair and a beard; scaled leather armour, shaggy fur cloak; heavy double-bladed axe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_hunter_frost",
+   "prompt": "The frost alternate version of this character: dragon hunter tracking a white ice dragon across a snowy mountain, axe ready, pale blue.",
+   "traits": "rugged man with brown hair and a beard; scaled leather armour, shaggy fur cloak; heavy double-bladed axe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "fire_wizard_night",
+   "prompt": "The night alternate version of this character: fire wizard calling a rain of fire from the night sky, meteors streaking, deep blue and orange.",
+   "traits": "old man with a long white beard; hooded crimson and orange robes with flame patterns; flames swirling from his outstretched hands.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "fire_wizard_gold",
+   "prompt": "The gold alternate version of this character: fire wizard wreathed in golden flames in a sunlit temple, gold palette.",
+   "traits": "old man with a long white beard; hooded crimson and orange robes with flame patterns; flames swirling from his outstretched hands.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_rider_storm",
+   "prompt": "The storm alternate version of this character: dragon rider flying through a thunderstorm, lightning around the bronze dragon, steel blue.",
+   "traits": "armoured rider in gold-trimmed plate with a red cape, lance raised, mounted on a saddled bronze-gold dragon with spread wings (show the rider and the dragon together).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_rider_gold",
+   "prompt": "The gold alternate version of this character: dragon rider on a golden dragon above clouds at sunrise, gold palette.",
+   "traits": "armoured rider in gold-trimmed plate with a red cape, lance raised, mounted on a saddled bronze-gold dragon with spread wings (show the rider and the dragon together).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "conjurer_night",
+   "prompt": "The night alternate version of this character: conjurer performing at a night market under lanterns, glowing butterflies, deep blue and amber.",
+   "traits": "flamboyant MIDDLE-AGED man with DARK shoulder-length wavy hair, black moustache and goatee (not grey, not white, not old); wide-brimmed pointed hat of deep blue with gold stars and crescent moons, star-spangled deep blue cloak with red lining over red robes, gold earring; conjuring glowing orbs and butterflies of light from his palms.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "conjurer_royal",
+   "prompt": "The royal alternate version of this character: conjurer performing for a king and queen in a palace hall, dazzling light orbs, purple and gold.",
+   "traits": "flamboyant MIDDLE-AGED man with DARK shoulder-length wavy hair, black moustache and goatee (not grey, not white, not old); wide-brimmed pointed hat of deep blue with gold stars and crescent moons, star-spangled deep blue cloak with red lining over red robes, gold earring; conjuring glowing orbs and butterflies of light from his palms.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_priestess_ember",
+   "prompt": "The ember alternate version of this character: dragon priestess before a blazing altar, a dragon's fiery breath behind her, red and black.",
+   "traits": "woman with long dark wavy hair; bone dragon-skull headdress; dark red robes with gold dragon embroidery; ritual dagger.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dragon_priestess_night",
+   "prompt": "The night alternate version of this character: dragon priestess under a moon shaped like a dragon eye, ritual circle glowing, deep crimson night.",
+   "traits": "woman with long dark wavy hair; bone dragon-skull headdress; dark red robes with gold dragon embroidery; ritual dagger.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "minotaur_scarred",
+   "prompt": "The scarred alternate version of this character: minotaur battle-scarred and bleeding in the heart of the labyrinth, broken horn, axe ready.",
+   "traits": "hulking bull-headed man covered in brown fur, huge curved horns, brass nose ring; ragged red loincloth, hooves; huge battle axe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "minotaur_gold",
+   "prompt": "The gold alternate version of this character: minotaur in golden armour on a throne at the center of a golden labyrinth, gold palette.",
+   "traits": "hulking bull-headed man covered in brown fur, huge curved horns, brass nose ring; ragged red loincloth, hooves; huge battle axe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "arcane_scion_storm",
+   "prompt": "The storm alternate version of this character: arcane scion awakening in a storm of raw magic, runes whirling, lightning, violet and blue palette.",
+   "traits": "young man with curly brown hair; tattered red and gold noble robes; glowing arcane runes swirling around both raised hands.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "arcane_scion_royal",
+   "prompt": "The royal alternate version of this character: arcane scion restored to a rebuilt throne room, runes glowing on the walls, purple and gold.",
+   "traits": "young man with curly brown hair; tattered red and gold noble robes; glowing arcane runes swirling around both raised hands.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "barbarian_frost",
+   "prompt": "The frost alternate version of this character: barbarian roaring on a frozen wasteland in a blizzard, greatsword raised, pale blue palette.",
+   "traits": "massive muscular man with long braided brown hair, blue war paint on face and arm; shaggy fur cloak and fur loincloth with red cloth, fur boots; huge greatsword.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "barbarian_ember",
+   "prompt": "The ember alternate version of this character: barbarian charging through flames with the greatsword ablaze, embers and smoke.",
+   "traits": "massive muscular man with long braided brown hair, blue war paint on face and arm; shaggy fur cloak and fur loincloth with red cloth, fur boots; huge greatsword.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "black_knight_storm",
+   "prompt": "The storm alternate version of this character: black knight on a cliff in a thunderstorm, lightning on armour, cape whipping.",
+   "traits": "knight in black spiked plate armour with a closed helm, tattered red cloak; spiked black shield and longsword.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "black_knight_ember",
+   "prompt": "The ember alternate version of this character: black knight before a burning castle gate, embers, red and black palette.",
+   "traits": "knight in black spiked plate armour with a closed helm, tattered red cloak; spiked black shield and longsword.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "mutant_night",
+   "prompt": "The night alternate version of this character: mutant prowling a wasteland under a green-tinted moon, glowing eyes, eerie palette.",
+   "traits": "twisted humanoid with shaggy brown hair and a fur-covered brown body, one small horn, pointed ears, glowing yellow eyes and a fanged snarl; one long scaly greenish reptilian arm ending in claws; bare clawed feet; ragged brown loincloth with a skull; crude spiked club (not bald, not pink-skinned).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "mutant_ember",
+   "prompt": "The ember alternate version of this character: mutant in a burning wasteland, glowing veins, orange and toxic green palette.",
+   "traits": "twisted humanoid with shaggy brown hair and a fur-covered brown body, one small horn, pointed ears, glowing yellow eyes and a fanged snarl; one long scaly greenish reptilian arm ending in claws; bare clawed feet; ragged brown loincloth with a skull; crude spiked club (not bald, not pink-skinned).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "scavenger_storm",
+   "prompt": "The storm alternate version of this character: scavenger pushing through a dust storm in the ruins, goggles down, pack loaded.",
+   "traits": "MAN (male, not a woman) with shaggy dark hair and stubble, goggles pushed up on his forehead; patchwork brown leather and scrap-metal armour, red scarf; enormous overloaded backpack of salvaged gear (helmets, pots, rope, lanterns, an armillary sphere).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "scavenger_gold",
+   "prompt": "The gold alternate version of this character: scavenger discovering a buried golden treasure in the ruins, lantern light, gold palette.",
+   "traits": "MAN (male, not a woman) with shaggy dark hair and stubble, goggles pushed up on his forehead; patchwork brown leather and scrap-metal armour, red scarf; enormous overloaded backpack of salvaged gear (helmets, pots, rope, lanterns, an armillary sphere).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "prophetess_night",
+   "prompt": "The night alternate version of this character: prophetess gazing into the crystal under a starry night sky on a hilltop, visions of light swirling, deep blue palette.",
+   "traits": "dark-skinned woman with long dark curly hair; deep blue hooded robes with gold trim and crescent motifs, golden circlet and bracelets; glowing crystal of light held in both hands.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "assassin_gold",
+   "prompt": "The gold alternate version of this character: assassin poised on a golden balcony in a palace, curved dagger drawn, gold palette.",
+   "traits": "lean young man, short dark brown hair, pale narrow face, clean-shaven; black and dark brown leather (not blue), black hood and black cloak with a crimson lining; one curved dagger.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "priest_night",
+   "prompt": "The night alternate version of this character: priest praying in a graveyard at midnight, holy symbol glowing, candles, deep blue palette.",
+   "traits": "stern middle-aged man with receding dark hair, clean-shaven; white and gold vestments with a golden sun emblem on the chest; raising a radiant golden cross.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "dwarf_gold",
+   "prompt": "The gold alternate version of this character: dwarf in a vast gold mine, golden ore and gems glittering, gilded axe, lantern-lit gold palette.",
+   "traits": "stocky dwarf, short and broad; bushy braided red beard and red hair; chainmail shirt over a brown tunic, leather bracers and belt; double-bladed battle axe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "druid_frost",
+   "prompt": "The frost alternate version of this character: druid in a snowy forest stone circle at the winter solstice, mistletoe staff glowing, pale blue palette.",
+   "traits": "elderly man with long white hair and a long white beard; hooded mossy green and brown robes with an oak-leaf texture; tall gnarled oak staff crowned with mistletoe.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "minstrel_night",
+   "prompt": "The night alternate version of this character: minstrel playing a serenade beneath a balcony on a moonlit night, lanterns, deep blue palette.",
+   "traits": "cheerful young man with curly brown hair; red cap with a tall cream feather; red, orange and gold striped puffed doublet and hose, brown boots; wooden lute.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "monk_gold",
+   "prompt": "The gold alternate version of this character: monk practising martial forms in a golden temple courtyard at sunrise, gold palette.",
+   "traits": "shaven-headed East Asian man, clean-shaven, athletic; saffron-orange robes with a red sash, cloth-wrapped shins; empty hands in an open-palm martial stance, no weapon.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "standees",
+   "id": "ghoul_frost",
+   "prompt": "The frost alternate version of this character: ghoul crouching in a frozen crypt, icicles, breath of mist, pale blue palette.",
+   "traits": "gaunt hairless undead with withered brownish-grey skin, glowing white eyes and a wide fanged mouth; long clawed fingers and bare clawed feet; tattered brown burial-shroud rags.; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "finales",
+   "id": "command",
+   "prompt": "a lone hero standing atop the glowing Crown of Command in the heart of the realm, the crown blazing with golden power, lightning arcing out across the whole land below."
+  },
+  {
+   "kind": "finales",
+   "id": "winner_takes_all",
+   "prompt": "the last hero standing alone on a ruined battlefield at dawn, fallen rivals and broken weapons all around, a single shaft of light on the victor."
+  },
+  {
+   "kind": "finales",
+   "id": "end_crown_and_sceptre",
+   "prompt": "a hero seated on a throne holding a golden crown and a jewelled sceptre, the sceptre unleashing commanding waves of power across the land."
+  },
+  {
+   "kind": "finales",
+   "id": "end_ice_queen",
+   "prompt": "the shattered throne of the Ice Queen in a vast frozen palace, crystal shards and snow swirling, the hero triumphant amid the melting ice."
+  },
+  {
+   "kind": "finales",
+   "id": "end_warlock_quests",
+   "prompt": "a warlock's cave filled with completed quest scrolls burning with golden light, the warlock bowing to the hero who has fulfilled every task."
+  },
+  {
+   "kind": "finales",
+   "id": "end_assassins_guild",
+   "prompt": "a dark guild hall of hooded assassins raising daggers in salute to a new guildmaster, candlelit wanted posters on the walls."
+  },
+  {
+   "kind": "finales",
+   "id": "end_merchants_guild",
+   "prompt": "a grand merchants' guild hall overflowing with gold coins and treasure, a hero arriving at the crown with chests of riches."
+  },
+  {
+   "kind": "finales",
+   "id": "end_thieves_guild",
+   "prompt": "a hidden thieves' den beneath the city full of stolen treasure, masked rogues cheering a new master thief."
+  },
+  {
+   "kind": "finales",
+   "id": "end_eagle_king",
+   "prompt": "the giant Eagle King falling from the sky over snowy highland peaks, feathers scattering, the hero on a mountain summit."
+  },
+  {
+   "kind": "finales",
+   "id": "end_battle_royale",
+   "prompt": "a chaotic last melee of heroes clashing at the Crown of Command, swords and spells flashing, one champion rising above the fray."
+  },
+  {
+   "kind": "finales",
+   "id": "end_hand_of_doom",
+   "prompt": "a colossal skeletal Hand of Doom reaching out of a storm over the crown, a defiant hero standing against it."
+  },
+  {
+   "kind": "finales",
+   "id": "end_wanderlust",
+   "prompt": "a hero at the end of a long winding road through every land, dungeon gates, city towers, highland peaks and woodland paths behind."
+  },
+  {
+   "kind": "finales",
+   "id": "end_war_of_seasons",
+   "prompt": "a sky split between light and dark seasons, sunlit summer on one side and dark winter on the other, a hero balancing both at the centre."
+  },
+  {
+   "kind": "finales",
+   "id": "end_judged_by_fate",
+   "prompt": "giant cosmic scales of fate weighing a hero's soul beneath a starry sky, golden threads of destiny."
+  },
+  {
+   "kind": "finales",
+   "id": "end_demon_lord",
+   "prompt": "a horned Demon Lord collapsing in a hellish fiery chasm, the hero holding up a radiant talisman."
+  },
+  {
+   "kind": "finales",
+   "id": "end_judgement_day",
+   "prompt": "a heavenly court of light and dark tokens raining from the sky over the crown, the righteous bathed in golden light."
+  },
+  {
+   "kind": "finales",
+   "id": "end_sacred_pool",
+   "prompt": "a shimmering sacred pool in a moonlit grove, a white horse at its edge, a hero blessed by its radiant waters."
+  },
+  {
+   "kind": "finales",
+   "id": "end_blood_moon_werewolf",
+   "prompt": "a monstrous werewolf beneath a huge blood-red moon, howling as it is defeated by a hero with a silver blade."
+  },
+  {
+   "kind": "finales",
+   "id": "end_horrible_black_void",
+   "prompt": "a terrifying swirling black void devouring the crown and everything around it, stars being sucked into darkness."
+  },
+  {
+   "kind": "finales",
+   "id": "end_lightbearers",
+   "prompt": "a procession of good heroes holding radiant lanterns driving back the darkness across the land."
+  },
+  {
+   "kind": "finales",
+   "id": "end_spreading_flames",
+   "prompt": "the whole realm ablaze with spreading wildfire, a hero standing in the eye of the inferno at the crown."
+  },
+  {
+   "kind": "finales",
+   "id": "end_a_hero_rises",
+   "prompt": "a hero rising on a beam of golden light above cheering crowds, fate tokens glittering like stars around them."
+  },
+  {
+   "kind": "finales",
+   "id": "end_crown_of_flame",
+   "prompt": "a hero wearing a burning Crown of Flame, fire pouring from it as they stride through a scorched land."
+  },
+  {
+   "kind": "finales",
+   "id": "end_armageddon_crown",
+   "prompt": "an apocalyptic sky of omens and falling stars above the crown, a hero holding back the end of the world."
+  },
+  {
+   "kind": "finales",
+   "id": "end_of_days",
+   "prompt": "the four horsemen of the apocalypse charging across a burning sky, a lone hero facing them at the crown."
+  },
+  {
+   "kind": "finales",
+   "id": "end_dragon_king",
+   "prompt": "the mighty Dragon King, a colossal crowned dragon, crashing down defeated before the crown, fire and smoke."
+  },
+  {
+   "kind": "finales",
+   "id": "end_domain_of_dragons",
+   "prompt": "a sky full of dragons of every colour circling a dragon tower, a hero raising a sword at its summit."
+  },
+  {
+   "kind": "finales",
+   "id": "end_dragon_slayers",
+   "prompt": "three great dragon lords, red, green and gold, slain at the foot of the dragon tower, heroes holding up dragon scales."
+  },
+  {
+   "kind": "finales",
+   "id": "end_pandoras_box",
+   "prompt": "an ornate Pandora's box opened, swirling spirits and plagues escaping into the sky, a lone survivor shielding the last light of hope."
+  },
+  {
+   "kind": "finales",
+   "id": "end_the_gauntlet",
+   "prompt": "a hero running a deadly gauntlet through a nether corridor of traps, blades and fire, reaching the crown at the end."
+  },
+  {
+   "kind": "finales",
+   "id": "end_the_hunt",
+   "prompt": "a hero hunter standing over nether beasts in a misty otherworldly forest, trophies of the hunt."
+  },
+  {
+   "kind": "finales",
+   "id": "end_crown_of_command",
+   "prompt": "the Crown of Command glowing on its pedestal, a hero casting the command spell, waves of golden power rolling across the land."
+  },
+  {
+   "kind": "finales",
+   "id": "end_danse_macabre",
+   "prompt": "a macabre dance of skeletons and Death himself around the crown under a pale moon, the hero leading the dance."
+  },
+  {
+   "kind": "finales",
+   "id": "end_eternal_crown",
+   "prompt": "an eternal crown of starlight floating above the realm, time frozen around a hero who has claimed immortality."
+  },
+  {
+   "kind": "finales",
+   "id": "end_cult_of_the_damned",
+   "prompt": "a dark cult of hooded figures chanting in a ruined chapel, a hero seizing their sinister relic."
+  },
+  {
+   "kind": "finales",
+   "id": "end_lands_of_wonder",
+   "prompt": "a wondrous dreamlike land of floating islands, giant flowers and impossible castles, a hero gazing in awe."
+  },
+  {
+   "kind": "finales",
+   "id": "end_one_talisman",
+   "prompt": "a single golden talisman glowing like a sun in a hero's raised hand, all other talismans crumbling to dust around."
   }
  ]
 }

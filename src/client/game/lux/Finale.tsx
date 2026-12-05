@@ -11,6 +11,7 @@ import { prefs } from '../../store';
 import { FINALE_MS } from '../fx/timing';
 import { endingTitle } from '../explain';
 import { isMySeat, myEquip, seatCharArt } from '../../cosmetics/store';
+import { uiArtIf } from '../../ui-art';
 
 /** 粒子数上限（强度 1 时） */
 const MAX_MOTES = 34;
@@ -42,6 +43,8 @@ export function Finale({ view, mul, k, onDone, onClose, fx: fxArg }: { view: Gam
   const co = ws.length > 1 ? ws.map((i) => view.players[i].name).join('、') : null;
   const ch = w?.char ? CHARACTER[w.char] : null;
   const end = endingTitle(view);
+  // 结局画面（finales/<结局 id>）：龙王覆盖用龙王的，暗置没揭晓按标准结局；没画好就只有光效
+  const scene = uiArtIf('finales', view.ending === 'dragon_overlay' ? 'end_dragon_king' : view.ending === 'hidden' || !view.ending ? 'command' : view.ending);
   const sub = end ? `结局 · ${end}` : '登上谕令王冠 · 号令天下';
   const motes = useMemo(() => Array.from({ length: Math.round(MAX_MOTES * k) }, (_, i) => ({
     x: Math.random() * 100, y: Math.random() * 70, d: 0.8 + Math.random() * 2.4, s: 0.5 + Math.random(), dx: (Math.random() - 0.5) * 120, i,
@@ -61,7 +64,8 @@ export function Finale({ view, mul, k, onDone, onClose, fx: fxArg }: { view: Gam
   return (
     <div class={`lux-finale lf-fx-${fx} ${skip ? 'skip' : ''}`} style={{ '--m': mul.toFixed(3), '--k': k.toFixed(2), '--seat': w ? SEAT_COLORS[w.seat] : '#e8b830' } as Record<string, string>}
       onClick={() => setSkip(true)} title="点击跳过">
-      <div class="lf-shade" />
+      {scene && <div class="lf-scene"><img src={scene} alt="" decoding="async" onError={hideOnError} /></div>}
+      <div class={`lf-shade ${scene ? 'over-scene' : ''}`} />
       <div class="lf-rays" />
       {fx === 'fire' && <div class="lf-flames" />}
       {fx === 'dragon' && <div class="lf-dragon"><DragonShadow /></div>}
