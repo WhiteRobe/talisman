@@ -2,7 +2,7 @@
 // 纯函数，不碰 localStorage / 网络（存档摘要的补算和缓存见 cache.ts）。只统计真人玩家（“我”）这一个座位。
 import type { MatchStatRow } from '../api';
 import type { OfflineSave } from '../game/session';
-import { normalizeSeat, type GameDigest, type SeatDigest } from '../../shared/stats';
+import { normalizeSeat, winnersOf, type GameDigest, type SeatDigest } from '../../shared/stats';
 
 /** 统一格式的一局 */
 export interface StatGame {
@@ -44,7 +44,8 @@ export function fromSave(s: OfflineSave, digest: GameDigest | null): StatGame | 
   // 导入的存档是别人的对局，不算进自己的战绩（和成就一致）
   if (seat < 0 || !s.summary.over || s.imported) return null;
   const me = digest?.seats[seat] ?? null;
-  const winnerSeat = digest ? digest.winner : s.summary.winner ? s.seats.findIndex((x) => x.name === s.summary.winner) : null;
+  // 共享胜利：摘要里的 winners、存档摘要里的 winners（名字）都算
+  const winnerSeats = digest ? winnersOf(digest) : (s.summary.winners ?? (s.summary.winner ? [s.summary.winner] : [])).map((n) => s.seats.findIndex((x) => x.name === n));
   // 时长：新存档记了实际游玩时间；旧存档按开始到最后一次保存估算，最多算 3 小时（中途搁置过的存档不至于离谱）
   const ms = s.summary.playMs ?? Math.min(Math.max(0, s.updatedAt - s.createdAt), 3 * 3600_000);
   return {
@@ -58,8 +59,8 @@ export function fromSave(s: OfflineSave, digest: GameDigest | null): StatGame | 
     packs: s.options.packs ?? ['base'],
     ending: digest?.ending ?? (s.options.ending && s.options.ending !== 'random' ? s.options.ending : null),
     baseEnding: digest?.baseEnding ?? null,
-    won: winnerSeat === seat,
-    winnerName: s.summary.winner ?? null,
+    won: winnerSeats.includes(seat),
+    winnerName: s.summary.winners?.join('、') ?? s.summary.winner ?? null,
     char: me?.char ?? s.summary.chars[seat] ?? null,
     me,
     rivals: [],
@@ -78,13 +79,16 @@ function parse<T>(text: string | null | undefined, fallback: T): T {
 
 /** 在线战绩 → 一局（我不在这局里时返回 null） */
 export function fromMatch(r: MatchStatRow, myId: string): StatGame | null {
-  const ps = parse<{ userId: string | null; name: string; character: string | null; ai: boolean }[]>(r.players, []);
+  const ps = parse<{ userId: string | null; name: string; character: string | null; ai: boolean; won?: boolean }[]>(r.players, []);
+  // 共享胜利的共同胜者记在 players 的 won 上（winner_user 列只有一个）；旧记录没有，按 winner_user 判断
+  const coWon = ps.some((p) => p.won);
+  const wonOf = (p: (typeof ps)[number]) => (coWon ? !!p.won : p.userId ? r.winner_user === p.userId : !r.winner_user && r.winner_name === p.name);
   const seat = ps.findIndex((p) => p.userId === myId);
   if (seat < 0) return null;
   const opts = parse<{ packs?: string[]; baseEnding?: unknown }>(r.options, {});
   const seats = parse<unknown[]>(r.seats, []);
   const me = normalizeSeat(seats[seat]);
-  const won = !!r.winner_user && r.winner_user === myId;
+  const won = coWon ? !!ps[seat].won : !!r.winner_user && r.winner_user === myId;
   return {
     key: `r:${r.room_id}`,
     src: 'online',
@@ -98,12 +102,12 @@ export function fromMatch(r: MatchStatRow, myId: string): StatGame | null {
     // 原结局并在 options 的 JSON 里（见 server/types.ts recordMatch），旧记录没有
     baseEnding: r.ending && typeof opts.baseEnding === 'string' && /^[a-z_]{1,40}$/.test(opts.baseEnding) ? opts.baseEnding : null,
     won,
-    winnerName: r.winner_name,
+    winnerName: coWon ? ps.filter((p) => p.won).map((p) => p.name).join('、') : r.winner_name,
     char: me?.char ?? ps[seat].character ?? null,
     me,
     rivals: ps.filter((p, i) => i !== seat && !p.ai).map((p) => {
       const id = p.userId ?? `name:${p.name}`;
-      return { id, name: p.name, won: p.userId ? r.winner_user === p.userId : !r.winner_user && r.winner_name === p.name };
+      return { id, name: p.name, won: wonOf(p) };
     }),
     names: ps.map((p) => p.name),
   };

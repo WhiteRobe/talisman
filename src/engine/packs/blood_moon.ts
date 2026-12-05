@@ -252,7 +252,7 @@ function* ghostwood(g: Game): Gen {
     const k = `ghostwood${q.seat}`;
     let n = (g.s.ext[k] as number | undefined) ?? 0;
     delete g.s.ext[k];
-    while (n-- > 0 && hasObj(q, 'ghostwood_wand') && magicUsable(g.s) && q.spells.length < spellLimit(g.s, q)) {
+    while (n-- > 0 && hasObj(q, 'ghostwood_wand') && magicUsable(g.s, {}, q) && q.spells.length < spellLimit(g.s, q)) {
       if (!(yield* g.yesNo(q.seat, '鬼木魔杖：有灵体进了弃牌堆，要不要获得 1 个法术？', '获得法术', '不要', [0.6, 0], { resp: { src: 'ghostwood_wand' } }))) break;
       yield* g.gainSpell(q, 1);
     }
@@ -389,7 +389,7 @@ register({
       // 实测（80 局）：只在牌上命运剩一半时才赶，无人获胜 44%；剩 6 点时赶 23%；一直赶 11%
       aiHurry: () => true,
       *crownArrive(g, p) {
-        throw new GameOver(p.seat, '持光者：有人登上了谕令王冠，所有人一同获胜');
+        throw new GameOver(p.seat, '持光者：有人登上了谕令王冠，所有人一同获胜', g.s.players.filter((q) => !q.out).map((q) => q.seat));
       },
       *crownTurn() {
         return true;
@@ -893,11 +893,12 @@ register({
 
   // ---------------- 法术 ----------------
   spell: {
-    // 自己的回合开始时对自己施放；别人的回合开始时对他施放（只在持光者结局下提供：其他时候只会帮对手）
+    // 在任意角色的回合开始时对其施放：自己的回合开始时对自己，别人的回合开始时对他（任何结局下都提供；
+    // 帮对手只在持光者结局下划算，AI 据此决定）
     benediction: {
       when: ['start', 'other'],
       rate: 0.3,
-      usable: (g, p, t) => !t || ('seat' in t && (t === p || lightbearers(g))),
+      rateOn: (g) => (lightbearers(g) ? 0.3 : -0.6),
       *cast(g, p) {
         g.gainLife(p, night(g) ? 2 : 4);
       },
@@ -975,6 +976,8 @@ register({
 
   onGain: {
     *living_doll(g, p, c) {
+      // 记下主人：在城市的炼金术士那里卖掉之前，人偶甩不掉（被偷不走、被别的效果弃掉也会回到他身上，B14）
+      c.owner = p.seat;
       // 抛弃其他所有物品（受诅咒的物品丢不掉）
       for (const o of p.objects.filter((x) => x !== c && !isCursed(x.id))) g.ditch(p, o);
       yield* g.fixSpells(p);
@@ -984,6 +987,21 @@ register({
   // ---------------- 钩子 ----------------
   hooks: [
     {
+      // 活人偶（B14）：只有在城市的炼金术士那里卖掉才能摆脱——别人拿不走它
+      *beforeTake(g, taker, victim, c) {
+        if (c.id !== 'living_doll') return false;
+        g.log(`活人偶死死缠着 ${victim.name}，拿不走`, { seat: victim.seat });
+        return true;
+      },
+      // ……被别的效果弃掉时，它掉在主人脚下，回合结束时又回到他身上
+      redirectDiscard(g, c) {
+        if (c.id !== 'living_doll' || c.owner === undefined) return false;
+        const q = g.s.players[c.owner];
+        if (!q || !alive(q) || q.objects.includes(c) || Object.values(g.s.spaces).some((st) => st.cards.includes(c))) return false;
+        q.objects.push(c);
+        g.log(`活人偶甩不掉，又回到了 ${q.name} 身上`, { kind: 'warn', seat: q.seat, card: c.id });
+        return true;
+      },
       *setup(g) {
         if (!on(g)) return;
         g.s.ext.night = false;
@@ -1045,6 +1063,8 @@ register({
       },
       *turnStart(g, p) {
         if (!on(g)) return;
+        // 留在版图上的活人偶（主人阵亡、变成蟾蜍时掉下的）不再缠着原来的主人，谁再拿起来就缠上谁
+        for (const st of Object.values(g.s.spaces)) for (const c of st.cards) if (c.id === 'living_doll') c.owner = undefined;
         // 变成蟾蜍就不再是狼化者
         if (p.toad > 0 && lycan(g, p)) {
           delete g.s.ext[`lycan${p.seat}`];
@@ -1065,7 +1085,7 @@ register({
           if (top) g.log(`（只有你看得到）冒险牌堆顶是【${cardName(top)}】`, { seat: p.seat, to: p.seat, card: top });
         }
         // 至日仪式可以随时施放：其他角色在这里也有机会（AI 只在自己战斗前用）
-        const holders = g.others(p).filter((q) => canCastNow(g, q) && q.spells.some((c) => c.id === 'solstice_ritual'));
+        const holders = g.others(p).filter((q) => canCastNow(g, q) && g.castable(q, 'solstice_ritual'));
         if (holders.length) {
           const ans = yield* g.askAll(holders.map((q) => ({
             seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始了：要不要施放【至日仪式】，把时间翻到${night(g) ? '白天' : '夜晚'}？`,
@@ -1073,7 +1093,7 @@ register({
             resp: { def: 'no', src: 'solstice_ritual' },
           })));
           const i = ans.indexOf('yes');
-          if (i >= 0 && (yield* castSpell(g, holders[i], holders[i].spells.find((c) => c.id === 'solstice_ritual')!))) flip(g);
+          if (i >= 0 && (yield* castSpell(g, holders[i], g.castable(holders[i], 'solstice_ritual')!))) flip(g);
         }
         yield* ghostwood(g);
       },
@@ -1170,7 +1190,7 @@ register({
           opts.push({ v: 'bm:light', label: `持光者：${mates.map((q) => q.name).join('、')} 一起作战（+${n}）`, rate: 0.8 });
         }
         // 至日仪式（随时）：夜里与生物战斗前翻到白天最划算
-        if (foe && canCastNow(g, p) && p.spells.some((c) => c.id === 'solstice_ritual')) {
+        if (foe && canCastNow(g, p) && g.castable(p, 'solstice_ritual')) {
           const swing = 2 * Math.max(1, foe.cards?.length ?? 1) - (lycan(g, p) ? 2 : 0);
           opts.push({ v: 'bm:solstice', label: `施放【至日仪式】，把时间翻到${night(g) ? '白天' : '夜晚'}`, rate: night(g) ? swing / 5 : -0.5, uses: 'spell' });
         }
@@ -1208,7 +1228,7 @@ register({
             return { extra: n };
           }
           case 'bm:solstice': {
-            const c = p.spells.find((x) => x.id === 'solstice_ritual')!;
+            const c = g.castable(p, 'solstice_ritual')!;
             if (yield* castSpell(g, p, c)) flip(g);
             return {};
           }
@@ -1234,7 +1254,7 @@ register({
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         // 末日之剑：攻击骰掷出 1 自动落败（记录在 lastFight 的是扣除减值后的点数）；角色对角色时双方都这样算平手
         const lf = g.s.ext.lastFight as { myRoll?: number; foeRoll?: number } | undefined;
-        const doomed = (q: Player, roll?: number) => roll === 1 && hasObj(q, 'doomsword') && magicUsable(g.s);
+        const doomed = (q: Player, roll?: number) => roll === 1 && hasObj(q, 'doomsword') && magicUsable(g.s, {}, q);
         if (!psychic && vs && doomed(p, lf?.myRoll)) {
           const both = !foe && doomed(vs as Player, lf?.foeRoll);
           if (both && result !== 'tie') {
@@ -1274,7 +1294,7 @@ register({
           }
         }
         // 复活术：对刚杀死的敌人施放，它成为一次性助战的随从（敌人随后由 takeKill 收走）
-        const sp = p.spells.find((c) => c.id === 'reanimate');
+        const sp = g.castable(p, 'reanimate');
         if (loser || !sp || !dead.length || !canCastNow(g, p)) return;
         const v = yield* g.ask(p.seat, 'spell', '要不要施放【复活术】，让刚杀死的敌人成为随从？（能在一场战斗中助战一次）', [
           { v: 'no', label: '不施放', rate: 0 },
@@ -1394,11 +1414,11 @@ register({
         g.gainGold(p, 2);
       },
       // 圣水：在沙漠中不会失去生命
-      desertSafe: (g, p) => on(g) && hasObj(p, 'holy_water') && magicUsable(g.s),
+      desertSafe: (g, p) => on(g) && hasObj(p, 'holy_water') && magicUsable(g.s, {}, p),
       // 圣水：弃掉它，弃掉即将与你进行灵能战斗的敌人
       *beforeEngage(g, p, fighters, psychic) {
         const hw = p.objects.find((o) => o.id === 'holy_water');
-        if (!on(g) || !psychic || !hw || !magicUsable(g.s)) return;
+        if (!on(g) || !psychic || !hw || !magicUsable(g.s, {}, p)) return;
         const gap = fighters.reduce((a, c) => a + enemyValue(c), 0) - craft(g.s, p, { psychic: true });
         if (!(yield* g.yesNo(p.seat, `圣水：要不要弃掉它，把${fighters.map((c) => `【${cardName(c.id)}】`).join('、')}一起弃掉？（不用灵能战斗）`, '洒圣水', '照常战斗', [gap >= 0 ? 0.6 : gap >= -2 ? 0.1 : -0.4, 0], { card: 'holy_water', resp: { src: 'holy_water' } }))) return;
         dropCard(g, p, hw);
@@ -1448,7 +1468,7 @@ register({
         endFeral(g, g.cur);
         if (g.s.ext.feral) return 6;
         // 野性饥渴：任何角色都可以在有人即将与生物战斗时施放（AI 对领先者、合作结局下不用）
-        const holders = g.others(p).filter((q) => canCastNow(g, q) && q.spells.some((c) => c.id === 'feral_hunger'));
+        const holders = g.others(p).filter((q) => canCastNow(g, q) && g.castable(q, 'feral_hunger'));
         if (!holders.length) return;
         const lead = p.space === 'crown' || regionOf(p.space) === 'inner' ? 0.6 : -0.2;
         const ans = yield* g.askAll(holders.map((q) => ({
@@ -1459,14 +1479,14 @@ register({
         const i = ans.indexOf('yes');
         if (i < 0) return;
         const q = holders[i];
-        if (!(yield* castSpell(g, q, q.spells.find((c) => c.id === 'feral_hunger')!))) return;
+        if (!(yield* castSpell(g, q, g.castable(q, 'feral_hunger')!))) return;
         if (night(g)) g.s.ext.feral = { seat: q.seat, turn: g.s.turn };
         g.log(`${foe.name}陷入野性饥渴，攻击骰直接算 6`, { kind: 'warn' });
         return 6;
       },
       *creatureReroll(g, p, foe, me, them, roll) {
         // 法老之冠：迫使生物重掷攻击骰（每回合一次）；已经赢了就不问
-        if (me > them || !hasObj(p, 'pharaohs_crown') || !magicUsable(g.s) || banned(foe.rule, 'object') || g.s.ext[`pharaoh${p.seat}`] === g.s.turn) return false;
+        if (me > them || !hasObj(p, 'pharaohs_crown') || !magicUsable(g.s, {}, p) || banned(foe.rule, 'object') || g.s.ext[`pharaoh${p.seat}`] === g.s.turn) return false;
         if (!(yield* g.yesNo(p.seat, `你 ${me} 对 ${foe.name} ${them}：要不要用法老之冠逼它重掷攻击骰？（它掷出了 ${roll}）`, '重掷', '不用', [(roll - 3.5) / 3 + 0.1, 0], { resp: { src: 'pharaohs_crown' } }))) return false;
         g.s.ext[`pharaoh${p.seat}`] = g.s.turn;
         return true;
@@ -1481,7 +1501,7 @@ register({
       *saveLife(g, p, why, opts) {
         // 自画像：翻开时放 4 条生命，失去生命时可以改弃画上的生命（战斗中对手禁止用物品时不行）
         const sp = p.objects.find((o) => o.id === 'self_portrait');
-        if (!sp || !magicUsable(g.s) || banned(opts?.rule, 'object')) return false;
+        if (!sp || !magicUsable(g.s, {}, p) || banned(opts?.rule, 'object')) return false;
         const left = sp.n ?? 4;
         if (!(yield* g.yesNo(p.seat, `要不要用自画像上的生命代替？（还剩 ${left} 条）`, '用自画像', '不用', [1, 0], { resp: { src: 'self_portrait', stakes: lifeStakes(p) } }))) return false;
         sp.n = left - 1;
@@ -1497,6 +1517,8 @@ register({
         for (const q of g.living()) if (hasObj(q, 'ghostwood_wand')) g.s.ext[`ghostwood${q.seat}`] = ((g.s.ext[`ghostwood${q.seat}`] as number | undefined) ?? 0) + 1;
       },
       *onDeath(g, p) {
+        // 活人偶掉在格上，不再缠着他
+        for (const o of p.objects) if (o.id === 'living_doll') o.owner = undefined;
         // 缠身骚灵是法术牌，回到法术弃牌堆
         const pg = p.followers.find((f) => f.id === 'haunting_poltergeist');
         if (pg) dropCard(g, p, pg);
@@ -1544,7 +1566,7 @@ register({
         if (!on(g)) return opts;
         // 新娘：攻击角色时可以改为灵能战斗
         const knightHold = isChar(a, 'knight') && b.align === 'good' && a.space !== 'crown';
-        const psychicAlready = a.toad === 0 && (PSYCHIC_ATTACKERS.includes(a.char!) || (hasObj(a, 'crystal_sceptre') && magicUsable(g.s)));
+        const psychicAlready = a.toad === 0 && (PSYCHIC_ATTACKERS.includes(a.char!) || (hasObj(a, 'crystal_sceptre') && magicUsable(g.s, {}, a)));
         if (hasFol(a, 'the_bride') && !knightHold && !psychicAlready) opts.push({ v: 'psychic', label: `对 ${b.name} 发动灵能攻击（新娘）`, rate: 0.3 });
         // 不给糖就捣蛋：拿走对方 1 件物品，把此牌交给他
         if (hasObj(a, 'tricks_and_treats') && b.objects.some((o) => !STICKY.includes(o.id) && !isCursed(o.id) && o.id !== 'concealed_pouch' && !o.pouched)) opts.push({ v: 'bm:treat', label: `不给糖就捣蛋：拿走 ${b.name} 1 件物品，把这张牌交给他`, rate: 0.6 });

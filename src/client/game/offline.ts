@@ -90,6 +90,7 @@ export function offlineSession(save: OfflineSave): GameSession {
       updatedAt: Date.now(),
       summary: {
         round: s.round, over: g.over, winner: s.winner != null ? s.players[s.winner].name : null, chars: s.players.map((p) => p.char), playMs: tickPlay(),
+        ...(s.winners ? { winners: s.winners.map((i) => s.players[i].name) } : {}),
         ...(g.over ? { digest: digestGame(s) } : {}),
       },
     });

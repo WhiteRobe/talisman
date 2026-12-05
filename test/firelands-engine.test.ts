@@ -127,7 +127,8 @@ describe('火焰之地：法术', () => {
     p.spells = [g.inst('fiery_retribution')];
     q.objects = [g.inst('p_sword')];
     q.followers = [g.inst('camel')];
-    q.spells = [g.inst('extinguish')];
+    // 不给他灭火术：手里有灭火术的话，牌要被焚毁之前他会先施放（随时，L33）
+    q.spells = [g.inst('healing')];
     g.s.active = 1;
     expect(drive(g, FL.fightResult!(g, p, 'lose', false, q))).toBe('lose');
     expect(q.lives).toBe(2);
@@ -139,7 +140,7 @@ describe('火焰之地：法术', () => {
     const p = prep(g, 0, 'wizard', 'o1');
     const q = prep(g, 1, 'wizard', 'o9');
     const c = g.inst('crack_the_earth');
-    p.spells = [c, g.inst('extinguish')];
+    p.spells = [c, g.inst('healing')];
     q.spells = [g.inst('spell_scorch')];
     g.s.active = 0;
     expect(drive(g, castSpell(g, p, c), ['counter'])).toBe(false);
@@ -149,7 +150,7 @@ describe('火焰之地：法术', () => {
     // 随机焚毁
     drive(g, REG.spell.spell_scorch.castOn!(g, q, p, g.inst('spell_scorch')) as Gen<unknown>);
     expect(p.spells).toEqual([]);
-    expect(burnt(g)).toContain('extinguish');
+    expect(burnt(g)).toContain('healing');
   });
 
   it('苏莱曼之令：弃掉或移走本区域的灵体 / 元素', () => {

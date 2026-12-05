@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
 import type { LobbyMsg, RoomSummary } from '../../shared/protocol';
-import { api, type MatchRow } from '../api';
+import { api, matchWinnerNames, type MatchRow } from '../api';
 import { Conn } from '../net';
 import { go, me, toast } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
@@ -133,7 +133,7 @@ function LobbyBody() {
                 return (
                   <div class="save-main static">
                     <span>{ps.map((p) => `${p.name}${p.character ? '·' + (CHARACTER[p.character]?.name ?? '') : ''}`).join('　')}</span>
-                    <small>{m.winner_name ? `${m.winner_name}获胜` : '无人获胜'} · {m.rounds} 轮 · {new Date(m.finished_at).toLocaleDateString()}</small>
+                    <small>{matchWinnerNames(m) ? `${matchWinnerNames(m)}获胜` : '无人获胜'} · {m.rounds} 轮 · {new Date(m.finished_at).toLocaleDateString()}</small>
                   </div>
                 );
               })}

@@ -621,7 +621,7 @@ export function foesAt(state: GameState, seat: number, space: string): FoeGroup[
     } else groups.push([group, true]);
   }
   const spKind = spaceAt(gg.s, space).kind;
-  const ctx: FightCtx = { glade: spKind === 'cursed_glade' || spKind === 'cx_cursed_glade', runes: spKind === 'runes' || spKind === 'cx_runes' };
+  const ctx: FightCtx = { glade: spKind === 'cursed_glade' || spKind === 'cx_cursed_glade', gladeFollowers: spKind === 'cx_cursed_glade', runes: spKind === 'runes' || spKind === 'cx_runes' };
   const out: FoeGroup[] = [];
   for (const [cards, psy0] of groups) {
     const passive = cards.every((c) => {

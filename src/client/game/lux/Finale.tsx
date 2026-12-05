@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CHARACTER } from '../../../data';
 import type { GameView } from '../../../engine/view';
+import { winnersOf } from '../../../engine/types';
 import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../../art';
 import { Icon } from '../../icons';
 import { prefs } from '../../store';
@@ -33,8 +34,12 @@ export function DragonShadow() {
 /** fx：胜利特效（成就奖励）。缺省：赢的是自己的座位时用自己装备的，别人赢了用默认的金色粒子 */
 export function Finale({ view, mul, k, onDone, onClose, fx: fxArg }: { view: GameView; mul: number; k: number; onDone: () => void; onClose: () => void; fx?: string }) {
   const [skip, setSkip] = useState(false);
-  const fx = fxArg ?? (isMySeat(view.winner) ? myEquip.value.finale : 'gold');
-  const w = view.winner != null ? view.players[view.winner] : null;
+  // 共享胜利：自己是胜者之一时用自己的特效、立绘；标题列出全部胜者
+  const ws = winnersOf(view);
+  const mine = ws.find((i) => isMySeat(i));
+  const fx = fxArg ?? (mine !== undefined ? myEquip.value.finale : 'gold');
+  const w = ws.length ? view.players[mine ?? ws[0]] : null;
+  const co = ws.length > 1 ? ws.map((i) => view.players[i].name).join('、') : null;
   const ch = w?.char ? CHARACTER[w.char] : null;
   const end = endingTitle(view);
   const sub = end ? `结局 · ${end}` : '登上谕令王冠 · 号令天下';
@@ -69,8 +74,8 @@ export function Finale({ view, mul, k, onDone, onClose, fx: fxArg }: { view: Gam
           {w?.char && hasCharArt(w.char) ? <img src={seatCharArt(w.seat, w.char)} alt="" onError={hideOnError} /> : <span>{(ch?.name ?? w?.name ?? '♛').slice(0, 1)}</span>}
         </div>
         <div class="lf-title">
-          <small>{w ? '胜 者' : '对局结束'}</small>
-          <h2>{w ? `${w.name}${ch ? ' · ' + ch.name : ''}` : '无人戴上王冠'}</h2>
+          <small>{co ? '共 同 胜 利' : w ? '胜 者' : '对局结束'}</small>
+          <h2>{co ?? (w ? `${w.name}${ch ? ' · ' + ch.name : ''}` : '无人戴上王冠')}</h2>
           <p>{sub}</p>
         </div>
       </div>

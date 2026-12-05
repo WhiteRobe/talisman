@@ -303,7 +303,7 @@ register({
       },
       *turnEnd(g, p) {
         // 万古之书：每轮一次，在谕令王冠上可以连续进行 2 个回合
-        if (alive(p) && p.space === 'crown' && g.s.active === p.seat && hasObj(p, 'tome_of_ages') && magicUsable(g.s) && g.s.ext[`tome${p.seat}`] !== g.s.round
+        if (alive(p) && p.space === 'crown' && g.s.active === p.seat && hasObj(p, 'tome_of_ages') && magicUsable(g.s, {}, p) && g.s.ext[`tome${p.seat}`] !== g.s.round
           && (yield* g.yesNo(p.seat, '万古之书：要不要紧接着再来一个回合？', '再来一回合', '不用', [0.8, 0], { resp: { src: 'tome_of_ages' } }))) {
           g.s.ext[`tome${p.seat}`] = g.s.round;
           g.s.extraTurns++;
@@ -325,13 +325,13 @@ register({
       },
       // 冥河护符：持有者在谕令王冠上时，其他角色不能恢复或获得生命
       noHealing(g, p) {
-        return g.living().some((q) => q !== p && q.space === 'crown' && hasObj(q, 'stygian_talisman') && magicUsable(g.s));
+        return !p.shell && g.living().some((q) => q !== p && q.space === 'crown' && hasObj(q, 'stygian_talisman') && magicUsable(g.s, {}, q));
       },
       // 恐惧号角：遭遇另一名角色或被另一名角色遭遇时，可以掷 2 颗骰吹响
       *beforePvp(g, a, b) {
         for (const q of [a, b]) {
           const o = q === a ? b : a;
-          if (!alive(q) || !alive(o) || !hasObj(q, 'horn_of_dread') || !magicUsable(g.s)) continue;
+          if (!alive(q) || !alive(o) || o.shell || !hasObj(q, 'horn_of_dread') || !magicUsable(g.s, {}, q)) continue;
           if (!(yield* g.yesNo(q.seat, `恐惧号角：要不要吹响号角？（2 你被杀死；3–5 你失去 1 条生命；6–11 ${o.name} 失去 1 条生命；12 ${o.name} 被杀死）`, '吹响', '不吹', [q.lives >= 3 ? 0.4 : 0, 0], { resp: { src: 'horn_of_dread' } }))) continue;
           const d = yield* g.roll(q, 2, '恐惧号角', { rate: (x) => hornRate(x[0] + x[1]) });
           const s = d[0] + d[1];
@@ -374,7 +374,7 @@ register({
       },
       *skipTurn(g, p) {
         // 万古之书：花 1 点命运取消失去回合（魔法物品，毁灭魔法期间不能用）
-        if (!hasObj(p, 'tome_of_ages') || !magicUsable(g.s) || g.fateToSpend(p) < 1) return false;
+        if (!hasObj(p, 'tome_of_ages') || !magicUsable(g.s, {}, p) || g.fateToSpend(p) < 1) return false;
         if (!(yield* g.yesNo(p.seat, '万古之书：要不要花 1 点命运，保住这一回合？', '花命运', '不用', [0.5, 0], { resp: { src: 'tome_of_ages' } }))) return false;
         g.payFate(p);
         return true;

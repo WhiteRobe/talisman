@@ -13,13 +13,15 @@ import { encounterPhase, itemValue, markVisit, questCheck } from './encounter';
 import { fightCreature } from './combat';
 import { spellMenu, castFromMenu, immobilityWindow } from './spells';
 import { REG } from './registry';
+import { anyTimeDo, anyTimeMenu, anyTimeWindow } from './anytime';
 
 export function* turn(g: Game, p: Player): Gen {
   const s = g.s;
   // 上一回合中途结束（战败、阵亡）时留下的“正在结算的牌”清掉，免得界面和日志来源指错牌
   s.focus = undefined;
   for (const q of s.players) q.cast = 0;
-  p.castMax = p.spells.length;
+  // 牌上载着的法术（法术石、远古之名）也算回合开始时持有的法术
+  p.castMax = p.spells.length + REG.hooks.reduce((a, h) => a + (h.heldSpells?.(g, p).length ?? 0), 0);
   p.potion = 0;
   p.boostCraft = 0;
   p.shell = false;
@@ -74,6 +76,8 @@ export function* turn(g: Game, p: Player): Gen {
     } else if (yield* immobilityWindow(g, p)) {
       g.log(`${p.name} 本回合什么也不能做`, { seat: p.seat });
     } else {
+      // 别人回合开始：其他角色可以用“随时”类的牌（毁灭之杖、小漩涡、占星师的牌……）
+      yield* anyTimeWindow(g, g.others(p), { at: 'other', active: p });
       for (const h of REG.hooks) if (h.turnStart) yield* h.turnStart(g, p);
       yield* questCheck(g, p);
       // 回合开始时就带着的木筏：只能用在这一回合的移动阶段，之后放回（本回合用斧头刚造的留到下回合）
@@ -137,11 +141,13 @@ function* endOfTurn(g: Game, p: Player): Gen {
     }
   }
   // 回合结束时可以施放毁灭魔法
-  const dm = p.spells.find((c) => c.id === 'destroy_magic');
+  const dm = g.castable(p, 'destroy_magic');
   if (dm && canCastNow(g, p) && s.destroyMagic === null) {
     const ok = yield* g.yesNo(p.seat, '回合结束：要不要施放【毁灭魔法】？（到你下回合开始前，谁都不能施法，也不能用魔法物品）', '施放', '不施放', [-0.3, 0], { resp: { src: 'destroy_magic' } });
     if (ok && (yield* castSpell(g, p, dm))) s.destroyMagic = p.seat;
   }
+  // 回合结束时可以用的牌（魔法护壳）
+  yield* anyTimeWindow(g, [p], { at: 'endTurn' });
   // 蟾蜍倒数
   if (p.toad > 0 && --p.toad === 0) {
     p.tStr = 0;
@@ -211,7 +217,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       if (p.ferry && RAFT_OPPOSITE[p.space]) opts.push({ v: 'raft', label: '渡过风暴河', hint: '到正对面的格子', rate: 0.4 });
       if (p.next === 'ferry') opts.push({ v: 'ferry', label: '乘船夫的船去神殿', rate: 0.4 });
       if (!one) {
-        const tp = p.spells.find((c) => c.id === 'teleport');
+        const tp = g.castable(p, 'teleport');
         if (tp && canCastNow(g, p)) opts.push({ v: 'teleport', label: '施放【传送】', hint: '代替掷骰，传送到本区域任意其他格', rate: 0.3 });
         if (isChar(p, 'elf') && SPACE[p.space].kind === 'woods' && regionSpaces(p.space).some((x) => x !== p.space && SPACE[x].kind === 'woods')) opts.push({ v: 'elfwoods', label: '穿行到本区域另一片树林', rate: 0.2 });
       }
@@ -221,11 +227,18 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
       }
     }
     opts.push(...spellMenu(g, p, 'start'));
+    opts.push(...anyTimeMenu(g, p, { at: 'start' }));
     opts.push(...extraMenu(g, p));
     for (const h of REG.hooks) if (h.turnMenu) opts.push(...h.turnMenu(g, p));
     const v = yield* g.ask(p.seat, 'turnMenu', '你的回合', opts, { spaces: [p.space] });
     if (v.startsWith('cast:')) {
       const r = yield* castFromMenu(g, p, v.slice(5), 'start');
+      if (r === 'land') return true;
+      if (r === 'end') return false;
+      continue;
+    }
+    if (v.startsWith('any:')) {
+      const r = yield* anyTimeDo(g, p, v, { at: 'start' });
       if (r === 'land') return true;
       if (r === 'end') return false;
       continue;
@@ -274,7 +287,7 @@ function* startAndMove(g: Game, p: Player): Gen<boolean> {
         yield* afterCross(g, p);
         return true;
       case 'teleport': {
-        const c = p.spells.find((x) => x.id === 'teleport')!;
+        const c = g.castable(p, 'teleport')!;
         if (!(yield* castSpell(g, p, c))) continue;
         const dest = yield* pickSpace(g, p, regionSpaces(p.space).filter((x) => x !== p.space), '传送到哪一格？');
         g.moveTo(p, dest, '传送');
@@ -338,18 +351,22 @@ function* doExtra(g: Game, p: Player, v: string): Gen<boolean> {
 /** 把任意件物品换成金币（炼金术士、城市的炼金师、炼金术法术） */
 export function* sellObjects(g: Game, p: Player, who: string, atLeastOne = false): Gen<number> {
   let sold = 0;
+  // 活人偶只能在城市的炼金术士（炼金师）那里卖掉（B14）
+  const sellable = () => p.objects.filter((c) => who === '炼金师' || c.id !== 'living_doll');
   for (;;) {
-    if (!p.objects.length) break;
+    if (!sellable().length) break;
     // 城市的炼金术士按宝石标明的价格收购（高地宝石）
     const price = (c: { id: string }) => (who === '炼金师' ? HIGHLAND_GEMS[kindOf(c.id)] ?? 1 : 1);
     // 交金币的任务还差钱时，便宜的东西值得卖
     const short = (p.quest?.id === 'q_gold3' ? 3 : p.quest?.id === 'q_gold2' ? 2 : 0) > p.gold;
-    const opts: Option[] = p.objects.map((c) => ({ v: String(c.uid), label: `卖掉【${cardName(c.id)}】${price(c) > 1 ? `（${price(c)} 金币）` : ''}`, rate: kindOf(c.id) === 'talisman' ? -1 : HIGHLAND_GEMS[kindOf(c.id)] ? 0.5 : short ? 0.4 - itemValue(g, p, c) : -0.3 }));
+    const opts: Option[] = sellable().map((c) => ({ v: String(c.uid), label: `卖掉【${cardName(c.id)}】${price(c) > 1 ? `（${price(c)} 金币）` : ''}`, rate: kindOf(c.id) === 'talisman' ? -1 : HIGHLAND_GEMS[kindOf(c.id)] ? 0.5 : short ? 0.4 - itemValue(g, p, c) : -0.3 }));
     if (!atLeastOne || sold > 0) opts.push({ v: 'done', label: '不卖了', rate: 0 });
     const v = yield* g.ask(p.seat, 'choice', `${who}：每件物品卖 1 金币`, opts);
     if (v === 'done') break;
     const c = p.objects.find((x) => String(x.uid) === v)!;
     p.objects = p.objects.filter((x) => x !== c);
+    // 卖掉活人偶：从此摆脱了它
+    if (c.id === 'living_doll') c.owner = undefined;
     g.discard(c, p);
     g.gainGold(p, price(c));
     sold++;
@@ -615,8 +632,16 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
     yield* afterCross(g, p);
   } else if (dest.via === 'out') {
     g.moveTo(p, BRIDGE.outer, '走');
-    // 大灾变的哨兵：力量 8 或技巧 8，由角色选择
-    const cxPsy = g.s.options.packs.includes('cataclysm') && craft(g.s, p, { psychic: true }) > strength(g.s, p, { battle: true });
+    // 大灾变的哨兵（X12）：力量 8 或技巧 8，由角色选战斗还是灵能战斗
+    let cxPsy = false;
+    if (g.s.options.packs.includes('cataclysm')) {
+      const st = strength(g.s, p, { battle: true });
+      const cr = craft(g.s, p, { psychic: true });
+      cxPsy = (yield* g.ask(p.seat, 'choice', '哨兵（力量 8 或技巧 8）：和它战斗还是灵能战斗？', [
+        { v: 'battle', label: `战斗（你的力量 ${st}）`, rate: (st - 8) / 4 },
+        { v: 'psychic', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 8) / 4 },
+      ], { spaces: [BRIDGE.outer] })) === 'psychic';
+    }
     const r = yield* fightCreature(g, p, { name: '哨兵', value: g.s.options.packs.includes('cataclysm') ? 8 : 9, psychic: cxPsy }, {});
     if (r === 'lose' || r === 'tie') {
       g.log(`${p.name} 没能通过哨兵，停在桥头`, { seat: p.seat });
@@ -834,11 +859,12 @@ function* commandSpell(g: Game, p: Player): Gen {
 /** 移动结束后可以施放的法术（毁灭术） */
 function* afterMoveSpells(g: Game, p: Player): Gen {
   for (;;) {
-    const opts = spellMenu(g, p, 'afterMove');
+    const opts = [...spellMenu(g, p, 'afterMove'), ...anyTimeMenu(g, p, { at: 'afterMove' })];
     if (!opts.length) return;
     const v = yield* g.ask(p.seat, 'turnMenu', `移动结束（${spaceName(p.space)}）`, [{ v: 'go', label: '开始遭遇', rate: 0.5 }, ...opts], { spaces: [p.space] });
     if (v === 'go') return;
-    yield* castFromMenu(g, p, v.slice(5), 'afterMove');
+    if (v.startsWith('any:')) yield* anyTimeDo(g, p, v, { at: 'afterMove' });
+    else yield* castFromMenu(g, p, v.slice(5), 'afterMove');
   }
 }
 

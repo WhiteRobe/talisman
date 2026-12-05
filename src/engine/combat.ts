@@ -6,6 +6,7 @@ import {
 } from './stats';
 import type { CardInst, FightInfo, FightPart, OddsInfo, Option, Player } from './types';
 import { REG, type EnemyRule } from './registry';
+import { anyTimeDo, anyTimeMenu } from './anytime';
 import { markVisit, questCheck } from './encounter';
 import { noteFight } from './tally';
 import { brief, fightOddsIn, oddsInfo, rerollOddsIn, rerollPvpOdds, type PrepState, type RerollSpot } from './odds';
@@ -30,6 +31,8 @@ export interface FightCtx {
   runes?: boolean;
   /** 诅咒林地：物品加成不算、不能用魔法物品和法术 */
   glade?: boolean;
+  /** 大灾变的诅咒林地：随从也不能用（加成不算、不能派上场） */
+  gladeFollowers?: boolean;
   /** 不能回避（内域等） */
   noEvade?: boolean;
   /** 只计魔法武器（石魔像） */
@@ -99,8 +102,9 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
   const s = g.s;
   const prep: Prep = { extra: 0, assassinate: false, used: [], tags: [], why: [] };
   let charmedUsed = false;
-  // 敌人禁止使用的东西（克雷尔：物品；布卡：随从；波尔杜、龙亡灵：法术）
-  const rr = vs && !('seat' in vs) ? vs.rule : undefined;
+  // 敌人禁止使用的东西（克雷尔：物品；布卡：随从；波尔杜、龙亡灵：法术）；大灾变的诅咒林地上随从也不能用
+  const rr0 = vs && !('seat' in vs) ? vs.rule : undefined;
+  const rr: EnemyRule | undefined = ctx.gladeFollowers ? { ...rr0, noFollowers: true } : rr0;
   const noObj = !!rr?.noObjects;
   const noFol = !!rr?.noFollowers;
   // 吟游诗人：自动派出最强的一只魅惑动物
@@ -122,11 +126,11 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     const opts: Option[] = [...options, { v: 'roll', label: '开打（掷攻击骰）', hint, rate: 0.5, ...(od ? { odds: brief(od) } : {}) }];
     const castOk = canCastNow(g, p) && !ctx.glade && !rr?.noSpells;
     if (!psychic) {
-      if (castOk) for (const c of p.spells.filter((x) => x.id === 'psionic_blast')) {
+      if (castOk) for (const c of g.castables(p).filter((x) => x.id === 'psionic_blast')) {
         opts.push({ v: 'psionic:' + c.uid, label: `施放【心灵冲击】（力量 +${craftValue(p)}）`, rate: 0.2 });
         break;
       }
-      if (hasObj(p, 'potion_of_strength') && magicUsable(s, ctx) && p.potion === 0 && !noObj) opts.push({ v: 'potion', label: '喝下力量药水（本回合力量 +2）', rate: 0.1 });
+      if (hasObj(p, 'potion_of_strength') && magicUsable(s, ctx, p) && p.potion === 0 && !noObj) opts.push({ v: 'potion', label: '喝下力量药水（本回合力量 +2）', rate: 0.1 });
       if (hasFol(p, 'mercenary') && p.gold >= 1 && p.mercTurn !== s.turn && !noFol) opts.push({ v: 'merc', label: '付 1 金币让雇佣兵参战（+3）', rate: 0.1 });
       if (!prep.used.length && !noFol) for (const f of p.followers.filter((x) => x.raised)) opts.push({ v: 'raised:' + f.uid, label: `派出${cardName(f.id)}助战（+${CARD[f.id].str}，战后离去）`, rate: 0 });
     }
@@ -134,16 +138,16 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     const bound = noFol ? [] : p.followers.filter((x) => x.bound === (psychic ? 'craft' : 'str') && !prep.used.includes(x));
     if (bound.length) opts.push({ v: 'bound', label: `派出${bound.map((x) => cardName(x.id)).join('、')}助战（+${bound.reduce((a, x) => a + (CARD[x.id].str ?? CARD[x.id].craft ?? 0), 0)}）`, rate: 0.1 });
     // 冻结：对手不能掷攻击骰
-    if (castOk && vs && !prep.freeze && p.spells.some((c) => c.id === 'freeze') && !spellBlocked(g, 'freeze', vs) && !immuneFoe) opts.push({ v: 'freeze', label: '施放【冰冻】：对手不能掷攻击骰', rate: 0.3 });
+    if (castOk && vs && !prep.freeze && g.castable(p, 'freeze') && !spellBlocked(g, 'freeze', vs) && !immuneFoe) opts.push({ v: 'freeze', label: '施放【冰冻】：对手不能掷攻击骰', rate: 0.3 });
     // 忠犬代你作战；龙焰魔杖
     const proxyFol = p.followers.find((f) => f.id === 'faithful_hound' || f.id === 'champion');
     if (!psychic && proxyFol && !ctx.noProxy && prep.proxy === undefined && !noFol) opts.push({ v: 'hound', label: `让${cardName(proxyFol.id)}替你作战（力量 3）`, rate: -0.1 });
     // 远古神器：战前掷骰赌一把
-    if (vs && !prep.artefact && hasObj(p, 'ancient_artefact') && magicUsable(s, ctx) && !noObj) opts.push({ v: 'artefact', label: '启动远古神器（掷 1 颗骰：1 爆炸并失去 1 条生命，2 爆炸，5 攻击 +1，6 攻击 +3）', rate: 0 });
+    if (vs && !prep.artefact && hasObj(p, 'ancient_artefact') && magicUsable(s, ctx, p) && !noObj) opts.push({ v: 'artefact', label: '启动远古神器（掷 1 颗骰：1 爆炸并失去 1 条生命，2 爆炸，5 攻击 +1，6 攻击 +3）', rate: 0 });
     // 幸运符：攻击骰直接取 6
     if (!prep.fixedRoll && p.objects.some((o) => kindOf(o.id) === 'lucky_charm') && !noObj) opts.push({ v: 'charm', label: '弃掉幸运符，攻击骰直接取 6', rate: 0.1 });
     // 龙焰魔杖：只在战斗（不是灵能战斗）前用，和对方的力量比
-    if (vs && !psychic && hasObj(p, 'wand_of_dragonfire') && magicUsable(s, ctx) && !prep.wand && !noObj) opts.push({ v: 'wand', label: `使用龙焰魔杖（1 骰 + 技巧 ${craft(s, p)}）`, rate: 0.4 });
+    if (vs && !psychic && hasObj(p, 'wand_of_dragonfire') && magicUsable(s, ctx, p) && !prep.wand && !noObj) opts.push({ v: 'wand', label: `使用龙焰魔杖（1 骰 + 技巧 ${craft(s, p)}）`, rate: 0.4 });
     // 灯神寄存的战斗法术
     if (vs && prep.proxy === undefined && !ctx.glade && s.destroyMagic === null && !noFol && !rr?.noSpells) for (const f of p.followers.filter((x) => x.id === 'genie' && x.held?.length)) {
       for (const id of new Set(f.held)) {
@@ -155,7 +159,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     // 扩展包的战斗法术（火球、召唤、利刃术……）
     if (castOk && vs && prep.proxy === undefined) {
       const seen = new Set<string>();
-      for (const c of p.spells) {
+      for (const c of g.castables(p)) {
         const def = REG.spell[c.id];
         if (!def?.when.includes('battle') || seen.has(c.id) || (ctx.noProxy && def.proxy)) continue;
         if ((def.usable && !def.usable(g, p, vs)) || spellBlocked(g, c.id, vs) || (def.target && immuneFoe) || (def.psychicOnly && !psychic)) continue;
@@ -165,9 +169,15 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     }
     // 扩展的战斗前选项：对手禁止使用的东西（克雷尔：物品；布卡：随从；波尔杜：法术；龙亡灵：武器、法术）去掉
     for (const h of REG.hooks) if (h.fightMenu) opts.push(...h.fightMenu(g, p, psychic, vs, prep.tags, ctx).filter((o) => !banned(rr, o.uses)));
+    // “随时”类的牌（祝福、药剂、毁灭之杖……）：战斗前也能用；诅咒林地上不能用物品、随从、法术
+    opts.push(...anyTimeMenu(g, p, { at: 'battle', psychic, vs }).filter((o) => !banned(rr, o.uses) && !(ctx.glade && o.uses !== 'follower')));
     if (canAssassinate && isChar(p, 'assassin') && p.space !== 'crown') opts.push({ v: 'assassinate', label: prep.assassinate ? '取消暗杀' : '暗杀（对方不掷骰）', rate: prep.assassinate ? -1 : 0.6 });
     const v = yield* g.ask(p.seat, 'fight', `和${vsName}${psychic ? '灵能战斗' : '战斗'}`, opts, od ? { odds: oddsInfo(od) } : {});
     if (v === 'roll') break;
+    if (v.startsWith('any:')) {
+      yield* anyTimeDo(g, p, v, { at: 'battle', psychic, vs });
+      continue;
+    }
     let mod = null;
     for (const h of REG.hooks) if (!mod && h.fightAction) mod = yield* h.fightAction(g, p, v, psychic, vs, prep.tags);
     if (mod) {
@@ -188,7 +198,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       if (v === 'evade:invis' || v === 'evade:immob' || v === 'evade:cloak') {
         const id = v === 'evade:invis' ? 'invisibility' : v === 'evade:cloak' ? 'cloak_of_shadows' : 'immobility';
         // 法术可能已经被战前别的行动弃掉了（地脉行者弃法术改用技巧）：选项作废
-        const c = p.spells.find((x) => x.id === id);
+        const c = g.castable(p, id);
         if (!c || !(yield* castSpell(g, p, c))) {
           options.splice(options.findIndex((o) => o.v === v), 1);
           continue;
@@ -210,7 +220,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       continue;
     }
     if (v === 'freeze') {
-      if (yield* castSpell(g, p, p.spells.find((c) => c.id === 'freeze')!)) prep.freeze = true;
+      if (yield* castSpell(g, p, g.castable(p, 'freeze')!)) prep.freeze = true;
       continue;
     }
     if (v === 'hound') {
@@ -246,7 +256,8 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       prep.wand = true;
       const d = g.d6();
       const total = d + craft(s, p);
-      if (vs && 'seat' in vs) {
+      if (vs && 'seat' in vs && vs.shell) g.log(`魔法护壳挡住了龙焰：魔法物品对 ${vs.name} 无效`, { seat: p.seat });
+      else if (vs && 'seat' in vs) {
         const st = strength(s, vs, { battle: true });
         g.log(`龙焰：${d}+${craft(s, p)}=${total} 对 ${vs.name} 的力量 ${st}`, { kind: 'roll', dice: [d], seat: p.seat });
         if (total > st) yield* g.loseLife(vs, 1, '龙焰魔杖');
@@ -285,7 +296,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       continue;
     }
     if (v.startsWith('bspell:')) {
-      const c = p.spells.find((x) => String(x.uid) === v.slice(7))!;
+      const c = g.castables(p).find((x) => String(x.uid) === v.slice(7))!;
       if (!(yield* castSpell(g, p, c))) continue;
       const r = yield* REG.spell[c.id].battle!(g, p, c, vs!, ctx);
       if (r?.extra) addExtra(prep, r.extra, cardName(c.id), c.id);
@@ -298,7 +309,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     }
     if (v === 'assassinate') prep.assassinate = !prep.assassinate;
     else if (v.startsWith('psionic:')) {
-      const c = p.spells.find((x) => String(x.uid) === v.slice(8))!;
+      const c = g.castables(p).find((x) => String(x.uid) === v.slice(8))!;
       if (yield* castSpell(g, p, c)) addExtra(prep, craftValue(p), cardName(c.id), c.id);
     } else if (v === 'potion') {
       const c = p.objects.find((x) => kindOf(x.id) === 'potion_of_strength')!;
@@ -339,19 +350,21 @@ const mercBonus = (g: Game, p: Player) => (hasFol(p, 'mercenary') && p.mercTurn 
 export function attackBase(g: Game, p: Player, psychic: boolean, ctx: FightCtx, foe?: Foe) {
   // 敌人禁止使用的物品 / 随从 / 武器不计加成
   const r = foe?.rule;
-  const no = { noObjects: r?.noObjects, noFollowers: r?.noFollowers, noWeapons: r?.noWeapons };
+  const noFol = r?.noFollowers || ctx.gladeFollowers;
+  const no = { noObjects: r?.noObjects, noFollowers: noFol, noWeapons: r?.noWeapons };
   return psychic
     ? craft(g.s, p, { glade: ctx.glade, psychic: true, vsSpirit: foe?.spirit, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no })
-    : strength(g.s, p, { battle: true, glade: ctx.glade, vsDragon: foe?.dragon, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no }) + (r?.noFollowers ? 0 : mercBonus(g, p));
+    : strength(g.s, p, { battle: true, glade: ctx.glade, vsDragon: foe?.dragon, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no }) + (noFol ? 0 : mercBonus(g, p));
 }
 
 /** attackBase 的逐项明细（界面“为什么”用；不参与结算） */
 function attackBaseParts(g: Game, p: Player, psychic: boolean, ctx: FightCtx, foe?: Foe): StatPart[] {
   const r = foe?.rule;
-  const no = { noObjects: r?.noObjects, noFollowers: r?.noFollowers, noWeapons: r?.noWeapons };
+  const noFol = r?.noFollowers || ctx.gladeFollowers;
+  const no = { noObjects: r?.noObjects, noFollowers: noFol, noWeapons: r?.noWeapons };
   if (psychic) return craftParts(g.s, p, { glade: ctx.glade, psychic: true, vsSpirit: foe?.spirit, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no });
   const out = strengthParts(g.s, p, { battle: true, glade: ctx.glade, vsDragon: foe?.dragon, magicWeaponsOnly: ctx.magicWeaponsOnly, ...no });
-  const m = r?.noFollowers ? 0 : mercBonus(g, p);
+  const m = noFol ? 0 : mercBonus(g, p);
   if (m) out.push({ src: cardName('mercenary'), n: m, card: 'mercenary' });
   return out;
 }
@@ -408,7 +421,7 @@ function* attackRoll(g: Game, p: Player, psychic: boolean, rule?: EnemyRule, sel
     return [Math.min(...dice)];
   }
   const gear = !rule?.noObjects && !rule?.noWeapons;
-  if (!psychic && self && (isChar(p, 'warrior') || (hasObj(p, 'soul_drinker') && magicUsable(g.s) && gear))) dice.push(g.d6());
+  if (!psychic && self && (isChar(p, 'warrior') || (hasObj(p, 'soul_drinker') && magicUsable(g.s, {}, p) && gear))) dice.push(g.d6());
   // 饮魂剑：掷出对子就吞掉一名随从并融化
   if (!psychic && self && dice.length === 2 && dice[0] === dice[1] && hasObj(p, 'soul_drinker') && !isChar(p, 'warrior') && gear) {
     const sd = p.objects.find((o) => o.id === 'soul_drinker')!;
@@ -436,7 +449,7 @@ function* rerollFace(g: Game, p: Player): Gen<number> {
   // 命运宝珠：掷 2 颗选 1 颗；掷出对子则失去全部命运，宝珠也碎掉
   const orb = p.objects.find((o) => o.id === 'orb_of_destiny');
   // 命运宝珠是“可以”：掷出对子会失去全部命运，命运多时 AI 不轻易用
-  if (orb && magicUsable(g.s) && (yield* g.yesNo(p.seat, '要不要用【命运宝珠】掷 2 颗骰选 1 颗？（掷出对子会失去全部命运，宝珠也碎掉）', '用宝珠', '照常重掷', [p.fate <= 1 ? 0.4 : 0.1, 0], { resp: { src: 'orb_of_destiny' } }))) {
+  if (orb && magicUsable(g.s, {}, p) && (yield* g.yesNo(p.seat, '要不要用【命运宝珠】掷 2 颗骰选 1 颗？（掷出对子会失去全部命运，宝珠也碎掉）', '用宝珠', '照常重掷', [p.fate <= 1 ? 0.4 : 0.1, 0], { resp: { src: 'orb_of_destiny' } }))) {
     const a = g.d6();
     const b = g.d6();
     g.log(`【命运宝珠】掷出 ${a}、${b}`, { kind: 'roll', dice: [a, b], seat: p.seat });
@@ -458,7 +471,7 @@ function* rerollFace(g: Game, p: Player): Gen<number> {
     }
     return d;
   }
-  const tw = p.spells.find((c) => c.id === 'twist_of_fate');
+  const tw = g.castable(p, 'twist_of_fate');
   if (tw && canCastNow(g, p) && (yield* g.yesNo(p.seat, '要不要施放【命运逆转】，自己定这颗骰子的点数？', '施放', '照常重掷', [0.5, 0], { resp: { src: 'twist_of_fate' } })) && (yield* castSpell(g, p, tw))) {
     return Number(yield* g.ask(p.seat, 'choice', '要几点？', [6, 5, 4, 3, 2, 1].map((d) => ({ v: String(d), label: String(d), rate: d / 6 }))));
   }
@@ -468,14 +481,14 @@ function* rerollFace(g: Game, p: Player): Gen<number> {
 /** 战败时的补救：神盾（4–6 改为平手）、神助法术 */
 function* rescueLoss(g: Game, p: Player, rule?: EnemyRule): Gen<boolean> {
   const aegis = rule?.noObjects ? undefined : p.objects.find((o) => o.id === 'aegis');
-  if (aegis && magicUsable(g.s)) {
+  if (aegis && magicUsable(g.s, {}, p)) {
     const [d] = yield* g.roll(p, 1, '神盾', { rate: (x) => (x[0] >= 4 ? 1 : -1) });
     if (d >= 4) {
       g.log('【神盾】把这次落败变成了平手', { seat: p.seat });
       return true;
     }
   }
-  const di = p.spells.find((c) => c.id === 'divine_intervention');
+  const di = g.castable(p, 'divine_intervention');
   if (di && canCastNow(g, p) && !rule?.noSpells && (yield* g.yesNo(p.seat, '输了：要不要施放【神助】改成平手？', '施放', '不用', [p.lives <= 2 ? 1 : 0.4, 0], { resp: { src: 'divine_intervention', stakes: lifeStakes(p) } })) && (yield* castSpell(g, p, di))) {
     g.log('【神助】：这次落败改成了平手', { seat: p.seat });
     return true;
@@ -516,9 +529,9 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
     if (how) start.push({ v: 'evade', label: `回避（${how}）`, rate: 0.3 });
     if (isChar(p, 'merchant') && p.gold > 0 && foe.cards?.every((c) => CARD[c.id].sub === 'dragon' || CARD[c.id].sub === 'monster')) start.push({ v: 'pay', label: '付 1 金币回避（商人）', rate: 0.35 });
     if (canCastNow(g, p) && !ctx.glade && !rule?.noSpells) {
-      if (p.spells.some((c) => c.id === 'invisibility')) start.push({ v: 'evade:invis', label: '施放【隐身】回避', rate: 0 });
-      if (p.spells.some((c) => c.id === 'cloak_of_shadows')) start.push({ v: 'evade:cloak', label: '施放【暗影斗篷】回避', rate: 0 });
-      if (p.spells.some((c) => c.id === 'immobility') && !spellBlocked(g, 'immobility', foe)) start.push({ v: 'evade:immob', label: '施放【定身】定住它，然后回避', rate: 0 });
+      if (g.castable(p, 'invisibility')) start.push({ v: 'evade:invis', label: '施放【隐身】回避', rate: 0 });
+      if (g.castable(p, 'cloak_of_shadows')) start.push({ v: 'evade:cloak', label: '施放【暗影斗篷】回避', rate: 0 });
+      if (g.castable(p, 'immobility') && !spellBlocked(g, 'immobility', foe)) start.push({ v: 'evade:immob', label: '施放【定身】定住它，然后回避', rate: 0 });
     }
   }
   const value = () => (rule?.value ? rule.value(g, p, foe.psychic) : foe.value);
@@ -685,7 +698,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
       result = 'lose';
     }
     const bauble = rule?.noObjects ? undefined : p.objects.find((o) => o.id === 'celestial_bauble');
-    if (result !== 'win' && foe.psychic && foe.cards?.length && bauble && magicUsable(g.s, ctx)
+    if (result !== 'win' && foe.psychic && foe.cards?.length && bauble && magicUsable(g.s, ctx, p)
       && (yield* g.yesNo(p.seat, `你 ${total} 对 ${foe.name} ${foeTotal}：要不要弃掉【天界宝珠】直接获胜？`, '用宝珠', '不用', [0.6, 0], { resp: { src: 'celestial_bauble' } }))) {
       p.objects = p.objects.filter((o) => o !== bauble);
       g.discard(bauble, p);
@@ -763,7 +776,8 @@ function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResul
     if (card && rule?.replaceLoss && (yield* rule.replaceLoss(g, p, card))) return result;
     // 龙亡灵 / 克雷尔：不能用盔甲（含灵能战斗的护法头盔、镜盾）
     const noArm = !!rule?.noArmour || !!rule?.noObjects;
-    const lost = yield* g.loseLife(p, 1, foe.name, { armour: !foe.psychic && !noArm, fight: true, psychic: foe.psychic && !noArm, rule });
+    // 大灾变的诅咒林地：保命的随从（殉道圣徒、生魂替身……）也不能用
+    const lost = yield* g.loseLife(p, 1, foe.name, { armour: !foe.psychic && !noArm, fight: true, psychic: foe.psychic && !noArm, rule: ctx.gladeFollowers ? { ...rule, noFollowers: true } : rule });
     if (lost && card && rule?.onDefeat && alive(p)) yield* rule.onDefeat(g, p, card);
     // 屠魔者在战败时离开；战马在战斗中失去生命时离开
     for (const f of p.followers.filter((x) => x.id === 'fiend_slayer' || (lost && kindOf(x.id) === 'warhorse') || (x.id === 'singe' && foe.dragon))) {
@@ -774,7 +788,7 @@ function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResul
   }
   if (result === 'win' && foe.cards?.length) {
     // 复生 / 守护（施放于敌人）：别的角色可以让这场击杀算作平手
-    const saver = (q: Player) => q.spells.find((c) => (c.id === 'resurrection' || c.id === 'preservation') && !spellBlocked(g, c.id, foe));
+    const saver = (q: Player) => g.castables(q).find((c) => (c.id === 'resurrection' || c.id === 'preservation') && !spellBlocked(g, c.id, foe));
     const holders = g.others(p).filter((q) => saver(q) && canCastNow(g, q));
     if (holders.length) {
       const ans = yield* g.askAll(holders.map((q) => ({ seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 就要杀死${foe.name}了，要不要施放【${cardName(saver(q)!.id)}】保住它？（算作平手）`, options: [{ v: 'yes', label: '施放', rate: -0.1 }, { v: 'no', label: '不施放', rate: 0 }], resp: { def: 'no', src: saver(q)!.id } })));
@@ -800,7 +814,7 @@ function* settle(g: Game, p: Player, foe: Foe, ctx: FightCtx, result: FightResul
   if (result === 'win' && !foe.psychic) yield* swashbuckle(g, p);
   if (result === 'win' && foe.cards?.length) {
     if (!foe.psychic && runeswordUsable(g, p, ctx)) g.gainLife(p, 1);
-    if (!foe.psychic && hasObj(p, 'fate_stealer') && magicUsable(g.s, ctx)) g.gainFate(p, 1);
+    if (!foe.psychic && hasObj(p, 'fate_stealer') && magicUsable(g.s, ctx, p)) g.gainFate(p, 1);
     for (const h of REG.hooks) if (h.afterVictory) yield* h.afterVictory(g, p, null, foe);
   }
   return result;
@@ -815,7 +829,7 @@ function* swashbuckle(g: Game, p: Player): Gen {
 }
 
 function runeswordUsable(g: Game, p: Player, ctx: FightCtx) {
-  return hasObj(p, 'runesword') && magicUsable(g.s, ctx) && weaponBonus(g.s, p, { battle: true, glade: ctx.glade }) > 0;
+  return hasObj(p, 'runesword') && magicUsable(g.s, ctx, p) && weaponBonus(g.s, p, { battle: true, glade: ctx.glade }) > 0;
 }
 
 // =====================================================================
@@ -840,7 +854,7 @@ export function* encounterCharacter(g: Game, a: Player, b: Player, forced = fals
     return o ? { odds: brief(o) } : {};
   };
   if (mayAttack && hookOk(false)) opts.push({ v: 'battle', label: `攻击 ${b.name}`, rate: 0.3, ...pvpOdds(false) });
-  if (mayAttack && hookOk(true) && a.toad === 0 && (PSYCHIC_ATTACKERS.includes(a.char!) || (hasObj(a, 'crystal_sceptre') && magicUsable(g.s)))) opts.push({ v: 'psychic', label: `对 ${b.name} 发动灵能攻击`, rate: 0.3, ...pvpOdds(true) });
+  if (mayAttack && hookOk(true) && a.toad === 0 && (PSYCHIC_ATTACKERS.includes(a.char!) || (hasObj(a, 'crystal_sceptre') && magicUsable(g.s, {}, a)))) opts.push({ v: 'psychic', label: `对 ${b.name} 发动灵能攻击`, rate: 0.3, ...pvpOdds(true) });
   if ([a.quest, ...(a.moreQuests ?? [])].some((q) => q?.id === 'q_fm_give_gold') && a.gold >= 1) opts.push({ v: 'givegold', label: `给 ${b.name} 1 金币（任务）`, rate: 0.7 });
   if (isChar(a, 'merchant') && a.objects.some((x) => !protectedObj(x)) && b.objects.some((x) => !protectedObj(x))) opts.push({ v: 'trade', label: `和 ${b.name} 交换一件物品`, rate: 0.2 });
   if (isChar(a, 'thief') && (b.gold > 0 || b.objects.some((x) => !protectedObj(x)))) opts.push({ v: 'steal', label: `偷 ${b.name} 1 金币或 1 件物品`, rate: 0.6 });
@@ -926,10 +940,10 @@ function* defenderEvades(g: Game, b: Player, a: Player, psychic?: boolean): Gen<
   const opts: Option[] = [];
   const how = regionOf(b.space) !== 'crown' ? canEvadeIn(b) : null;
   if (how) opts.push({ v: 'evade', label: `回避（${how}）`, rate: 0.4 });
-  if (canCastNow(g, b) && b.spells.some((c) => c.id === 'invisibility')) opts.push({ v: 'invis', label: '施放【隐身】回避', rate: 0.2 });
+  if (canCastNow(g, b) && g.castable(b, 'invisibility')) opts.push({ v: 'invis', label: '施放【隐身】回避', rate: 0.2 });
   const ip = b.objects.find((o) => o.id === 'invisibility_potion');
-  if (ip && magicUsable(g.s)) opts.push({ v: 'ipotion', label: '喝下隐身药水回避', rate: 0.1 });
-  if (canCastNow(g, b) && b.spells.some((c) => c.id === 'cloak_of_shadows')) opts.push({ v: 'cloak', label: '施放【暗影斗篷】回避', rate: 0.2 });
+  if (ip && magicUsable(g.s, {}, b)) opts.push({ v: 'ipotion', label: '喝下隐身药水回避', rate: 0.1 });
+  if (canCastNow(g, b) && g.castable(b, 'cloak_of_shadows')) opts.push({ v: 'cloak', label: '施放【暗影斗篷】回避', rate: 0.2 });
   // 扩展：伪装术
   for (const h of REG.hooks) if (h.evadeMenu) opts.push(...h.evadeMenu(g, b, a));
   if (!opts.length) return false;
@@ -944,8 +958,8 @@ function* defenderEvades(g: Game, b: Player, a: Player, psychic?: boolean): Gen<
     if (r) g.log(`${b.name} 回避了 ${a.name}`, { seat: b.seat });
     return r;
   }
-  if (v === 'invis' && !(yield* castSpell(g, b, b.spells.find((c) => c.id === 'invisibility')!))) return false;
-  if (v === 'cloak' && !(yield* castSpell(g, b, b.spells.find((c) => c.id === 'cloak_of_shadows')!))) return false;
+  if (v === 'invis' && !(yield* castSpell(g, b, g.castable(b, 'invisibility')!))) return false;
+  if (v === 'cloak' && !(yield* castSpell(g, b, g.castable(b, 'cloak_of_shadows')!))) return false;
   if (v === 'ipotion') {
     b.objects = b.objects.filter((o) => o !== ip);
     g.discard(ip!, b);
@@ -1240,7 +1254,7 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
       // 符文剑：本场实际用上了它（武僧、牧师之类不能用武器的不算）
       else if (!psychic && runeswordUsable(g, win, {})) g.gainLife(win, 1);
       // 窃命刃：战斗中击败角色并让他失去生命，获得 1 点命运
-      if (!psychic && hasObj(win, 'fate_stealer') && magicUsable(g.s)) g.gainFate(win, 1);
+      if (!psychic && hasObj(win, 'fate_stealer') && magicUsable(g.s, {}, win)) g.gainFate(win, 1);
       // 战马：在战斗或灵能战斗中失去生命就离开
       yield* warhorseLeaves(g, lose);
       if (win.quest) win.quest.lifeTaken = true;

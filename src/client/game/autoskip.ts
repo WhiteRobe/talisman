@@ -41,6 +41,7 @@ const RULE_TEXT: Record<string, string> = {
   'rule:fate': '花 1 点命运重掷一颗骰子，必须接受新的结果。',
   'rule:dark_fate': '花 1 点黑暗命运，让对手重掷一颗骰子。',
   'rule:turn_start_spell': '别人回合开始时，可以对他（或对自己）施放手里“任何时候”可用的法术。',
+  'rule:any_time': '卡面写着“随时”的法术、物品、随从，可以在这个时候用。',
   'rule:dragon_scale_rage': '弃掉 1 枚对应巨龙的龙鳞，抵消这次龙怒的效果。',
   'rule:vampire': '弃掉随从，代替失去生命。',
 };

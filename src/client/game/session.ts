@@ -58,6 +58,8 @@ export interface OfflineSave {
   script?: GameScript;
   summary: {
     round: number; over: boolean; winner?: string | null; chars: (string | null)[];
+    /** 共享胜利时全部胜者的名字（只有一名胜者时没有） */
+    winners?: string[];
     /** 实际游玩时长（毫秒，挂机超过 2 分钟的空档不计；旧存档没有） */
     playMs?: number;
     /** 对局结束时写下的统计摘要（旧存档没有，战绩统计页重放补算） */

@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
-import { api, type MatchRow, type MatchStatRow } from '../api';
+import { api, matchWinnerNames, matchWon, type MatchRow, type MatchStatRow } from '../api';
 import { deleteSave, listSaves } from '../game/offline';
 import { buildSaveFile, downloadJson, replayToSave, saveFileName } from '../game/saveio';
 import type { OfflineSave } from '../game/session';
@@ -76,7 +76,7 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' | 'ran
   const local = saves.filter((s) => s.summary.over);
   const main = routeTab ?? 'rec';
   const cur = routeTab ?? tab.value;
-  const wins = rows?.filter((r) => r.winner_user && r.winner_user === mine).length ?? 0;
+  const wins = rows?.filter((r) => matchWon(r, mine)).length ?? 0;
   const acc = achAccount.value;
   useEffect(() => { if (acc) void loadShop(); }, [acc?.id]);
   const coins = acc ? shopState.value?.balance : undefined;
@@ -124,7 +124,7 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' | 'ran
                     <div class="save">
                       <div class="save-main static">
                         <span>{ps.map((p) => `${p.name}${p.character ? '·' + (CHARACTER[p.character]?.name ?? '') : ''}`).join('　')}</span>
-                        <small>{m.winner_user === mine ? '🏆 你赢了' : m.winner_name ? `${m.winner_name}获胜` : '无人获胜'} · {m.rounds} 轮 · {new Date(m.finished_at).toLocaleString()}</small>
+                        <small>{matchWon(m, mine) ? '🏆 你赢了' : matchWinnerNames(m) ? `${matchWinnerNames(m)}获胜` : '无人获胜'} · {m.rounds} 轮 · {new Date(m.finished_at).toLocaleString()}</small>
                       </div>
                       <button class="btn small" title="导出回放文件" onClick={() => exportOnline(m)}>导出</button>
                       <button class="btn small" onClick={() => go(`/replay/${m.room_id}`)}>复盘</button>
@@ -143,7 +143,7 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' | 'ran
               <div class="save">
                 <div class="save-main static">
                   <span>{s.seats.map((x, i) => `${x.name}${s.summary.chars[i] ? '·' + CHARACTER[s.summary.chars[i]!]?.name : ''}`).join('　')}</span>
-                  <small>{s.summary.winner ?? '无人'}获胜 · {s.summary.round} 轮 · {new Date(s.updatedAt).toLocaleString()}</small>
+                  <small>{s.summary.winners?.join('、') ?? s.summary.winner ?? '无人'}获胜 · {s.summary.round} 轮 · {new Date(s.updatedAt).toLocaleString()}</small>
                 </div>
                 <button class="btn small" title="导出回放文件" onClick={() => exportReplay(s)}>导出</button>
                 <button class="btn small" onClick={() => go(`/replay/local:${s.id}`)}>复盘</button>

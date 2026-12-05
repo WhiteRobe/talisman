@@ -1150,7 +1150,7 @@ register({
       *afterMove(g, p) {
         // 地貌转移：其他角色可以对刚完成移动的角色施放
         if (!on(g) || spellImmune(g.s, p) || !shiftSources(g, p).length) return;
-        const holders = g.others(p).filter((q) => canCastNow(g, q) && q.spells.some((c) => c.id === 'terra_shift'));
+        const holders = g.others(p).filter((q) => canCastNow(g, q) && g.castable(q, 'terra_shift'));
         if (!holders.length) return;
         const best = Math.max(...shiftSources(g, p).map((sp) => shiftThreat(g, p, sp)));
         const ans = yield* g.askAll(holders.map((q) => ({
@@ -1161,7 +1161,7 @@ register({
         const i = ans.indexOf('yes');
         if (i < 0) return;
         const q = holders[i];
-        if (!(yield* castSpell(g, q, q.spells.find((c) => c.id === 'terra_shift')!, false, p))) return;
+        if (!(yield* castSpell(g, q, g.castable(q, 'terra_shift')!, false, p))) return;
         yield* terraShift(g, q, takeReflected(g) ? q : p);
       },
       *spaceOverride(g, p) {

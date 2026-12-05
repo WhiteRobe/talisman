@@ -283,11 +283,27 @@ describe('圣池：法术与物品', () => {
     setChar(a, 'cleric', 'o1');
     setChar(b, 'magus', 'o1');
     b.followers = [g.inst('mendicant')];
-    // 牧师技巧 4 + 6 对 魔导师技巧 4 + 随从 1 + 1
+    // 牧师技巧 4 + 6 对 魔导师技巧 4 + 随从 1 + 1（魔导师自己选让随从参战，S5）
     dice(g, [6, 1]);
-    drive(g, characterBattle(g, a, b, true), [when('再杀死', 'yes'), when(/和.*灵能战斗/, 'roll'), when('选一项奖励', 'life')]);
+    const send: Rule = (d) => (d.seat === b.seat && d.options.some((o) => o.v === 'sp:magus:all') ? 'sp:magus:all' : undefined);
+    drive(g, characterBattle(g, a, b, true), [when('再杀死', 'yes'), send, when(/和.*灵能战斗/, 'roll'), when('选一项奖励', 'life')]);
     expect(b.followers).toEqual([]);
     expect(b.lives).toBe(3);
+  });
+
+  it('魔导师：随从不参战时 +0，胜者也不能杀死他的随从', () => {
+    const g = newGame();
+    const [a, b] = g.s.players;
+    g.s.active = 0;
+    setChar(a, 'cleric', 'o1');
+    setChar(b, 'magus', 'o1');
+    b.followers = [g.inst('mendicant')];
+    dice(g, [6, 1]);
+    const seen: Decision[] = [];
+    drive(g, characterBattle(g, a, b, true), [when(/和.*灵能战斗/, 'roll'), when('选一项奖励', 'life')], seen);
+    expect(seen.some((d) => d.seat === b.seat && d.options.some((o) => o.v === 'sp:magus:pick' || o.v === 'sp:magus:all'))).toBe(true);
+    expect(seen.some((d) => d.prompt.includes('再杀死'))).toBe(false);
+    expect(b.followers).toHaveLength(1);
   });
 
   it('誓约神谕者：抽牌后可以换掉一张', () => {

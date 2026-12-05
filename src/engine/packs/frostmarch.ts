@@ -81,14 +81,6 @@ function* freePurchase(g: Game, p: Player, subs: string[], who: string): Gen {
   if (c) yield* g.give(p, c);
 }
 const iceQueenLives = (g: Game) => (g.s.ext.iceQueen as number | undefined) ?? 4;
-/** 星盘：别人抽到的事件也可以选择不受影响（抽牌者自己的星盘在 effects.ts 里问过了） */
-function* astrolabeSkips(g: Game, q: Player, drawer: Player, name: string, harm: number): Gen<boolean> {
-  if (q === drawer || !hasObj(q, 'astrolabe')) return false;
-  if (!(yield* g.yesNo(q.seat, `星盘预知了【${name}】，要不要避开？（只是对你不生效）`, '避开', '照常结算', [harm, 0], { resp: { src: 'astrolabe' } }))) return false;
-  g.log(`${q.name} 用星盘避开了【${name}】`, { seat: q.seat });
-  return true;
-}
-
 register({
   // ---------------- 替代结局 ----------------
   ending: {
@@ -160,7 +152,6 @@ register({
     },
     *fate_bound(g, p) {
       for (const q of g.living()) {
-        if (yield* astrolabeSkips(g, q, p, '命运既定', q.fate > 0 ? 0.5 : -0.1)) continue;
         q.fate = 0;
       }
       g.log('所有角色失去了全部命运', { kind: 'warn' });
@@ -189,7 +180,6 @@ register({
     *snowdrifts(g, p, c, rest) {
       void c;
       for (const q of g.living().filter((x) => regionOf(x.space) === regionOf(p.space))) {
-        if (yield* astrolabeSkips(g, q, p, '雪堆', 0.3)) continue;
         const [d] = yield* g.roll(q, 1, '雪堆', { rate: (x) => (x[0] > craft(g.s, q) ? -1 : 1) });
         if (d > craft(g.s, q)) {
           yield* g.loseLife(q, 1, '雪堆');
@@ -622,7 +612,7 @@ register({
         if (!first) return steps;
         // 黑冰：任何角色掷出移动骰之后、移动之前，持有者可以对外域 / 中域任意一格施放
         if (!g.s.ext.blackIce) for (const q of g.living()) {
-          const c = q.spells.find((x) => x.id === 'black_ice');
+          const c = g.castable(q, 'black_ice');
           if (!c || !canCastNow(g, q)) continue;
           // AI：只在别人这一步可能落上的格子铺冰（顺 / 逆时针 steps 格），且概率不高
           const r = ringOf(p.space);
@@ -677,7 +667,7 @@ register({
       // 荣耀印记：掷骰后可以把点数至多 +6（只在有结果评估、能明显改善时询问；单颗骰最多到 6）
       *rolled(g, p, dice, why, rate) {
         if (!rate || !dice.length) return;
-        const c = p.spells.find((x) => x.id === 'marked_for_glory');
+        const c = g.castable(p, 'marked_for_glory');
         if (!c || !canCastNow(g, p)) return;
         const cur = rate(dice);
         let best = { i: -1, k: 0, r: cur };
@@ -700,7 +690,7 @@ register({
         g.log(`【荣耀印记】：点数改为 ${dice.join('、')}`, { seat: p.seat, dice: [...dice] });
       },
       // 暗影圣杯：在沙漠中不失去生命
-      desertSafe: (g, p) => hasObj(p, 'chalice_of_shadow') && magicUsable(g.s),
+      desertSafe: (g, p) => hasObj(p, 'chalice_of_shadow') && magicUsable(g.s, {}, p),
       // 幻视之湖被弃掉时，湖上剩下的任务回到任务牌堆
       onDiscard(g, c) {
         if (c.id !== 'lake_of_visions' || !c.held) return;

@@ -204,8 +204,10 @@ export interface CardInst {
   auto?: boolean;
   /** 放了斥候隐秘小径标记的牌：其他角色不遭遇它 */
   hiddenBy?: number;
-  /** 放在这张牌上的物品（当铺、骗子、通缉榜） */
+  /** 放在这张牌上的物品（当铺、骗子、通缉榜）；法术石上载着的法术 */
   on?: CardInst[];
+  /** 唤法者给的法术：拿到的这一轮（记轮数）不能施放 */
+  noCast?: number;
 }
 
 export interface Quest {
@@ -452,6 +454,8 @@ export interface GameState {
   /** 当前正在结算的卡（界面展示） */
   focus?: string;
   winner?: number | null;
+  /** 共享胜利时的全部胜者（含 winner，按座位顺序）；只有一名胜者时没有这个字段。读的时候用 winnersOf */
+  winners?: number[];
   winReason?: string;
   /** 对局统计（按座位；可缺省） */
   tally?: SeatTally[];
@@ -459,3 +463,9 @@ export interface GameState {
 }
 
 export const ALIGN_ZH: Record<Alignment, string> = { good: '善良', neutral: '中立', evil: '邪恶' };
+
+/** 这局的全部胜者（共享胜利时多名，否则只有 winner；无人获胜为空） */
+export function winnersOf(s: { winner?: number | null; winners?: number[] }): number[] {
+  if (s.winners?.length) return s.winners;
+  return s.winner === null || s.winner === undefined ? [] : [s.winner];
+}

@@ -1339,7 +1339,7 @@ register({
           g.loseGold(p, 1);
           g.heal(p, 1);
         }
-        if (hasObj(p, 'spellbook') && magicUsable(g.s) && p.spells.length < spellLimit(g.s, p)) yield* g.gainSpell(p, 1);
+        if (hasObj(p, 'spellbook') && magicUsable(g.s, {}, p) && p.spells.length < spellLimit(g.s, p)) yield* g.gainSpell(p, 1);
         if (hasFol(p, 'glitter') && !p.spells.length) yield* g.gainSpell(p, 1);
       },
       *turnEnd(g, p) {
@@ -1362,15 +1362,38 @@ register({
           g.s.extraTurns++;
         }
       },
+      // 治疗药水（随时，C13）：即将失去最后 1 条生命时可以先喝，恢复 1 条生命（回合开始菜单里照旧能喝）
+      anyTime(g, p, a) {
+        if (a.at !== 'lethal' || p.lives >= lifeValue(p) || !magicUsable(g.s, {}, p)) return [];
+        const o = p.objects.find((x) => kindOf(x.id) === 'healing_potion');
+        return o ? [{ v: `any:${o.id}:heal:${o.uid}`, label: '喝下治疗药水（恢复 1 条生命）', rate: 1, uses: 'object' }] : [];
+      },
+      *anyTimeAction(g, p, v) {
+        const [, src, act, x] = v.split(':');
+        if (act !== 'heal' || kindOf(src) !== 'healing_potion') return false;
+        const o = p.objects.find((y) => String(y.uid) === x);
+        if (o) yield* useItem(g, p, o);
+        return true;
+      },
+      // 治疗药水：也可以弃掉它防止 1 名随从被杀死
+      *followerKilled(g, p, f) {
+        const o = p.objects.find((x) => kindOf(x.id) === 'healing_potion');
+        if (!o || !magicUsable(g.s, {}, p) || !p.followers.includes(f) || f.raised || f.charmed || f.id === 'cursed_by_a_hag' || f.id === 'poltergeist') return false;
+        const worth = !!CARD[f.id]?.mods || ['maiden', 'unicorn', 'prince', 'princess', 'mule', 'gnome', 'guide'].includes(kindOf(f.id));
+        if (!(yield* g.yesNo(p.seat, `${cardName(f.id)}就要被杀死了，要不要弃掉【治疗药水】保住它？`, '弃掉药水', '不用', [worth ? 0.5 : -0.2, 0], { resp: { src: o.id } }))) return false;
+        dropObj(g, p, o);
+        g.log(`${p.name} 弃掉【治疗药水】，保住了${cardName(f.id)}`, { seat: p.seat });
+        return true;
+      },
       turnMenu(g, p) {
         const opts: Option[] = [];
         if (!cityOn(g) && !p.objects.length && !p.followers.length) return opts;
         for (const o of p.objects) {
           const f = USE_LABEL[kindOf(o.id)];
           const label = f?.(g, p);
-          if (label && (magicUsable(g.s) || CARD[o.id].type !== 'magic')) opts.push({ v: 'ct:use:' + o.uid, label, rate: USE_RATE[kindOf(o.id)] ?? 0 });
+          if (label && (magicUsable(g.s, {}, p) || CARD[o.id].type !== 'magic')) opts.push({ v: 'ct:use:' + o.uid, label, rate: USE_RATE[kindOf(o.id)] ?? 0 });
           if (POSTER_SUB[o.id] && bountyValue(p, o.id) > 0) opts.push({ v: 'ct:bounty:' + o.uid, label: `领取【${cardName(o.id)}】的赏金（${bountyValue(p, o.id)} 金币）`, rate: 0.7 });
-          if (kindOf(o.id) === 'flight_potion' && magicUsable(g.s) && regionSpaces(p.space).length) opts.push({ v: 'ct:flight:' + o.uid, label: '喝下飞行药水，飞到本区域任意一格（代替移动）', rate: 0.1 });
+          if (kindOf(o.id) === 'flight_potion' && magicUsable(g.s, {}, p) && regionSpaces(p.space).length) opts.push({ v: 'ct:flight:' + o.uid, label: '喝下飞行药水，飞到本区域任意一格（代替移动）', rate: 0.1 });
           if (isChar(p, 'tinkerer')) opts.push({ v: 'ct:auto:' + o.uid, label: `把【${cardName(o.id)}】改造成自动随从（不占携带上限）`, rate: -0.5 });
         }
         if (isChar(p, 'elementalist') && g.s.ext[`elemTurn${p.seat}`] !== g.s.turn) {
@@ -1478,10 +1501,10 @@ register({
           const ss = p.followers.find((f) => kindOf(f.id) === 'sellsword');
           if (ss && p.gold >= 1 && !tags.includes('sellsword')) opts.push({ v: 'ct:sellsword', label: '付 1 金币让佣兵剑客替你战斗（力量 3；输了他会死，你的回合结束）', rate: -0.1, uses: 'follower' });
           const db = p.objects.find((o) => kindOf(o.id) === 'dragons_blood');
-          if (db && magicUsable(g.s) && p.lives > 1) opts.push({ v: 'ct:dblood', label: `喝下龙血（失去 1 条生命，力量翻倍）`, rate: 0, uses: 'object' });
+          if (db && magicUsable(g.s, {}, p) && p.lives > 1) opts.push({ v: 'ct:dblood', label: `喝下龙血（失去 1 条生命，力量翻倍）`, rate: 0, uses: 'object' });
         }
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
-        if (foe && !foe.inner && magicUsable(g.s) && p.objects.some((o) => kindOf(o.id) === 'invisibility_potion')) opts.push({ v: 'ct:invis', label: '喝下隐身药水回避', rate: 0, uses: 'object' });
+        if (foe && !foe.inner && magicUsable(g.s, {}, p) && p.objects.some((o) => kindOf(o.id) === 'invisibility_potion')) opts.push({ v: 'ct:invis', label: '喝下隐身药水回避', rate: 0, uses: 'object' });
         if (foe && foe.cards?.length === 1 && hasFol(p, 'stinker') && g.s.ext[`stinker${p.seat}`] !== g.s.turn && !foe.inner) opts.push({ v: 'ct:stinker', label: `让臭臭把${foe.name}熏到隔壁格`, rate: 0.3, uses: 'follower' });
         return opts;
       },
@@ -1554,7 +1577,7 @@ register({
       *afterVictory(g, p, loser) {
         if (!loser && isChar(p, 'bounty_hunter')) g.gainGold(p, 1);
         const vial = p.objects.find((o) => kindOf(o.id) === 'vial_of_poison');
-        if (loser && alive(loser) && vial && magicUsable(g.s) && (yield* g.yesNo(p.seat, `毒药瓶：要不要让 ${loser.name} 再失去 1 条生命？`, '下毒', '留着', [0.6, 0], { resp: { src: 'vial_of_poison' } }))) {
+        if (loser && alive(loser) && !loser.shell && vial && magicUsable(g.s, {}, p) && (yield* g.yesNo(p.seat, `毒药瓶：要不要让 ${loser.name} 再失去 1 条生命？`, '下毒', '留着', [0.6, 0], { resp: { src: 'vial_of_poison' } }))) {
           dropObj(g, p, vial);
           yield* g.loseLife(loser, 1, '毒药');
         }

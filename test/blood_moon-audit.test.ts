@@ -104,20 +104,20 @@ describe('血月核对：法术', () => {
     expect(g.s.ext.drained).toBeUndefined();
   });
 
-  it('祝祷术：自己回合开始时可以对自己施放（白天共 4 条）；别人回合开始时只在持光者下提供', () => {
+  it('祝祷术：自己回合开始时可以对自己施放（白天共 4 条）；别人回合开始时任何结局下都能对他施放，只在持光者下划算', () => {
     const g = newGame();
-    const [p, q] = g.s.players;
+    const [p] = g.s.players;
     const sp = REG.spell.benediction;
     expect(sp.when).toContain('start');
-    expect(sp.usable!(g, p)).toBe(true);
-    expect(sp.usable!(g, q, p)).toBe(false);
+    expect(sp.when).toContain('other');
+    expect(sp.rateOn!(g, p, g.s.players[1])).toBeLessThan(0);
     drive(g, sp.cast!(g, p, g.inst('benediction')));
     expect(p.lives).toBe(8);
     g.s.ext.night = true;
     drive(g, sp.cast!(g, p, g.inst('benediction')));
     expect(p.lives).toBe(10);
     const lb = newGame('end_lightbearers');
-    expect(REG.spell.benediction.usable!(lb, lb.s.players[1], lb.s.players[0])).toBe(true);
+    expect(REG.spell.benediction.rateOn!(lb, lb.s.players[1], lb.s.players[0])).toBeGreaterThan(0);
   });
 });
 

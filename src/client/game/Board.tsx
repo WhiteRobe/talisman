@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS } from '../../data';
-import type { LogEntry } from '../../engine/types';
+import { winnersOf, type LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { alive } from '../../engine/stats';
 import { SEAT_COLORS } from '../art';
@@ -578,6 +578,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   };
 
   const winner = view.winner != null ? view.players[view.winner] : null;
+  // 共享胜利时列出全部胜者
+  const winLabel = winnersOf(view).map((i) => view.players[i].name).join('、');
   const dismissTip = (id: string) => {
     const n = new Set(tipsSeen).add(id);
     localStorage.setItem(TIPS_KEY, JSON.stringify([...n]));
@@ -735,7 +737,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           onReplay={session.replay ? () => session.replay!() : undefined} onRematch={session.rematch ? () => session.rematch!() : undefined} settle={view.me != null ? session.settle : undefined} />
       )}
       {view.phase === 'over' && !sumOpen && !tutorial && (
-        <button class="sum-reopen" onClick={() => setSumOpen(true)}>♛ {winner ? `${winner.name} 获胜` : '对局结束'} · 查看总结</button>
+        <button class="sum-reopen" onClick={() => setSumOpen(true)}>♛ {winner ? `${winLabel} ${winnersOf(view).length > 1 ? '共同获胜' : '获胜'}` : '对局结束'} · 查看总结</button>
       )}
       {peek && (
         <div class="modal" onClick={() => setPeek(null)}>

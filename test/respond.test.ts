@@ -14,6 +14,8 @@ function play(seed: number, packs: string[], prefs: AskPrefs | null, onDecision?
   g.aiRandom = () => ((r = (r * 1103515245 + 12345) >>> 0) / 4294967296);
   let shown = 0;
   let auto = 0;
+  /** 同一条对局走向上，默认档位会替真人自动应答的询问数（prefs 为 null 时也照样统计） */
+  let skippable = 0;
   for (let steps = 0; !g.over && steps < maxSteps; steps++) {
     const i = g.waiting.findIndex((_, j) => g.answers[j] === undefined);
     // askAll 同时问的几名玩家也要检查标记
@@ -21,11 +23,12 @@ function play(seed: number, packs: string[], prefs: AskPrefs | null, onDecision?
     const d = g.waiting[i];
     onDecision?.(d, g);
     const a = prefs && d.seat === 0 ? autoAnswer(d, prefs) ?? autoSingle(d, prefs) : null;
+    if (d.seat === 0 && (autoAnswer(d, smart) ?? autoSingle(d, smart))) skippable++;
     if (a) auto++;
     else if (d.seat === 0) shown++;
     expect(g.submit(d.seat, a ? a.v : aiChoose(g, d))).toBeNull();
   }
-  return { g, shown, auto };
+  return { g, shown, auto, skippable };
 }
 
 const dec = (resp: Decision['resp'], rates: [number | undefined, number | undefined], tag: Decision['tag'] = 'yesno'): Decision => ({
@@ -143,16 +146,18 @@ describe('引擎里的响应标记', () => {
   }, 30_000);
 
   it('默认档位明显减少真人被问的次数', () => {
-    let before = 0;
-    let after = 0;
+    // 在同一条对局走向上比：自动应答会改变对局走向，两次对局的长短不同，直接比两局的总询问数没有意义
+    let shown = 0;
+    let skippable = 0;
     let auto = 0;
     for (const seed of [2, 13, 31, 47]) {
-      before += play(seed, ['base', 'cataclysm', 'blood_moon', 'sacred_pool', 'woodland', 'firelands'], null, undefined, 2500).shown;
-      const a = play(seed, ['base', 'cataclysm', 'blood_moon', 'sacred_pool', 'woodland', 'firelands'], smart, undefined, 2500);
-      after += a.shown;
-      auto += a.auto;
+      const b = play(seed, ['base', 'cataclysm', 'blood_moon', 'sacred_pool', 'woodland', 'firelands'], null, undefined, 2500);
+      shown += b.shown;
+      skippable += b.skippable;
+      auto += play(seed, ['base', 'cataclysm', 'blood_moon', 'sacred_pool', 'woodland', 'firelands'], smart, undefined, 1500).auto;
     }
     expect(auto).toBeGreaterThan(0);
-    expect(after).toBeLessThan(before);
+    // 至少有一成的询问可以替真人省掉
+    expect(skippable).toBeGreaterThan(shown * 0.1);
   }, 60_000);
 });

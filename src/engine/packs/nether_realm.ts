@@ -44,7 +44,7 @@ register({
         const seat = g.s.ext.pandora as number | undefined;
         if (seat === undefined || alive(g.p(seat))) return;
         const left = g.living();
-        if (left.length) throw new GameOver(left[0].seat, `潘多拉魔盒的持有者倒下了，幸存者 ${left.map((q) => q.name).join('、')} 共享胜利`);
+        if (left.length) throw new GameOver(left[0].seat, `潘多拉魔盒的持有者倒下了，幸存者 ${left.map((q) => q.name).join('、')} 共享胜利`, left.map((q) => q.seat));
       },
       *crownArrive(g, p) {
         if (g.s.ext.pandora !== undefined) return;
@@ -65,7 +65,7 @@ register({
           const left = g.others(p);
           if (left.length) {
             yield* g.loseLife(p, p.lives, '潘多拉魔盒反噬');
-            throw new GameOver(left[0].seat, `潘多拉魔盒耗尽，幸存者 ${left.map((q) => q.name).join('、')} 共享胜利`);
+            throw new GameOver(left[0].seat, `潘多拉魔盒耗尽，幸存者 ${left.map((q) => q.name).join('、')} 共享胜利`, left.filter(alive).map((q) => q.seat));
           }
         }
         for (let i = 0; i < 6 && stack.length; i++) {

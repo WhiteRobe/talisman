@@ -1,7 +1,7 @@
 // 扩展包：地下城（The Dungeon）。地牢格子效果、黑暗领主、宝藏室出口。卡牌效果见文件后半部分。
 import { CARD, CHARACTER, DUNGEON, TREASURE_EXIT } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
-import { alive, craft, fateValue, lifeValue, strength } from '../stats';
+import { alive, craft, fateValue, lifeValue, regionOf, strength } from '../stats';
 import type { CardInst, Option, Player } from '../types';
 import { register } from '../registry';
 import { INNER as INNER_R, MIDDLE as MIDDLE_R, OUTER as OUTER_R, SPACE } from '../../data';
@@ -272,12 +272,12 @@ function stepAround(space: string, n: number): string {
 /** 屠哥布林者：对哥布林 / 大地精时武器加成改为 +3（与其他武器一起按最优挑选） */
 function goblinSlayerBonus(g: Game, p: Player, psychic: boolean, vs: Foe | Player | undefined): number {
   if (psychic || !vs || 'seat' in vs || !vs.cards?.some((c) => isGoblin(c.id))) return 0;
-  if (vs.rule?.noObjects || vs.rule?.noWeapons || !magicUsable(g.s)) return 0;
+  if (vs.rule?.noObjects || vs.rule?.noWeapons || !magicUsable(g.s, {}, p)) return 0;
   if (isChar2(p, 'monk') || isChar2(p, 'priest') || isChar2(p, 'ancient_oak')) return 0;
   const gs = p.objects.find((o) => o.id === 'goblin_slayer');
   if (!gs) return 0;
   const val = (o: CardInst) => (CARD[o.id].mods?.battle ?? 0) + (o.enchanted ? 1 : 0);
-  const others = p.objects.filter((o) => o !== gs && CARD[o.id]?.sub === 'weapon' && (CARD[o.id].type !== 'magic' || magicUsable(g.s))).map(val).filter((n) => n > 0);
+  const others = p.objects.filter((o) => o !== gs && CARD[o.id]?.sub === 'weapon' && (CARD[o.id].type !== 'magic' || magicUsable(g.s, {}, p))).map(val).filter((n) => n > 0);
   const k = isChar2(p, 'warrior') || isChar2(p, 'dervish') ? 2 : 1;
   const top = (list: number[]) => [...list].sort((a, b) => b - a).slice(0, k).reduce((a, b) => a + b, 0);
   return top([val(gs) + 2, ...others]) - top([val(gs), ...others]);
@@ -285,7 +285,7 @@ function goblinSlayerBonus(g: Game, p: Player, psychic: boolean, vs: Foe | Playe
 /** 本场战斗用上的武器（自动挑加成最高的；战士两件；饮魂剑掷骰时总会用上） */
 function usedWeapons(g: Game, p: Player): CardInst[] {
   if (isChar2(p, 'monk') || isChar2(p, 'priest')) return [];
-  const ok = (o: CardInst) => CARD[o.id]?.sub === 'weapon' && (CARD[o.id].type !== 'magic' || magicUsable(g.s));
+  const ok = (o: CardInst) => CARD[o.id]?.sub === 'weapon' && (CARD[o.id].type !== 'magic' || magicUsable(g.s, {}, p));
   const bonus = (o: CardInst) => (CARD[o.id].mods?.battle ?? 0) + (o.enchanted ? 1 : 0);
   const list = p.objects.filter((o) => ok(o) && bonus(o) > 0).sort((a, b) => bonus(b) - bonus(a)).slice(0, isChar2(p, 'warrior') ? 2 : 1);
   const sd = p.objects.find((o) => o.id === 'soul_drinker');
@@ -302,6 +302,18 @@ function* meltWeapons(g: Game, p: Player): Gen {
     g.log(`【${cardName(o.id)}】在酸性黏液中熔化了`, { kind: 'loss', seat: p.seat });
   }
   yield* g.fixSpells(p);
+}
+/** 喝下狂怒 / 盛怒药剂（瓶子已经弃掉）：1–2 有毒失去 1 条生命，3–6 本回合力量 / 技巧 +3 */
+function* drinkRage(g: Game, p: Player, o: CardInst): Gen {
+  const [d] = yield* g.roll(p, 1, cardName(o.id), { rate: (x) => (x[0] <= 2 ? -1 : 1) });
+  if (d <= 2) yield* g.loseLife(p, 1, '药剂有毒');
+  else if (kindOf2(o.id) === 'elixir_of_rage') {
+    p.potion += 3;
+    g.log(`${p.name} 本回合力量 +3`, { seat: p.seat });
+  } else {
+    p.boostCraft = (p.boostCraft ?? 0) + 3;
+    g.log(`${p.name} 本回合技巧 +3`, { seat: p.seat });
+  }
 }
 /** 法术指环：封存的法术跟着指环走；指环里的法术没了，指环也就没了 */
 function syncRings(g: Game, p: Player) {
@@ -579,7 +591,7 @@ register({
     living_statue: {
       // 要用属于魔法物品的武器击败它（魔法物品不能用时不算；武僧、牧师不用武器）
       winCheck: (g, p) => !isChar2(p, 'monk') && !isChar2(p, 'priest')
-        && ((magicUsable(g.s) && p.objects.some((o) => CARD[o.id].type === 'magic' && CARD[o.id].sub === 'weapon')) || p.objects.some((o) => o.enchanted)),
+        && ((magicUsable(g.s, {}, p) && p.objects.some((o) => CARD[o.id].type === 'magic' && CARD[o.id].sub === 'weapon')) || p.objects.some((o) => o.enchanted)),
     },
     goblin_ambusher: {
       *onDefeat(g, p) {
@@ -715,7 +727,15 @@ register({
     spell_craft: { when: ['start'], rate: 0.6, *cast(g, p) { yield* g.gainCraft(p, 1); } },
     spell_strength: { when: ['start'], rate: 0.6, *cast(g, p) { g.gainStr(p, 1); } },
     temporal_vortex: { when: ['start'], rate: 0.3, *cast(g, p) { g.s.extraTurns += 1; g.log(`${p.name} 将连着行动两个回合`, { kind: 'warn', seat: p.seat }); } },
-    magic_shell: { when: ['start'], rate: -0.5, *cast(g, p) { p.shell = true; g.log(`${p.name} 被魔法护壳包裹`, { seat: p.seat }); } },
+    // 在你的回合开始或结束时对自己施放（D13）：到你的下一回合开始前，法术和魔法物品对你无效，你也不能施法、不能用魔法物品
+    magic_shell: {
+      when: ['start'],
+      rate: -0.5,
+      // 领先的人（王冠上、内域里）才值得把自己罩起来，挡掉别人的定身、毁灭之杖之类
+      rateNow: (g, p) => (['inner', 'crown'].includes(regionOf(p.space)) ? 0.1 : -0.5),
+      any: (g, p, a) => (a.at === 'endTurn' ? (['inner', 'crown'].includes(regionOf(p.space)) ? 0.3 : -0.5) : null),
+      *cast(g, p) { p.shell = true; g.log(`${p.name} 被魔法护壳包裹：到下回合开始前，法术和魔法物品对他无效，他也不能施法、不能用魔法物品`, { seat: p.seat }); },
+    },
     magic_portal_spell: {
       when: ['start'],
       rate: 0.1,
@@ -772,7 +792,7 @@ register({
   hooks: [
     {
       *moveRoll(g, p, steps, first) {
-        const magic = magicUsable(g.s);
+        const magic = magicUsable(g.s, {}, p);
         // 羽衣：花命运重掷移动骰后可以补回 1 点命运
         if (!first && magic && p.objects.some((o) => o.id === 'cloak_of_feathers') && p.fate < fateValue(p)) {
           g.log(`【羽衣】：${p.name} 可以补回 1 点命运`, { seat: p.seat });
@@ -803,12 +823,29 @@ register({
         }
         return steps;
       },
+      // 狂怒 / 盛怒药剂（随时）：战斗前喝下，本回合力量 / 技巧 +3 正好用上
+      anyTime(g, p, a) {
+        if (a.at !== 'battle' || !magicUsable(g.s, {}, p)) return [];
+        const want = a.psychic ? 'elixir_of_wrath' : 'elixir_of_rage';
+        const o = p.objects.find((x) => kindOf2(x.id) === want);
+        return o ? [{ v: `any:${o.id}:rage:${o.uid}`, label: `喝下【${cardName(o.id)}】（${a.psychic ? '技巧' : '力量'} +3）`, rate: 0.3, uses: 'object' }] : [];
+      },
+      *anyTimeAction(g, p, v) {
+        const [, , act, x] = v.split(':');
+        if (act !== 'rage') return false;
+        const o = p.objects.find((y) => String(y.uid) === x);
+        if (!o) return true;
+        p.objects = p.objects.filter((y) => y !== o);
+        g.discard(o, p);
+        yield* drinkRage(g, p, o);
+        return true;
+      },
       turnMenu(g, p) {
         const opts: Option[] = [];
         if (g.s.ext[`door${p.seat}`]) opts.push({ v: 'dg:door', label: '穿过地牢之门，走到地牢入口', rate: 0.1 });
         if (g.s.ext[`runegate${p.seat}`]) opts.push({ v: 'dg:rune', label: '穿过符文门传送', hint: '到另一扇符文门或任意符文格', rate: 0.1 });
         if (g.s.ext[`tunnel${p.seat}`]) opts.push({ v: 'dg:tunnel', label: '走哥布林的地道，移到任意一个隧道格', rate: 0 });
-        const magic = magicUsable(g.s);
+        const magic = magicUsable(g.s, {}, p);
         for (const o of p.objects) {
           if (o.id === 'chest') opts.push({ v: 'dg:use:' + o.uid, label: '打开箱子', hint: `掷骰不超过技巧 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
           if (o.id === 'blood_stone' && magic && p.lives >= 2 && g.s.ext[`bstone${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用血石：失去 1 条生命，掷骰看结果', rate: -0.3 });
@@ -870,15 +907,7 @@ register({
           else yield* g.gainSpell(p, 1);
         } else if (kindOf2(o.id) === 'elixir_of_rage' || kindOf2(o.id) === 'elixir_of_wrath') {
           drop();
-          const [d] = yield* g.roll(p, 1, cardName(o.id), { rate: (x) => (x[0] <= 2 ? -1 : 1) });
-          if (d <= 2) yield* g.loseLife(p, 1, '药剂有毒');
-          else if (kindOf2(o.id) === 'elixir_of_rage') {
-            p.potion += 3;
-            g.log(`${p.name} 本回合力量 +3`, { seat: p.seat });
-          } else {
-            p.boostCraft = (p.boostCraft ?? 0) + 3;
-            g.log(`${p.name} 本回合技巧 +3`, { seat: p.seat });
-          }
+          yield* drinkRage(g, p, o);
         } else if (o.id === 'cloak_of_feathers') {
           const ring = sameRegion(g, p);
           if (!ring.length) return true;
@@ -909,7 +938,7 @@ register({
       },
       *turnStart(g, p) {
         // 学识之书：回合开始可以补 1 个法术
-        if (p.objects.some((o) => o.id === 'book_of_lore') && magicUsable(g.s) && p.spells.length < spellLimitOf(g, p)) yield* g.gainSpell(p, 1);
+        if (p.objects.some((o) => o.id === 'book_of_lore') && magicUsable(g.s, {}, p) && p.spells.length < spellLimitOf(g, p)) yield* g.gainSpell(p, 1);
         // 地牢之门、哥布林掘洞者的机会只到下一回合
         expireNextTurn(g, `door${p.seat}`);
         expireNextTurn(g, `tunnel${p.seat}`);
@@ -973,7 +1002,7 @@ register({
       },
       // 复原：也能防止自己的随从被杀死
       *followerKilled(g, p, f) {
-        const sp = p.spells.find((c) => c.id === 'restoration');
+        const sp = g.castable(p, 'restoration');
         if (!sp || !canCastNow(g, p) || !p.followers.includes(f) || f.raised || f.charmed || f.id === 'cursed_by_a_hag' || f.id === 'poltergeist') return false;
         const worth = !!CARD[f.id]?.mods || ['maiden', 'unicorn', 'prince', 'princess', 'mule', 'gnome', 'guide'].includes(kindOf2(f.id));
         if (!(yield* g.yesNo(p.seat, `${cardName(f.id)}就要被杀死了，要不要施放【复原】保住它？`, '施放', '不施放', [worth ? 0.4 : -0.2, 0], { resp: { src: 'restoration' } }))) return false;
@@ -983,7 +1012,7 @@ register({
       },
       // 时间漩涡：要失去回合时可以施放，抵消这次损失
       *skipTurn(g, p) {
-        const sp = p.spells.find((c) => c.id === 'temporal_vortex');
+        const sp = g.castable(p, 'temporal_vortex');
         if (!sp || !canCastNow(g, p)) return false;
         if (!(yield* g.yesNo(p.seat, '你要失去这一回合了：要不要施放【时间漩涡】抵消这次损失？', '施放', '失去回合', [0.6, 0], { resp: { src: 'temporal_vortex' } }))) return false;
         if (!(yield* castSpell(g, p, sp))) return false;

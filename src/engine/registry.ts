@@ -87,6 +87,15 @@ export interface SpellDef {
   castOn?: (g: Game, p: Player, target: Player, c: CardInst) => Gen<boolean | void>;
   /** 战斗前：返回加成，或直接决定结果 */
   battle?: (g: Game, p: Player, c: CardInst, foe: Foe | Player, ctx: FightCtx) => Gen<{ extra?: number; result?: FightResult; proxy?: number } | void>;
+  /**
+   * “随时”施放的法术：除了 when 里的菜单，还出现在打断窗口里（战斗前、别人回合开始、即将失去最后 1 条生命……，见 anytime.ts），
+   * 用 cast 结算。返回这个时点的估值，null 表示这个时点不提供
+   */
+  any?: (g: Game, p: Player, a: AnyAt) => number | null;
+  /** 回合开始 / 移动后菜单里此刻的估值（缺省用 rate） */
+  rateNow?: (g: Game, p: Player) => number;
+  /** 他人回合开始时对 target 施放的估值（缺省按 rate 加上 target 领先的程度） */
+  rateOn?: (g: Game, p: Player, target: Player) => number;
 }
 
 /** 术士任务卡 */
@@ -116,6 +125,8 @@ export interface Hooks {
   spaceVisit?: (g: Game, p: Player, kind: string) => Gen;
   /** 抽牌格要多抽几张（预言、屠魔者） */
   extraDraw?: (g: Game, p: Player) => number;
+  /** 抽牌格“可以”多抽几张（高地人在丘陵、克拉文）：在这里询问，返回多抽的张数。base 是此刻要抽的张数 */
+  mayDrawMore?: (g: Game, p: Player, base: number) => Gen<number>;
   /** 击杀敌人或战胜角色并让其失去生命后（击杀敌人时 foe 是被杀的生物） */
   afterVictory?: (g: Game, p: Player, loser: Player | null, foe?: Foe) => Gen;
   /** 开局（选角色之前）：洗扩展牌堆、摆放标记 */
@@ -338,7 +349,30 @@ export interface Hooks {
   forcedFollower?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
   /** by 弃掉冒险牌时，牌要放到弃牌堆底（盗墓贼） */
   discardBottom?: (g: Game, c: CardInst, by: Player) => boolean;
+  /** 牌上载着、视为由他施放的法术（法术石、远古之名）：和手里的法术一样按各自的时机施放 */
+  heldSpells?: (g: Game, p: Player) => CardInst[];
+  /** 施放了牌上载着的法术：从牌上拿掉（拿完了法术石碎裂、远古之名弃掉）。返回 true 表示是我的 */
+  useHeldSpell?: (g: Game, p: Player, c: CardInst) => boolean;
+  /**
+   * “随时”类效果在打断窗口里的选项（见 anytime.ts）：自己回合开始、移动后、战斗前、别人回合开始、
+   * 即将失去最后 1 条生命、即将被火伤到……选项的 v 用 `any:` 开头
+   */
+  anyTime?: (g: Game, p: Player, a: AnyAt) => Option[];
+  /** 处理打断窗口里的选项：true 表示是我的选项、已处理 */
+  anyTimeAction?: (g: Game, p: Player, v: string, a: AnyAt) => Gen<boolean>;
 }
+
+/**
+ * 打断窗口的时点。start / afterMove / battle 是自己的菜单（回合菜单、移动后菜单、战斗前菜单），
+ * other 是别人回合开始时，lethal 是自己即将失去最后 1 条生命时，fire 是自己的牌即将被焚毁 / 即将因火域标记失去生命时，
+ * endTurn 是自己的回合结束时
+ */
+export type AnyAt =
+  | { at: 'start' | 'afterMove' | 'endTurn' }
+  | { at: 'lethal'; rule?: EnemyRule }
+  | { at: 'battle'; psychic: boolean; vs?: Foe | Player }
+  | { at: 'other'; active: Player }
+  | { at: 'fire'; what: 'object' | 'other' | 'life' };
 
 /** 失去生命的场合（loseLife 的选项，也传给 saveLife / beforeLoseLife） */
 export interface LoseOpts {

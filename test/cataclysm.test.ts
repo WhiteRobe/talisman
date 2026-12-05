@@ -128,7 +128,8 @@ describe('cataclysm expansion', () => {
       if (c.deck === 'terrain') expect(c.type, c.id).toBe('place');
       if (c.deck === 'spell') expect(c.when, c.id).toBeTruthy();
       else expect(c.when, c.id).toBeUndefined();
-      if (['adventure', 'remnant'].includes(c.deck) && c.type !== 'enemy') expect(c.enc, c.id).toBe(typeEnc[c.type]);
+      // 星界裂隙：两份原文都印遭遇编号 1，照原文（X12）
+      if (['adventure', 'remnant'].includes(c.deck) && c.type !== 'enemy') expect(c.enc, c.id).toBe(c.id === 'astral_rift' ? 1 : typeEnc[c.type]);
       if (['purchase', 'talisman'].includes(c.deck)) expect(c.enc, c.id).toBe(5);
       if (['denizen', 'quest', 'terrain', 'ending', 'spell'].includes(c.deck)) expect(c.enc, c.id).toBeUndefined();
       if (c.type === 'enemy') expect(c.str !== undefined || c.craft !== undefined, c.id).toBe(true);

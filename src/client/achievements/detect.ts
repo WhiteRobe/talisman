@@ -1,7 +1,7 @@
 // 成就检测：看局面（GameView）、新日志和对局统计（tally），算出某个座位这次达成了什么。纯函数，不碰网络和存储。
 // 单机和在线都能用：view 里的 tally、角色状态对所有座位公开；用到的日志都是公开日志。
 import { CHARACTER } from '../../data/chars';
-import type { LogEntry } from '../../engine/types';
+import { winnersOf, type LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { PACK_ENDINGS, charWinKey, isBaseChar, type AchProgress, type AchReport } from '../../shared/achievements';
 
@@ -147,7 +147,8 @@ export function detectSeat(t: SeatTrack, view: GameView, seat: number, entries: 
   // 对局结束：局数、胜场、按角色阵营 / 结局 / 这局经历的成就
   if (view.phase === 'over') {
     progress.push({ counter: 'games', event: gameKey, amount: 1 });
-    if (view.winner === seat) {
+    // 共享胜利（屠龙者并列、审判日同阵营……）：每名胜者都算赢
+    if (winnersOf(view).includes(seat)) {
       progress.push({ counter: 'wins', event: gameKey, amount: 1 });
       const ending = view.ending;
       if (ending && ending !== 'hidden') progress.push({ counter: 'endings', event: ending, amount: 1 });

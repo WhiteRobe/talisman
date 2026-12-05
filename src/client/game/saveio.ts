@@ -134,7 +134,7 @@ export function summarize(s: OfflineSave): { save: OfflineSave; applied: number 
   const { game: g, applied } = Game.replayPartial(setupOf(s), s.history);
   const st = g.s;
   return {
-    save: { ...s, summary: { round: st.round, over: g.over, winner: st.winner != null ? st.players[st.winner].name : null, chars: st.players.map((p) => p.char) } },
+    save: { ...s, summary: { round: st.round, over: g.over, winner: st.winner != null ? st.players[st.winner].name : null, ...(st.winners ? { winners: st.winners.map((i) => st.players[i].name) } : {}), chars: st.players.map((p) => p.char) } },
     applied,
   };
 }

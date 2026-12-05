@@ -1,6 +1,6 @@
 // 冒险牌效果：事件、陌生人、地点。
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
-import { EndTurn, Moved, type Game, type Gen, cardName, spaceName } from './game';
+import { EndTurn, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName } from './game';
 import { alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, regionOf, spellLimit, strength } from './stats';
 import type { CardInst, Option, Player } from './types';
 import { ALIGN_ZH, type Alignment } from './types';
@@ -51,19 +51,38 @@ export function* missTurn(g: Game, q: Player, rest: boolean): Gen {
   g.log(`${q.name} 会失去下一回合`, { seat: q.seat });
 }
 
+/** 暂时转变：把 t 的阵营改成 a，2 轮内（包括本回合）有效，到期恢复（到期见圣池包的 turnStart） */
+export function applyTempChange(g: Game, t: Player, a: Alignment) {
+  const from = t.align;
+  t.alignTurn = -1;
+  if (g.setAlign(t, a)) g.s.ext[`tempAlign${t.seat}`] = { until: g.s.round + 2, from };
+}
+
 /**
- * 德鲁伊“可以随意改变阵营”（每回合一次）：在阵营决定结果的遭遇之前询问（FAQ：抽到影响阵营的事件时可以立刻改阵营）。
- * rate 给出各阵营下这次遭遇的好坏；换阵营要丢下的物品另扣分。各阵营结果都一样时不问。
+ * 德鲁伊 / 德鲁伊法杖“可以随意改变阵营”（每回合一次）、暂时转变（随时施放）：在阵营决定结果的遭遇之前询问
+ * （FAQ：抽到影响阵营的事件时可以立刻改阵营）。rate 给出各阵营下这次遭遇的好坏；换阵营要丢下的物品另扣分。各阵营结果都一样时不问。
  */
 export function* druidShift(g: Game, p: Player, what: string, rate: (a: Alignment) => number): Gen {
-  if (!isChar(p, 'druid') || p.alignTurn === g.s.turn || !alive(p)) return;
+  if (!alive(p)) return;
+  const staff = hasObj(p, 'druid_staff') && magicUsable(g.s, {}, p);
+  const free = (isChar(p, 'druid') || staff) && p.alignTurn !== g.s.turn;
+  const tc = g.castable(p, 'temporary_change') && canCastNow(g, p) ? g.castable(p, 'temporary_change') : undefined;
+  if (!free && !tc) return;
   const all: Alignment[] = ['good', 'neutral', 'evil'];
   const score = (a: Alignment) => rate(a) - (a === p.align ? 0 : 0.5 * p.objects.filter((o) => !canOwn({ ...p, align: a }, o.id)).length + 0.05);
   if (all.every((a) => rate(a) === rate(p.align))) return;
-  const v = yield* g.ask(p.seat, 'choice', `德鲁伊：结算【${what}】之前，要不要改变阵营？（现在是${ALIGN_ZH[p.align]}，每回合只能换一次）`, all.map((a) => ({
-    v: a, label: a === p.align ? `保持${ALIGN_ZH[a]}` : `换成${ALIGN_ZH[a]}阵营`, rate: score(a),
-  })), { resp: { def: p.align, src: 'char:druid' } });
-  if (v !== p.align) g.setAlign(p, v as Alignment);
+  const who = isChar(p, 'druid') && free ? '德鲁伊' : free ? '德鲁伊法杖' : '暂时转变';
+  const v = yield* g.ask(p.seat, 'choice', `${who}：结算【${what}】之前，要不要改变阵营？（现在是${ALIGN_ZH[p.align]}${free ? '，每回合只能换一次' : ''}）`, all.map((a) => ({
+    v: a === p.align ? a : free ? a : `tc:${a}`,
+    label: a === p.align ? `保持${ALIGN_ZH[a]}` : free ? `换成${ALIGN_ZH[a]}阵营` : `施放【暂时转变】换成${ALIGN_ZH[a]}`,
+    rate: score(a) - (a !== p.align && !free ? 0.3 : 0),
+  })), { resp: { def: p.align, src: isChar(p, 'druid') && free ? 'char:druid' : free ? 'druid_staff' : 'temporary_change' } });
+  if (v === p.align) return;
+  if (v.startsWith('tc:')) {
+    if (yield* castSpell(g, p, tc!)) applyTempChange(g, p, v.slice(3) as Alignment);
+    return;
+  }
+  g.setAlign(p, v as Alignment);
 }
 
 const inRegion = (g: Game, region: string) => g.living().filter((q) => regionOf(q.space) === region);
@@ -124,10 +143,49 @@ function* eventBody(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
   removeFrom(g, p, c);
   g.discard(c, p);
   g.log(`事件【${d.name}】`, { kind: 'card', seat: p.seat, card: c.id });
-  if ((isChar(p, 'gypsy') || hasObj(p, 'astrolabe') || hasObj(p, 'lughs_cloak')) && (yield* g.yesNo(p.seat, `${isChar(p, 'gypsy') ? '吉普赛人' : hasObj(p, 'lughs_cloak') ? '卢格的斗篷' : '星盘'}预知了【${d.name}】，要不要避开？（只是对你不生效）`, '避开', '照常结算', [0.5, 0], { resp: { src: isChar(p, 'gypsy') ? 'char:gypsy' : hasObj(p, 'lughs_cloak') ? 'lughs_cloak' : 'astrolabe', stakes: 'blind' } }))) {
+  // 预知（吉普赛人、星盘：任何人抽到的事件；卢格的斗篷：自己遭遇的事件）可以选择不受影响，其他角色照常受影响（D12）。
+  // 只影响抽到它的人的事件：他避开就整张不结算；影响其他角色的事件（所有角色 / 本区域的角色……）照常结算，只是避开的人不算在内
+  const wide = WIDE_EVENT.test(d.text);
+  const harm = eventHarm(d.text);
+  const out: number[] = [];
+  const seer = isChar(p, 'gypsy') ? 'char:gypsy' : hasObj(p, 'astrolabe') ? 'astrolabe' : hasObj(p, 'lughs_cloak') && magicUsable(g.s, {}, p) ? 'lughs_cloak' : null;
+  if (seer && (yield* g.yesNo(p.seat, `${seerName(seer)}预知了【${d.name}】，要不要避开？（只是对你不生效）`, '避开', '照常结算', [harm, 0], { resp: { src: seer, stakes: 'blind' } }))) {
     g.log(`${p.name} 预知了这个事件，没有受到影响`, { seat: p.seat });
-    return;
+    if (!wide) return;
+    out.push(p.seat);
   }
+  if (wide) for (const q of g.others(p)) {
+    const qs = isChar(q, 'gypsy') ? 'char:gypsy' : hasObj(q, 'astrolabe') ? 'astrolabe' : null;
+    if (qs && (yield* g.yesNo(q.seat, `${p.name} 抽到了【${d.name}】：${seerName(qs)}要不要避开它？（只是对你不生效）`, '避开', '照常结算', [harm, 0], { resp: { src: qs, stakes: 'blind' } }))) {
+      g.log(`${q.name} 预知了这个事件，没有受到影响`, { seat: q.seat });
+      out.push(q.seat);
+    }
+  }
+  if (!out.length) return yield* eventEffect(g, p, c, rest);
+  // 避开的人这期间不算在“所有角色 / 本区域的角色”里（g.living / g.others 跳过他们）
+  const before = g.s.ext.foreseen;
+  g.s.ext.foreseen = out;
+  try {
+    yield* eventEffect(g, p, c, rest);
+  } finally {
+    if (before === undefined) delete g.s.ext.foreseen;
+    else g.s.ext.foreseen = before;
+  }
+}
+
+/** 影响其他角色的事件（所有角色、本区域的角色……）：预知者避开时其余角色照常结算 */
+const WIDE_EVENT = /所有角色|每名角色|其他角色|其他所有|每个角色|所有其他|同一区域.*角色|本区域.*角色|区域内.*角色|所有在|每一名|所有人|其他人/;
+/** AI 用：事件对自己大概是坏事（要避开）还是好事（不避开） */
+function eventHarm(text: string): number {
+  const bad = /失去|弃掉你|弃掉他|弃掉自己|蟾蜍|监狱|杀死|被埋|砸中|奴役/.test(text);
+  const good = /获得|恢复|购买|补满|治疗/.test(text);
+  return bad ? 0.5 : good ? -0.4 : 0.1;
+}
+const seerName = (src: string) => (src === 'char:gypsy' ? '吉普赛人' : src === 'lughs_cloak' ? '卢格的斗篷' : '星盘');
+
+function* eventEffect(g: Game, p: Player, c: CardInst, rest: boolean): Gen {
+  const s = g.s;
+  const d = CARD[c.id];
   if (REG.event[c.id]) return yield* REG.event[c.id](g, p, c, rest);
   const k = kindOf(c.id);
   if (k === 'angel' || k === 'devil') yield* druidShift(g, p, d.name, (a) => (a === 'neutral' ? 0 : (a === 'good') === (k === 'angel') ? 0.5 : -0.6));
@@ -257,7 +315,7 @@ function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
   g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   yield* visitCard(g, p, c, 'stranger');
-  if (hasObj(p, 'lughs_cloak') && magicUsable(g.s) && (yield* g.yesNo(p.seat, `【卢格的斗篷】：要不要避开【${cardName(c.id)}】？`, '避开', '照常遭遇', [0, 0.1], { resp: { src: 'lughs_cloak', stakes: 'blind' } }))) return;
+  if (hasObj(p, 'lughs_cloak') && magicUsable(g.s, {}, p) && (yield* g.yesNo(p.seat, `【卢格的斗篷】：要不要避开【${cardName(c.id)}】？`, '避开', '照常遭遇', [0, 0.1], { resp: { src: 'lughs_cloak', stakes: 'blind' } }))) return;
   if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);
   const k = kindOf(c.id);
   if (k === 'fairy' || k === 'phantom') yield* druidShift(g, p, cardName(c.id), (a) => (a === (k === 'fairy' ? 'good' : 'evil') ? 0.5 : 0));

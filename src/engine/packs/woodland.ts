@@ -400,7 +400,7 @@ let fatedBusy = false;
 function* cutThread(g: Game, spender: Player): Gen<boolean> {
   if (!on(g) || spellImmune(g.s, spender)) return false;
   for (const q of g.others(spender)) {
-    const c = q.spells.find((x) => x.id === 'cut_the_thread');
+    const c = g.castable(q, 'cut_the_thread');
     const s = ownSide(q);
     if (!c || !s || !canCastNow(g, q)) continue;
     // AI：黑暗面看对方命运多少，光明面看自己缺多少命运
@@ -1488,7 +1488,7 @@ register({
       },
       *afterMove(g, p) {
         // 奥伯龙之弓（黑暗面）：移动之后可以花 1 点黑暗命运，让所在格或 4 格以内的一名角色失去 1 条生命
-        if (!on(g) || !hasObj(p, 'oberons_bow') || ownSide(p) !== 'dark' || spendDark(p) <= 0 || !magicUsable(g.s)) return;
+        if (!on(g) || !hasObj(p, 'oberons_bow') || ownSide(p) !== 'dark' || spendDark(p) <= 0 || !magicUsable(g.s, {}, p)) return;
         const qs = bowTargets(g, p);
         if (!qs.length) return;
         const v = yield* g.ask(p.seat, 'target', '奥伯龙之弓：花 1 点黑暗命运射谁？', [
@@ -1630,9 +1630,9 @@ register({
         if (isChar(p, 'spider_queen') && (p.tokens?.spider ?? 0) > 0 && g.s.ext[`webTurn${p.seat}`] !== g.s.turn) opts.push({ v: 'wl:web', label: `在有角色的格子放蛛网（剩 ${p.tokens!.spider}）`, rate: 0.2 });
         for (const o of p.objects) {
           const s = ownSide(p);
-          if (o.id === 'faerie_wand' && s && (s === 'light' ? spendLight(p) : spendDark(p)) > 0 && magicUsable(g.s)) opts.push({ v: 'wl:fwand', label: s === 'light' ? '妖精魔杖：花 1 点光明命运获得 1 个法术' : '妖精魔杖：花 1 点黑暗命运夺取别人的法术', rate: 0.1 });
+          if (o.id === 'faerie_wand' && s && (s === 'light' ? spendLight(p) : spendDark(p)) > 0 && magicUsable(g.s, {}, p)) opts.push({ v: 'wl:fwand', label: s === 'light' ? '妖精魔杖：花 1 点光明命运获得 1 个法术' : '妖精魔杖：花 1 点黑暗命运夺取别人的法术', rate: 0.1 });
           if (o.id === 'mask_of_the_moon' && s && g.s.ext[`mask${p.seat}`] !== g.s.turn) opts.push({ v: 'wl:mask', label: `月之面具：把 1 点${ZH[s]}命运翻面`, rate: -0.7 });
-          if (o.id === 'scales_of_balance' && magicUsable(g.s) && g.s.ext[`scales${p.seat}`] !== g.s.turn) opts.push({ v: 'wl:scales', label: '平衡天秤', rate: -0.4 });
+          if (o.id === 'scales_of_balance' && magicUsable(g.s, {}, p) && g.s.ext[`scales${p.seat}`] !== g.s.turn) opts.push({ v: 'wl:scales', label: '平衡天秤', rate: -0.4 });
           if (o.id === 'token_of_promise') opts.push({ v: 'wl:promise:' + o.uid, label: '弃掉承诺信物，获得 1 点命运', rate: -0.4 });
           if (o.id === 'lucky_coin') opts.push({ v: 'wl:coin:' + o.uid, label: '弃掉幸运币，获得 1 金币', rate: -0.6 });
           if (o.id === 'love_potion' && g.others(p).some((q) => q.space === p.space && q.followers.length)) opts.push({ v: 'wl:love:' + o.uid, label: '用爱情药水拐走同格角色的 1 名随从', rate: 0.3 });

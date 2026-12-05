@@ -6,7 +6,7 @@ import {
   CULT_CULTIST, CULT_DENIZEN_SPACES, DUNGEON, HIGHLAND, WOODLAND, ETERNAL_CROWN_CHART, LANDS_OF_WONDER_GOAL, MIDDLE, MUTANT_MUTATION_TABLE, MUTANT_START_BONUS, ONE_TALISMAN_BONUS,
   OUTER, SCAVENGER_REMNANTS, SPACE, SPACES, type DenizenTrait,
 } from '../../data';
-import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
+import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
 import {
   alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellImmune, spellLimit, strength, weaponBonus,
 } from '../stats';
@@ -147,6 +147,26 @@ function drawDenizen(g: Game): CardInst | null {
   if (g.s.ext.denizensGone) return null;
   return g.drawAdventure('denizen');
 }
+/**
+ * 私人请柬（X12）：你抽居民牌时（居民格、聚会所的 4 名、不期而遇……），可以弃掉其中 1 张你选的，改抽 1 张新的（新抽的必须留下）。
+ * pile 是这些居民所在的那一摞牌（格子上或聚会所上），drawn 是这次抽到的
+ */
+function* inviteSwap(g: Game, p: Player, pile: CardInst[], drawn: CardInst[]): Gen<CardInst[]> {
+  const inv = p.objects.find((o) => o.id === 'personal_invitation');
+  if (!inv || !drawn.length) return drawn;
+  const v = yield* g.ask(p.seat, 'choice', drawn.length === 1 ? `私人请柬：要不要换掉【${cardName(drawn[0].id)}】，重抽一张？` : '私人请柬：要不要换掉其中一名居民，重抽一张？', [
+    { v: 'no', label: '不换', rate: 0 },
+    ...drawn.map((x) => ({ v: String(x.uid), label: `换掉【${cardName(x.id)}】`, rate: -(DENIZEN_RATE[x.id] ?? 0) - 0.1 })),
+  ], { resp: { def: 'no', src: 'personal_invitation' } });
+  const old = drawn.find((x) => String(x.uid) === v);
+  if (!old) return drawn;
+  const r = drawDenizen(g);
+  pile.splice(pile.indexOf(old), 1);
+  g.discard(old);
+  if (r) pile.push(r);
+  g.log(`${p.name} 用私人请柬换掉了【${cardName(old.id)}】${r ? `，来了【${cardName(r.id)}】` : ''}`, { seat: p.seat });
+  return drawn.map((x) => (x === old ? r : x)).filter((x): x is CardInst => !!x);
+}
 /** 居民格：抽 1 张居民加到格上，再拜访格上的 1 名居民 */
 function* denizenSpace(g: Game, p: Player, trait: DenizenTrait | null): Gen {
   const st = g.s.spaces[p.space];
@@ -155,13 +175,7 @@ function* denizenSpace(g: Game, p: Player, trait: DenizenTrait | null): Gen {
   if (c) {
     st.cards.push(c);
     g.log(`${spaceName(p.space)}来了一位【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id, space: p.space });
-    // 私人请柬：可以换掉
-    if (p.objects.some((o) => o.id === 'personal_invitation') && (yield* g.yesNo(p.seat, `私人请柬：要不要换掉【${cardName(c.id)}】，重抽一张？`, '换', '不换', [-0.1, 0], { resp: { src: 'personal_invitation' } }))) {
-      removeAt(g, p.space, c);
-      g.discard(c);
-      const r = drawDenizen(g);
-      if (r) st.cards.push(r);
-    }
+    yield* inviteSwap(g, p, st.cards, [c]);
   }
   yield* resolveCards(g, p, { blocked: false });
   if (!alive(p)) return;
@@ -1064,13 +1078,13 @@ function* afterOtherMove(g: Game, p: Player): Gen {
       const opts: Option[] = [];
       // 诅咒教团苏醒后大家是一伙的，AI 不互相使绊子
       const coop = cultOn(g);
-      if (q.spells.some((c) => c.id === 'blink_spell') && !spellImmune(g.s, p) && blinkDests(p.space).length) {
+      if (g.castable(q, 'blink_spell') && !spellImmune(g.s, p) && blinkDests(p.space).length) {
         const here = spotThreat(g, p, p.space);
         const worst = Math.max(...blinkDests(p.space).map((x) => spotThreat(g, p, x)));
         const gain = worst - here;
         opts.push({ v: 'blink', label: '对他施放【闪现】', rate: coop ? -1 : gain >= 3 ? 0.1 + gain / 10 : -0.6 });
       }
-      if (q.spells.some((c) => c.id === 'arcane_construction') && regionOf(q.space) === regionOf(p.space) && constructOk(g, p.space)) {
+      if (g.castable(q, 'arcane_construction') && regionOf(q.space) === regionOf(p.space) && constructOk(g, p.space)) {
         const worst = Math.min(...CONSTRUCT_TERRAIN.map((id) => terrainGood(p, id)));
         opts.push({ v: 'construct', label: `对${spaceName(p.space)}施放【奥术营造】`, rate: coop ? -1 : worst <= -0.5 ? 0.15 : -0.6 });
       }
@@ -1084,12 +1098,12 @@ function* afterOtherMove(g: Game, p: Player): Gen {
     if (i < 0) return;
     const q = holders[i];
     if (ans[i] === 'blink') {
-      const c = q.spells.find((x) => x.id === 'blink_spell')!;
+      const c = g.castable(q, 'blink_spell')!;
       if (!(yield* castSpell(g, q, c, false, p))) continue;
       // 被反射：施法者自己被传送（不在自己的回合，不遭遇）
       yield* blink(g, q, takeReflected(g) ? q : p);
     } else {
-      const c = q.spells.find((x) => x.id === 'arcane_construction')!;
+      const c = g.castable(q, 'arcane_construction')!;
       if (!(yield* castSpell(g, q, c))) continue;
       yield* construct(g, q, p);
     }
@@ -1145,7 +1159,7 @@ register({
       *turnStart(g, p) {
         if (!g.s.ext.cult || !alive(p)) return;
         const list = cultists(g);
-        if (!list.length) throw new GameOver(p.seat, '邪教徒全部被消灭，所有角色共同获胜');
+        if (!list.length) throw new GameOver(p.seat, '邪教徒全部被消灭，所有角色共同获胜', g.s.players.filter((q) => !q.out).map((q) => q.seat));
         const n = Math.min(list.length, g.s.players.filter((q) => !q.out).length);
         // 先移离危难平原最远的
         list.sort((a, b) => cultDist(b.sp) - cultDist(a.sp));
@@ -1378,9 +1392,11 @@ register({
       g.log('天启风暴扫过了大地', { kind: 'warn' });
     },
     *chance_meeting(g, p) {
-      const c = drawDenizen(g);
+      const c0 = drawDenizen(g);
+      if (!c0) return;
+      g.s.spaces[p.space].cards.push(c0);
+      const [c] = yield* inviteSwap(g, p, g.s.spaces[p.space].cards, [c0]);
       if (!c) return;
-      g.s.spaces[p.space].cards.push(c);
       // 拜访后按卡面把这名居民移到某个居民格（不按特质弃掉）；居民自己说“弃掉此牌”的照常弃掉
       yield* visitDenizen(g, p, c, null, true);
       if (!g.s.spaces[p.space].cards.includes(c)) return;
@@ -1420,12 +1436,21 @@ register({
         yield* chooseTerrain(g, q, q.space, ['terrain_settlement', 'terrain_monastery', 'terrain_bonefield', 'terrain_outpost', 'terrain_highway'], '放什么地形？');
       }
     },
+    // 拾荒（X12）：任选一个冒险类牌堆（冒险 / 地下城 / 城市 / 高地 / 林地），弃掉顶上 5 张，再拿走那个弃牌堆最上面的 1 件物品
     *scavenging(g, p) {
-      const top = g.s.adventure.splice(Math.max(0, g.s.adventure.length - 5), 5);
-      g.s.advDiscard.push(...top);
-      const id = [...g.s.advDiscard].reverse().find((x) => ['object', 'magic'].includes(CARD[x]?.type));
+      const decks = advDecks(g);
+      const deck = decks.length === 1 ? decks[0] : (yield* g.ask(p.seat, 'choice', '拾荒：弃掉哪个牌堆顶的 5 张牌？', decks.map((d) => {
+        const { discard } = g.piles(d);
+        // AI：弃牌堆里已经有物品的牌堆至少保底能拿到东西
+        return { v: d, label: ADV_DECK_NAME[d], rate: discard.some((x) => ['object', 'magic'].includes(CARD[x]?.type)) ? 0.3 : 0.1 };
+      }))) as AdvDeck;
+      const { draw, discard } = g.piles(deck);
+      const top = draw.splice(Math.max(0, draw.length - 5), 5);
+      discard.push(...top);
+      g.log(`${ADV_DECK_NAME[deck]}牌堆顶的 ${top.length} 张牌被弃掉了`, { seat: p.seat });
+      const id = [...discard].reverse().find((x) => ['object', 'magic'].includes(CARD[x]?.type));
       if (!id) return;
-      g.s.advDiscard.splice(g.s.advDiscard.lastIndexOf(id), 1);
+      discard.splice(discard.lastIndexOf(id), 1);
       yield* giveCard(g, p, g.inst(id));
     },
     // ---- 遗物事件 ----
@@ -1519,6 +1544,7 @@ register({
         const d = drawDenizen(g);
         if (d) c.on.push(d);
       }
+      yield* inviteSwap(g, p, c.on, [...c.on]);
       return false;
     },
   },
@@ -1589,10 +1615,17 @@ register({
         const v = yield* loseStrOrCraft(g, p);
         if (v) c.held = [...(c.held ?? []), v];
       },
+      // 击败后可以拿走牌上的全部标记，而不是把它留作战利品（X12：原文是“可以”）
       *onKill(g, p, c) {
         const held = c.held ?? [];
+        const ns = held.filter((h) => h === 'str').length;
+        const nc = held.length - ns;
+        const take = held.length > 0 && (yield* g.ask(p.seat, 'choice', `击败了虚空恶魔：拿走牌上的 ${held.length} 个标记，还是把它留作战利品？`, [
+          { v: 'tokens', label: `拿走标记（${[ns ? `力量 +${ns}` : '', nc ? `技巧 +${nc}` : ''].filter(Boolean).join('、')}）`, rate: held.length * 0.5 },
+          { v: 'trophy', label: '留作战利品', rate: 0.3 },
+        ])) === 'tokens';
         c.held = undefined;
-        if (!held.length) return void p.trophies.push(c);
+        if (!take) return void p.trophies.push(c);
         g.discard(c);
         for (const h of held) {
           if (h === 'str') g.gainStr(p, 1);
@@ -1612,14 +1645,9 @@ register({
   },
 
   stranger: {
+    // 星界幽魂（X12）：从任意弃牌堆（冒险、地下城、城市、高地、林地、先驱者……）选 1 张陌生人放到此格
     *astral_spirit(g, p, c) {
-      const ids = [...new Set(g.s.advDiscard.filter((id) => CARD[id]?.type === 'stranger'))];
-      if (!ids.length) return;
-      const v = yield* g.ask(p.seat, 'choice', '星界幽魂：要从弃牌堆唤回哪位陌生人？', [{ v: 'no', label: '不必', rate: 0 }, ...ids.map((id) => ({ v: id, label: cardName(id), rate: 0.1 }))]);
-      if (v === 'no') return;
-      g.s.advDiscard.splice(g.s.advDiscard.lastIndexOf(v), 1);
-      g.s.spaces[p.space].cards.push(g.inst(v));
-      discardHere(g, p, c);
+      yield* recallFromDiscards(g, p, c, 'stranger', '星界幽魂：要从弃牌堆唤回哪位陌生人？');
     },
     *brakwater_traders(g, p, c) {
       yield* buyFrom(g, p, CATACLYSM_SHOP_PRICES.brakwater_traders, '咸水镇商队');
@@ -1675,14 +1703,9 @@ register({
         discardHere(g, p, c);
       }
     },
+    // 星界裂隙（X12）：从任意弃牌堆选 1 张地点加到此格
     *astral_rift(g, p, c) {
-      const ids = [...new Set(g.s.advDiscard.filter((id) => CARD[id]?.type === 'place'))];
-      if (!ids.length) return;
-      const v = yield* g.ask(p.seat, 'choice', '星界裂隙：要从弃牌堆唤回哪个地点？', [{ v: 'no', label: '不必', rate: 0 }, ...ids.map((id) => ({ v: id, label: cardName(id), rate: 0.1 }))]);
-      if (v === 'no') return;
-      g.s.advDiscard.splice(g.s.advDiscard.lastIndexOf(v), 1);
-      g.s.spaces[p.space].cards.push(g.inst(v));
-      discardHere(g, p, c);
+      yield* recallFromDiscards(g, p, c, 'place', '星界裂隙：要从弃牌堆唤回哪个地点？');
     },
     // 符文门（遗物重印）：下一回合可以不正常移动，改为传送到另一张正面朝上的符文门或任意符文格；用过一次就弃掉
     *rune_gate_k(g, p, c) {
@@ -1924,7 +1947,7 @@ register({
         if (!on(g)) return;
         if (kind === 'cx_desert') {
           // 与基础版沙漠相同的免伤物品（魔法物品要能用）、死地幸存者，以及扩展的 desertSafe（圣水）
-          const magic = magicUsable(g.s);
+          const magic = magicUsable(g.s, {}, p);
           const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || hasFol(p, 'deadlands_survivor')
             || (magic && (hasObj(p, 'magic_tankard') || hasObj(p, 'holy_grail') || hasObj(p, 'brew_stein'))) || REG.hooks.some((h) => h.desertSafe?.(g, p));
           if (safe) g.log(`${p.name} 带着水，沙漠伤不到他`, { seat: p.seat });
@@ -2202,7 +2225,7 @@ register({
         if (g.s.ext[`cursedRolls${p.seat}`] === 'next') g.s.ext[`cursedRolls${p.seat}`] = g.s.turn;
         // 时间宝珠：每轮一次，花宝珠上的 1 个命运标记连续进行两个回合；用完后重新放 3 个，交给左边的玩家
         const orb = p.objects.find((o) => o.id === 'orb_of_time');
-        if (orb && magicUsable(g.s) && g.s.active === p.seat && g.s.ext[`orbTime${p.seat}`] !== g.s.round
+        if (orb && magicUsable(g.s, {}, p) && g.s.active === p.seat && g.s.ext[`orbTime${p.seat}`] !== g.s.round
           && (yield* g.yesNo(p.seat, `时间宝珠：要不要花 1 个命运标记（还剩 ${orb.n ?? 3}），连着进行两个回合？`, '再来一回合', '不用', [0.6, 0], { resp: { src: 'orb_of_time' } }))) {
           g.s.ext[`orbTime${p.seat}`] = g.s.round;
           orb.n = (orb.n ?? 3) - 1;
@@ -2293,7 +2316,7 @@ register({
           }
         }
         // 死亡契约：让另一名角色代替你失去这么多生命，然后你失去 1 点力量和 1 点技巧
-        const pact = p.spells.find((c) => c.id === 'death_pact');
+        const pact = g.castable(p, 'death_pact');
         const victims = g.others(p).filter((q) => !spellImmune(g.s, q));
         if (pact && victims.length && canCastNow(g, p) && !banned(opts?.rule, 'spell')
           && (yield* g.yesNo(p.seat, `即将失去 ${n} 条生命（${why}）：要不要施放【死亡契约】，让别人替你承受？（之后你失去 1 点力量和 1 点技巧）`, '施放', '不施放', [p.lives <= n ? 1 : n >= 2 ? 0.5 : -0.1, 0], { resp: { src: 'death_pact', stakes: lifeStakes(p, n) } }))
@@ -2310,7 +2333,7 @@ register({
       // 守财奴之握：别人要拿走你的物品或随从时，抵消并反过来拿他 1 件；背囊：可以弃掉背囊保住物品
       *beforeTake(g, taker, victim, c) {
         if (!on(g) || !alive(victim)) return false;
-        const sp = victim.spells.find((x) => x.id === 'misers_grasp');
+        const sp = g.castable(victim, 'misers_grasp');
         if (sp && canCastNow(g, victim) && !spellImmune(g.s, taker)
           && (yield* g.yesNo(victim.seat, `${taker.name} 要拿走你的【${cardName(c.id)}】：要不要施放【守财奴之握】抵消，再反过来拿走他 1 件物品或随从？`, '施放', '不施放', [itemValue(g, victim, c) + 0.2, 0], { resp: { src: 'misers_grasp' } }))
           && (yield* castSpell(g, victim, sp, false, taker)) && !takeReflected(g)) {
@@ -2333,7 +2356,7 @@ register({
         const pile = g.piles(deck);
         if (!pile.discard.length) return;
         for (const q of g.living()) {
-          const sp = q.spells.find((x) => x.id === 'reclamation');
+          const sp = g.castable(q, 'reclamation');
           if (!sp || !canCastNow(g, q) || (q !== p && spellImmune(g.s, p))) continue;
           const ids = [...new Set(pile.discard)];
           const v = yield* g.ask(q.seat, 'spell', `${q === p ? '你' : p.name} 要抽牌了：要不要施放【回收】，把弃牌堆里的一张牌放到牌堆顶？`, [
@@ -2385,7 +2408,7 @@ register({
       },
       // 谴责护符：其他角色尝试打开威能之门时多掷 2 颗骰
       portalDice(g, p) {
-        return on(g) && g.living().some((q) => q !== p && hasObj(q, 'talisman_of_censure') && magicUsable(g.s)) ? 2 : 0;
+        return on(g) && !p.shell && g.living().some((q) => q !== p && hasObj(q, 'talisman_of_censure') && magicUsable(g.s, {}, q)) ? 2 : 0;
       },
       // 尖刺盾：另一名角色在战斗中攻击你时，他失去 1 条生命
       *beforeBattle(g, a, b, psychic) {
@@ -2433,7 +2456,7 @@ register({
 });
 
 /** 守护护符是否在保护他（在内域、持有护符、魔法可用） */
-const protectedHere = (g: Game, p: Player) => hasObj(p, 'talisman_of_protection') && magicUsable(g.s) && ['inner', 'crown'].includes(regionOf(p.space));
+const protectedHere = (g: Game, p: Player) => hasObj(p, 'talisman_of_protection') && magicUsable(g.s, {}, p) && ['inner', 'crown'].includes(regionOf(p.space));
 
 /** 黑骑士：停在有其他角色的格子、或别人停在黑骑士的格子时，可以威吓（付 1 金币或失去 1 条生命） */
 function* intimidate(g: Game, p: Player): Gen {
@@ -2578,4 +2601,35 @@ function* takeFromCard(g: Game, p: Player, c: CardInst, why: string): Gen {
   c.on = list.filter((y) => y !== x);
   yield* giveCard(g, p, x);
   if (!c.on.length && g.s.spaces[p.space].cards.includes(c)) discardHere(g, p, c);
+}
+
+/** 冒险类牌堆（拾荒能选的）：冒险，加上启用的地下城 / 城市 / 高地 / 林地 */
+const ADV_DECK_NAME: Record<string, string> = { adventure: '冒险', dungeon: '地下城', city: '城市', highland: '高地', woodland: '林地', harbinger: '先驱者', nether: '冥界', bridge: '桥', tunnel: '隧道' };
+function advDecks(g: Game): AdvDeck[] {
+  const packs = g.s.options.packs;
+  return (['adventure', 'dungeon', 'city', 'highland', 'woodland'] as AdvDeck[]).filter((d) => d === 'adventure' || packs.includes(d));
+}
+
+/** 星界幽魂 / 星界裂隙：从任意一个弃牌堆挑 1 张陌生人 / 地点放到此格，挑了就弃掉这张牌 */
+function* recallFromDiscards(g: Game, p: Player, c: CardInst, type: 'stranger' | 'place', prompt: string): Gen {
+  const decks: AdvDeck[] = ['adventure', 'dungeon', 'city', 'highland', 'woodland', 'harbinger', 'nether', 'bridge', 'tunnel'];
+  const seen = new Set<string>();
+  const opts: Option[] = [{ v: 'no', label: '不必', rate: 0 }];
+  for (const d of decks) {
+    if (d !== 'adventure' && d !== 'dungeon' && d !== 'city' && !g.s.decks[`${d}_discard`]?.length) continue;
+    for (const id of g.piles(d).discard) {
+      if (CARD[id]?.type !== type || seen.has(`${d}:${id}`) || id === c.id) continue;
+      seen.add(`${d}:${id}`);
+      opts.push({ v: `${d}:${id}`, label: d === 'adventure' ? cardName(id) : `${cardName(id)}（${ADV_DECK_NAME[d]}弃牌堆）`, rate: 0.1 });
+    }
+  }
+  if (opts.length === 1) return;
+  const v = yield* g.ask(p.seat, 'choice', prompt, opts);
+  if (v === 'no') return;
+  const [d, id] = v.split(':');
+  const pile = g.piles(d as AdvDeck).discard;
+  pile.splice(pile.lastIndexOf(id), 1);
+  g.s.spaces[p.space].cards.push(g.inst(id));
+  g.log(`【${cardName(id)}】从弃牌堆回到了${spaceName(p.space)}`, { seat: p.seat, card: id });
+  discardHere(g, p, c);
 }

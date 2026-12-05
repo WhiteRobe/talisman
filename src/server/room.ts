@@ -1,6 +1,6 @@
 import { aiChoose } from '../ai';
 import { Game, ENGINE_VERSION, type HistoryEntry } from '../engine/game';
-import { DEFAULT_OPTIONS, type Choice, type Decision, type GameOptions } from '../engine/types';
+import { DEFAULT_OPTIONS, winnersOf, type Choice, type Decision, type GameOptions } from '../engine/types';
 import { PACKS } from '../data';
 import { viewFor } from '../engine/view';
 import { defaultResponse, isResponse } from '../shared/decision-kind';
@@ -558,9 +558,10 @@ export class RoomCore {
       const s = this.game.s;
       const setup = this.setup().seats;
       const occ = m.seats as Occupant[];
+      const won = winnersOf(s);
       const players = s.players.map((p, i) => {
         const o = occ[i];
-        return { userId: o?.kind === 'human' && !o.guest ? o.id : null, name: p.name, character: p.char ?? p.used.at(-1) ?? null, ai: setup[i]?.ai ?? o?.kind === 'ai' };
+        return { userId: o?.kind === 'human' && !o.guest ? o.id : null, name: p.name, character: p.char ?? p.used.at(-1) ?? null, ai: setup[i]?.ai ?? o?.kind === 'ai', ...(won.includes(i) ? { won: true } : {}) };
       });
       const w = s.winner != null ? players[s.winner] : null;
       const dg = digestGame(s);

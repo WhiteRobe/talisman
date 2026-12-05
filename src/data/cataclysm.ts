@@ -84,8 +84,8 @@ function magic(deck: DeckId, id: string, name: string, en: string, copies: numbe
 function follower(deck: DeckId, id: string, name: string, en: string, text: string, opt: Opt = {}): CardDef {
   return c(deck, id, 'follower', name, en, 1, text, { enc: 5, ...opt });
 }
-function place(deck: DeckId, id: string, name: string, en: string, text: string): CardDef {
-  return c(deck, id, 'place', name, en, 1, text, { enc: 6 });
+function place(deck: DeckId, id: string, name: string, en: string, text: string, opt: Opt = {}): CardDef {
+  return c(deck, id, 'place', name, en, 1, text, { enc: 6, ...opt });
 }
 
 // ======================= 冒险牌（47 张，41 种） =======================
@@ -196,8 +196,9 @@ const ADVENTURE_DECK: CardDef[] = [
   place(ADV, 'ashfield_hideout', '灰烬原藏身处', 'Ashfield Hideout',
     '掷 1 颗骰。若点数大于你的力量，获得 1 点力量并弃掉 1 件物品；若点数小于或等于你的力量，获得 2 金币并弃掉此牌。'),
   // [EN]/[PL] 都写遭遇编号 1，按地点通例取 6（⚠）
+  // [EN] / [PL] 两份原文都印遭遇编号 1，照原文
   place(ADV, 'astral_rift', '星界裂隙', 'Astral Rift',
-    '创造之力从裂隙中倾泻而出，重建昔日之物。遭遇星界裂隙时，你可以从任意弃牌堆中选择 1 张地点加到此格；若这样做，弃掉此牌。'),
+    '创造之力从裂隙中倾泻而出，重建昔日之物。遭遇星界裂隙时，你可以从任意弃牌堆中选择 1 张地点加到此格；若这样做，弃掉此牌。', { enc: 1 }),
   place(ADV, 'blightwood_shrine', '荒木林神龛', 'Blightwood Shrine',
     '一处散发恶臭的变异巢穴。掷 1 颗骰。若点数大于你的技巧，获得 1 点技巧并弃掉 1 名随从；若点数小于或等于你的技巧，获得 1 个法术并弃掉此牌。'),
   // ⚠ PL

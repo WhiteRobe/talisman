@@ -37,6 +37,29 @@ export interface MatchRow {
   finished_at: number;
 }
 
+/** players JSON 里的一项（won：共享胜利时的共同胜者，旧记录没有） */
+interface MatchPlayer { userId: string | null; name: string; won?: boolean }
+const matchPlayers = (m: Pick<MatchRow, 'players'>): MatchPlayer[] => {
+  try {
+    const v = JSON.parse(m.players) as unknown;
+    return Array.isArray(v) ? (v as MatchPlayer[]) : [];
+  } catch {
+    return [];
+  }
+};
+/** 这局 userId 赢了没有：共享胜利的共同胜者记在 players 的 won 上（winner_user 列只放得下一个），旧记录按 winner_user */
+export function matchWon(m: Pick<MatchRow, 'players' | 'winner_user'>, userId: string | null): boolean {
+  if (!userId) return false;
+  const ps = matchPlayers(m);
+  if (ps.some((p) => p.won)) return ps.some((p) => p.won && p.userId === userId);
+  return m.winner_user === userId;
+}
+/** 胜者的名字（共享胜利时用顿号连起来）；无人获胜为 null */
+export function matchWinnerNames(m: Pick<MatchRow, 'players' | 'winner_name'>): string | null {
+  const ps = matchPlayers(m).filter((p) => p.won);
+  return ps.length ? ps.map((p) => p.name).join('、') : m.winner_name;
+}
+
 /** /api/matches/stats 的一行：比 MatchRow 多出选项和统计（旧对局的统计列为空） */
 export interface MatchStatRow extends MatchRow {
   options: string;

@@ -6,6 +6,7 @@ import { DEFAULT_OPTIONS, type Decision } from '../src/engine/types';
 import { REG, type Hooks } from '../src/engine/registry';
 import { characterBattle, fightCreature } from '../src/engine/combat';
 import { fightGroup } from '../src/engine/encounter';
+import { resolveEvent } from '../src/engine/effects';
 import { CARD } from '../src/data';
 
 const seats = (n: number) => Array.from({ length: n }, (_, k) => ({ name: `AI${k + 1}`, ai: true }));
@@ -56,7 +57,8 @@ describe('冰霜之地：事件', () => {
     const [p, q, r] = g.s.players;
     for (const x of [p, q, r]) x.fate = 3;
     q.objects = [g.inst('astrolabe')];
-    drive(g, REG.event.fate_bound(g, p, g.inst('fate_bound'), false), (d) => (d.seat === q.seat ? optWith(d, '避开') : undefined));
+    // 预知统一在事件结算的入口里问（D12）：别人抽到的、影响所有角色的事件也能避开
+    drive(g, resolveEvent(g, p, g.inst('fate_bound'), false), (d) => (d.seat === q.seat ? optWith(d, '避开') : undefined));
     expect(p.fate).toBe(0);
     expect(r.fate).toBe(0);
     expect(q.fate).toBe(3);

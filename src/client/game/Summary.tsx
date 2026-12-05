@@ -1,6 +1,6 @@
 // 对局总结：胜者与胜利方式、每位玩家的关键数据、几个高光时刻，以及回放 / 再来一局。
 import { CHARACTER } from '../../data';
-import type { LogEntry, SeatTally } from '../../engine/types';
+import { winnersOf, type LogEntry, type SeatTally } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { blankTally } from '../../engine/tally';
 import { SEAT_COLORS, hideOnError } from '../art';
@@ -79,7 +79,10 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
   settle?: () => Promise<CoinSettle>;
 }) {
   const tally = view.tally?.length ? view.players.map((_, i) => view.tally![i] ?? blankTally()) : tallyFromLog(log, view);
-  const w = view.winner != null ? view.players[view.winner] : null;
+  const ws = winnersOf(view);
+  const w = ws.length ? view.players[ws[0]] : null;
+  // 共享胜利（屠龙者并列、审判日同阵营……）：标题列出全部胜者
+  const co = ws.length > 1 ? ws.map((i) => view.players[i].name).join('、') : null;
   const ending = endingTitle(view);
   const turns = tally.reduce((a, t) => a + t.turns, 0);
   const ms = moments(view, tally);
@@ -104,8 +107,8 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
           {w?.char && <img class="sum-art" src={seatCharArt(w.seat, w.char)} alt="" onError={hideOnError} />}
           <div class="sum-title">
             <small>{ending ? `结局 · ${ending}` : '谕令王冠'}</small>
-            <h2>{w ? `${w.name} 获胜！` : '对局结束'}</h2>
-            <p>{w?.char ? `${CHARACTER[w.char].name} · ` : ''}{view.winReason}</p>
+            <h2>{co ? `${co} 共同获胜！` : w ? `${w.name} 获胜！` : '对局结束'}</h2>
+            <p>{w?.char && !co ? `${CHARACTER[w.char].name} · ` : ''}{view.winReason}</p>
             <p class="muted">共 {view.round} 轮 · {turns} 个回合</p>
           </div>
         </div>
@@ -119,7 +122,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
               // 外观（成就奖励）：这一行的边框、名字旁的称号
               const look = lookOf(p.seat);
               return (
-                <tr class={`${p.seat === view.winner ? 'win' : p.out ? 'out' : ''} ${look.frame ? `pf-${look.frame}` : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as Record<string, string>}>
+                <tr class={`${ws.includes(p.seat) ? 'win' : p.out ? 'out' : ''} ${look.frame ? `pf-${look.frame}` : ''}`} style={{ '--seat': SEAT_COLORS[p.seat] } as Record<string, string>}>
                   <td class="sum-who"><i />{p.name}<TitleTag k={look.title} /><small>{p.char ? CHARACTER[p.char]?.name : p.out ? '出局' : '阵亡'}{p.used.length > 1 ? ` · 用过 ${p.used.length} 个角色` : ''}</small></td>
                   {cols.map((c) => (
                     <td class={c.v(t) > 0 && c.v(t) === maxOf[c.key] && c.key !== 'death' ? 'top' : ''} {...(c.key === 'reg' ? hoverTipProps(`sumr-${p.seat}`, `${p.name} 到过\n${t.regions.map((r) => REGION_ZH[r] ?? r).join('、') || '（无记录）'}`) : {})}>

@@ -61,9 +61,10 @@ export interface StatCtx {
 }
 
 /** 魔法物品当前是否可用（毁灭魔法 / 诅咒林地） */
-export function magicUsable(s: GameState, ctx: StatCtx = {}) {
+/** 魔法物品此刻能不能用。who：魔法物品的主人——魔法护壳里的角色不能用魔法物品 */
+export function magicUsable(s: GameState, ctx: StatCtx = {}, who?: Player) {
   // 魔法凋零（大灾变事件）：几轮之内不能用魔法物品
-  return s.destroyMagic === null && !ctx.glade && !(((s.ext.deadMagic as number | undefined) ?? 0) > s.round);
+  return s.destroyMagic === null && !ctx.glade && !(((s.ext.deadMagic as number | undefined) ?? 0) > s.round) && !who?.shell;
 }
 
 /** 当前生效的物品 / 随从加成（武器另算） */
@@ -74,7 +75,7 @@ function activeMods(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): Ca
 /** 同 activeMods，但带上加成来自哪张牌（战斗明细用） */
 function activeModsSrc(s: GameState, p: Player, ctx: StatCtx, weapons: boolean): { id: string; mods: CardMods }[] {
   const out: { id: string; mods: CardMods }[] = [];
-  const magic = magicUsable(s, ctx);
+  const magic = magicUsable(s, ctx, p);
   // 工匠的自动随从：仍按物品计算加成
   if (!ctx.glade && !ctx.noObjects) for (const o of [...p.objects, ...p.followers.filter((f) => f.auto && CARD[f.id]?.type !== 'enemy')]) {
     const d = CARD[o.id];
@@ -122,7 +123,7 @@ export function strength(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tStr + (ctx.extra ?? 0);
   // 龙镯：力量视为 7，不计任何加成
-  if (p.objects.some((o) => o.id === 'dragon_bracelet') && magicUsable(s, ctx) && !ctx.noObjects) return 7 + (ctx.extra ?? 0);
+  if (p.objects.some((o) => o.id === 'dragon_bracelet') && magicUsable(s, ctx, p) && !ctx.noObjects) return 7 + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
   // 附身者：力量 = 当前生命
   let n = (isChar(p, 'possessed') ? p.lives : c.str) + p.str + sum(mods, (m) => m.str) + p.potion + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'str' ? 4 : 0)
@@ -163,7 +164,7 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
  */
 function cxTalismanParts(s: GameState, p: Player, ctx: StatCtx, kind: 'str' | 'craft'): StatPart[] {
   const one = s.ext.oneTalisman as string | undefined;
-  if ((!s.options.packs.includes('cataclysm') && !one) || ctx.noObjects || !magicUsable(s, ctx)) return [];
+  if ((!s.options.packs.includes('cataclysm') && !one) || ctx.noObjects || !magicUsable(s, ctx, p)) return [];
   const own = (id: string) => p.objects.some((o) => o.id === id);
   const r = SPACE[p.space]?.region;
   const midIn = r === 'middle' || r === 'inner' || r === 'crown';
@@ -205,7 +206,7 @@ export function strengthParts(s: GameState, p: Player, ctx: StatCtx = {}): StatP
   const extra: StatPart = { src: '本场加成', n: ctx.extra ?? 0 };
   if (p.toad > 0) return tidy([{ src: '蟾蜍', n: 1 }, { src: '力量标记', n: p.tStr }, extra]);
   const bracelet = p.objects.find((o) => o.id === 'dragon_bracelet');
-  if (bracelet && magicUsable(s, ctx) && !ctx.noObjects) return tidy([{ src: `${cardLabel(bracelet.id)}（力量视为 7）`, n: 7, card: bracelet.id }, extra]);
+  if (bracelet && magicUsable(s, ctx, p) && !ctx.noObjects) return tidy([{ src: `${cardLabel(bracelet.id)}（力量视为 7）`, n: 7, card: bracelet.id }, extra]);
   const mods = activeModsSrc(s, p, ctx, false);
   const out: StatPart[] = [
     isChar(p, 'possessed') ? { src: '附身者（力量 = 生命）', n: p.lives } : { src: '基础', n: c.str },
@@ -316,7 +317,7 @@ export function spellLimit(s: GameState, p: Player, ctx: StatCtx = {}): number {
   let n = c <= 2 ? 0 : c === 3 ? 1 : c <= 5 ? 2 : 3;
   if (isChar(p, 'prophetess') || isChar(p, 'wizard') || hasFol(p, 'glitter')) n = Math.max(n, 1);
   // 图腾杖、法术指环：多持有 1 个法术
-  if (p.objects.some((o) => o.id === 'totem_staff' || o.id === 'spell_ring') && magicUsable(s)) n += 1;
+  if (p.objects.some((o) => o.id === 'totem_staff' || o.id === 'spell_ring') && magicUsable(s, {}, p)) n += 1;
   for (const o of p.objects) if (o.id === 'book_of_binding') n += o.held?.filter((x) => x === 'light').length ?? 0;
   // 先驱者：星辰连珠一套预兆改变法术上限
   const om = topOmen(s, p);
@@ -390,10 +391,10 @@ export const isTalismanId = (id: string) => kindOf(id) === 'talisman' || id === 
 
 /** 护身符（Amulet）：不能施法，也不受法术影响（谕令术除外） */
 /** 护身符 / 魔法护壳：不能施法，也不受法术影响（谕令术除外） */
-export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s)) || !!p.shell || p.path === 'runebound_path' || isChar(p, 'barbarian');
+export const hasAmulet = (s: GameState, p: Player) => (hasObj(p, 'amulet') && magicUsable(s, {}, p)) || !!p.shell || p.path === 'runebound_path' || isChar(p, 'barbarian');
 /** 法术对他无效（谕令术除外）：护身符类，以及在内域持有咒缚护符（大灾变；仍然可以自己施法） */
 export const spellImmune = (s: GameState, p: Player) => hasAmulet(s, p)
-  || (p.objects.some((o) => o.id === 'spellbound_talisman') && magicUsable(s) && ['inner', 'crown'].includes(SPACE[p.space]?.region));
+  || (p.objects.some((o) => o.id === 'spellbound_talisman') && magicUsable(s, {}, p) && ['inner', 'crown'].includes(SPACE[p.space]?.region));
 
 export function canEvadeIn(p: Player): string | null {
   const sp = SPACE[p.space];

@@ -2,7 +2,7 @@
 // 客户端（结局页明细、商店）和服务端（结算、扣款）共用这一份：收入公式、每日上限、商品价格、今日精选。
 // 金额一律以服务端算的为准：客户端只拿来显示。
 import type { DailyState } from './daily';
-import type { GameState } from '../engine/types';
+import { winnersOf, type GameState } from '../engine/types';
 import { aiLevelOf, type AiLevel } from './ai-level';
 
 export const COIN_NAME = '金冠币';
@@ -141,7 +141,8 @@ export function earnInputOf(s: GameState, seat: number, o: { humans: number; ai?
   const t = s.tally?.[seat];
   const aiOpp = o.levels ? s.players.filter((q, j) => j !== seat && q.ai).map((q) => aiLevelOf(o.levels![q.seat])) : undefined;
   return {
-    won: s.winner === seat,
+    // 共享胜利（屠龙者并列、审判日同阵营……）：每名胜者都算赢
+    won: winnersOf(s).includes(seat),
     turns: t?.turns ?? 0,
     kills: t?.kills ?? 0,
     pvp: t?.pvpWins ?? 0,

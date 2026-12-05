@@ -49,12 +49,12 @@ export function spellMenu(g: Game, p: Player, timing: Timing): Option[] {
   const ids = timing === 'start' ? START : AFTER;
   const seen = new Set<string>();
   const opts: Option[] = [];
-  for (const c of p.spells) {
+  for (const c of g.castables(p)) {
     const def = REG.spell[c.id];
     if (def) {
       if (!def.when.includes(timing) || seen.has(c.id) || (def.usable && !def.usable(g, p))) continue;
       seen.add(c.id);
-      opts.push({ v: 'cast:' + c.uid, label: `施放【${cardName(c.id)}】`, rate: def.rate ?? -0.2 });
+      opts.push({ v: 'cast:' + c.uid, label: `施放【${cardName(c.id)}】`, rate: def.rateNow?.(g, p) ?? def.rate ?? -0.2 });
       continue;
     }
     if (!ids.includes(c.id) || seen.has(c.id) || !usable(g, p, c.id)) continue;
@@ -68,7 +68,7 @@ export function spellMenu(g: Game, p: Player, timing: Timing): Option[] {
 
 export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): Gen<'land' | 'end' | void> {
   void timing;
-  const c = p.spells.find((x) => String(x.uid) === uid);
+  const c = g.castables(p).find((x) => String(x.uid) === uid);
   if (!c) return;
   const def = REG.spell[c.id];
   if (def?.cast) {
@@ -197,13 +197,13 @@ export function* castFromMenu(g: Game, p: Player, uid: string, timing: Timing): 
 
 /** 九头蛇咒：刚作用于某角色的法术，持有者可以让它同样作用于其他角色 */
 function* hydraWindow(g: Game, id: string, first: Player, apply: (t: Player) => Gen): Gen {
-  const holders = g.living().filter((q) => q.spells.some((c) => c.id === 'hydra_spell') && canCastNow(g, q));
+  const holders = g.living().filter((q) => g.castable(q, 'hydra_spell') && canCastNow(g, q));
   if (!holders.length) return;
   const ans = yield* g.askAll(holders.map((q) => ({ seat: q.seat, tag: 'spell' as const, prompt: `【${cardName(id)}】刚作用到 ${first.name} 身上，要不要施放【九头蛇咒】让它也作用到其他角色？`, options: [{ v: 'yes', label: '施放', rate: -0.1 }, { v: 'no', label: '不施放', rate: 0 }], resp: { def: 'no', src: 'hydra_spell' } })));
   const i = ans.indexOf('yes');
   if (i < 0) return;
   const h = holders[i];
-  if (!(yield* castSpell(g, h, h.spells.find((c) => c.id === 'hydra_spell')!))) return;
+  if (!(yield* castSpell(g, h, g.castable(h, 'hydra_spell')!))) return;
   const done = new Set<number>([first.seat]);
   for (;;) {
     const left = g.living().filter((q) => !done.has(q.seat) && !spellImmune(g.s, q));
@@ -251,7 +251,7 @@ function anyTimeOk(g: Game, q: Player, target: Player, id: string) {
 
 /** 他人回合开始时可以对其施放的法术：定身（基础版），以及扩展包登记了 other 时机的法术 */
 function otherSpells(g: Game, q: Player, target: Player) {
-  return q.spells.filter((c) => c.id === 'immobility' || (ANY_TIME.includes(c.id) && anyTimeOk(g, q, target, c.id))
+  return g.castables(q).filter((c) => c.id === 'immobility' || (ANY_TIME.includes(c.id) && anyTimeOk(g, q, target, c.id))
     || (REG.spell[c.id]?.when.includes('other') && (!REG.spell[c.id].usable || REG.spell[c.id].usable!(g, q, target))));
 }
 
@@ -268,14 +268,15 @@ export function* immobilityWindow(g: Game, p: Player): Gen<boolean> {
       if (seen.has(c.id)) continue;
       seen.add(c.id);
       const self = c.id === 'healing';
-      opts.push({ v: String(c.uid), label: self ? `对自己施放【${cardName(c.id)}】` : `对 ${p.name} 施放【${cardName(c.id)}】`, rate: self ? (q.lives <= 2 ? 0.6 : -0.2) : lead(p) + (REG.spell[c.id]?.rate ?? (c.id === 'random' ? -0.2 : -0.4)) });
+      const on = REG.spell[c.id]?.rateOn;
+      opts.push({ v: String(c.uid), label: self ? `对自己施放【${cardName(c.id)}】` : `对 ${p.name} 施放【${cardName(c.id)}】`, rate: self ? (q.lives <= 2 ? 0.6 : -0.2) : on ? on(g, q, p) : lead(p) + (REG.spell[c.id]?.rate ?? (c.id === 'random' ? -0.2 : -0.4)) });
     }
     return { seat: q.seat, tag: 'spell' as const, prompt: `${p.name} 的回合开始了，要不要施放法术？`, options: opts, resp: seen.size === 1 ? { def: 'no', src: [...seen][0] } : { def: 'no', src: 'rule:turn_start_spell', name: '他人回合开始施法' } };
   }));
   const i = ans.findIndex((a) => a !== 'no');
   if (i < 0) return false;
   const q = holders[i];
-  const c = q.spells.find((x) => String(x.uid) === ans[i])!;
+  const c = g.castables(q).find((x) => String(x.uid) === ans[i])!;
   if (c.id === 'healing') {
     if (yield* castSpell(g, q, c)) g.heal(q);
     return false;

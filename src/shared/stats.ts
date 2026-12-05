@@ -2,6 +2,7 @@
 // 客户端（单机存档 summary、旧存档重放补算）和服务端（在线对局写 match_stats）共用同一份格式。
 // 所有字段都可能缺（旧存档、旧在线记录），读的时候一律按缺省处理。
 import type { GameState } from '../engine/types';
+export { winnersOf } from '../engine/types';
 
 /** 一个座位这局的统计 */
 export interface SeatDigest {
@@ -40,6 +41,11 @@ export interface GameDigest {
   baseEnding?: string;
   rounds: number;
   winner: number | null;
+  /**
+   * 共享胜利时的全部胜者（只有一名胜者时没有）。读的时候用 winnersOf。
+   * 没有为它升摘要版本：旧摘要缺这个字段时按 winner 算就是对的（升版本会让旧存档全部重放，旧引擎的存档回放不完整）
+   */
+  winners?: number[];
   seats: SeatDigest[];
 }
 
@@ -62,6 +68,7 @@ export function digestGame(s: GameState): GameDigest {
     ...(baseEndingOf(s) ? { baseEnding: baseEndingOf(s)! } : {}),
     rounds: s.round,
     winner: s.winner ?? null,
+    ...(s.winners && s.winners.length > 1 ? { winners: [...s.winners] } : {}),
     seats: s.players.map((p) => {
       const t = s.tally?.[p.seat];
       const d: SeatDigest = {

@@ -45,7 +45,7 @@ function* encounterAt(g: Game, p: Player): Gen {
   const st = g.s.spaces[p.space];
   // 妖咒：落在这一格就失去 1 条生命
   const hex = st.cards.find((c) => c.id === 'hex');
-  if (hex && !(hasObj(p, 'amulet') && magicUsable(g.s))) yield* g.loseLife(p, 1, '妖咒');
+  if (hex && !(hasObj(p, 'amulet') && magicUsable(g.s, {}, p))) yield* g.loseLife(p, 1, '妖咒');
   if (sp.id === 'crown') {
     g.s.crownReached = true;
     if (g.s.options.raceToCrown) throw new GameOver(p.seat, '第一个抵达谕令王冠');
@@ -111,13 +111,14 @@ export function* encounterSpace(g: Game, p: Player): Gen {
   // 扩展：格子文字被替换（旧世界的碎片）、改按抽牌格遭遇（游牧民）
   for (const h of REG.hooks) if (h.spaceOverride && (yield* h.spaceOverride(g, p))) return;
   const sp = spaceAt(g.s, p.space);
-  const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' };
+  // 诅咒林地：不能用物品、魔法物品、法术；大灾变的诅咒林地连随从也不能用（X12）
+  const ctx: EncCtx = { blocked: false, glade: sp.kind === 'cursed_glade' || sp.kind === 'cx_cursed_glade', gladeFollowers: sp.kind === 'cx_cursed_glade', runes: sp.kind === 'runes' || sp.kind === 'cx_runes' };
   if (ctx.glade) yield* g.fixSpells(p, true);
   if (sp.kind === 'woods' && isChar(p, 'druid') && p.spells.length < spellLimit(g.s, p)) {
     if (yield* g.yesNo(p.seat, '德鲁伊在树林里：要不要把法术补满？', '补满', '不用', [1, 0], { resp: { src: 'char:druid' } })) yield* g.fillSpells(p);
   }
   if (sp.kind === 'desert') {
-    const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'magic_tankard') && magicUsable(g.s, ctx)) || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx))
+    const safe = hasObj(p, 'water_bottle') || hasFol(p, 'camel') || (hasObj(p, 'magic_tankard') && magicUsable(g.s, ctx, p)) || (hasObj(p, 'holy_grail') && magicUsable(g.s, ctx, p)) || (hasObj(p, 'brew_stein') && magicUsable(g.s, ctx, p))
       // 扩展：圣水
       || REG.hooks.some((h) => h.desertSafe?.(g, p));
     if (safe) g.log(`${p.name} 带着水，沙漠伤不到他`, { seat: p.seat });
@@ -136,13 +137,15 @@ export function* encounterSpace(g: Game, p: Player): Gen {
 /** 抽牌格：补足到 n 张 */
 export function* drawCards(g: Game, p: Player, n: number): Gen {
   const st = g.s.spaces[p.space];
-  const orb = p.objects.some((o) => o.id === 'orb_of_prophecy') && magicUsable(g.s);
+  const orb = p.objects.some((o) => o.id === 'orb_of_prophecy') && magicUsable(g.s, {}, p);
   let extra = REG.hooks.reduce((a, h) => a + (h.extraDraw?.(g, p) ?? 0), 0);
   let base = n - st.cards.length;
   for (const h of REG.hooks) {
     const b = h.drawBase?.(g, p, n);
     if (b !== undefined && b !== null) base = b;
   }
+  // 高地人在丘陵、克拉文：原文是“可以”多抽 1 张，问一下
+  for (const h of REG.hooks) if (h.mayDrawMore) extra += yield* h.mayDrawMore(g, p, base + extra);
   // 预言宝珠：只在本来就要抽牌时多抽 1 张（格上已有牌、不用抽时不触发）
   if (orb && base + extra > 0) extra++;
   const k = base + extra;
@@ -174,11 +177,11 @@ export function* drawCards(g: Game, p: Player, n: number): Gen {
     g.discard(c, p);
   }
   // 改易法术：同样的效果，要施法
-  const alteration = p.spells.find((c) => c.id === 'alteration');
+  const alteration = g.castable(p, 'alteration');
   // 诅咒林地：不能用魔法物品（知识宝珠）
   const kind = spaceAt(g.s, p.space).kind;
   const glade = kind === 'cursed_glade' || kind === 'cx_cursed_glade';
-  const orbOk = hasObj(p, 'orb_of_knowledge') && magicUsable(g.s, { glade });
+  const orbOk = hasObj(p, 'orb_of_knowledge') && magicUsable(g.s, { glade }, p);
   const canAlter = !!alteration && canCastNow(g, p) && !glade;
   if (drawn.length && (isChar(p, 'prophetess') || orbOk || canAlter)) {
     const v = yield* g.ask(p.seat, 'choice', `可以弃掉 1 张不想遭遇的牌，再抽 1 张（新抽的必须遭遇）${!isChar(p, 'prophetess') && !orbOk ? '：施放【改易】' : ''}`, [
@@ -371,7 +374,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
     }
   }
   // 牧师 / 十字架：直接消灭灵体
-  if (psychic && (isChar(p, 'priest') || isChar(p, 'cleric') || (hasObj(p, 'cross') && magicUsable(g.s, ctx)))) {
+  if (psychic && (isChar(p, 'priest') || isChar(p, 'cleric') || (hasObj(p, 'cross') && magicUsable(g.s, ctx, p)))) {
     const ok = yield* g.yesNo(p.seat, `要不要直接消灭${fighters.map((c) => cardName(c.id)).join('、')}？（不用灵能战斗，但不能留作战利品）`, '消灭', '照常战斗', [0.8, 0], { resp: { src: isChar(p, 'priest') ? 'char:priest' : isChar(p, 'cleric') ? 'char:cleric' : 'cross' } });
     if (ok) {
       for (const c of fighters) {
@@ -402,7 +405,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   }
   // 放逐卷轴：把一个敌人连同卷轴一起弃掉
   const scroll = p.objects.find((o) => o.id === 'scroll_of_exile');
-  if (scroll && magicUsable(g.s) && fighters.length) {
+  if (scroll && magicUsable(g.s, {}, p) && fighters.length) {
     const v = yield* g.ask(p.seat, 'choice', '【放逐卷轴】：要不要放逐 1 个敌人？', [
       { v: 'no', label: '不用', rate: 0 },
       ...fighters.map((c) => ({ v: String(c.uid), label: `放逐${cardName(c.id)}`, rate: (enemyValue(c) - (psychic ? craft(g.s, p) : strength(g.s, p, { battle: true }))) / 4 })),
@@ -618,7 +621,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
     case 'village': return yield* village(g, p);
     case 'city': return yield* city(g, p);
     case 'graveyard': {
-      yield* druidShift(g, p, '墓地', (a) => (a === 'evil' ? 0.1 + (fateValue(p) - p.fate) / 3 : a === 'good' ? (hasObj(p, 'cross') && magicUsable(s) ? 0 : -0.6) : 0));
+      yield* druidShift(g, p, '墓地', (a) => (a === 'evil' ? 0.1 + (fateValue(p) - p.fate) / 3 : a === 'good' ? (hasObj(p, 'cross') && magicUsable(s, {}, p) ? 0 : -0.6) : 0));
       // 女吸血鬼：可以把生命回满
       if (isChar(p, 'vampiress') && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '女吸血鬼：要不要在墓地把生命回满？', '回满生命', '照常遭遇', [1, 0], { resp: { src: 'char:vampiress' } }))) {
         g.heal(p);
@@ -636,7 +639,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         return;
       }
       if (p.align === 'good') {
-        if (hasObj(p, 'cross') && magicUsable(s)) g.log(`【十字架】保护了 ${p.name}`);
+        if (hasObj(p, 'cross') && magicUsable(s, {}, p)) g.log(`【十字架】保护了 ${p.name}`);
         else yield* g.loseLife(p, 1, '墓地');
       } else if (p.align === 'neutral') yield* payRestore(g, p, 'fate');
       else {
@@ -650,9 +653,9 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       return;
     }
     case 'chapel': {
-      yield* druidShift(g, p, '礼拜堂', (a) => (a === 'good' ? 0.1 + (lifeValue(p) - p.lives) / 3 : a === 'evil' ? (hasObj(p, 'cross') && magicUsable(s) ? 0 : -0.6) : 0));
+      yield* druidShift(g, p, '礼拜堂', (a) => (a === 'good' ? 0.1 + (lifeValue(p) - p.lives) / 3 : a === 'evil' ? (hasObj(p, 'cross') && magicUsable(s, {}, p) ? 0 : -0.6) : 0));
       if (p.align === 'evil') {
-        if (hasObj(p, 'cross') && magicUsable(s)) g.log(`【十字架】保护了 ${p.name}`);
+        if (hasObj(p, 'cross') && magicUsable(s, {}, p)) g.log(`【十字架】保护了 ${p.name}`);
         else yield* g.loseLife(p, 1, '礼拜堂');
       } else if (p.align === 'neutral') yield* payRestore(g, p, 'life');
       else {
@@ -785,7 +788,7 @@ function* payRestore(g: Game, p: Player, what: 'life' | 'fate', max = 99): Gen {
 /** 祈祷：礼拜堂 / 墓地 1 骰，神殿 2 骰。武僧、牧师可以 +1。 */
 export function* pray(g: Game, p: Player, where: 'chapel' | 'graveyard' | 'temple'): Gen {
   const n = where === 'temple' ? 2 : 1;
-  const bonus = isChar(p, 'monk') || isChar(p, 'priest') || (p.objects.some((o) => o.id === 'anointed_robe') && magicUsable(g.s));
+  const bonus = isChar(p, 'monk') || isChar(p, 'priest') || (p.objects.some((o) => o.id === 'anointed_robe') && magicUsable(g.s, {}, p));
   const knight = isChar(p, 'knight');
   const val = (sum: number) => {
     // 礼拜堂 / 墓地：6 是法术（法术已满就白拿），5 是生命 / 命运

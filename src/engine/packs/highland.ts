@@ -13,7 +13,6 @@ import { banned, characterBattle, enemyValue, fightCreature, foeRule, PSYCHIC_AT
 import { drawCards, itemValue, keepTrophy, resolveCards } from '../encounter';
 import { missTurn } from '../effects';
 import { barriers, destinations, mustStop, pickSpace, regionSpaces, type Dest } from '../turn';
-import { castFromMenu } from '../spells';
 
 const inHighland = (sp: string) => SPACE[sp]?.region === 'highland';
 const removeAt = (g: Game, space: string, c: CardInst) => {
@@ -391,13 +390,15 @@ register({
 
   onGain: {
     *spellstone(g, p, c) {
-      if (c.held?.length) return;
-      c.held = [];
+      // 法术直接放在石头上（c.on），转手时跟着石头走；石头被弃掉时一起回到法术弃牌堆
+      if (c.on?.length) return;
+      c.on = [];
       for (let i = 0; i < 2; i++) {
         const s = g.drawSpellCard();
-        if (s) c.held.push(s.id);
+        if (s) c.on.push(s);
       }
-      g.log(`法术石封存了 ${c.held.length} 个法术`, { seat: p.seat });
+      g.log(`法术石封存了 ${c.on.length} 个法术`, { seat: p.seat });
+      g.log(`法术石上是 ${c.on.map((x) => `【${cardName(x.id)}】`).join('、')}`, { to: p.seat });
     },
     *luckstone(g, p, c) {
       // 第一次拿到时放 2 点命运；转手的幸运石带着剩下的命运（支付见 paySpareFate）
@@ -707,7 +708,7 @@ register({
       discardHere(g, p, c);
       g.moveTo(q, p.space, '被战锣召');
       // “或在允许时灵能战斗”：与遭遇角色时可以发动灵能攻击的条件相同
-      const psychic = (PSYCHIC_ATTACKERS.includes(p.char!) || (hasObj(p, 'crystal_sceptre') && magicUsable(g.s))) && (yield* g.yesNo(p.seat, '要不要改用灵能战斗？', '灵能战斗', '普通战斗', [craft(g.s, p) > strength(g.s, p) ? 0.5 : -0.5, 0]));
+      const psychic = (PSYCHIC_ATTACKERS.includes(p.char!) || (hasObj(p, 'crystal_sceptre') && magicUsable(g.s, {}, p))) && (yield* g.yesNo(p.seat, '要不要改用灵能战斗？', '灵能战斗', '普通战斗', [craft(g.s, p) > strength(g.s, p) ? 0.5 : -0.5, 0]));
       yield* characterBattle(g, p, q, psychic);
       throw new EndTurn();
     },
@@ -879,9 +880,47 @@ register({
         const k = SPACE[p.space]?.kind;
         return k === 'precipice' || k === 'mountain_pass' ? 1 : null;
       },
-      extraDraw(g, p) {
-        // 高地人在丘陵多抽 1 张
-        return isChar(p, 'highlander') && SPACE[p.space]?.kind === 'hills' ? 1 : 0;
+      // 占星师：任意角色的回合开始时（自己的回合开始菜单、别人回合开始的打断窗口），可以把面前的牌放回牌堆顶
+      anyTime(g, p, a) {
+        const id = g.s.ext[`astro${p.seat}`];
+        if (typeof id !== 'string' || (a.at !== 'start' && a.at !== 'other')) return [];
+        return [{ v: 'any:astrologer:top', label: `把占星师给的【${cardName(id)}】放回牌堆顶`, rate: -0.4 }];
+      },
+      *anyTimeAction(g, p, v) {
+        if (v !== 'any:astrologer:top') return false;
+        const id = g.s.ext[`astro${p.seat}`] as string;
+        delete g.s.ext[`astro${p.seat}`];
+        const deck = CARD[id].deck;
+        if (deck === 'adventure') g.s.adventure.push(id);
+        else if (deck === 'dungeon') g.s.dungeonDeck.push(id);
+        else (g.s.decks[deck] ??= []).push(id);
+        g.log(`${p.name} 把占星师给的牌放回了牌堆顶`, { seat: p.seat });
+        return true;
+      },
+      // 恐翼（H10）：原文“可以掷 2 颗骰相加”——掷移动骰之前问要不要掷 2 颗（AI 一般都掷，想少走几步时不掷）
+      *beforeRoll(g, p, n, why) {
+        if (why !== '移动' || p.seat !== g.s.active || !hasFol(p, 'dreadwing') || g.s.ext[`weighted${p.seat}`] === g.s.turn) return;
+        if (yield* g.yesNo(p.seat, '恐翼：这次掷 2 颗骰、按两颗之和移动吗？（掷出对子还可以改为传送）', '掷 2 颗', '只掷 1 颗', [0.2, 0], { resp: { src: 'dreadwing', def: 'yes', stakes: 'blind' } })) g.s.ext[`dreadwing${p.seat}`] = g.s.turn;
+      },
+      // 法术石：石头上的法术视为由持有者施放，按各法术自己的时机施放（魔法物品不能用时不能用）
+      heldSpells(g, p) {
+        return magicUsable(g.s, {}, p) ? p.objects.filter((o) => o.id === 'spellstone').flatMap((o) => o.on ?? []) : [];
+      },
+      useHeldSpell(g, p, c) {
+        const o = p.objects.find((x) => x.id === 'spellstone' && x.on?.includes(c));
+        if (!o) return false;
+        o.on = o.on!.filter((x) => x !== c);
+        if (!o.on.length) {
+          dropCard(g, p, o);
+          g.log('法术石碎裂了', { seat: p.seat });
+        }
+        return true;
+      },
+      // 高地人（H10）：停在丘陵时可以多抽 1 张（格上已有 1 张时也可以再抽 1 张），抽了就都要遭遇
+      *mayDrawMore(g, p) {
+        if (!isChar(p, 'highlander') || SPACE[p.space]?.kind !== 'hills') return 0;
+        const ok = yield* g.yesNo(p.seat, '高地人：在丘陵要不要多抽 1 张？（两张都要遭遇）', '多抽 1 张', '不用', [p.lives >= 3 ? 0.2 : -0.1, 0], { resp: { src: 'char:highlander', stakes: 'blind' } });
+        return ok ? 1 : 0;
       },
       *turnStart(g, p) {
         // 小仙子：始终至少有 2 个法术
@@ -907,13 +946,11 @@ register({
         if (rune && rune.turn !== g.s.turn && runeTargets(g, p).length) opts.push({ v: 'hl:rune', label: '穿过符文门传送', hint: '到另一扇符文门或任意符文格', rate: 0.1 });
         if (g.s.ext[`tracker${p.seat}`] && nearestEnemiesAll(g, p).length) opts.push({ v: 'hl:tracker', label: '用追踪者：直接走到本区域的一个敌人那里', rate: 0.1 });
         if (g.s.ext[`trail${p.seat}`]) opts.push({ v: 'hl:trail', label: '沿山路走到高地入口', rate: 0.2 });
-        if (g.s.ext[`astro${p.seat}`] && typeof g.s.ext[`astro${p.seat}`] === 'string') opts.push({ v: 'hl:astro', label: `把占星师给的【${cardName(g.s.ext[`astro${p.seat}`] as string)}】放回牌堆顶`, rate: -0.4 });
         for (const o of p.objects) {
           const k = kindOf(o.id);
           if (k === 'treasure_chest_highland') opts.push({ v: 'hl:chest:' + o.uid, label: '打开宝箱', rate: 0.6 });
           if (k === 'treasure_map_highland' && SPACE[p.space].kind === 'crags') opts.push({ v: 'hl:map:' + o.uid, label: '弃掉【藏宝图】，换 2 金币', rate: 0.3 });
           if (k === 'arnkell' && regionSpaces(p.space).length) opts.push({ v: 'hl:arnkell:' + o.uid, label: '弃掉【阿恩凯尔】，传送到本区域任意一格（先抛下所有随从）', rate: -0.2 });
-          if (k === 'spellstone' && o.held?.length) for (const id of new Set(o.held)) opts.push({ v: `hl:stone:${o.uid}:${id}`, label: `用法术石施放【${cardName(id)}】`, rate: 0 });
         }
         if (hasFol(p, 'vagabond') && p.gold >= 2) opts.push({ v: 'hl:vagabond', label: '付 2 金币打发流浪汉', rate: 0.3 });
         if (hasFol(p, 'wildlander')) opts.push({ v: 'hl:wild', label: '用荒野行者：不移动，直接遭遇所在的格子', rate: -0.2 });
@@ -926,7 +963,7 @@ register({
       },
       *turnAction(g, p, v) {
         if (!v.startsWith('hl:')) return false;
-        const [, act, x, y] = v.split(':');
+        const [, act, x] = v.split(':');
         const o = p.objects.find((z) => String(z.uid) === x);
         switch (act) {
           case 'rune': {
@@ -956,15 +993,6 @@ register({
             delete g.s.ext[`trail${p.seat}`];
             g.moveTo(p, HIGHLAND_ENTRANCE, '沿山路走');
             return 'land';
-          case 'astro': {
-            const id = g.s.ext[`astro${p.seat}`] as string;
-            delete g.s.ext[`astro${p.seat}`];
-            const deck = CARD[id].deck;
-            if (deck === 'adventure') g.s.adventure.push(id);
-            else if (deck === 'dungeon') g.s.dungeonDeck.push(id);
-            else (g.s.decks[deck] ??= []).push(id);
-            return true;
-          }
           case 'chest': {
             if (!o) return true;
             dropCard(g, p, o);
@@ -988,17 +1016,6 @@ register({
             g.moveTo(p, to, '乘风');
             return 'land';
           }
-          case 'stone': {
-            if (!o?.held) return true;
-            o.held.splice(o.held.indexOf(y), 1);
-            if (!o.held.length) {
-              dropCard(g, p, o);
-              g.log('法术石碎裂了', { seat: p.seat });
-            }
-            const c = g.inst(y);
-            p.spells.push(c);
-            return (yield* castFromMenu(g, p, String(c.uid), 'start')) ?? true;
-          }
           case 'vagabond': {
             const f = p.followers.find((z) => z.id === 'vagabond');
             if (f) {
@@ -1014,7 +1031,8 @@ register({
           }
           case 'alch': {
             for (;;) {
-              const list = p.objects.filter((z) => !protectedObj(z));
+              // 活人偶只能在城市的炼金术士那里卖掉（B14）
+              const list = p.objects.filter((z) => !protectedObj(z) && z.id !== 'living_doll');
               if (!list.length) break;
               const pick = yield* g.ask(p.seat, 'choice', '炼金：把哪件物品炼成金币？', [{ v: 'done', label: '不炼了', rate: 0 }, ...list.map((z) => ({ v: String(z.uid), label: `炼掉【${cardName(z.id)}】（${CARD[z.id].type === 'magic' ? 3 : 1} 金币）`, rate: kindOf(z.id) === 'talisman' ? -1 : -0.3 }))]);
               if (pick === 'done') break;
@@ -1074,7 +1092,10 @@ register({
           g.log(`开路者：另一颗骰掷出 ${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
           if (d2 !== steps) steps = Number(yield* g.ask(p.seat, 'choice', '开路者：用哪个点数？', [steps, d2].map((n) => ({ v: String(n), label: `${n} 格` })), { resp: { def: String(steps), src: 'trailblazer', stakes: 'blind' } }));
         }
-        if (first && hasFol(p, 'dreadwing')) {
+        // 恐翼：掷移动骰之前选了掷 2 颗（见 beforeRoll）才再掷 1 颗
+        const wing = g.s.ext[`dreadwing${p.seat}`] === g.s.turn;
+        if (first) delete g.s.ext[`dreadwing${p.seat}`];
+        if (first && wing && hasFol(p, 'dreadwing')) {
           const d2 = g.d6();
           g.log(`恐翼：再掷出 ${d2}`, { kind: 'roll', dice: [d2], seat: p.seat });
           if (d2 === steps && regionSpaces(p.space).length && (yield* g.yesNo(p.seat, '恐翼：掷出了对子，要不要改为传送到本区域任意一格？', '传送', `走 ${steps + d2} 格`, [0.2, 0], { resp: { src: 'dreadwing' } }))) {
@@ -1094,7 +1115,7 @@ register({
         // AI 用：少走 k 格能停到有物品的格子
         const objAt = (k: number) => destinations(p.space, k, false, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p)).some((d) => !d.portal && hasObjects(g, d.space));
         // 鹰眼术：原文是“掷完移动骰后对自己施放”
-        const hawk = p.spells.find((c) => c.id === 'eyes_of_the_hawk');
+        const hawk = g.castable(p, 'eyes_of_the_hawk');
         if (hawk && steps > 1 && !g.s.ext[`upTo${p.seat}`] && canCastNow(g, p)) {
           const worth = Array.from({ length: steps - 1 }, (_, i) => i + 1).some(objAt);
           if ((yield* g.yesNo(p.seat, `掷出 ${steps}：要不要施放【鹰眼术】，改走 1–${steps} 格中的任意格数？`, '施放', '不用', [worth ? 0.3 : -0.2, 0], { resp: { src: 'eyes_of_the_hawk' } })) && (yield* castSpell(g, p, hawk))) g.s.ext[`upTo${p.seat}`] = true;
@@ -1155,7 +1176,7 @@ register({
       },
       *fightResult(g, p, result, psychic) {
         // 法术剑：用它在灵能战斗中获胜，随后让对方失去生命（杀死敌人）时得 1 个法术
-        if (result === 'win' && psychic && hasObj(p, 'spellsword') && magicUsable(g.s)) g.s.ext[`spellsword${p.seat}`] = g.s.turn;
+        if (result === 'win' && psychic && hasObj(p, 'spellsword') && magicUsable(g.s, {}, p)) g.s.ext[`spellsword${p.seat}`] = g.s.turn;
         else delete g.s.ext[`spellsword${p.seat}`];
         // 幻身术只管施放后的这一场：结果出来就失效（赢了也不留到本回合下一场）
         if (g.s.ext[`simulacrum${p.seat}`] === g.s.turn) {
@@ -1181,7 +1202,7 @@ register({
             yield* g.gainSpell(p, 1);
           }
         }
-        if (loser && alive(loser) && hasObj(p, 'ice_sceptre') && magicUsable(g.s)) {
+        if (loser && alive(loser) && !loser.shell && hasObj(p, 'ice_sceptre') && magicUsable(g.s, {}, p)) {
           loser.miss++;
           g.log(`${loser.name} 被冻住，失去下一回合`, { seat: loser.seat });
         }
@@ -1278,11 +1299,11 @@ register({
       },
       // 幸运石：牌上的命运可以代替支付
       spareFate(g, p) {
-        if (!magicUsable(g.s)) return 0;
+        if (!magicUsable(g.s, {}, p)) return 0;
         return p.objects.filter((o) => kindOf(o.id) === 'luckstone').reduce((a, o) => a + (o.n ?? 2), 0);
       },
       paySpareFate(g, p) {
-        const o = magicUsable(g.s) ? p.objects.find((x) => kindOf(x.id) === 'luckstone' && (x.n ?? 2) > 0) : undefined;
+        const o = magicUsable(g.s, {}, p) ? p.objects.find((x) => kindOf(x.id) === 'luckstone' && (x.n ?? 2) > 0) : undefined;
         if (!o) return false;
         o.n = (o.n ?? 2) - 1;
         g.log(`${p.name} 改从幸运石上弃掉 1 点命运（还剩 ${o.n}）`, { seat: p.seat });

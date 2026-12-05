@@ -28,7 +28,8 @@ export interface AppDb {
 /** 一局结束后写进战绩库的内容 */
 export interface MatchRecord {
   roomId: string;
-  players: { userId: string | null; name: string; character: string | null; ai: boolean }[];
+  /** won：这名玩家是胜者之一（共享胜利时有多名；winner_user 列只放得下一个，共同胜者记在这份 JSON 里，不加列） */
+  players: { userId: string | null; name: string; character: string | null; ai: boolean; won?: boolean }[];
   winner: { userId: string | null; name: string; character: string | null } | null;
   reason: string;
   rounds: number;

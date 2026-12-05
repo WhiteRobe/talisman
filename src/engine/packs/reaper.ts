@@ -1,9 +1,9 @@
 // 扩展包：收割者（The Reaper）。卡牌效果、敌人规则、法术、角色能力、死神棋子、术士任务卡。
 import { CARD, CHARACTER, MIDDLE, OUTER, SPACES } from '../../data';
 import { EndTurn, Moved, type Game, type Gen, canCastNow, castSpell, cardName, spaceName } from '../game';
-import { alive, craft, craftValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
+import { alive, craft, craftValue, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength, timerSeat } from '../stats';
 import type { CardInst, Option, Player } from '../types';
-import { register } from '../registry';
+import { register, type AnyAt } from '../registry';
 import { encounterCharacter, fightCreature, type Foe } from '../combat';
 import { keepTrophy, pray, shop } from '../encounter';
 import { missTurn } from '../effects';
@@ -594,8 +594,20 @@ register({
 
   // ---------------- 法术 ----------------
   spell: {
-    blessed: { when: ['start', 'afterMove'], usable: (g, p) => p.fate < (p.char ? CHAR_FATE(p) : 0), rate: 0.3, *cast(g, p) { g.replenishFate(p); } },
-    enrich: { when: ['start', 'afterMove'], rate: 0.4, *cast(g, p) { const d = g.d6(); g.log(`致富：掷出 ${d}`, { kind: 'roll', dice: [d], seat: p.seat }); g.gainGold(p, d); } },
+    // 随时对自己施放（R10）：回合开始、移动后的菜单里，以及战斗前（补满命运好重掷 / 拿钱雇雇佣兵）
+    blessed: {
+      when: ['start', 'afterMove'],
+      usable: (g, p) => p.fate < fateValue(p),
+      rate: 0.3,
+      any: (g, p, a) => (a.at === 'battle' ? (p.fate === 0 ? 0.3 : -0.2) : null),
+      *cast(g, p) { g.replenishFate(p); },
+    },
+    enrich: {
+      when: ['start', 'afterMove'],
+      rate: 0.4,
+      any: (g, p, a) => (a.at === 'battle' ? (!a.psychic && hasFol(p, 'mercenary') && p.gold === 0 && p.mercTurn !== g.s.turn ? 0.3 : -0.3) : null),
+      *cast(g, p) { const d = g.d6(); g.log(`致富：掷出 ${d}`, { kind: 'roll', dice: [d], seat: p.seat }); g.gainGold(p, d); },
+    },
     enchant_blade: {
       when: ['start'],
       usable: (g, p) => p.objects.some((o) => CARD[o.id].sub === 'weapon' && !o.enchanted),
@@ -759,7 +771,7 @@ register({
         if (evadable && g.s.ext[CLOAK + p.seat]) opts.push({ v: 'rp:cloak', label: '回避（暗影斗篷仍有效）', rate: 0.3 });
         // 支配之杖：奴役一个遭遇的敌人，不与它战斗
         const e = foe.cards?.length === 1 ? foe.cards[0] : null;
-        if (!psychic && e && CARD[e.id]?.type === 'enemy' && CARD[e.id].str && hasObj(p, 'staff_of_mastery') && magicUsable(g.s, ctx)) {
+        if (!psychic && e && CARD[e.id]?.type === 'enemy' && CARD[e.id].str && hasObj(p, 'staff_of_mastery') && magicUsable(g.s, ctx, p)) {
           opts.push({ v: 'rp:mastery', label: `用【支配之杖】奴役${cardName(e.id)}（之后一场战斗 +${CARD[e.id].str}）`, rate: 0.35, uses: 'object' });
         }
         return opts;
@@ -815,7 +827,7 @@ register({
           steps += d;
           g.log(`坐骑：再掷出 ${d}，一共走 ${steps} 格`, { kind: 'roll', dice: [d], seat: p.seat });
         }
-        const sp = p.spells.find((c) => c.id === 'speed');
+        const sp = g.castable(p, 'speed');
         if (first && sp && canCastNow(g, p) && (yield* g.yesNo(p.seat, `要不要施放【疾速】，再掷 1 颗骰加到 ${steps} 上？`, '施放', '不用', [-0.2, 0], { resp: { src: 'speed', stakes: 'blind' } })) && (yield* castSpell(g, p, sp))) {
           const d = g.d6();
           steps += d;
@@ -828,18 +840,17 @@ register({
         }
         return steps;
       },
+      // “随时”可用的牌（R10）：三种药剂、毁灭之杖、德鲁伊法杖、圣约瑟芬
+      anyTime: anyReaper,
+      anyTimeAction: useReaper,
       turnMenu(g, p) {
         const opts: Option[] = [];
         for (const o of p.objects) {
           if (kindOf(o.id) === 'casket') opts.push({ v: 'use:' + o.uid, label: '打开宝匣', rate: 0.2 });
-          if (['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom'].includes(kindOf(o.id))) opts.push({ v: 'use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: 0.25 });
           if (o.id === 'concealed_pouch') opts.push({ v: 'pouch', label: p.objects.some((x) => x.pouched) ? '更换暗袋里的物品' : '把一件物品藏进暗袋', rate: p.objects.some((x) => x.pouched) ? -1 : 0.1 });
-          if (o.id === 'rod_of_ruin' && g.others(p).some((q) => q.str || q.craft)) opts.push({ v: 'use:' + o.uid, label: '使用【毁灭之杖】', rate: 0.1 });
           if (o.id === 'hearth_rune' && p.char && ring(p.space)) opts.push({ v: 'use:' + o.uid, label: '用【归乡符文】传送回起始格', rate: -0.3 });
-          if (o.id === 'druid_staff' && p.alignTurn !== g.s.turn) for (const a of ['good', 'neutral', 'evil'] as const) if (a !== p.align) opts.push({ v: 'align:' + a, label: `用【德鲁伊法杖】改为${a === 'good' ? '善良' : a === 'evil' ? '邪恶' : '中立'}`, rate: -0.5 });
         }
         for (const f of p.followers) {
-          if (f.id === 'st_josephine' && p.lives < lifeValue(p)) opts.push({ v: 'use:' + f.uid, label: '请【圣约瑟芬】治疗', rate: p.lives <= 2 ? 0.8 : -0.2 });
           if (f.id === 'colossus' && g.s.spaces[p.space].cards.some((c) => CARD[c.id]?.type === 'place')) opts.push({ v: 'use:' + f.uid, label: '让【巨像】碾碎这里的地点', rate: -0.5 });
           if (f.id === 'genie' && f.held?.length) for (const id of new Set(f.held)) if (REG_START.has(id)) opts.push({ v: `genie:${f.uid}:${id}`, label: `让灯神施放【${cardName(id)}】`, rate: 0 });
         }
@@ -889,37 +900,6 @@ register({
             }
             return true;
           }
-          case 'elixir_of_destiny':
-          case 'elixir_of_might':
-          case 'elixir_of_wisdom': {
-            drop();
-            const [d] = yield* g.roll(p, 1, cardName(o.id), { rate: (x) => (x[0] === 1 ? -1 : x[0] === 6 ? 1 : 0.5) });
-            if (d === 1) yield* g.loseLife(p, 1, '药剂有毒');
-            else {
-              const n = d === 6 ? 2 : 1;
-              if (kindOf(o.id) === 'elixir_of_destiny') g.gainFate(p, n);
-              else if (kindOf(o.id) === 'elixir_of_might') g.gainStr(p, n);
-              else yield* g.gainCraft(p, n);
-            }
-            return true;
-          }
-          case 'rod_of_ruin': {
-            const qs = g.others(p).filter((q) => q.str || q.craft);
-            const t = g.p(Number(yield* g.ask(p.seat, 'target', '毁灭之杖：选一个目标', qs.map((q) => ({ v: String(q.seat), label: `${q.name}（获得的力量 ${q.str}、技巧 ${q.craft}）`, rate: (q.str + q.craft) / 4 })))));
-            const how = yield* g.ask(p.seat, 'choice', `让 ${t.name} 失去什么？`, [
-              { v: 'str', label: '2 点力量', rate: t.str / 2 },
-              { v: 'craft', label: '2 点技巧', rate: t.craft / 2 },
-              { v: 'both', label: '力量、技巧各 1 点', rate: Math.min(t.str, 1) * 0.5 + Math.min(t.craft, 1) * 0.5 },
-            ]);
-            drop();
-            if (how === 'str') g.loseStr(t, 2);
-            else if (how === 'craft') yield* g.loseCraft(t, 2);
-            else {
-              g.loseStr(t, 1);
-              yield* g.loseCraft(t, 1);
-            }
-            return true;
-          }
           case 'hearth_rune': {
             const home = CHAR_START(p);
             p.objects = p.objects.filter((x) => x !== o);
@@ -928,10 +908,6 @@ register({
             g.moveTo(p, home, '用归乡符文回');
             return 'land';
           }
-          case 'st_josephine':
-            drop();
-            g.heal(p);
-            return true;
           case 'colossus':
             for (const c of [...g.s.spaces[p.space].cards]) if (CARD[c.id]?.type === 'place') {
               removeCard(g, p.space, c);
@@ -962,4 +938,98 @@ register({
 const REG_START = new Set(['acquisition', 'alchemy', 'destroy_magic', 'divination', 'hex', 'mesmerism', 'temporal_warp', 'healing', 'nullify', 'random', 'blessed', 'enrich', 'enchant_blade', 'water_walking', 'barrier', 'displacement']);
 
 const CHAR_START = (p: Player) => (p.char ? CHARACTER[p.char].start : p.space);
-const CHAR_FATE = (p: Player) => (p.char ? CHARACTER[p.char].fate : 0);
+
+const ELIXIRS = ['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom'];
+/** 毁灭之杖能选的目标：有力量 / 技巧标记的其他角色（魔法护壳里的角色不受魔法物品影响） */
+const rodTargets = (g: Game, p: Player) => g.others(p).filter((q) => (q.str || q.craft) && !q.shell);
+/** 领先程度：在王冠上、内域里的角色最值得削弱 */
+const leadOf = (q: Player) => (q.space === 'crown' ? 1 : regionOf(q.space) === 'inner' ? 0.5 : -0.4);
+
+/**
+ * “随时”可用的收割者牌在各时点的选项。回合开始照旧都能用；战斗前喝力量 / 智慧药剂、用毁灭之杖削弱对手；
+ * 别人回合开始时可以用毁灭之杖削弱他；即将失去最后 1 条生命时可以请圣约瑟芬先治疗
+ */
+function anyReaper(g: Game, p: Player, a: AnyAt): Option[] {
+  const out: Option[] = [];
+  const magic = magicUsable(g.s) && !p.shell;
+  for (const o of p.objects) {
+    const k = kindOf(o.id);
+    if (magic && ELIXIRS.includes(k)) {
+      const fits = a.at === 'battle' && (k === 'elixir_of_might' ? !a.psychic : k === 'elixir_of_wisdom' && a.psychic);
+      const rate = a.at === 'start' ? 0.25 : fits ? 0.35 : a.at === 'afterMove' || a.at === 'battle' ? -0.2 : null;
+      if (rate !== null) out.push({ v: `any:${o.id}:drink:${o.uid}`, label: `喝下【${cardName(o.id)}】`, rate, uses: 'object' });
+    }
+    if (magic && o.id === 'rod_of_ruin' && rodTargets(g, p).length) {
+      let rate: number | null = null;
+      if (a.at === 'start') rate = 0.1;
+      else if (a.at === 'battle' && a.vs && 'seat' in a.vs) rate = rodTargets(g, p).includes(a.vs) ? 0.4 : null;
+      else if (a.at === 'other') rate = rodTargets(g, p).includes(a.active) ? leadOf(a.active) - 0.1 : null;
+      if (rate !== null) out.push({ v: `any:rod_of_ruin:rod:${o.uid}`, label: '使用【毁灭之杖】', rate, uses: 'object' });
+    }
+    if (magic && o.id === 'druid_staff' && a.at === 'start' && p.alignTurn !== g.s.turn) {
+      for (const al of ['good', 'neutral', 'evil'] as const) if (al !== p.align) out.push({ v: `any:druid_staff:align:${al}`, label: `用【德鲁伊法杖】改为${al === 'good' ? '善良' : al === 'evil' ? '邪恶' : '中立'}`, rate: -0.5, uses: 'object' });
+    }
+  }
+  for (const f of p.followers) {
+    if (f.id !== 'st_josephine' || p.lives >= lifeValue(p)) continue;
+    const rate = a.at === 'start' ? (p.lives <= 2 ? 0.8 : -0.2) : a.at === 'lethal' ? 1 : a.at === 'afterMove' ? -0.2 : null;
+    if (rate !== null) out.push({ v: `any:st_josephine:heal:${f.uid}`, label: '请【圣约瑟芬】治疗', rate, uses: 'follower' });
+  }
+  return out;
+}
+
+function* useReaper(g: Game, p: Player, v: string, a: AnyAt): Gen<boolean> {
+  const [, src, act, x] = v.split(':');
+  if (!['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom', 'rod_of_ruin', 'druid_staff', 'st_josephine'].some((id) => kindOf(src) === id)) return false;
+  if (act === 'align') {
+    g.setAlign(p, x as Player['align']);
+    return true;
+  }
+  const o = [...p.objects, ...p.followers].find((y) => String(y.uid) === x);
+  if (!o) return true;
+  const drop = () => {
+    p.objects = p.objects.filter((y) => y !== o);
+    p.followers = p.followers.filter((y) => y !== o);
+    g.discard(o, p);
+  };
+  if (act === 'drink') {
+    drop();
+    const [d] = yield* g.roll(p, 1, cardName(o.id), { rate: (z) => (z[0] === 1 ? -1 : z[0] === 6 ? 1 : 0.5) });
+    if (d === 1) yield* g.loseLife(p, 1, '药剂有毒');
+    else {
+      const n = d === 6 ? 2 : 1;
+      if (kindOf(o.id) === 'elixir_of_destiny') g.gainFate(p, n);
+      else if (kindOf(o.id) === 'elixir_of_might') g.gainStr(p, n);
+      else yield* g.gainCraft(p, n);
+    }
+    return true;
+  }
+  if (act === 'rod') {
+    const qs = rodTargets(g, p);
+    if (!qs.length) return true;
+    // 战斗前优先对手，别人回合开始时优先当前角色
+    const focus = a.at === 'battle' && a.vs && 'seat' in a.vs ? a.vs : a.at === 'other' ? a.active : null;
+    const t = g.p(Number(yield* g.ask(p.seat, 'target', '毁灭之杖：选一个目标', qs.map((q) => ({ v: String(q.seat), label: `${q.name}（获得的力量 ${q.str}、技巧 ${q.craft}）`, rate: (q.str + q.craft) / 4 + (q === focus ? 1 : 0) })))));
+    const psy = a.at === 'battle' ? a.psychic : t.craft > t.str;
+    const how = yield* g.ask(p.seat, 'choice', `让 ${t.name} 失去什么？`, [
+      { v: 'str', label: '2 点力量', rate: Math.min(t.str, 2) / 2 + (a.at === 'battle' && !psy ? 0.5 : 0) },
+      { v: 'craft', label: '2 点技巧', rate: Math.min(t.craft, 2) / 2 + (a.at === 'battle' && psy ? 0.5 : 0) },
+      { v: 'both', label: '力量、技巧各 1 点', rate: Math.min(t.str, 1) * 0.5 + Math.min(t.craft, 1) * 0.5 },
+    ]);
+    drop();
+    if (how === 'str') g.loseStr(t, 2);
+    else if (how === 'craft') yield* g.loseCraft(t, 2);
+    else {
+      g.loseStr(t, 1);
+      yield* g.loseCraft(t, 1);
+    }
+    return true;
+  }
+  if (act === 'heal') {
+    drop();
+    g.heal(p);
+    g.log('圣约瑟芬升天而去', { seat: p.seat });
+    return true;
+  }
+  return true;
+}

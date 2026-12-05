@@ -16,8 +16,9 @@ import { REG, register } from '../registry';
 import { banned, enemyValue, foeRule, type Foe } from '../combat';
 import { drawCards, encounterPhase, fightGroup, itemValue, resolveCards, spaceEffect } from '../encounter';
 import { missTurn, resolveEvent } from '../effects';
-import { barriers, destinations, mustStop, pickSpace, regionSpaces } from '../turn';
+import { barriers, destinations, mustStop, pickSpace, regionSpaces, type Dest } from '../turn';
 import { castFromMenu, nullifyEffect, randomEffect, spellMenu } from '../spells';
+import { anyTimeWindow } from '../anytime';
 
 const on = (g: Game) => g.s.options.packs.includes('firelands');
 const spacesOfKind = (g: Game, kind: string) => SPACES.filter((s) => s.kind === kind && g.s.spaces[s.id]).map((s) => s.id);
@@ -77,6 +78,13 @@ function burnTop(g: Game, n: number) {
 }
 /** 让角色焚毁自己的 1 张牌（物品 / 随从 / 法术），由他选择 */
 function* burnOwn(g: Game, p: Player, what: ('object' | 'follower' | 'spell')[], prompt: string): Gen<boolean> {
+  const burnable = () => [
+    ...(what.includes('object') ? p.objects : []),
+    ...(what.includes('follower') ? p.followers.filter((f) => f.id !== 'cursed_by_a_hag') : []),
+    ...(what.includes('spell') ? p.spells : []),
+  ].filter((c) => !isFireproof(c.id) && !ownerProof(g, p, ['object', 'magic'].includes(CARD[c.id]?.type) ? 'object' : 'other'));
+  // 灭火术、寒冬之油（随时）：牌要被焚毁之前可以先用
+  if (burnable().length) yield* fireWard(g, p, what.length === 1 && what[0] === 'object' ? 'object' : 'other');
   const list = [
     ...(what.includes('object') ? p.objects : []),
     ...(what.includes('follower') ? p.followers.filter((f) => f.id !== 'cursed_by_a_hag') : []),
@@ -92,6 +100,10 @@ function* burnOwn(g: Game, p: Player, what: ('object' | 'follower' | 'spell')[],
   yield* g.fixObjects(p);
   yield* g.fixSpells(p);
   return true;
+}
+/** 灭火术、寒冬之油（随时）：q 的牌要被焚毁 / q 要因火域标记失去生命之前，给他一次机会先用 */
+function* fireWard(g: Game, q: Player | null, what: 'object' | 'other' | 'life'): Gen {
+  if (q && alive(q) && on(g)) yield* anyTimeWindow(g, [q], { at: 'fire', what });
 }
 function bumpShapeshifter(g: Game) {
   for (const st of Object.values(g.s.spaces)) for (const c of st.cards) if (c.id === 'ifrit_shapeshifter') c.n = (c.n ?? 0) + 1;
@@ -210,7 +222,7 @@ register({
     },
     end_crown_of_flame: {
       id: 'end_crown_of_flame', pack: 'firelands', name: '烈焰王冠', hiddenOnly: true,
-      text: '翻开它的人戴上烈焰王冠，内域的人都被传送出去，之后不能进入内域。戴着王冠的人遇到别人时可以把它传过去；他每回合开始失去 1 条生命，并焚毁 1 名随从、1 件物品、1 个法术；他被杀死时王冠交给左边的人。最后存活的角色获胜。',
+      text: '翻开它的人戴上烈焰王冠，内域的人都被传送出去，之后不能进入内域。戴着王冠的人进入有别人的格子时可以停下，把它交给那一格的人；他每回合开始失去 1 条生命，并焚毁 1 名随从、1 件物品、1 个法术；他被杀死时王冠交给左边的人。最后存活的角色获胜。',
       *crownArrive(g, p) {
         g.s.ext.noInner = true;
         g.s.ext.flameCrown = p.seat;
@@ -232,6 +244,8 @@ register({
       *crownTurn() {
         return true;
       },
+      // AI：戴着王冠时，有别的角色的格子格外值得去（停下就能把王冠交出去）
+      aiSpace: (g, p, space) => (g.s.ext.flameCrown === p.seat && g.others(p).some((q) => q.space === space) ? 1.5 : 0),
     },
   },
 
@@ -656,9 +670,12 @@ register({
     desolation: { when: ['start'], rate: -0.1, *cast(g, p) { yield* placeTerrain(g, p, yield* pickSpace(g, p, regionSpaces(p.space), '荒芜术：选哪一格？'), ['desert', 'ruins']); } },
     upheaval: { when: ['start'], rate: -0.1, *cast(g, p) { yield* placeTerrain(g, p, yield* pickSpace(g, p, regionSpaces(p.space), '地壳隆起：选哪一格？'), ['crags', 'hills']); } },
     verdant_growth: { when: ['start'], rate: -0.1, *cast(g, p) { yield* placeTerrain(g, p, yield* pickSpace(g, p, regionSpaces(p.space), '草木疯长：选哪一格？'), ['forest', 'woods']); } },
+    // 随时施放（L33）：回合开始、移动后的菜单里，以及自己的牌要被焚毁、要因火域标记失去生命之前（别人回合里也行）
     extinguish: {
-      when: ['start'],
+      when: ['start', 'afterMove'],
       rate: 0.2,
+      rateNow: (g, p) => (fire(g)[p.space] ? 0.3 : -0.2),
+      any: (g, p, a) => (a.at === 'fire' ? 0.8 : null),
       *cast(g, p) {
         g.s.ext[`extinguish${p.seat}`] = g.s.turn;
         g.log(`${p.name} 到下回合开始前都不怕火`, { seat: p.seat });
@@ -713,10 +730,10 @@ register({
         const list = g.others(p).filter((q) => q.spells.length > 0 && !spellImmune(g.s, q));
         if (!list.length) return;
         const t = list.length === 1 ? list[0] : g.p(Number(yield* g.ask(p.seat, 'target', '焚咒术：让谁随机焚毁 1 个法术？', list.map((q) => ({ v: String(q.seat), label: q.name, rate: q.spells.length / 3 })))));
-        scorchRandom(g, t);
+        yield* scorchRandom(g, t);
       },
       *castOn(g, p, t) {
-        scorchRandom(g, t);
+        yield* scorchRandom(g, t);
       },
     },
     suleimans_command: {
@@ -800,7 +817,7 @@ register({
           g.discard(s);
           g.gainFate(p, 1);
         }
-        if (p.objects.some((o) => o.id === 'wand_of_cinders') && magicUsable(g.s) && p.spells.length && (yield* g.yesNo(p.seat, '余烬魔杖：要不要焚毁 1 个法术，再抽 1 个？', '换', '不换', [-0.1, 0], { resp: { src: 'wand_of_cinders' } }))) {
+        if (p.objects.some((o) => o.id === 'wand_of_cinders') && magicUsable(g.s, {}, p) && p.spells.length && (yield* g.yesNo(p.seat, '余烬魔杖：要不要焚毁 1 个法术，再抽 1 个？', '换', '不换', [-0.1, 0], { resp: { src: 'wand_of_cinders' } }))) {
           const s = yield* pickOwnSpell(g, p, '余烬魔杖：焚毁哪个法术？');
           p.spells = p.spells.filter((x) => x !== s);
           if (!burn(g, s, p)) g.discard(s);
@@ -829,6 +846,8 @@ register({
         if (!on(g) || !alive(p)) return;
         // 火域标记：在着火的格子结束回合要失去生命
         const n = fire(g)[p.space] ?? 0;
+        // 灭火术（随时）：要因火域标记失去生命之前可以先施放
+        if (n && !hasObj(p, 'ifrit_cloak') && g.s.ext[`extinguish${p.seat}`] === undefined) yield* fireWard(g, p, 'life');
         if (n && !hasObj(p, 'ifrit_cloak') && g.s.ext[`extinguish${p.seat}`] === undefined) yield* g.loseLife(p, spreading(g) ? n : 1, '火域之火');
         if (!alive(p)) return;
         // 皇家石匠：移除废墟，或付 1 金币放墓地 / 礼拜堂
@@ -872,9 +891,24 @@ register({
       },
       *moveRoll(g, p, steps) {
         // 燎原大火：掷完移动骰、移动之前施放
-        const c = p.spells.find((x) => x.id === 'conflagration');
+        const c = g.castable(p, 'conflagration');
         if (c && canCastNow(g, p)) yield* conflagration(g, p, c);
         return steps;
+      },
+      // 寒冬之油（随时，L33）：回合开始菜单里，以及物品要被焚毁之前（别人回合里也行）
+      anyTime(g, p, a) {
+        const o = p.objects.find((x) => x.id === 'winter_oil');
+        if (!o || !on(g) || g.s.ext[`winterOil${p.seat}`] === g.s.turn) return [];
+        const rate = a.at === 'start' ? -0.6 : a.at === 'fire' && a.what !== 'life' ? 0.8 : null;
+        return rate === null ? [] : [{ v: `any:winter_oil:oil:${o.uid}`, label: '寒冬之油：本回合物品防火', rate, uses: 'object' }];
+      },
+      *anyTimeAction(g, p, v) {
+        if (!v.startsWith('any:winter_oil:')) return false;
+        const o = p.objects.find((x) => String(x.uid) === v.split(':')[3]);
+        g.s.ext[`winterOil${p.seat}`] = g.s.turn;
+        g.log(`${p.name} 抹上寒冬之油，本回合物品都不怕火`, { seat: p.seat });
+        if (o) parkTrinket(g, p, o);
+        return true;
       },
       turnMenu(g, p) {
         const opts: Option[] = [];
@@ -882,11 +916,10 @@ register({
         for (const o of p.objects) {
           if (o.id === 'taweez_amulet' && fire(g)[p.space]) opts.push({ v: 'fl:taweez:' + o.uid, label: '弃掉塔维兹护身符，扑灭脚下的火', rate: 0.5 });
           if (o.id === 'dousing_rod' && fire(g)[p.space]) opts.push({ v: 'fl:rod:' + o.uid, label: '用探水杖扑灭脚下 1 个火域标记', rate: 0.5 });
-          if (o.id === 'magic_shovel' && magicUsable(g.s) && p.lives > 1 && terrainOk(g, p.space) && !['hills', 'fields', 'plains'].includes(spaceAt(g.s, p.space).kind)) opts.push({ v: 'fl:shovel:' + o.uid, label: '魔法铲：失去 1 条生命，把这里变成丘陵 / 田野 / 平原', rate: -0.6 });
-          if (o.id === 'atlas_of_al_balkhi' && magicUsable(g.s) && p.fate > 0 && regionSpaces(p.space).some((x) => fire(g)[x] || terrainMap(g)[x])) opts.push({ v: 'fl:atlas:' + o.uid, label: '巴尔希地图集：花 1 点命运挪动本区域的地形牌和 / 或火域标记', rate: 0 });
-          if (o.id === 'winter_oil') opts.push({ v: 'fl:oil:' + o.uid, label: '寒冬之油：本回合物品防火', rate: -0.6 });
+          if (o.id === 'magic_shovel' && magicUsable(g.s, {}, p) && p.lives > 1 && terrainOk(g, p.space) && !['hills', 'fields', 'plains'].includes(spaceAt(g.s, p.space).kind)) opts.push({ v: 'fl:shovel:' + o.uid, label: '魔法铲：失去 1 条生命，把这里变成丘陵 / 田野 / 平原', rate: -0.6 });
+          if (o.id === 'atlas_of_al_balkhi' && magicUsable(g.s, {}, p) && p.fate > 0 && regionSpaces(p.space).some((x) => fire(g)[x] || terrainMap(g)[x])) opts.push({ v: 'fl:atlas:' + o.uid, label: '巴尔希地图集：花 1 点命运挪动本区域的地形牌和 / 或火域标记', rate: 0 });
           // 魔法地图：代替掷骰，传送到另一个同名格
-          if (o.id === 'enchanted_map' && magicUsable(g.s) && !p.enslaved && !['inner', 'crown'].includes(regionOf(p.space)) && sameName(g, p.space).length) opts.push({ v: 'fl:map', label: `魔法地图：传送到另一个${spaceAt(g.s, p.space).name}`, rate: -0.1 });
+          if (o.id === 'enchanted_map' && magicUsable(g.s, {}, p) && !p.enslaved && !['inner', 'crown'].includes(regionOf(p.space)) && sameName(g, p.space).length) opts.push({ v: 'fl:map', label: `魔法地图：传送到另一个${spaceAt(g.s, p.space).name}`, rate: -0.1 });
           const bo = bottleOption(g, p, o);
           if (bo) opts.push(bo);
         }
@@ -941,10 +974,6 @@ register({
           case 'dalign':
             disguiseAlign(g, p, x as Player['align']);
             return true;
-          case 'oil':
-            g.s.ext[`winterOil${p.seat}`] = g.s.turn;
-            if (o) parkTrinket(g, p, o);
-            return true;
           case 'stay':
             p.fate--;
             g.s.ext[`nomadStay${p.seat}`] = g.s.round;
@@ -975,8 +1004,8 @@ register({
         const rw = g.s.ext.pvpReward as { w: number; l: number; psychic: boolean } | undefined;
         if (!loser || !rw || rw.w !== p.seat || rw.l !== loser.seat) return;
         delete g.s.ext.pvpReward;
-        if (!rw.psychic && hasObj(p, 'inferno_spear') && magicUsable(g.s) && alive(loser)) yield* burnOwn(g, loser, ['object'], '炼狱之矛：焚毁你的哪件物品？');
-        if (hasObj(p, 'firelands_scourge') && magicUsable(g.s) && alive(loser)) yield* burnOwn(g, loser, ['follower'], '火域之鞭：焚毁你的哪名随从？');
+        if (!rw.psychic && hasObj(p, 'inferno_spear') && magicUsable(g.s, {}, p) && alive(loser) && !loser.shell) yield* burnOwn(g, loser, ['object'], '炼狱之矛：焚毁你的哪件物品？');
+        if (hasObj(p, 'firelands_scourge') && magicUsable(g.s, {}, p) && alive(loser) && !loser.shell) yield* burnOwn(g, loser, ['follower'], '火域之鞭：焚毁你的哪名随从？');
       },
       *fightResult(g, p, result, psychic, vs) {
         if (result === 'lose' && vs) {
@@ -987,7 +1016,7 @@ register({
             g.log(`${p.name} 的【伊夫利特斗篷】被伊夫利特夺走了`, { seat: p.seat });
           }
           // 烈火报复：落败时施放（即使会被杀死）
-          const fr = p.spells.find((c) => c.id === 'fiery_retribution');
+          const fr = g.castable(p, 'fiery_retribution');
           if (fr && canCastNow(g, p)) {
             const q = 'seat' in vs ? (vs as Player) : null;
             const rate = (p.lives <= 1 ? 0.6 : -0.6) + (q && q.lives <= 2 ? 0.6 : 0) + (!q && (vs as Foe).cards?.some((c) => !isFireproof(c.id)) && enemyValue((vs as Foe).cards![0]) >= 6 ? 0.2 : 0);
@@ -1033,9 +1062,30 @@ register({
         }
         return false;
       },
+      // 烈焰王冠（L33）：戴冠者掷骰移动途经有别的角色的格子时可以停下（同寻宝人）……
+      moreDests(g, p, steps) {
+        if (g.s.ext.flameCrown !== p.seat || steps <= 1) return [];
+        const out: Dest[] = [];
+        for (let k = 1; k < steps; k++) {
+          for (const d of destinations(p.space, k, false, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!d.portal && g.others(p).some((q) => q.space === d.space)) out.push(d);
+        }
+        return out;
+      },
+      // ……进入有别的角色的格子、结束移动时，可以把王冠交给该格的另一名角色（之后照常遭遇）
+      *afterMove(g, p) {
+        if (g.s.ext.flameCrown !== p.seat || !alive(p)) return;
+        const here = g.others(p).filter((q) => q.space === p.space);
+        if (!here.length) return;
+        const v = yield* g.ask(p.seat, 'choice', '烈焰王冠：要不要把王冠交给这一格的另一名角色？', [
+          { v: 'keep', label: '留着', rate: -1 },
+          ...here.map((q) => ({ v: String(q.seat), label: `交给 ${q.name}`, rate: 1 + (q.lives <= 1 ? 0.2 : 0) })),
+        ], { spaces: [p.space], resp: { def: 'keep', src: 'end_crown_of_flame' } });
+        if (v === 'keep') return;
+        const q = g.p(Number(v));
+        g.s.ext.flameCrown = q.seat;
+        g.log(`${p.name} 把烈焰王冠交给了 ${q.name}`, { kind: 'warn', seat: p.seat });
+      },
       *afterPvp(g, a, b) {
-        // 烈焰王冠：戴冠者遇到别人时可以把王冠传过去
-        if (g.s.ext.flameCrown === a.seat && alive(b) && (yield* g.yesNo(a.seat, `要不要把烈焰王冠塞给 ${b.name}？`, '传过去', '留着', [1, -1], { resp: { src: 'end_crown_of_flame' } }))) g.s.ext.flameCrown = b.seat;
         // 喀新风弯刀：战斗中战胜角色后移动 1 格并遭遇（遭遇角色之后回合本该结束，这里就地结算新格）
         if (g.s.ext.pvpWin === a.seat) {
           delete g.s.ext.pvpWin;
@@ -1105,7 +1155,7 @@ register({
         const sub = CARD[c.id]?.sub;
         // 苏莱曼封印：自动击败灵体或元素
         const seal = p.objects.find((o) => o.id === 'suleimans_seal');
-        if (seal && magicUsable(g.s) && (sub === 'spirit' || sub === 'elemental') && (yield* g.yesNo(p.seat, `苏莱曼封印：要不要直接击败【${cardName(c.id)}】？`, '封印', '战斗', [0.6, 0], { resp: { src: 'suleimans_seal' } }))) {
+        if (seal && magicUsable(g.s, {}, p) && (sub === 'spirit' || sub === 'elemental') && (yield* g.yesNo(p.seat, `苏莱曼封印：要不要直接击败【${cardName(c.id)}】？`, '封印', '战斗', [0.6, 0], { resp: { src: 'suleimans_seal' } }))) {
           removeAt(g, p.space, c);
           p.trophies.push(c);
           parkTrinket(g, p, seal);
@@ -1115,7 +1165,7 @@ register({
         if (sub === 'elemental' && hasObj(p, 'taweez_amulet') && !(yield* g.yesNo(p.seat, `【${cardName(c.id)}】不会攻击你：要不要攻击它？`, '攻击', '不理它', [enemyValue(c) < strength(g.s, p, { battle: true }) ? 0.3 : -0.3, 0]))) return 'skip';
         // 黄铜瓶：把灵体或元素收进瓶里
         const bottle = p.objects.find((o) => o.id === 'brass_bottle' && !o.on?.length);
-        if (bottle && magicUsable(g.s) && (sub === 'spirit' || sub === 'elemental') && (yield* g.yesNo(p.seat, `黄铜瓶：要不要把【${cardName(c.id)}】收进瓶里？`, '收进去', '战斗', [0.4, 0], { resp: { src: 'brass_bottle' } }))) {
+        if (bottle && magicUsable(g.s, {}, p) && (sub === 'spirit' || sub === 'elemental') && (yield* g.yesNo(p.seat, `黄铜瓶：要不要把【${cardName(c.id)}】收进瓶里？`, '收进去', '战斗', [0.4, 0], { resp: { src: 'brass_bottle' } }))) {
           removeAt(g, p.space, c);
           bottle.on = [c];
           return 'skip';
@@ -1132,12 +1182,12 @@ register({
           const theirs = foe ? foe.value : psychic ? craft(g.s, vs as Player, { psychic: true }) : strength(g.s, vs as Player, { battle: true });
           const rate = theirs > mine ? 0.6 : -0.3;
           if (disguised(g, p)) opts.push({ v: 'fl:disguise', label: '回避（伪装术）', rate });
-          else if (p.spells.some((c) => c.id === 'disguise') && canCastNow(g, p) && !ctx?.glade) opts.push({ v: 'fl:disguise', label: '施放【伪装术】回避', rate: rate - 0.2, uses: 'spell' });
+          else if (g.castable(p, 'disguise') && canCastNow(g, p) && !ctx?.glade) opts.push({ v: 'fl:disguise', label: '施放【伪装术】回避', rate: rate - 0.2, uses: 'spell' });
         }
         // 黄铜瓶：法术弃牌堆顶是战斗法术时，弃掉瓶中的敌人来施放
         const bottle = p.objects.find((o) => o.id === 'brass_bottle' && o.on?.length);
         const top = g.s.spellDiscard[g.s.spellDiscard.length - 1];
-        if (bottle && top && magicUsable(g.s, ctx) && !tags.includes('bottle') && bottleCanCast(g, p)) {
+        if (bottle && top && magicUsable(g.s, ctx, p) && !tags.includes('bottle') && bottleCanCast(g, p)) {
           const def = REG.spell[top];
           const ok = top === 'psionic_blast' ? !psychic : !!def?.battle && def.when.includes('battle') && (!def.usable || def.usable(g, p, vs)) && !(ctx?.noProxy && def.proxy);
           if (ok) opts.push({ v: 'fl:bottle', label: `黄铜瓶：弃掉瓶中的【${cardName(bottle.on![0].id)}】，施放【${cardName(top)}】`, rate: def?.rate ?? 0.2, uses: 'object' });
@@ -1148,14 +1198,14 @@ register({
         // 伪装术：被偷窃、蛊惑等能力针对时也可以回避（谕令王冠上不行）
         if (!on(g) || ['inner', 'crown'].includes(regionOf(b.space))) return [];
         if (disguised(g, b)) return [{ v: 'fl:dodge', label: '回避（伪装术）', rate: 0.5 }];
-        if (b.spells.some((c) => c.id === 'disguise') && canCastNow(g, b)) return [{ v: 'fl:dodge', label: '施放【伪装术】回避', rate: 0.2 }];
+        if (g.castable(b, 'disguise') && canCastNow(g, b)) return [{ v: 'fl:dodge', label: '施放【伪装术】回避', rate: 0.2 }];
         void a;
         return [];
       },
       *evadeAction(g, b, a, v) {
         if (v !== 'fl:dodge') return null;
         if (!disguised(g, b)) {
-          if (!(yield* castSpell(g, b, b.spells.find((x) => x.id === 'disguise')!))) return false;
+          if (!(yield* castSpell(g, b, g.castable(b, 'disguise')!))) return false;
           disguise(g, b);
         }
         return true;
@@ -1163,7 +1213,7 @@ register({
       *fightAction(g, p, v, psychic, vs, tags) {
         if (v === 'fl:disguise') {
           if (!disguised(g, p)) {
-            const c = p.spells.find((x) => x.id === 'disguise')!;
+            const c = g.castable(p, 'disguise')!;
             if (!(yield* castSpell(g, p, c))) return {};
             disguise(g, p);
           }
@@ -1253,7 +1303,7 @@ register({
         // 战斗中对手禁止用物品（克雷尔）时，神灯、弯刀都不能用
         const r = foeRule(fight?.vs);
         const lamp = banned(r, 'object') ? undefined : p.objects.find((o) => o.id === 'magic_lamp' && (o.n ?? 0) > 0);
-        if (lamp && magicUsable(g.s) && dice.length && (rate ? !isBest(dice, rate) : why === '移动')) {
+        if (lamp && magicUsable(g.s, {}, p) && dice.length && (rate ? !isBest(dice, rate) : why === '移动')) {
           const opts: Option[] = [{ v: 'keep', label: '不用神灯', rate: rate ? rate(dice) : 0 }];
           const seen = new Set<number>();
           dice.forEach((d, i) => {
@@ -1363,7 +1413,7 @@ register({
         return yield* jinBind(g, caster, target, id);
       },
       counterSpell(g, q) {
-        return q.spells.find((c) => c.id === 'spell_scorch');
+        return g.castable(q, 'spell_scorch');
       },
       *afterCounter(g, caster, by, id) {
         // 焚咒术：被抵消的法术焚毁（不进弃牌堆）
@@ -1490,8 +1540,9 @@ function disguiseAlign(g: Game, p: Player, a: Player['align']) {
 }
 
 /** 焚咒术：迫使一名角色随机焚毁 1 个法术 */
-function scorchRandom(g: Game, t: Player) {
+function* scorchRandom(g: Game, t: Player): Gen {
   if (!t.spells.length) return;
+  yield* fireWard(g, t, 'other');
   const s = t.spells[g.rand(t.spells.length)];
   if (!burn(g, s, t)) return void g.log(`${t.name} 的法术不怕火`, { seat: t.seat });
   t.spells = t.spells.filter((x) => x !== s);
@@ -1540,7 +1591,9 @@ function* conflagration(g: Game, p: Player, c: CardInst): Gen {
     return;
   }
   const q = t.owner!;
+  yield* fireWard(g, q, ['object', 'magic'].includes(CARD[t.card.id]?.type) ? 'object' : 'other');
   if (!q.objects.includes(t.card) && !q.followers.includes(t.card)) return;
+  if (ownerProof(g, q, ['object', 'magic'].includes(CARD[t.card.id]?.type) ? 'object' : 'other')) return void g.log(`${q.name} 的牌不怕火`, { seat: q.seat });
   q.objects = q.objects.filter((x) => x !== t.card);
   q.followers = q.followers.filter((x) => x !== t.card);
   burn(g, t.card, q);
@@ -1562,6 +1615,7 @@ function* retribution(g: Game, p: Player, vs: Foe | Player): Gen {
     return;
   }
   const q = vs as Player;
+  yield* fireWard(g, q, 'other');
   // 由你选他的 1 件物品和 1 名随从，再随机 1 个法术
   const objs = q.objects.filter((o) => !isFireproof(o.id) && !ownerProof(g, q, 'object'));
   if (objs.length) {
@@ -1577,7 +1631,7 @@ function* retribution(g: Game, p: Player, vs: Foe | Player): Gen {
     q.followers = q.followers.filter((x) => x !== f);
     burn(g, f, q);
   }
-  if (q.spells.length) scorchRandom(g, q);
+  if (q.spells.length) yield* scorchRandom(g, q);
   yield* g.fixObjects(q);
   yield* g.fixSpells(q);
   yield* g.loseLife(q, 2, `${p.name} 的烈火报复`);
@@ -1587,7 +1641,7 @@ function* retribution(g: Game, p: Player, vs: Foe | Player): Gen {
 
 /** 黄铜瓶：瓶里有敌人、法术弃牌堆顶是回合开始能施放的法术时，给出菜单项 */
 function bottleOption(g: Game, p: Player, o: CardInst): Option | null {
-  if (o.id !== 'brass_bottle' || !o.on?.length || !magicUsable(g.s)) return null;
+  if (o.id !== 'brass_bottle' || !o.on?.length || !magicUsable(g.s, {}, p)) return null;
   const top = g.s.spellDiscard[g.s.spellDiscard.length - 1];
   if (!top) return null;
   // 借法术菜单判断这个法术此刻能不能施放（瓶子施法不占本回合的施法次数）
@@ -1649,11 +1703,11 @@ function scimitarInUse(g: Game, p: Player): boolean {
   if (!sc.length || isChar(p, 'monk') || isChar(p, 'priest') || isChar(p, 'ancient_oak')) return false;
   const val = (o: CardInst) => (CARD[o.id]?.mods?.battle ?? 0) + (o.enchanted ? 1 : 0);
   const mine = Math.max(...sc.map(val));
-  const better = p.objects.filter((o) => !sc.includes(o) && CARD[o.id]?.sub === 'weapon' && (CARD[o.id].type !== 'magic' || magicUsable(g.s)) && val(o) > mine).length;
+  const better = p.objects.filter((o) => !sc.includes(o) && CARD[o.id]?.sub === 'weapon' && (CARD[o.id].type !== 'magic' || magicUsable(g.s, {}, p)) && val(o) > mine).length;
   return better < (isChar(p, 'warrior') || isChar(p, 'dervish') ? 2 : 1);
 }
 /** 喀新风弯刀：每回合一次，内域以外战斗获胜后可以移动 1 格 */
-const shamshirReady = (g: Game, p: Player) => hasObj(p, 'shamshir_of_khamsin') && magicUsable(g.s) && g.s.ext[`shamshir${p.seat}`] !== g.s.turn;
+const shamshirReady = (g: Game, p: Player) => hasObj(p, 'shamshir_of_khamsin') && magicUsable(g.s, {}, p) && g.s.ext[`shamshir${p.seat}`] !== g.s.turn;
 function* shamshirMove(g: Game, p: Player): Gen<boolean> {
   if (!shamshirReady(g, p) || !alive(p) || ['inner', 'crown'].includes(regionOf(p.space))) return false;
   const dests = walkDests(g, p, 1);
@@ -1665,7 +1719,7 @@ function* shamshirMove(g: Game, p: Player): Gen<boolean> {
 
 /** 烈焰宝珠：抽牌格要抽牌时，可以多抽 1 张（抽完焚毁其中 1 张，见 afterDraw） */
 function* orbAsk(g: Game, p: Player): Gen {
-  if (!hasObj(p, 'orb_of_flames') || !magicUsable(g.s) || g.s.ext.orbFlames === p.seat) return;
+  if (!hasObj(p, 'orb_of_flames') || !magicUsable(g.s, {}, p) || g.s.ext.orbFlames === p.seat) return;
   if (yield* g.yesNo(p.seat, '烈焰宝珠：要不要多抽 1 张牌？（抽完要焚毁其中 1 张）', '多抽', '不抽', [0.1, 0], { resp: { src: 'orb_of_flames' } })) g.s.ext.orbFlames = p.seat;
 }
 
