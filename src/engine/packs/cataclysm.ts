@@ -880,13 +880,13 @@ function* placeOnDraw(g: Game, p: Player, c: CardInst, what: 'object' | 'followe
   g.s.spaces[to].cards.push(c);
   const st = g.s.spaces[to];
   const who = what.startsWith('all') ? g.living() : [p];
-  // 荒木林奴隶贩子：把你的 1 名随从，或任意区域中 1 张正面朝上的陌生人，放到森林（由你选）
+  // 荒木林奴隶贩子：把你的 1 名随从，或任意区域中 1 张正面朝上的怪客，放到森林（由你选）
   if (what === 'any_follower') {
     const strangers: { sp: string; c: CardInst }[] = [];
     for (const [sp, x] of Object.entries(g.s.spaces)) if (sp !== to) for (const y of x.cards) if (!y.jailed && CARD[y.id]?.type === 'stranger') strangers.push({ sp, c: y });
     const opts: Option[] = [
       ...p.followers.map((f) => ({ v: 'f' + f.uid, label: `你的随从【${cardName(f.id)}】`, rate: -0.2 - itemValue(g, p, f) })),
-      ...strangers.map((x) => ({ v: 's' + x.c.uid, label: `${spaceName(x.sp)}的陌生人【${cardName(x.c.id)}】`, rate: 0 })),
+      ...strangers.map((x) => ({ v: 's' + x.c.uid, label: `${spaceName(x.sp)}的怪客【${cardName(x.c.id)}】`, rate: 0 })),
     ];
     if (opts.length) {
       const v = opts.length === 1 ? opts[0].v : yield* g.ask(p.seat, 'drop', `荒木林奴隶贩子：把什么送到${spaceName(to)}？`, opts);
@@ -992,7 +992,7 @@ function oneTalismanAt(g: Game, taker: Player): { card: CardInst; from?: Player;
   return nothing;
 }
 
-/** 奇迹之地：遭遇后可以收走的牌（力量类：敌人、物品、地点；技巧类：事件、陌生人、随从） */
+/** 奇迹之地：遭遇后可以收走的牌（力量类：敌人、物品、地点；技巧类：事件、怪客、随从） */
 const WONDER_STR = ['enemy', 'object', 'magic', 'place'];
 const WONDER_CRAFT = ['event', 'stranger', 'follower'];
 /** 找到刚遭遇过的牌现在在哪，返回把它拿出来的函数（已经不在角色、格子或刚进的弃牌堆里就返回 null） */
@@ -1660,9 +1660,9 @@ register({
   },
 
   stranger: {
-    // 星界幽魂（X12）：从任意弃牌堆（冒险、地下城、城市、高地、林地、先驱者……）选 1 张陌生人放到此格
+    // 星界幽魂（X12）：从任意弃牌堆（冒险、地下城、城市、高地、林地、先驱者……）选 1 张怪客放到此格
     *astral_spirit(g, p, c) {
-      yield* recallFromDiscards(g, p, c, 'stranger', '星界幽魂：要从弃牌堆唤回哪位陌生人？');
+      yield* recallFromDiscards(g, p, c, 'stranger', '星界幽魂：要从弃牌堆唤回哪位怪客？');
     },
     *brakwater_traders(g, p, c) {
       yield* buyFrom(g, p, CATACLYSM_SHOP_PRICES.brakwater_traders, '咸水镇商队');
@@ -1987,7 +1987,7 @@ register({
       },
       *afterDraw(g, p, drawn) {
         if (!on(g)) return;
-        // 发掘宝藏：每抽到 1 件物品放 1 个标记（遭遇事件、拜访陌生人 / 地点见 afterEncounter / visitCard）
+        // 发掘宝藏：每抽到 1 件物品放 1 个标记（遭遇事件、拜访怪客 / 地点见 afterEncounter / visitCard）
         for (const c of drawn) {
           const t = CARD[c.id]?.type;
           if (t === 'object' || t === 'magic') questToken(g, p, 'draw_object');
@@ -2043,7 +2043,7 @@ register({
         if (on(g)) for (const c of cards) if (CARD[c.id]?.type === 'event') questToken(g, p, 'event');
         if (g.s.ending === 'end_lands_of_wonder') yield* wonderTake(g, p, cards, marks);
       },
-      // 人民的捍卫者 / 周游世界：每当你拜访陌生人 / 地点（不论牌是刚抽到的还是早就在格上的）
+      // 人民的捍卫者 / 周游世界：每当你拜访怪客 / 地点（不论牌是刚抽到的还是早就在格上的）
       *visitCard(g, p, c, kind) {
         if (on(g)) questToken(g, p, kind === 'stranger' ? 'stranger_or_denizen' : 'place');
       },
@@ -2606,7 +2606,7 @@ function runeTargets(g: Game, p: Player): string[] {
   return Object.entries(g.s.spaces).filter(([sp, st]) => sp !== p.space
     && (st.cards.some((c) => c.uid !== own && !c.jailed && kindOf(c.id) === 'rune_gate') || ['runes', 'cx_runes'].includes(spaceAt(g.s, sp).kind))).map(([sp]) => sp);
 }
-/** 陌生人顺时针移动 n 格（咸水镇商队、废品商人） */
+/** 怪客顺时针移动 n 格（咸水镇商队、废品商人） */
 function moveCardClockwise(g: Game, from: string, c: CardInst, n: number) {
   const ring = regionSpaces(from);
   if (!ring.length || !g.s.spaces[from].cards.includes(c)) return;
@@ -2634,7 +2634,7 @@ function advDecks(g: Game): AdvDeck[] {
   return (['adventure', 'dungeon', 'city', 'highland', 'woodland'] as AdvDeck[]).filter((d) => d === 'adventure' || packs.includes(d));
 }
 
-/** 星界幽魂 / 星界裂隙：从任意一个弃牌堆挑 1 张陌生人 / 地点放到此格，挑了就弃掉这张牌 */
+/** 星界幽魂 / 星界裂隙：从任意一个弃牌堆挑 1 张怪客 / 地点放到此格，挑了就弃掉这张牌 */
 function* recallFromDiscards(g: Game, p: Player, c: CardInst, type: 'stranger' | 'place', prompt: string): Gen {
   const decks: AdvDeck[] = ['adventure', 'dungeon', 'city', 'highland', 'woodland', 'harbinger', 'nether', 'bridge', 'tunnel'];
   const seen = new Set<string>();

@@ -1,7 +1,7 @@
 // 扩展：The Blood Moon（血月，2012，小盒，无版图）。来源：docs/research-expansions.md Part I。
 //
 // 张数核对（与 R4 规则单组件表、Galakta 波兰语逐张清单、FFG 论坛卡牌清单一致）：
-//   冒险牌堆 adventure：  97 种 / 111 张（事件 18（其中月相事件 16）、敌人 36、陌生人 12、物品 9、魔法物品 12、随从 12、地点 12）
+//   冒险牌堆 adventure：  97 种 / 111 张（事件 18（其中月相事件 16）、敌人 36、怪客 12、物品 9、魔法物品 12、随从 12、地点 12）
 //   法术牌堆 spell：       9 种 /  10 张
 //   时间牌 time：          1 张（双面：白天 / 夜晚）
 //   狼化牌 lycanthrope：   6 张（同一种“狼化者”）+ 狼人规则卡 1 张（同放在 'lycanthrope'，见下）
@@ -121,7 +121,7 @@ const CHART_TEXT = WEREWOLF_CHART.map((t, i) => `（${i === 5 ? '6 或以上' : 
 const ADVENTURE_DECK: CardDef[] = [
   // ---- 月相事件（16） ----
   lunar('aegis_of_daylight', '白昼神盾', 'Aegis of Daylight', 'day', '每当有角色被生物击败，此次攻击视为平局。'),
-  lunar('all_hallows_eve', '万圣夜', 'All Hallows Eve', 'night', '每当有角色拜访陌生人或地点，他可以获得 2 金币。'),
+  lunar('all_hallows_eve', '万圣夜', 'All Hallows Eve', 'night', '每当有角色拜访怪客或地点，他可以获得 2 金币。'),
   lunar('blinding_radiance', '炫目光辉', 'Blinding Radiance', 'day', '角色可以回避敌人，而不攻击它们。'),
   lunar('children_of_the_night', '暗夜之子', 'Children of the Night', 'night', '每当有角色遭遇写有“抽 1 张或更多冒险牌”的格子，他必须比要求多抽 1 张牌。'),
   lunar('divine_retribution', '神罚', 'Divine Retribution', 'day', '每当有角色在自己的回合杀死敌人，他可以额外获得一个回合（每名角色每轮只能这样做一次）。'),
@@ -174,7 +174,7 @@ const ADVENTURE_DECK: CardDef[] = [
   reprint('vampire_bats', 1),
   enemy('vampire_prince_blood_moon', '吸血鬼亲王', 'Vampire Prince', 'spirit', 1, 'craft', 9, `一位傲慢的吸血鬼亲王统治着这一带。若你落败，除失去 1 条生命外，他还会随机杀死你的 1 名随从；若你没有随从，改为额外失去 1 条生命。${HE_REMAINS}`),
 
-  // ---- 陌生人（12） ----
+  // ---- 怪客（12） ----
   stranger('cairn_caretaker', '石冢守墓人', 'Cairn Caretaker', `${STAYS('守墓人')}你可以弃掉任意张你的战利品，每弃掉 1 张获得 1 点力量或技巧。`),
   reprint('cauldron_crone', 1),
   stranger('corpse_collector', '收尸人', 'Corpse Collector', '翻开时，抽 8 张冒险牌，把其中的敌人作为战利品放在此牌上，其余弃掉。每次来访限一次，你可以从此牌上拿走 1 张你选择的战利品。战利品全部被拿走后，弃掉此牌。这些战利品不计入这一格的牌数。'),

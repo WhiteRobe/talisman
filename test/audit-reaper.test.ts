@@ -34,7 +34,7 @@ function drive<T>(g: Game, gen: Gen<T>, pick: (d: Decision) => string | undefine
 const optWith = (d: Decision, text: string) => d.options.find((o) => o.label.includes(text))?.v;
 const rp = REG.hooks.find((h) => h.moveRoll && h.extraDraw) as Required<Pick<Hooks, 'turnStart' | 'spaceVisit' | 'fightMenu'>>;
 
-describe('收割者：事件 / 陌生人 / 地点', () => {
+describe('收割者：事件 / 怪客 / 地点', () => {
   it('狼人：随机选出 1 名随从弃掉，然后以力量 3 攻击你', () => {
     const g = newGame();
     const p = g.s.players[0];

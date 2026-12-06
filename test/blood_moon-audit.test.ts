@@ -121,7 +121,7 @@ describe('血月核对：法术', () => {
   });
 });
 
-describe('血月核对：陌生人', () => {
+describe('血月核对：怪客', () => {
   it('疯狂炼金术士（6）：可以只换一部分力量', () => {
     const g = newGame();
     const p = g.s.players[0];

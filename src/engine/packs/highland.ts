@@ -203,7 +203,7 @@ function* pool(g: Game, p: Player, c: CardInst, what: 'str' | 'craft' | 'fate'):
   }
 }
 
-/** 掷 1 骰的“1 蟾蜍 … 6 回满”类陌生人 */
+/** 掷 1 骰的“1 蟾蜍 … 6 回满”类怪客 */
 function* sixTable(g: Game, p: Player, name: string, fx: (d: number) => Gen): Gen {
   const [d] = yield* g.roll(p, 1, name, { rate: (x) => (x[0] - 3.5) / 3 });
   yield* fx(d);
@@ -541,7 +541,7 @@ register({
     },
   },
 
-  // ---------------- 陌生人 ----------------
+  // ---------------- 怪客 ----------------
   stranger: {
     *astrologer(g, p) {
       if (g.s.ext[`astro${p.seat}`]) return void g.log(`${p.name} 面前已经有一张占星师给的牌了`, { seat: p.seat });

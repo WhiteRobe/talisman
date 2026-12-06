@@ -225,7 +225,7 @@ export function cardThreat(g: Game, p: Player, c: CardInst): number {
   return -0.1;
 }
 
-/** 按遭遇编号结算格上的牌：事件 → 敌人（2、3）→ 陌生人 → 拿取物品 → 地点 */
+/** 按遭遇编号结算格上的牌：事件 → 敌人（2、3）→ 怪客 → 拿取物品 → 地点 */
 export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   const st = g.s.spaces[p.space];
   // 放了斥候隐秘小径标记的牌不遭遇
@@ -277,7 +277,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
       if (mind.length) yield* fightGroup(g, p, mind.filter((x) => st.cards.includes(x)), true, ctx);
     } else yield* fightGroup(g, p, group, true, ctx);
   }
-  // 蔓延的死亡（先驱者预兆）：陌生人和随从改当敌人－亡灵
+  // 蔓延的死亡（先驱者预兆）：怪客和随从改当敌人－亡灵
   for (const c of vis().filter((x) => type(x) === 'stranger' || type(x) === 'follower' || type(x) === 'denizen')) {
     const v = REG.hooks.reduce<number | null>((a, h) => a ?? h.asEnemy?.(g, c) ?? null, null);
     if (v === null || !st.cards.includes(c) || !alive(p)) continue;
@@ -290,11 +290,11 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
     st.cards = st.cards.filter((x) => x !== c);
     g.discard(c, p);
   }
-  // 王室敕令：把一个陌生人或地点连同敕令一起弃掉
+  // 王室敕令：把一个怪客或地点连同敕令一起弃掉
   const decree = p.objects.find((o) => o.id === 'royal_decree');
   const banishable = vis().filter((x) => type(x) === 'stranger' || type(x) === 'place');
   if (decree && banishable.length) {
-    const v = yield* g.ask(p.seat, 'choice', '【王室敕令】：要不要放逐 1 个陌生人或地点？', [{ v: 'no', label: '不用', rate: 0 }, ...banishable.map((c) => ({ v: String(c.uid), label: `放逐【${cardName(c.id)}】`, rate: -0.2 }))], { resp: { def: 'no', src: 'royal_decree' } });
+    const v = yield* g.ask(p.seat, 'choice', '【王室敕令】：要不要放逐 1 个怪客或地点？', [{ v: 'no', label: '不用', rate: 0 }, ...banishable.map((c) => ({ v: String(c.uid), label: `放逐【${cardName(c.id)}】`, rate: -0.2 }))], { resp: { def: 'no', src: 'royal_decree' } });
     const c = banishable.find((x) => String(x.uid) === v);
     if (c) {
       st.cards = st.cards.filter((x) => x !== c);
@@ -304,7 +304,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
       g.log(`【${cardName(c.id)}】被【王室敕令】放逐了`, { seat: p.seat });
     }
   }
-  // 3. 陌生人
+  // 3. 怪客
   for (const c of vis().filter((x) => type(x) === 'stranger')) {
     if (!st.cards.includes(c)) continue;
     g.s.focus = c.id;

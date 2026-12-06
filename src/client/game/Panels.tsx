@@ -296,7 +296,7 @@ for (const [id, c] of Object.entries(CHARACTER)) if (c.name.length > 1) BASE_ENT
 for (const [id, sp] of Object.entries(SPACE)) if (sp.name.length > 1 && !BASE_ENTS.has(sp.name)) BASE_ENTS.set(sp.name, { kind: 'space', id });
 for (const [id, f] of Object.entries(FIGURES)) BASE_ENTS.set(f.name, { kind: 'figure', id });
 for (const l of DRACONIC_LORDS) BASE_ENTS.set(l.name, { kind: 'card', id: l.card });
-// 没加【】的牌名：只收 3 个字以上的敌人、陌生人、随从，免得把普通词当成牌名
+// 没加【】的牌名：只收 3 个字以上的敌人、怪客、随从，免得把普通词当成牌名
 for (const [id, c] of Object.entries(CARD)) {
   if (c.name.length >= 3 && ['enemy', 'stranger', 'follower'].includes(c.type) && !BASE_ENTS.has(c.name) && !/_[a-z]$/.test(id)) BASE_ENTS.set(c.name, { kind: 'card', id });
 }

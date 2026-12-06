@@ -116,7 +116,7 @@ describe('收割者', () => {
     it('巡逻队（patrol）：押回起始格（矮人：峭壁旁的 o8）', () => {
       expect(encounterCard('patrol').p.space).toBe('o8');
     });
-    it('宵禁（curfew）：版图上正面朝上的陌生人都弃掉', () => {
+    it('宵禁（curfew）：版图上正面朝上的怪客都弃掉', () => {
       const e = encounterCard('curfew', { setup: (g) => { g.s.spaces.o5.cards.push(pull(g, 'healer')); } });
       expect(e.g.s.spaces.o5.cards).toHaveLength(0);
       expect(e.g.s.advDiscard).toContain('healer');

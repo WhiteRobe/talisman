@@ -88,7 +88,7 @@ describe('冰霜之地', () => {
       const e = encounterCard('fate_bound', { setup: (g) => { for (const q of g.s.players) q.fate = 3; } });
       expect(e.g.s.players.every((q) => q.fate === 0)).toBe(true);
     });
-    it('诸神黄昏（ragnarok）：弃掉所有正面朝上的敌人、地点和陌生人', () => {
+    it('诸神黄昏（ragnarok）：弃掉所有正面朝上的敌人、地点和怪客', () => {
       const e = encounterCard('ragnarok', { setup: (g) => { g.s.spaces.o5.cards.push(pull(g, 'ogre'), pull(g, 'healer'), pull(g, 'p_sword')); } });
       expect(e.g.s.spaces.o5.cards.map((c) => c.id)).toEqual(['p_sword']);
     });

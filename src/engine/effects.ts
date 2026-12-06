@@ -1,4 +1,4 @@
-// 冒险牌效果：事件、陌生人、地点。
+// 冒险牌效果：事件、怪客、地点。
 import { CARD, MIDDLE, OUTER, SPACE } from '../data';
 import { EndTurn, Moved, type Game, type Gen, canCastNow, cardName, castSpell, spaceName } from './game';
 import { alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, regionOf, spellLimit, strength } from './stats';
@@ -304,7 +304,7 @@ export function* wish(g: Game, p: Player, who: string): Gen {
   }
 }
 
-/** 拜访陌生人 / 地点的统一时点（万圣夜） */
+/** 拜访怪客 / 地点的统一时点（万圣夜） */
 function* visitCard(g: Game, p: Player, c: CardInst, kind: 'stranger' | 'place'): Gen {
   for (const h of REG.hooks) if (h.visitCard && alive(p)) yield* h.visitCard(g, p, c, kind);
 }
@@ -315,7 +315,7 @@ export function* resolveStranger(g: Game, p: Player, c: CardInst): Gen {
 
 function* strangerBody(g: Game, p: Player, c: CardInst): Gen {
   const s = g.s;
-  g.log(`遇见陌生人【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
+  g.log(`遇见怪客【${cardName(c.id)}】`, { kind: 'card', seat: p.seat, card: c.id });
   yield* visitCard(g, p, c, 'stranger');
   if (hasObj(p, 'lughs_cloak') && magicUsable(g.s, {}, p) && (yield* g.yesNo(p.seat, `【卢格的斗篷】：要不要避开【${cardName(c.id)}】？`, '避开', '照常遭遇', [0, 0.1], { resp: { src: 'lughs_cloak', stakes: 'blind' } }))) return;
   if (REG.stranger[c.id]) return yield* REG.stranger[c.id](g, p, c);

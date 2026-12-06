@@ -8,7 +8,7 @@ import { isRare } from './lux/rare';
 import { termify } from '../ui/Terms';
 
 export const TYPE_ZH: Record<string, string> = {
-  event: '事件', enemy: '敌人', stranger: '陌生人', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
+  event: '事件', enemy: '敌人', stranger: '怪客', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
 };
 export const SUB_ZH: Record<string, string> = { animal: '动物', dragon: '龙', monster: '怪物', spirit: '灵体', cultist: '邪教徒', construct: '构装体', elemental: '元素', law: '执法者', fae: '妖精', norn: '诺伦', demon: '恶魔', undead: '亡灵', outlaw: '亡命徒', weapon: '武器', armour: '护甲' };
 
@@ -30,7 +30,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
     <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}${isRare(id) ? ' lux-rare' : ''}`} data-wm={TYPE_ICON[d.type] ?? '✦'}>
       <div class="card-head">
         <span class="card-name">{d.name}</span>
-        {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={stat.k}>{stat.v}</span>}
+        {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={`${stat.k} ${stat.v}：和你战斗时它掷骰加上这个数`}><Icon name={d.str !== undefined ? 'str' : 'craft'} /><b>{stat.v}</b>{size !== 'sm' && <small>{stat.k}</small>}</span>}
       </div>
       <div class="card-art">
         {/* 占位：加载中或还没画插画时显示类型图标；插画加载完会盖在上面 */}
@@ -41,7 +41,7 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
       <div class="card-type">
         <span class="card-type-ic"><Icon name={TYPE_ICON_NAME[d.type] ?? 'misc'} /></span>
         <span>{typeLine(id)}</span>
-        {d.enc !== undefined && <span class="card-enc" title="遭遇编号：小的先处理">{d.enc}</span>}
+        {d.enc !== undefined && <span class="card-enc" title={`结算顺序 ${d.enc}：同一格有几张牌时，数字小的先处理`}>{size !== 'sm' && <small>顺序</small>}<b>{d.enc}</b></span>}
       </div>
       {size !== 'sm' && (
         <ClampText fixed={fixed}>

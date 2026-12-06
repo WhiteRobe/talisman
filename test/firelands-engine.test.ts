@@ -502,7 +502,7 @@ describe('火焰之地：贵族伊夫利特', () => {
   });
 });
 
-describe('火焰之地：结局与陌生人', () => {
+describe('火焰之地：结局与怪客', () => {
   it('英雄崛起：命运已满时“恢复命运”改为获得 1 点', () => {
     const g = setup(3, { ending: 'end_a_hero_rises' });
     const p = prep(g, 0, 'warrior', 'o1');

@@ -233,7 +233,7 @@ register({
         removeCard(g, space, c);
         g.discard(c);
       }
-      g.log('版图上所有的陌生人都离开了');
+      g.log('版图上所有的怪客都离开了');
     },
     *earthquake(g, p) {
       const region = regionOf(p.space);
@@ -304,7 +304,7 @@ register({
     },
   },
 
-  // ---------------- 陌生人 ----------------
+  // ---------------- 怪客 ----------------
   stranger: {
     *demigod(g, p, c) {
       g.s.spaces[p.space].cards = g.s.spaces[p.space].cards.filter((x) => x !== c);

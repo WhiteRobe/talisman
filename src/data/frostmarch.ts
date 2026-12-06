@@ -1,7 +1,7 @@
 // 扩展：The Frostmarch（冰霜之地，2009）。来源：docs/research-expansions.md Part D。
 //
 // 张数核对（与 R4 规则书组件表一致）：
-//   冒险牌堆 adventure：68 种 / 84 张（事件 7、敌人 28、陌生人 8、物品 19、魔法物品 9、随从 5、地点 8）
+//   冒险牌堆 adventure：68 种 / 84 张（事件 7、敌人 28、怪客 8、物品 19、魔法物品 9、随从 5、地点 8）
 //   法术牌堆 spell：    14 种 / 20 张
 //   术士任务 quest：    24 种 / 24 张（id 前缀 q_fm_）
 //   替代结局 ending：    3 张（id 前缀 end_；DeckId 里还没有 'ending'，先强转）
@@ -65,7 +65,7 @@ const ADVENTURE: CardDef[] = [
   event('fate_bound', '命运既定', 'Fate Bound', '诺伦三女神已定下每名角色的命运。所有角色，无论身处哪个区域，都要弃掉自己的全部命运。随后弃掉此牌。'),
   event('howl_of_the_wendigo', '温迪戈之嚎', 'Howl of the Wendigo', '所有角色，无论身处哪个区域，停在其他角色所在格时都必须攻击他。若击败对方，必须选择夺取 1 条生命作为奖励。一旦有人这样做，嚎叫的回声便消散，置入弃牌堆。'),
   event('planeswalker', '旅界者', 'Planeswalker', '旅界者提出将你传送到外域或中域的任意一格。无论你是否接受，掷 1 颗骰决定旅界者传送去哪里：（1）弃牌堆（2）威能之门（3）深渊（4）森林（5）峭壁（6）村庄。'),
-  event('ragnarok', '诸神黄昏', 'Ragnarok', '众神的终末命运已经降临！弃掉所有区域中所有正面朝上的敌人、地点和陌生人。'),
+  event('ragnarok', '诸神黄昏', 'Ragnarok', '众神的终末命运已经降临！弃掉所有区域中所有正面朝上的敌人、地点和怪客。'),
   event('snowdrifts', '雪堆', 'Snowdrifts', '本区域内所有角色都要掷 1 颗骰：若点数高于你的技巧，失去 1 条生命并失去下一回合。随后雪堆融化，置入弃牌堆。'),
   event('ymirs_glow', '尤弥尔之光', "Ymir's Glow", `从你开始，每名角色都可以${FULL_SPELLS}。随后尤弥尔之光黯淡下去，置入弃牌堆。`),
 
@@ -99,7 +99,7 @@ const ADVENTURE: CardDef[] = [
   enemy('shiver_nymph', '寒颤仙子', 'Shiver Nymph', 'spirit', 1, 2, '一个淘气的寒颤仙子在这一带嬉戏。翻开时若你的技巧高于 2，寒颤仙子不会与你战斗，而是顺时针逃走 1 格；否则它会留在这里，直到被杀死。'),
   enemy('trickster', '诡术师', 'Trickster', 'spirit', 1, 2, `若你落败，除失去 1 条生命外，还要随机丢下 1 件物品。若你杀死诡术师，可以从同一区域内任意角色那里拿走 1 件你选择的物品。${HE_REMAINS}`),
 
-  // ---- 陌生人（7 种 / 8 张） ----
+  // ---- 怪客（7 种 / 8 张） ----
   stranger('centaur', '半人马', 'Centaur', 1, '掷 1 颗骰决定半人马对你的反应：（1–2）攻击你，失去 1 条生命（3–4）对你不予理睬（5–6）成为你的随从，你可以弃掉任何一个你即将遭遇的敌人。随后半人马小跑离去，置入弃牌堆。'),
   stranger('dwarf_smith', '矮人铁匠', 'Dwarf Smith', 1, '矮人铁匠会让第一个来访的角色从购买牌堆免费挑选 1 件武器或盔甲。随后他离开，置入弃牌堆。'),
   stranger('goblin_sapper', '哥布林工兵', 'Goblin Sapper', 1, '你可以支付 1 金币，把工兵移到任意一个有冒险牌的格子。然后选择该格上的 1 张冒险牌，把它弃掉。'),
@@ -116,7 +116,7 @@ const ADVENTURE: CardDef[] = [
   object('lucky_charm', '幸运符', 'Lucky Charm', 2, '在你即将掷骰时，可以弃掉幸运符，不掷骰而直接选择采用哪个点数。'),
   object('mirror_shield', '镜盾', 'Mirror Shield', 1, PSY_ARMOUR('镜盾', '5 或 6'), { sub: 'armour' }),
   object('poisoned_dagger', '淬毒匕首', 'Poisoned Dagger', 1, '战斗中你的力量 +1。若你在战斗中的攻击掷骰掷出 1，可以再掷 1 颗骰，将点数加到你的攻击点数上。', { sub: 'weapon', mods: { battle: 1 } }),
-  object('royal_decree', '王室敕令', 'Royal Decree', 1, '敕令可用于任何你即将遭遇的陌生人或地点：将该陌生人或地点连同此牌一起放逐到弃牌堆。'),
+  object('royal_decree', '王室敕令', 'Royal Decree', 1, '敕令可用于任何你即将遭遇的怪客或地点：将该怪客或地点连同此牌一起放逐到弃牌堆。'),
   object('treasure_chest', '宝箱', 'Treasure Chest', 2, '你可以在自己的回合弃掉宝箱，抽取冒险牌堆顶的 5 张牌，从中拿走 1 件你选择的物品，弃掉其余的牌。若没有抽到任何物品，改为获得 3 金币。若你持有藏宝图，可以改抽 10 张冒险牌。'),
   object('treasure_map', '藏宝图', 'Treasure Map', 2, '你可以在自己的回合弃掉藏宝图，掷 1 颗骰，获得等量的金币。'),
   object('two_bags_of_gold_f', '两袋金币', 'Two Bags of Gold', 2, '立即兑换为 2 金币，然后将此牌置入弃牌堆。'),

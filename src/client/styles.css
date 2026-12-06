@@ -3059,3 +3059,17 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 .look-pop { position: relative; width: min(900px, 94vw); max-height: 86vh; overflow-y: auto; }
 .look-pop-head { display: flex; align-items: center; gap: 10px; padding: 10px 40px 4px 0; }
 .look-pop-head h2 { flex: 1; margin: 0; font: 700 20px var(--serif); color: #8a3a10; }
+
+/* 力量 / 技巧：图标 + 数字 + 小字（小卡只留图标和数字） */
+.card-stat { width: auto !important; min-width: 28px; padding: 0 9px 0 6px; border-radius: 999px !important; display: inline-flex !important; align-items: center; gap: 3px; }
+.card-stat .tl-ic { width: 15px; height: 15px; filter: drop-shadow(0 1px 1px #0008); }
+.card-stat b { font-size: 15px; line-height: 1; }
+.card-stat small { font-size: 10px; font-weight: 600; opacity: .9; letter-spacing: 1px; }
+.card-sm .card-stat { padding: 0 6px 0 4px; }
+.card-sm .card-stat .tl-ic { width: 12px; height: 12px; }
+.card-sm .card-stat b { font-size: 12px; }
+/* 结算顺序：蜡封拉长成小签，写上“顺序” */
+.card-enc { width: auto !important; min-width: 24px; padding: 0 8px; border-radius: 999px !important; display: inline-flex !important; align-items: center; gap: 3px; }
+.card-enc small { font-size: 9.5px; font-weight: 600; letter-spacing: 1px; opacity: .85; }
+.card-enc b { font-size: 12px; }
+.card-sm .card-enc { padding: 0 5px; }

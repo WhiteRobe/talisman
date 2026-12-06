@@ -344,7 +344,7 @@ describe('核对原文补上的效果', () => {
     expect(attackBase(g, p, false, { glade: true, gladeFollowers: true })).toBeLessThan(attackBase(g, p, false, { glade: true }));
   });
 
-  it('拾荒：可以选地下城牌堆；星界幽魂从地下城弃牌堆挑陌生人；星界裂隙遭遇编号 1', () => {
+  it('拾荒：可以选地下城牌堆；星界幽魂从地下城弃牌堆挑怪客；星界裂隙遭遇编号 1', () => {
     const g = ready(['base', 'dungeon', 'cataclysm']);
     const [p] = g.s.players;
     const obj = idOf((c) => c.deck === 'dungeon' && c.type === 'object');

@@ -1,7 +1,7 @@
 // 扩展：The Highland（高地，2010，区域版图）。来源：docs/research-expansions.md Part F；版图见 ./highland-board.ts。
 //
 // 张数核对（与 R4 规则书组件表一致）：
-//   高地牌堆 highland：   117 种 / 142 张（事件 12、敌人 50、陌生人 12、随从 12、物品 21、魔法物品 23、地点 12）
+//   高地牌堆 highland：   117 种 / 142 张（事件 12、敌人 50、怪客 12、随从 12、物品 21、魔法物品 23、地点 12）
 //   冒险牌堆 adventure：    7 种 /  12 张（其中 10 张印有高地限定图标 → needsBoard: 'highland'；符文门 2 张没有）
 //   法术牌堆 spell：        5 种 /  10 张
 //   圣物牌堆 relic：        4 种 /   4 张（击杀鹰王时随机抽 1 张；弃置时移出游戏，不回圣物牌堆）
@@ -12,7 +12,7 @@
 //
 // id 约定：
 //   - 与已有牌同名同效果的重印牌：原 id 加 '_h'（文字 / 中文名直接取自原牌，避免两处译法不一致）。
-//   - 同名但效果不同的牌：加 '_highland'（隐士、洞穴、宝箱、藏宝图）；矮妖陌生人与冰霜之地的矮妖角色同名，用 'leprechaun_stranger'。
+//   - 同名但效果不同的牌：加 '_highland'（隐士、洞穴、宝箱、藏宝图）；矮妖怪客与冰霜之地的矮妖角色同名，用 'leprechaun_stranger'。
 //   - 同一张牌同时出现在高地牌堆和冒险牌堆（鹰巢先锋、大鹏、土元素）：高地牌堆用本名 id，冒险牌堆版加 '_adv'；
 //     符文门：高地牌堆 'rune_gate_h'，冒险牌堆 'rune_gate_h_adv'。
 //   - 炼金师角色与基础版冒险牌“炼金术士”（alchemist）同名，角色 id 用 'alchemist_char'。
@@ -151,7 +151,7 @@ const HIGHLAND_DECK: CardDef[] = [
   enemy(HL, 'lightning_elemental', '闪电元素', 'Lightning Elemental', 'elemental', 1, 'craft', 8, `这个可怕的存在以狂暴的能量主宰着天际。${REMAIN}`),
   enemy(HL, 'stormcrow', '风暴鸦', 'Stormcrow', 'elemental', 1, 'craft', 3, `这只不祥的生物在这一带召来了一场风暴。${REMAIN}`),
 
-  // ---- 陌生人（12） ----
+  // ---- 怪客（12） ----
   stranger('astrologer', '占星师', 'Astrologer', `${STAYS('占星师')}抽 3 张冒险牌，把其中 1 张面朝下放在你面前，弃掉其余的牌。你可以在任意角色的回合开始时，把你面前这张冒险牌放回其牌堆顶。`),
   stranger('cauldron_crone', '坩埚老妪', 'Cauldron Crone', `${STAYS('坩埚老妪')}掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去 2 条生命（3）失去 1 条生命（4）恢复 1 条生命（5）恢复 2 条生命（6）将生命恢复至你的生命值。`),
   stranger('cyclops', '独眼巨人', 'Cyclops', '掷 1 颗骰，看看独眼巨人对你作何反应：（1–2）它随机杀死你的 1 名随从（3–4）它随机弃掉你的 1 件物品（5–6）它不理睬你，慢吞吞地走开，置入弃牌堆。'),

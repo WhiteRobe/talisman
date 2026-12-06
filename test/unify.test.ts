@@ -1,4 +1,4 @@
-// 统一拦截点：随从被杀死 / 弃掉、拿走物品、进入即停、拜访陌生人 / 地点，以及接上这些入口的各扩展效果
+// 统一拦截点：随从被杀死 / 弃掉、拿走物品、进入即停、拜访怪客 / 地点，以及接上这些入口的各扩展效果
 import { describe, expect, it } from 'vitest';
 import { EndTurn, ENGINE_VERSION, Game, counterWindow, type Gen } from '../src/engine/game';
 import { aiChoose, aiTuning } from '../src/ai';
@@ -197,8 +197,8 @@ describe('进入即停', () => {
   });
 });
 
-describe('拜访陌生人 / 地点', () => {
-  it('万圣夜：拜访陌生人或地点获得 2 金币', () => {
+describe('拜访怪客 / 地点', () => {
+  it('万圣夜：拜访怪客或地点获得 2 金币', () => {
     const g = newGame(['blood_moon']);
     const [a] = cast(g);
     (g.s.ext.lunar as string[]).push('all_hallows_eve');

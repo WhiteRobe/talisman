@@ -803,7 +803,7 @@ register({
         const all: { sp: string; c: CardInst }[] = [];
         for (const [id, st] of Object.entries(g.s.spaces)) if (SPACE[id].region === region) for (const c of st.cards) if (['place', 'object', 'magic', 'stranger'].includes(CARD[c.id]?.type) && !c.jailed) all.push({ sp: id, c });
         if (!all.length) return;
-        const v = yield* g.ask(p.seat, 'target', '裂地者：弃掉本区域哪张地点、物品或陌生人？', all.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的【${cardName(x.c.id)}】` })));
+        const v = yield* g.ask(p.seat, 'target', '裂地者：弃掉本区域哪张地点、物品或怪客？', all.map((x) => ({ v: String(x.c.uid), label: `${spaceName(x.sp)}的【${cardName(x.c.id)}】` })));
         const pick = all.find((x) => String(x.c.uid) === v)!;
         removeAt(g, pick.sp, pick.c);
         g.discard(pick.c);
@@ -1094,7 +1094,7 @@ register({
     },
   },
 
-  // ---------------- 陌生人 ----------------
+  // ---------------- 怪客 ----------------
   stranger: {
     *archdruid(g, p, c) {
       if (p.align !== 'neutral') return void g.log('大德鲁伊只理会中立的角色', { seat: p.seat });
@@ -1949,7 +1949,7 @@ register({
             }
           }
         }
-        // 斥候：给抽到的敌人 / 陌生人 / 地点放隐秘小径标记，再多抽 1 张
+        // 斥候：给抽到的敌人 / 怪客 / 地点放隐秘小径标记，再多抽 1 张
         if (!isChar(p, 'scout') || (p.tokens?.hidden ?? 0) <= 0) return;
         const cands = st.cards.filter((c) => c.hiddenBy === undefined && ['enemy', 'stranger', 'place'].includes(CARD[c.id]?.type));
         if (!cands.length) return;

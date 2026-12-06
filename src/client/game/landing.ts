@@ -163,7 +163,7 @@ function compute(view: GameView, seat: number, space: string, opt?: { bridge?: b
   if (rest.length) add({ icon: '✚', text: `可以拿：${rest.slice(0, 4).map((c) => `【${CARD[c.id].name}】`).join('')}${rest.length > 4 ? ` 等 ${rest.length} 件` : ''}${blocked ? '（先要打掉这里的敌人）' : ''}`, good: true, card: rest[0].id });
   const gold = view.spaces[space]?.gold ?? 0;
   if (gold) add({ icon: '●', text: `格上有 ${gold} 金币可以拿`, good: true });
-  for (const c of vis.filter((x) => CARD[x.id].type === 'stranger')) add({ icon: '☺', text: `陌生人【${CARD[c.id].name}】：停下就要和他打交道`, card: c.id });
+  for (const c of vis.filter((x) => CARD[x.id].type === 'stranger')) add({ icon: '☺', text: `怪客【${CARD[c.id].name}】：停下就要和他打交道`, card: c.id });
   for (const c of vis.filter((x) => CARD[x.id].type === 'place')) add({ icon: '⌂', text: `地点【${CARD[c.id].name}】：可以去拜访`, card: c.id });
 
   // 其他角色

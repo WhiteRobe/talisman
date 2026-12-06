@@ -152,7 +152,7 @@ describe('先驱者逐张核对', () => {
     expect(p.lives).toBe(4);
   });
 
-  it('蔓延的死亡：被当作亡灵的陌生人 / 随从攻击 +2', () => {
+  it('蔓延的死亡：被当作亡灵的怪客 / 随从攻击 +2', () => {
     const g = ready();
     const p = g.s.players[0];
     g.s.ext.omens = ['omen_spreading_death'];

@@ -171,7 +171,7 @@ export interface Hooks {
   drawDeck?: (g: Game, p: Player) => AdvDeck | null;
   /** 停在格子上、遭遇之前（先驱者人偶）：返回 true 表示已处理，不再遭遇格子和角色 */
   landOverride?: (g: Game, p: Player) => Gen<boolean>;
-  /** 格上的陌生人 / 随从改当敌人（蔓延的死亡）：返回力量值，null 表示照常 */
+  /** 格上的怪客 / 随从改当敌人（蔓延的死亡）：返回力量值，null 表示照常 */
   asEnemy?: (g: Game, c: CardInst) => number | null;
   /** 失去生命之后（冥府之钥） */
   afterLoseLife?: (g: Game, p: Player, n: number) => Gen;
@@ -333,9 +333,9 @@ export interface Hooks {
   afterCounter?: (g: Game, caster: Player, by: CardInst, id?: string) => Gen;
   /** 遭遇地点牌之前：返回 true 表示忽略这张地点牌（游牧民） */
   beforePlace?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
-  /** 遭遇完格上的牌之后（事件、陌生人、地点、一场战斗的敌人、拿起的物品 / 随从；奇迹之地）。marks 是遭遇前各张牌所属弃牌堆的长度 */
+  /** 遭遇完格上的牌之后（事件、怪客、地点、一场战斗的敌人、拿起的物品 / 随从；奇迹之地）。marks 是遭遇前各张牌所属弃牌堆的长度 */
   afterEncounter?: (g: Game, p: Player, cards: CardInst[], marks: number[]) => Gen;
-  /** 拜访陌生人或地点牌、结算之前（万圣夜：获得 2 金币） */
+  /** 拜访怪客或地点牌、结算之前（万圣夜：获得 2 金币） */
   visitCard?: (g: Game, p: Player, c: CardInst, kind: 'stranger' | 'place') => Gen;
   /** 掷骰移动时进入就必须停下的格子（蛛网、织网蛛、圣池的哨兵、惊魂夜、火墙） */
   mustStop?: (g: Game, p: Player) => Iterable<string>;

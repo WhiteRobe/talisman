@@ -608,7 +608,7 @@ register({
     },
   },
 
-  // ---------------- 陌生人 ----------------
+  // ---------------- 怪客 ----------------
   stranger: {
     *cairn_caretaker(g, p) {
       for (;;) {
@@ -1412,10 +1412,10 @@ register({
         const fright = lunarOn(g, 'fright_night');
         return Object.entries(g.s.spaces).filter(([, st]) => st.cards.some((c) => c.id === 'wall_of_fire' || (fright && CARD[c.id]?.type === 'enemy' && !c.jailed))).map(([id]) => id);
       },
-      // 万圣夜：拜访陌生人或地点时获得 2 金币（总是有利，直接拿）
+      // 万圣夜：拜访怪客或地点时获得 2 金币（总是有利，直接拿）
       *visitCard(g, p) {
         if (!lunarOn(g, 'all_hallows_eve')) return;
-        g.log(`万圣夜：${p.name} 拜访陌生人 / 地点，获得 2 金币`, { seat: p.seat });
+        g.log(`万圣夜：${p.name} 拜访怪客 / 地点，获得 2 金币`, { seat: p.seat });
         g.gainGold(p, 2);
       },
       // 圣水：在沙漠中不会失去生命

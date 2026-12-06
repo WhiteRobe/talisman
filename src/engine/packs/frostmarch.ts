@@ -176,7 +176,7 @@ register({
         removeAt(g, sp.id, c);
         g.discard(c);
       }
-      g.log('诸神黄昏：所有敌人、地点和陌生人都消失了', { kind: 'warn' });
+      g.log('诸神黄昏：所有敌人、地点和怪客都消失了', { kind: 'warn' });
     },
     *snowdrifts(g, p, c, rest) {
       void c;
@@ -276,7 +276,7 @@ register({
     },
   },
 
-  // ---------------- 陌生人 ----------------
+  // ---------------- 怪客 ----------------
   stranger: {
     *centaur(g, p, c) {
       removeAt(g, p.space, c);

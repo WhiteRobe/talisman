@@ -291,7 +291,7 @@ describe('血月：物品与随从', () => {
   });
 });
 
-describe('血月：陌生人与角色', () => {
+describe('血月：怪客与角色', () => {
   it('提灯精灵：把冒险牌堆顶放在选定角色面前，他下回合开始时放回堆顶', () => {
     const g = newGame();
     const [p, q] = g.s.players;

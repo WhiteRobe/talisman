@@ -363,7 +363,7 @@ register({
           g.discard(c);
         }
       }
-      g.log(`大火烧毁了本区域所有的${type === 'place' ? '地点' : type === 'stranger' ? '陌生人' : '敌人'}`, { kind: 'warn' });
+      g.log(`大火烧毁了本区域所有的${type === 'place' ? '地点' : type === 'stranger' ? '怪客' : '敌人'}`, { kind: 'warn' });
     },
     *green_mist(g, p) {
       const hit = p.objects.filter((o) => CARD[o.id].sub === 'weapon' || CARD[o.id].sub === 'armour');

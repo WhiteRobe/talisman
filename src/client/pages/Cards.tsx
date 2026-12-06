@@ -99,7 +99,7 @@ export function Cards() {
           ? CHARACTERS.filter((c) => c.pack === pack).map((c) => <div key={c.id} class="g-item" onClick={() => setOpenChar(c.id)}><CharacterCard id={c.id} fixed /></div>)
           : list.map((c) => (
             <div key={c.id} onClick={() => setOpen(c.id)} class="g-item">
-              <CardView id={c.id} size="md" fixed extra={[DECK_ZH[c.deck], c.copies > 1 ? `共 ${c.copies} 张` : ''].filter(Boolean).join(' · ') || undefined} />
+              <CardView id={c.id} size="md" fixed extra={[DECK_ZH[c.deck], c.copies > 1 ? `牌堆里有 ${c.copies} 张` : ''].filter(Boolean).join(' · ') || undefined} />
             </div>
           ))}
       </div>

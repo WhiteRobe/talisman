@@ -1,6 +1,6 @@
 // 促销卡（Promo）。来源：docs/research-expansions.md Part N（N.10）。
 //
-//   冒险牌 'adventure'：2 张——Instructor（陌生人）、Doppelganger（敌人·怪物），The Reaper 的预购赠卡
+//   冒险牌 'adventure'：2 张——Instructor（怪客）、Doppelganger（敌人·怪物），The Reaper 的预购赠卡
 //     （5 版 Reaper Classic 把它们并进了冒险牌；R4 收割者 90 张不含这两张，见 Part B）。
 //   替代结局 ending：2 张（id 前缀 end_）——Crown of Command、Danse Macabre，FFG 官网发布的可打印结局卡，都是“标准”结局。
 //     Danse Macabre 要用到收割者（The Reaper）的死神（Grim Reaper）和死神表（PROMO_ENDING_REQUIRES）。

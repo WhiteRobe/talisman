@@ -149,13 +149,13 @@ describe('大灾变核对：角色', () => {
 });
 
 describe('大灾变核对：术士任务的标记时机', () => {
-  it('人民的捍卫者：拜访格上的陌生人就放标记；直面劲敌：攻击另一名角色时放标记', () => {
+  it('人民的捍卫者：拜访格上的怪客就放标记；直面劲敌：攻击另一名角色时放标记', () => {
     const g = start(newGame());
     const [a, b] = cast(g);
     a.quest = { id: 'q_cx_champion_of_the_people', visited: [] } as unknown as Player['quest'];
     for (const h of REG.hooks) if (h.visitCard) drive(g, h.visitCard(g, a, g.inst('fugitive_demon'), 'stranger'));
     expect(a.quest!.visited!.filter((x) => x === 'cxtok')).toHaveLength(1);
-    // 只是抽到陌生人、没有拜访，不放标记
+    // 只是抽到怪客、没有拜访，不放标记
     for (const h of REG.hooks) if (h.afterDraw) drive(g, h.afterDraw(g, a, [g.inst('fugitive_demon')]));
     expect(a.quest!.visited!.filter((x) => x === 'cxtok')).toHaveLength(1);
     a.quest = { id: 'q_cx_face_thy_rivals', visited: [] } as unknown as Player['quest'];
@@ -228,7 +228,7 @@ describe('大灾变核对：卡牌', () => {
     drive(g, REG.space.cx_chapel(g, a, 'cx_chapel'), (d) => (d.prompt.includes('堕落牧师') ? 'pray' : undefined));
     expect(a.align).toBe('evil');
   });
-  it('荒木林奴隶贩子：可以改为把任意区域里正面朝上的陌生人送到森林', () => {
+  it('荒木林奴隶贩子：可以改为把任意区域里正面朝上的怪客送到森林', () => {
     const g = start(newGame());
     const [a] = cast(g);
     a.followers = [g.inst('mule')];

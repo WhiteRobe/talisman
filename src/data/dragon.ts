@@ -2,9 +2,9 @@
 //
 // 张数核对（与 R4 规则书组件表、Galakta 波兰语逐张清单《Smoki》一致）：
 //   龙牌 168 张 = 瓦斯拉克斯牌堆 'varthrax' 56 + 卡多鲁斯牌堆 'cadorus' 56 + 格里利普斯牌堆 'grilipus' 56
-//     瓦斯拉克斯：事件 6、龙 22、邪教徒 9、陌生人 3、魔法物品 7、随从 4、地点 5
-//     卡多鲁斯：  事件 6、龙 19、邪教徒 9、陌生人 5、物品 2、魔法物品 7、随从 4、地点 4
-//     格里利普斯：事件 6、龙 21、邪教徒 9、陌生人 4、魔法物品 6、随从 4、地点 6
+//     瓦斯拉克斯：事件 6、龙 22、邪教徒 9、怪客 3、魔法物品 7、随从 4、地点 5
+//     卡多鲁斯：  事件 6、龙 19、邪教徒 9、怪客 5、物品 2、魔法物品 7、随从 4、地点 4
+//     格里利普斯：事件 6、龙 21、邪教徒 9、怪客 4、魔法物品 6、随从 4、地点 6
 //   龙主卡 'draconic'：3 张（瓦斯拉克斯、卡多鲁斯、格里利普斯；id 前缀 lord_）
 //   替代结局 ending：  3 张（id 前缀 end_）
 //   角色：             6 名
@@ -152,7 +152,7 @@ const VARTHRAX_DECK: CardDef[] = [
   cultist('varthrax', 'varthrax_warrior', '瓦斯拉克斯战士', 'Varthrax Warrior', 3, 3, HE_REMAINS),
   cultist('varthrax', 'varthrax_warlord', '瓦斯拉克斯军阀', 'Varthrax Warlord', 2, 4, HE_REMAINS),
 
-  // ---- 陌生人（3） ----
+  // ---- 怪客（3） ----
   stranger(V, 'dream_singer', '梦歌者', 'Dream Singer',
     '翻开时，在这里共放 4 个沉睡标记。每次拜访限一次，你可以从梦歌者处拿 1 个沉睡标记，放到任意区域的一个敌人身上。4 个都被拿走后，梦歌者离去，置入弃牌堆。'),
   stranger(V, 'dragon_speaker', '龙语者', 'Dragon Speaker', '龙语者会留在这里，直到游戏结束。查看龙王牌堆顶的 5 张牌，以任意顺序放回牌堆顶。'),
@@ -228,7 +228,7 @@ const CADORUS_DECK: CardDef[] = [
   weakCultist('cadorus_archpriest', '卡多鲁斯大祭司', 'Cadorus Archpriest', 2, 4, HE_REMAINS),
   weakCultist('cadorus_acolyte', '卡多鲁斯侍僧', 'Cadorus Acolyte', 4, 2, SHE_REMAINS),
 
-  // ---- 陌生人（5） ----
+  // ---- 怪客（5） ----
   stranger(C, 'shrine_priest', '神龛祭司', 'Shrine Priest',
     '神龛祭司会留在这里，直到游戏结束。你必须选择杀死你的 1 名随从，或失去 1 条生命。若你杀死随从，你变为邪恶阵营。若你有随从却选择失去生命，你变为善良阵营。'),
   stranger(C, 'dragonwing_flyer', '龙翼飞行者', 'Dragonwing Flyer',
@@ -306,7 +306,7 @@ const GRILIPUS_DECK: CardDef[] = [
   cultist('grilipus', 'grilipus_druidess', '格里利普斯女德鲁伊', 'Grilipus Druidess', 2, 4, SHE_REMAINS),
   cultist('grilipus', 'grilipus_shaman', '格里利普斯萨满', 'Grilipus Shaman', 4, 2, HE_REMAINS),
 
-  // ---- 陌生人（4） ----
+  // ---- 怪客（4） ----
   stranger(G, 'celestial_dragon', '天界龙', 'Celestial Dragon', '你可以选择将生命恢复至你的生命值，或将命运补满至你的命运值。随后这条龙飞进弃牌堆。'),
   stranger(G, 'sprite_dragon', '精怪龙', 'Sprite Dragon',
     `翻开时，抽 4 个法术，正面朝上放到此牌上。每次拜访限一次，你可以从此牌上拿 1 个你选择的法术（若技巧允许）。4 个法术都被拿走后，这条龙飞进弃牌堆。这些法术不计入此格的牌数。`),

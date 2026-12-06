@@ -1,14 +1,14 @@
 // 扩展：The City（城市，2013，大盒角落版图）。来源：docs/research-expansions.md Part E；版图见 ./city-board.ts。
 //
 // 张数核对（与 R4 规则书组件表一致）：
-//   城市牌堆 city：        75 种 / 82 张（事件 16、敌人 18、陌生人 16、随从 10、物品 5、魔法物品 1、地点 16）
+//   城市牌堆 city：        75 种 / 82 张（事件 16、敌人 18、怪客 16、随从 10、物品 5、魔法物品 1、地点 16）
 //   军械库 armoury：         6 种 / 12 张        宠物 pet：         12 种 / 12 张
 //   魔法商行 emporium：      6 种 / 16 张        药水 potion：      16 种 / 16 张
 //   马厩 stables：           4 种 /  8 张        通缉令 wanted：    10 种 / 18 张
 //   中立阵营卡 alignment：   1 种 /  4 张        替代结局 ending：   3 张（id 前缀 end_）
 // DeckId 里还没有这些牌堆，统一强转。商店牌堆的牌弃置时放回对应牌堆底部（规则书第 10 页）。
 // 与已有牌同名的重印牌使用 '_c' 后缀 id（巨鼠、鬼影、符文门、灵能水晶、坐骑、战马、马车、骡子、
-// 药剂类、力量药水、镜盾），与已有角色同名的陌生人（刺客、哲学家）也加 '_c'。
+// 药剂类、力量药水、镜盾），与已有角色同名的怪客（刺客、哲学家）也加 '_c'。
 // 卡面文字取自 Talisman Island 的 5 版 “The City Classic” 移植，按 R4 习惯译回（defeat → 杀死 / 击败，skip → 失去回合），
 // 删去 5 版每张敌人都有的 “Upon defeat, collect this card as a trophy.”。
 // 5 版标了 “Trinket” 关键字的牌，文字前加【饰品】（不占携带上限）；R4 实卡是否都印有该关键字未核实（⚠ 见文档）。
@@ -124,7 +124,7 @@ const CITY_DECK: CityCardDef[] = [
   enemy('fire_elemental', '火元素', 'Fire Elemental', ELEMENTAL, 1, 'craft', 3, `翻开时，弃掉此格上所有其他牌。${REMAIN}`),
   enemy('water_elemental', '水元素', 'Water Elemental', ELEMENTAL, 1, 'craft', 6, `若你落败，除失去 1 条生命外，你随机的 1 名随从会被冲走，沿版图顺时针移动 1 颗骰的点数，留在落点那一格。${REMAIN}`),
 
-  // ---- 陌生人（16） ----
+  // ---- 怪客（16） ----
   stranger('assassin_c', '刺客', 'Assassin', `你可以支付至多 3 金币，然后选择一名角色，你每支付 1 金币，他就失去 1 条生命。${ONCE}`),
   stranger('barterer', '以物易物者', 'Barterer', `你可以弃掉你的 1 件物品，从军械库或魔法商行牌堆中任选 1 件物品拿走。${ONCE}`),
   stranger('beggar_king', '乞丐王', 'Beggar King', '你可以支付至多 3 金币。然后掷 1 颗骰，每支付 1 金币点数 +1：（1–2）你因吝啬受到诅咒，变成蟾蜍 1 回合（3–4）他感谢你的慷慨（5–6）其他所有角色各给你 1 件他们的物品，随后弃掉此牌。'),

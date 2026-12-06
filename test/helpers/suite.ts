@@ -59,7 +59,7 @@ function expectWhere(e: EncounterRun, def: CardDef) {
       break;
     case 'stranger':
     case 'place':
-      // 陌生人 / 地点留在格上，或按卡面离开（弃掉、移到别处）
+      // 怪客 / 地点留在格上，或按卡面离开（弃掉、移到别处）
       expect(at === 'gone' || at.startsWith('space'), why).toBe(true);
       break;
   }

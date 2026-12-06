@@ -70,7 +70,7 @@ talisman/
                  move.ts  encounter.ts（遭遇编号排序、留在格上的牌）
                  combat.ts（战斗/灵能战斗/角色互战/多敌合并）
                  stats.ts（属性修正、携带上限、阵营）
-                 spaces/（每格一个处理函数）  cards/（事件/敌人/陌生人/物品/随从/地点）
+                 spaces/（每格一个处理函数）  cards/（事件/敌人/怪客/物品/随从/地点）
                  spells/  characters/（14 角色能力钩子）  ending.ts  legal.ts  view.ts  log.ts
     ai/          heuristic.ts  policy.ts  levels.ts
     worker/      index.ts  auth.ts  lobby.ts  game.ts  replay.ts（R2 复盘归档）  assist.ts（规则助手，可选）
@@ -90,7 +90,7 @@ talisman/
 1. **纯函数接口**：`step(state, seat, choice) -> {state, events}`。前端、DO、离线模式、AI、测试共用同一份代码（同冷战热斗）。
 2. **决策栈**：所有需要玩家输入的地方都表示为 `PendingDecision`，包括：选方向、是否用命运重掷、战斗前施法、是否回避、选战利品兑换、选丢弃物品、选交战对象、Tavern / Village 等格子的选项、Warlock 任务、法术目标。
 3. **钩子式修正**：角色能力、物品、随从、法术都注册到钩子上，引擎在固定节点调用：移动骰、遭遇前、计算攻击力、战斗结果、受伤、抽牌数、回合开始 / 结束。例如 Warrior 可以掷两颗攻击骰取高、Elf 在森林里可以不掷骰移动、Prophetess 可以弃掉抽到的牌重抽、Thief 可以偷东西。
-4. **牌留在格上**：每格有一个牌列表（地点、留下的敌人、丢弃的物品、陌生人），落到格子上时按“先格上的牌，没有才执行格子效果 / 抽牌”的规则结算。
+4. **牌留在格上**：每格有一个牌列表（地点、留下的敌人、丢弃的物品、怪客），落到格子上时按“先格上的牌，没有才执行格子效果 / 抽牌”的规则结算。
 5. **确定性随机数**：洗牌和掷骰都从 `seed + counter` 派生，种子只在 DO 里。对局可以从“初始种子 + 动作日志”完整重建，复盘和测试都靠这一点。
 6. **隐藏信息**：需要隐藏的只有牌库顺序和法术手牌，`view.ts` 是唯一出口。
 7. **规则裁定**：调研里有 8 处待核（木筏对岸、内域路线、Mines/Crypt 结果 ≤0、Monk 的 Craft 值、Tavern 5/6、Warlock 任务判定等），统一记到 `docs/rulings.md`，先按调研里的倾向实现，确认后再改。

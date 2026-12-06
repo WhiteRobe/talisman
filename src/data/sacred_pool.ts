@@ -1,7 +1,7 @@
 // 扩展：The Sacred Pool（圣池，2010，小盒，无新版图）。来源：docs/research-expansions.md Part H。
 //
 // 张数核对（与 R4 规则书组件表、Galakta 波兰语逐张清单一致）：
-//   冒险牌堆 adventure：  62 种 / 72 张（事件 14、敌人 16、陌生人 10、随从 10、物品 5、魔法物品 7、地点 10）
+//   冒险牌堆 adventure：  62 种 / 72 张（事件 14、敌人 16、怪客 10、随从 10、物品 5、魔法物品 7、地点 10）
 //   法术牌堆 spell：      12 种 / 16 张
 //   任务奖励 reward：     24 种 / 24 张（可选规则：完成术士任务时可改抽任务奖励，代替获得护符）
 //   马厩 stables：         4 种 / 12 张（坐骑、骡子、马车、战马各 3 张；牌面无价格，价格见马行 Livery Stable）
@@ -137,7 +137,7 @@ const ADVENTURE_DECK: CardDef[] = [
   enemy('ebony_sentinel', '乌木哨兵', 'Ebony Sentinel', 'construct', 'craft', 6, SENTINEL('善良或中立'), { enc: 1 }),
   enemy('ivory_sentinel', '象牙哨兵', 'Ivory Sentinel', 'construct', 'str', 6, SENTINEL('邪恶或中立'), { enc: 1 }),
 
-  // ---- 陌生人（10 张，8 种） ----
+  // ---- 怪客（10 张，8 种） ----
   stranger('augur', '占卜师', 'Augur', 1, '抽 6 张冒险牌。把其中的事件按你希望的顺序面朝下放回牌堆顶，弃掉其余的牌。若没有抽到事件，弃掉此牌。'),
   stranger('grace_hearted', '仁心者', 'Grace Hearted', 1, `${STAYS('仁心者')}每次拜访时，你可以免费恢复 1 点命运或恢复 1 条生命。`),
   stranger('lawbringer', '律法使者', 'Lawbringer', 1, '律法使者会为第一个拜访他的中立角色实现以下愿望中的一项（由该角色选择），随后消失，置入弃牌堆：获得 1 个法术、1 金币、1 点力量、1 点技巧、1 条生命或 1 点命运；或传送到本区域内任意一格。'),

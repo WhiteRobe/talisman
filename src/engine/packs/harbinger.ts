@@ -1202,7 +1202,7 @@ register({
         const om = omenOf(g, p);
         let n = 0;
         for (const c of foe.cards) {
-          // 蔓延的死亡：陌生人和随从视为“敌人－亡灵”
+          // 蔓延的死亡：怪客和随从视为“敌人－亡灵”
           const ud = isUndeadOrSpirit(c.id) || (om === 'omen_spreading_death' && ['stranger', 'follower', 'denizen'].includes(CARD[c.id]?.type));
           if (om === 'omen_undead_hordes') n -= 2;
           else if (ud && ['omen_restless_dead', 'omen_burial_mounds', 'omen_open_graves', 'omen_spiteful_ghosts', 'omen_the_dead_rise'].includes(om ?? '')) n -= 1;
@@ -1375,12 +1375,12 @@ register({
         syncAscendant(g);
         if (hasObj(p, 'forbidden_tome')) yield* g.fillSpells(p);
         if (hasFol(p, 'witch_cat') && p.fate < fateValue(p)) g.replenishFate(p, 1);
-        // 附身者：蹂躏所在格的 1 张陌生人或地点，恢复 1 条生命
+        // 附身者：蹂躏所在格的 1 张怪客或地点，恢复 1 条生命
         if (isChar(p, 'possessed') && p.lives < lifeValue(p)) {
           const st = g.s.spaces[p.space];
           const list = st.cards.filter((c) => !c.jailed && ['stranger', 'place'].includes(CARD[c.id]?.type) && ADV_FAMILY.includes(CARD[c.id]?.deck));
           if (list.length) {
-            const v = yield* g.ask(p.seat, 'choice', '附身者：要不要蹂躏这里的 1 张陌生人或地点，恢复 1 条生命？', [{ v: 'no', label: '不了', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `蹂躏【${cardName(c.id)}】`, rate: 0.4 }))], { resp: { def: 'no', src: 'char:possessed' } });
+            const v = yield* g.ask(p.seat, 'choice', '附身者：要不要蹂躏这里的 1 张怪客或地点，恢复 1 条生命？', [{ v: 'no', label: '不了', rate: 0 }, ...list.map((c) => ({ v: String(c.uid), label: `蹂躏【${cardName(c.id)}】`, rate: 0.4 }))], { resp: { def: 'no', src: 'char:possessed' } });
             const c = list.find((x) => String(x.uid) === v);
             if (c) {
               discardHere(g, p, c);
