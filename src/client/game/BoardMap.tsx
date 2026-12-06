@@ -1,3 +1,4 @@
+import { hasUi, uiArt } from '../ui-art';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { memo } from 'preact/compat';
@@ -595,6 +596,22 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             </g>
           );
         })}
+        {/* 龙：当前龙王的立牌盘踞在谕令王冠（龙之国度）/ 龙之塔塔顶上；换了龙王时新龙落下来 */}
+        {(() => {
+          const k = view.ext.dragonKing as string | undefined;
+          const r = k ? RECTS.crown ?? RECTS[TOWER_TOP] : undefined;
+          if (!k || !r || !hasUi('monsters', `lord_${k}`)) return null;
+          const h = Math.min(340, (r[3] - r[1]) * 1.15), w = h * 0.75;
+          const cx = r[2] - w * 0.42, by = r[3] - 18;
+          return (
+            <g key={'dk' + k} transform={`translate(${cx},${by})`} pointer-events="none"><g class="dk-std">
+              <title>龙王：{LORD_NAME[k]}</title>
+              <ellipse cx="0" cy="0" rx={w * 0.42} ry={w * 0.12} class="dk-shadow" />
+              <g class="dk-body"><image href={uiArt('monsters', `lord_${k}`)} x={-w / 2} y={-h} width={w} height={h} preserveAspectRatio="xMidYMax meet" /></g>
+              <text y={-h - 8} class="dk-crown">♛</text>
+            </g></g>
+          );
+        })()}
         {/* 龙：版图上的龙鳞 */}
         {Object.entries((view.ext.dscales as Record<string, string> | undefined) ?? {}).map(([id, l]) => {
           const r = RECTS[id];
