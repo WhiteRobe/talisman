@@ -8623,6 +8623,10 @@
   "by": "codex",
   "at": "2026-12-05T12:15:32.264Z"
  },
+ "ui/standees/amazon_verdant": {
+  "by": "codex",
+  "at": "2026-12-06T03:00:19.733Z"
+ },
  "ui/standees/ancient_oak": {
   "by": "codex",
   "at": "2026-12-02T16:41:21.789Z"
@@ -8778,6 +8782,10 @@
  "ui/standees/dark_cultist_ember": {
   "by": "codex",
   "at": "2026-12-05T12:15:09.664Z"
+ },
+ "ui/standees/dark_cultist_frost": {
+  "by": "codex",
+  "at": "2026-12-06T03:00:03.184Z"
  },
  "ui/standees/dark_cultist_night": {
   "by": "codex",
@@ -8963,6 +8971,10 @@
   "by": "codex",
   "at": "2026-12-05T12:15:42.722Z"
  },
+ "ui/standees/gladiator_night": {
+  "by": "codex",
+  "at": "2026-12-06T03:00:25.090Z"
+ },
  "ui/standees/gladiator_scarred": {
   "by": "codex",
   "at": "2026-12-05T12:15:39.092Z"
@@ -8982,6 +8994,10 @@
  "ui/standees/gypsy": {
   "by": "codex",
   "at": "2026-12-02T16:40:22.232Z"
+ },
+ "ui/standees/gypsy_autumn": {
+  "by": "codex",
+  "at": "2026-12-06T03:00:29.044Z"
  },
  "ui/standees/gypsy_night": {
   "by": "codex",
@@ -9018,6 +9034,10 @@
  "ui/standees/knight": {
   "by": "codex",
   "at": "2026-12-03T16:09:39.757Z"
+ },
+ "ui/standees/knight_frost": {
+  "by": "codex",
+  "at": "2026-12-06T03:00:07.938Z"
  },
  "ui/standees/knight_gold": {
   "by": "codex",
@@ -9074,6 +9094,10 @@
  "ui/standees/merchant_royal": {
   "by": "codex",
   "at": "2026-12-05T12:15:22.719Z"
+ },
+ "ui/standees/merchant_tide": {
+  "by": "codex",
+  "at": "2026-12-06T03:00:11.621Z"
  },
  "ui/standees/minotaur": {
   "by": "codex",
@@ -9238,6 +9262,10 @@
  "ui/standees/sage": {
   "by": "codex",
   "at": "2026-12-02T16:40:12.684Z"
+ },
+ "ui/standees/sage_arcane": {
+  "by": "codex",
+  "at": "2026-12-06T03:00:15.412Z"
  },
  "ui/standees/sage_frost": {
   "by": "codex",
@@ -9467,6 +9495,10 @@
   "by": "codex",
   "at": "2026-12-02T16:39:57.460Z"
  },
+ "ui/standees/warrior_frost": {
+  "by": "codex",
+  "at": "2026-12-06T02:59:55.360Z"
+ },
  "ui/standees/warrior_gold": {
   "by": "codex",
   "at": "2026-12-05T12:14:03.122Z"
@@ -9478,6 +9510,10 @@
  "ui/standees/wizard": {
   "by": "codex",
   "at": "2026-12-02T16:40:00.630Z"
+ },
+ "ui/standees/wizard_arcane": {
+  "by": "codex",
+  "at": "2026-12-06T02:59:59.429Z"
  },
  "ui/standees/wizard_frost": {
   "by": "codex",
