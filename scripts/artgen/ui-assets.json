@@ -134,6 +134,15 @@
    "refNote": "Attached image {1} is this creature's card illustration. Paint the SAME creature as in that image: same species, anatomy, colours, markings, armour, clothing and weapons. If the card shows several creatures, paint the single most prominent one. Only change the pose to a full-body standing or prowling pose and replace the background with flat pure white; keep the painterly style; do not copy its background, scenery or any text.",
    "batch": 3,
    "style": "Full-body monster figure for a cardboard standee token of the fantasy board game Talisman, hand-painted oil and gouache in classic 1990s Games Workshop fantasy art style, dramatic lighting, visible brushstrokes. The entire creature is visible from head to feet (or tail), in a menacing ready-to-fight three-quarter pose, centred and filling most of the height, feet near the bottom edge. Isolated on a perfectly flat pure white (#FFFFFF) background: no scenery, no ground, no shadow, no frame. Ignore any setting described below and paint only the creature and what it holds. Creature:"
+  },
+  "tables": {
+   "aspect": "1:1",
+   "width": 768,
+   "thumb": 0,
+   "alpha": false,
+   "fit": "square",
+   "quality": 80,
+   "style": "Seamless tileable top-down texture of a game table surface, photographed straight from above under soft even warm lamplight, realistic material detail with a subtle hand-painted quality in the mood of classic 1990s Games Workshop fantasy board games. The pattern must tile perfectly on all four edges with no visible seams, no vignette, no central focal object, no perspective, no shadows of objects, no text. Medium-dark overall tone so a colourful game board placed on top stands out. Surface:"
   }
  },
  "items": [
@@ -5338,6 +5347,51 @@
    "kind": "monsters",
    "id": "ravenous_wraith",
    "prompt": "Ravenous Wraith. An emaciated howling wraith with a gaping hole in its chest, clawing hungrily at a fleeing companion amid ruined walls."
+  },
+  {
+   "kind": "tables",
+   "id": "oak",
+   "prompt": "light honey-coloured oak planks running horizontally, clear straight grain, a few small knots, thin dark seams between boards."
+  },
+  {
+   "kind": "tables",
+   "id": "felt",
+   "prompt": "deep bottle-green gaming felt cloth, fine dense fibres, very subtle mottling, like a card table."
+  },
+  {
+   "kind": "tables",
+   "id": "marble",
+   "prompt": "white and pale grey marble slab with soft grey veins, polished but matte, slightly warm."
+  },
+  {
+   "kind": "tables",
+   "id": "map",
+   "prompt": "an old yellowed parchment world map covering the table: faded ink coastlines, mountains, forests and compass lines, stains and creases, no readable words."
+  },
+  {
+   "kind": "tables",
+   "id": "dragonhide",
+   "prompt": "dark crimson dragon hide leather with overlapping rounded scales, subtle sheen on each scale, tiny gold flecks."
+  },
+  {
+   "kind": "tables",
+   "id": "slate",
+   "prompt": "large dressed blue-grey slate flagstones with narrow mortar joints and a little green moss in the cracks."
+  },
+  {
+   "kind": "tables",
+   "id": "velvet",
+   "prompt": "rich wine-red velvet cloth with soft pile and gentle folds flattened, a faint damask pattern, thin gold thread border motifs repeating."
+  },
+  {
+   "kind": "tables",
+   "id": "ebony",
+   "prompt": "near-black ebony wood planks with fine inlaid thin gold line ornaments in a repeating geometric pattern."
+  },
+  {
+   "kind": "tables",
+   "id": "starry",
+   "prompt": "deep midnight-blue silk embroidered with golden constellations and tiny silver stars, faint shimmer, celestial lines connecting stars."
   }
  ]
 }

@@ -3,7 +3,7 @@
 import { ART_UI } from './art-manifest';
 
 /** badges：称号小徽章、边框装饰；textures：成就奖励外观的纹理（龙纹底座等）；medals：成就奖章（ach_<成就 id>）；finales：结局画面（<结局 id>） */
-export type UiKind = 'icons' | 'tokens' | 'backs' | 'standees' | 'badges' | 'textures' | 'medals' | 'finales' | 'emblems' | 'scenes' | 'vignettes' | 'brand' | 'monsters';
+export type UiKind = 'icons' | 'tokens' | 'backs' | 'standees' | 'badges' | 'textures' | 'medals' | 'finales' | 'emblems' | 'scenes' | 'vignettes' | 'brand' | 'monsters' | 'tables';
 
 /** 这张界面素材的位图是否已经生成 */
 export const hasUi = (kind: UiKind, id: string) => ART_UI.has(`${kind}/${id}`);

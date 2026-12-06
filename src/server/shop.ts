@@ -7,7 +7,7 @@ import {
 } from '../shared/coins';
 import { REWARD, SHOP_ITEMS, type RewardDef } from '../shared/rewards';
 import { dailyOf, dailyProgress, dailyText, type DailyState } from '../shared/daily';
-import { ART_CHARS } from '../client/art-manifest';
+import { ART_CHARS, ART_UI } from '../client/art-manifest';
 import type { AppDb } from './types';
 
 /**
@@ -21,7 +21,7 @@ import type { AppDb } from './types';
 // ---------- 目录 ----------
 
 /** 商店里的替换立绘要等位图画好才卖（没画好的不在价目表里，买不了） */
-export const itemReady = (r: RewardDef) => !r.art || (!!r.char && ART_CHARS.has(r.key));
+export const itemReady = (r: RewardDef) => !r.art || (r.char ? ART_CHARS.has(r.key) : r.kind === 'table' && ART_UI.has(`tables/${r.key}`));
 
 /** 某天的价目表（含今日精选折扣）和今日精选。今日精选只从不用等位图的商品里挑 */
 export function priceList(day: string, ready: (r: RewardDef) => boolean = itemReady): { prices: Record<string, number>; deals: { id: string; was: number }[] } {

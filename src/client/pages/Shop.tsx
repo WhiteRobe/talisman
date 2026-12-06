@@ -1,3 +1,4 @@
+import { hasUi } from '../ui-art';
 // 商店：用金冠币买商店专属外观（成就奖励仍然只挂成就）。放在“我的”页里，和宝库并列（#/shop 直接打开）。
 // 顶部是余额和今天的进度；首屏“今日精选”每天换几件、打折；下面按类别列全部商品。点商品看大图 / 试一试，买前确认，买下自动进宝库，详情里可以当场换上（平时换装在设置 → 装扮）。
 // 价格、余额、能不能买全以服务端为准；只有登录正式账号能进。
@@ -25,7 +26,7 @@ function equipped(r: RewardDef, eq: Equip): boolean {
 }
 
 /** 替换立绘没画好：不上架 */
-const wip = (r: RewardDef) => !!r.art && !hasVariantArt(r.char!, r.variant);
+const wip = (r: RewardDef) => !!r.art && (r.char ? !hasVariantArt(r.char, r.variant) : !hasUi('tables', r.key));
 
 function Price({ n, was }: { n: number; was?: number }) {
   return <span class="shop-cost"><Icon name="crown_coin" size={16} /><b>{n}</b>{was && was !== n && <s>{was}</s>}</span>;

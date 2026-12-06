@@ -1,3 +1,4 @@
+import { uiArtIf } from '../ui-art';
 // 成就奖励（外观）的客户端状态：自己账号的装备、对局里各座位的外观。
 // 没登录 / 游客：全部默认外观。登录正式账号后拉一次 GET /api/cosmetics；装备改动走 PUT（服务端校验只能装备已解锁的）。
 import { computed, effect, signal } from '@preact/signals';
@@ -121,6 +122,8 @@ export const isMySeat = (seat: number | null | undefined) => seat != null && sea
 /** 某个座位的角色立绘（带这位玩家选的替换立绘） */
 export const seatCharArt = (seat: number, char: string, thumb = false) => charArtV(char, lookOf(seat).art?.[char], thumb);
 /** 自己选的替换立绘（选角、图鉴里本人看到的角色卡） */
+/** 桌面材质的位图（胡桃木或还没画好时为 null，用手绘木纹） */
+export const myTableTex = computed<string | null>(() => (myEquip.value.table && myEquip.value.table !== 'walnut' ? uiArtIf('tables', myEquip.value.table) : null));
 export const myCharArt = (char: string, thumb = false) => charArtV(char, myEquip.value.art[char], thumb);
 
 /** 登录 / 换账号时重新拉取；退出登录时清空。成就有新解锁、计数变了时再拉一次，宝库里马上能看到新奖励 */

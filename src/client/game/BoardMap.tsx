@@ -33,7 +33,7 @@ import { SvgIcon, TYPE_ICON_NAME } from '../icons';
 import { FigureDefs, FigureDisc, FigureStandee, Standee, tokenSlot, useStandee } from './Standee';
 import { spaceOccupants } from './pieces';
 import { CosDefs, DiscRim } from '../cosmetics/svg';
-import { lookOf, myBoardScene, myEquip, seatLooks } from '../cosmetics/store';
+import { lookOf, myBoardScene, myEquip, myTableTex, seatLooks } from '../cosmetics/store';
 import { DEEP_REALMS_SPACES, DEEP_REALMS_SPAN, DRACONIC_LORDS, DRAGON_REALM_SPACES, DRAGON_TOWER_SPACES, TOWER_TOP, deepRealmExit, isDeepRealmSpace } from '../../data';
 
 const LORD_NAME: Record<string, string> = Object.fromEntries(DRACONIC_LORDS.map((l) => [l.id, l.name]));
@@ -412,14 +412,12 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   // 先画角色（按座位号）再画人偶：人偶在两排时站前排，后画才不会被挡
   const seatsOf = pieces.flatMap((x) => (x.o.seat !== undefined ? [{ ...x, seat: x.o.seat }] : [])).sort((a, b) => a.seat - b.seat);
   const figsOf = pieces.flatMap((x) => (x.o.fig ? [{ ...x, fig: x.o.fig }] : []));
-  // 桌面上的版图投影：主版图 / 全景里每块版图按它的格子外框（略放大到版图边缘）各投一块影子
+  // 桌面上的版图投影：主版图 / 全景里按每个格子（和附加区）各投一块，合起来就是版图的真实轮廓；
+  // 不规则的版图（城市、地下城的缺角）不会在空处投出一整块黑
   const shadows: Rect[] = [];
   if (board === 'main') {
-    const box = new Map<string, Rect>();
-    const grow = (k: string, r: Rect) => { const b = box.get(k); box.set(k, b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : [...r]); };
-    for (const [id, r] of Object.entries(RECTS)) { const b = boardOf(id); if (b && b !== 'deep' && b !== 'tower') grow(b, r); }
-    for (const [id, r] of geo.extra) { const b = boardOf(id); if (b) grow(b, r); }
-    for (const r of box.values()) shadows.push([r[0] - 22, r[1] - 22, r[2] + 22, r[3] + 22]);
+    for (const [id, r] of Object.entries(RECTS)) { const b = boardOf(id); if (b && b !== 'deep' && b !== 'tower') shadows.push(r); }
+    for (const [, r] of geo.extra) shadows.push(r);
   }
   return (
     <div class={`map ${camIn ? 'fill' : ''} ${drag.current?.moved ? 'dragging' : ''}`} ref={mapRef} style={camIn ? undefined : { aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
@@ -436,7 +434,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           <clipPath id="frame"><rect x={MAIN_FRAME[0]} y={MAIN_FRAME[1]} width={MAIN_FRAME[2] - MAIN_FRAME[0]} height={MAIN_FRAME[3] - MAIN_FRAME[1]} rx="18" /></clipPath>
           {geo.hole && <clipPath id="hole"><rect x={geo.hole[0]} y={geo.hole[1]} width={geo.hole[2] - geo.hole[0]} height={geo.hole[3] - geo.hole[1]} /></clipPath>}
         </defs>
-        <TableTop w={BOARD_W} h={BOARD_H} mat={geo.imgs.length > 2} boards={shadows} />
+        <TableTop w={BOARD_W} h={BOARD_H} mat={geo.imgs.length > 2} boards={shadows} tex={myTableTex.value ?? undefined} />
         {towerPlan
           ? <g>
             <rect width={BOARD_W} height={BOARD_H} fill="#2a1410" />

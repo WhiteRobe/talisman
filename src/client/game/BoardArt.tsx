@@ -42,14 +42,18 @@ const ArtBody = memo(function ArtBody({ plan, up, detail, classic }: ArtProps) {
   const crop = classic.crop ?? [0, 0, classic.w, classic.h];
   // 格线轮廓只取决于格子：同一块版图只算一次
   const cellKey = plan.cells.map((c) => `${c.rect}+${c.extra.join('+')}`).join(';');
-  const { cellPaths, outer } = useMemo(() => {
+  const { cellPaths, outer, spill } = useMemo(() => {
     const all: Rect[] = plan.cells.flatMap((c) => [c.rect, ...c.extra]);
-    return { cellPaths: plan.cells.map((c) => unionPath([c.rect, ...c.extra], 0, 0)), outer: unionPath(all, 0, 0) };
+    // 风景只铺在格子的并集里（外扩一点盖住金边）：不规则版图的缺角不露出重绘图的深色底
+    const SPILL = 10;
+    const spill = unionPath(all.map((r): Rect => [r[0] - SPILL, r[1] - SPILL, r[2] + SPILL, r[3] + SPILL]), 0, 0);
+    return { cellPaths: plan.cells.map((c) => unionPath([c.rect, ...c.extra], 0, 0)), outer: unionPath(all, 0, 0), spill };
   }, [cellKey]);
   return (
     <g class="board-art" pointer-events="none">
       <defs>
-        <clipPath id={`${pre}-crop`}><rect x={crop[0]} y={crop[1]} width={crop[2] - crop[0]} height={crop[3] - crop[1]} /></clipPath>
+        <clipPath id={`${pre}-cells`}><path d={spill} /></clipPath>
+        <clipPath id={`${pre}-crop`} clip-path={`url(#${pre}-cells)`}><rect x={crop[0]} y={crop[1]} width={crop[2] - crop[0]} height={crop[3] - crop[1]} /></clipPath>
         <linearGradient id={`${pre}-parch`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e9c6" /><stop offset="1" stop-color="#dcc391" /></linearGradient>
       </defs>
       {/* 1. 连续风景（占位：经典底图） */}

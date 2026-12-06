@@ -799,3 +799,11 @@
 .look-char-n { font: 700 13px var(--serif); }
 .look-guest, .look-empty { display: flex; align-items: center; gap: 10px; margin: 10px 0; padding: 12px 14px; border-radius: 10px; border: 1px dashed #0000003a; font-size: 13px; opacity: .8; }
 .look-guest i, .look-empty i { font-style: normal; font-size: 22px; }
+
+/* 桌面材质小样 */
+.vault-table { position: relative; width: 100%; height: 100%; min-height: 70px; border-radius: 8px; overflow: hidden; background-color: #3e2615; background-size: 120px;
+  background-image: repeating-linear-gradient(180deg, #4b2f19 0 26px, #160b05 26px 28px, #3b2414 28px 54px, #160b05 54px 56px); box-shadow: inset 0 0 18px #000a; }
+.vault-table-board { position: absolute; right: -12%; bottom: -18%; width: 62%; height: 66%; border-radius: 6px; transform: rotate(-8deg);
+  background: url('/art/board/board-s.webp') center / cover; box-shadow: 8px 12px 14px #000b; border: 2px solid #c8a050; }
+.vault-table.wip { filter: saturate(0.5); }
+.vault-table em { position: absolute; left: 8px; top: 6px; font-style: normal; }

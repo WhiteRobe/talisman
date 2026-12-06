@@ -219,10 +219,14 @@ describe('商店目录', () => {
   });
 
   it('替换立绘没画好不上架', () => {
-    const p = SHOP_ITEMS.find((x) => x.art)!;
+    const p = SHOP_ITEMS.find((x) => x.art && x.char)!;
     expect(priceList('2026-12-04', (r) => !r.art).prices[p.id]).toBeUndefined();
     expect(priceList('2026-12-04', () => true).prices[p.id]).toBe(TIER_PRICE.legendary);
     expect(itemReady(REWARD['dice:sapphire'])).toBe(true);
+    // 桌面也一样：位图没画好不上架
+    const t = SHOP_ITEMS.find((x) => x.kind === 'table')!;
+    expect(t.art).toBe(true);
+    expect(priceList('2026-12-04', (r) => !r.art).prices[t.id]).toBeUndefined();
   });
 });
 

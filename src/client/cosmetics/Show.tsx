@@ -1,3 +1,4 @@
+import { uiArtIf } from '../ui-art';
 // 外观奖励的展示件：卡片上的小样（Show）、示范（掷骰 / 打一场 / 结局过场）、分组和“谁看得到”标签。
 // 宝库（收藏图鉴）、商店、设置 → 装扮共用
 import { useEffect } from 'preact/hooks';
@@ -35,6 +36,17 @@ const DEMO_FIGHT_HIT: FightInfo = {
 };
 
 /** 版图画风的预览：林地风景（还没画好时只显示这档的色调）；classic = 原版扫描图 */
+/** 桌面材质的小样：一块平铺的材质，上面压着一角版图；胡桃木和还没画好的材质用木纹 SVG 底（画好前标 🎨） */
+export function TableThumb({ k }: { k: string }) {
+  const u = k === 'walnut' ? null : uiArtIf('tables', k, false);
+  return (
+    <div class={`vault-table ${u || k === 'walnut' ? '' : 'wip'}`} style={u ? { backgroundImage: `url("${u}")` } : undefined}>
+      <i class="vault-table-board" aria-hidden="true" />
+      {!u && k !== 'walnut' && <em aria-label="绘制中">🎨</em>}
+    </div>
+  );
+}
+
 export function BoardThumb({ k }: { k: string }) {
   const scene = BOARD_SCENE[k];
   const src = k === 'classic' ? '/art/board/woodland.webp' : ART_BOARD.has(`woodland/${scene}`) ? boardArtHref('woodland', scene) : null;
@@ -61,6 +73,7 @@ export function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string })
   switch (r.kind) {
     case 'dice': return <StaticDie skin={r.key} size={44} />;
     case 'board': return <BoardThumb k={r.key} />;
+    case 'table': return <TableThumb k={r.key} />;
     case 'back': return <CardBack deck="adventure" theme={r.key === 'classic' ? undefined : r.key} width={54} class="vault-back" />;
     case 'base': return (
       <svg viewBox="-80 -80 290 175" aria-hidden="true">
@@ -129,10 +142,10 @@ export const LOOK_GROUPS: { id: string; name: string; icon: string; kinds: Rewar
   { id: 'look', name: '形象', icon: '👤', kinds: ['avframe', 'name', 'title', 'frame'] },
   { id: 'table', name: '骰子与棋子', icon: '🎲', kinds: ['dice', 'base', 'back'] },
   { id: 'fx', name: '特效', icon: '✨', kinds: ['kill', 'hit', 'finale', 'land', 'aura'] },
-  { id: 'board', name: '版图', icon: '🗺', kinds: ['board'] },
+  { id: 'board', name: '版图与桌面', icon: '🗺', kinds: ['board', 'table'] },
 ];
 /** 只有自己看得到的几类（其余在线时别人也看得到） */
-export const SELF_ONLY = new Set<RewardKind>(['dice', 'board', 'back', 'kill', 'hit', 'finale']);
+export const SELF_ONLY = new Set<RewardKind>(['dice', 'board', 'back', 'kill', 'hit', 'finale', 'table']);
 /** 当前是否装备着这件 */
 export function isOn(r: RewardDef, eq: Equip): boolean {
   if (r.kind === 'portrait') return eq.art[r.char!] === r.variant;

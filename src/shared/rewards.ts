@@ -11,7 +11,7 @@ import { COIN_NAME, TIER_PRICE, type ShopTier } from './coins';
 import { VARIANTS2, VARIANTS3 } from './portrait-variants';
 
 /** 每类只装备一件的外观 */
-export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name' | 'land' | 'aura';
+export type SlotKind = 'dice' | 'board' | 'base' | 'frame' | 'title' | 'finale' | 'back' | 'kill' | 'hit' | 'avframe' | 'name' | 'land' | 'aura' | 'table';
 /** 奖励类别：单件外观 + 角色替换立绘（每个角色单独选） */
 export type RewardKind = SlotKind | 'portrait';
 
@@ -29,6 +29,7 @@ export const KIND_ZH: Record<RewardKind, { name: string; icon: string; hint: str
   avframe: { name: '头像框', icon: '⭕', hint: '账号头像外面的一圈（大厅、房间座位、战绩页；别人也看得到）' },
   name: { name: '名字颜色', icon: '🖋', hint: '大厅、房间座位、战绩页里你的名字；对局日志里保留座位色，只加一道同色系的描边和下划线（别人也看得到）' },
   land: { name: '落地特效', icon: '🌀', hint: '你的棋子落到格子上时扬起的东西（设置里“棋子移动与落地”调到 0 时不播；在线时别人也看得到）' },
+  table: { name: '桌面', icon: '🪵', hint: '版图下面那张桌子的材质（只影响你自己看到的画面）' },
   aura: { name: '行动光环', icon: '💫', hint: '轮到你行动时，棋子周围那圈光（在线时别人也看得到）' },
 };
 
@@ -50,7 +51,7 @@ export interface RewardDef {
   wins?: number;
   /** 商店专属：价格分档（价格见 shared/coins.ts 的 TIER_PRICE） */
   shop?: ShopTier;
-  /** 商店里的替换立绘要等位图画好才上架（没画好显示“绘制中”，不卖） */
+  /** 商店里的替换立绘、桌面要等位图画好才上架（没画好显示“绘制中”，不卖） */
   art?: boolean;
 }
 
@@ -63,6 +64,8 @@ const portrait = (char: string, variant: string, wins: number, desc: string): Re
   ({ id: `portrait:${char}_${variant}`, kind: 'portrait', key: `${char}_${variant}`, name: `${CHARACTER[char]?.name ?? char}·${VARIANT_ZH[variant]}`, desc, char, variant, wins });
 /** 商店专属的单件外观 */
 const s = (tier: ShopTier, kind: RewardKind, key: string, name: string, desc: string): RewardDef => ({ ...r(kind, key, name, desc), shop: tier });
+/** 商店专属的桌面（要等位图画好才上架） */
+const st = (tier: ShopTier, key: string, name: string, desc: string): RewardDef => ({ ...s(tier, 'table', key, name, desc), art: true });
 /** 商店专属的替换立绘（要等位图画好才上架） */
 const sp = (char: string, variant: string, desc: string): RewardDef =>
   ({ id: `portrait:${char}_${variant}`, kind: 'portrait', key: `${char}_${variant}`, name: `${CHARACTER[char]?.name ?? char}·${VARIANT_ZH[variant]}`, desc, char, variant, shop: 'legendary', art: true });
@@ -222,6 +225,13 @@ export const REWARDS: RewardDef[] = [
   r('land', 'void', '虚空', '紫黑的涟漪往外荡开'),
   r('land', 'flame', '火星', '火星迸溅，地上留一圈焦痕'),
   r('land', 'thunder', '雷鸣', '落地时一道电光炸开'),
+  // ---------- 桌面（public/art/ui/tables/<key>.webp，无缝平铺；胡桃木是手绘 SVG） ----------
+  r('table', 'walnut', '胡桃木长桌', '深色木板拼成的老桌子', true),
+  r('table', 'oak', '浅橡木', '亮色橡木板，木纹清楚'),
+  r('table', 'felt', '墨绿呢绒', '牌桌上的绿呢子，绒面细密'),
+  r('table', 'marble', '白色大理石', '带灰色纹路的大理石台面'),
+  r('table', 'map', '古地图', '泛黄的羊皮纸大地图铺满桌面'),
+  r('table', 'dragonhide', '龙皮', '暗红的龙鳞皮革'),
   // ---------- 行动光环（轮到你时棋子周围的光圈） ----------
   r('aura', 'seat', '座位色', '跟座位颜色一样的光圈', true),
   r('aura', 'gold', '金辉', '一圈金光'),
@@ -274,6 +284,10 @@ export const REWARDS: RewardDef[] = [
   s('common', 'aura', 'tide', '潮汐', '青碧色的光，一涨一落'),
   s('rare', 'aura', 'rosegold', '玫瑰金', '一圈粉金光'),
   s('legendary', 'aura', 'sapphire', '蓝宝石', '深蓝光圈，边上闪着星点'),
+  st('common', 'slate', '青石板', '凿平的青灰石板，接缝里有青苔'),
+  st('rare', 'velvet', '酒红天鹅绒', '酒红色的天鹅绒，边上压着金线'),
+  st('rare', 'ebony', '乌木镶金', '乌黑的木板，嵌着细细的金线花纹'),
+  st('legendary', 'starry', '星图丝绸', '深蓝丝绸上绣满星座，微微发亮'),
   // 商店专属替换立绘（位图画好才上架）
   sp('minstrel', 'royal', '王宫宴会厅里为国王献唱'),
   sp('monk', 'frost', '雪山之巅的寺院里打坐'),
@@ -300,9 +314,9 @@ for (const x of REWARDS) if (x.char) (PORTRAITS_OF[x.char] ??= []).push(x);
  * 100 大约打完几局就到；300 要拿下一批银牌；600、1000 是第一批成就的一半和大部分；1600 过了六成；2200 要拿下差不多九成。
  */
 export const POINT_TIERS: { points: number; rewards: string[] }[] = [
-  { points: 100, rewards: ['dice:ebony', 'base:brass'] },
+  { points: 100, rewards: ['dice:ebony', 'base:brass', 'table:oak'] },
   { points: 300, rewards: ['base:silver', 'frame:gilded', 'finale:stars', 'back:frost'] },
-  { points: 600, rewards: ['dice:gold', 'base:gold', 'name:gold', 'avframe:gem'] },
+  { points: 600, rewards: ['dice:gold', 'base:gold', 'name:gold', 'avframe:gem', 'table:felt'] },
   { points: 1000, rewards: ['finale:dragon', 'title:legend', 'name:aurora'] },
   { points: 1600, rewards: ['dice:lava', 'land:flame'] },
   { points: 2200, rewards: ['title:mythic', 'land:thunder', 'aura:prism'] },
@@ -374,7 +388,7 @@ export function unlockedRewards(achIds: Iterable<string>, totals: Partial<Record
 export type Equip = Record<SlotKind, string> & { art: Record<string, string>; avatar: string };
 
 export const DEFAULT_EQUIP: Equip = {
-  dice: 'ivory', board: 'mist', back: 'classic', base: 'wood', frame: 'parchment', title: '', kill: 'shatter', hit: 'sparks', finale: 'gold', avframe: 'plain', name: 'plain', land: 'dust', aura: 'seat',
+  dice: 'ivory', board: 'mist', back: 'classic', base: 'wood', frame: 'parchment', title: '', kill: 'shatter', hit: 'sparks', finale: 'gold', avframe: 'plain', name: 'plain', land: 'dust', aura: 'seat', table: 'walnut',
   art: {}, avatar: '',
 };
 

@@ -37,11 +37,16 @@ const GRAIN = (() => {
   return { dark: dark.join(' '), light: light.join(' ') };
 })();
 
-export function TableTop({ w, h, mat, boards = [] }: {
+/** 材质位图平铺一块的边长（画布坐标） */
+const TEX = 900;
+
+export function TableTop({ w, h, mat, boards = [], tex }: {
   w: number; h: number;
+  /** 桌面材质（设置 → 装扮 → 桌面）：无缝平铺的位图；缺省是手绘胡桃木板 */
+  tex?: string;
   /** 全景：版图下垫一块皮革桌垫，盖住各块版图之间的缝 */
   mat?: boolean;
-  /** 要投影的版图外框（画布坐标） */
+  /** 要投影的格子外框（画布坐标），合起来是版图轮廓 */
   boards?: Rect[];
 }) {
   // 桌面铺得比版图大很多：镜头拉远、视口比版图宽时，留边也是桌面
@@ -80,7 +85,8 @@ export function TableTop({ w, h, mat, boards = [] }: {
           <path d="M0,0 L14,14" stroke="#c89a64" stroke-width="1" opacity=".05" />
         </pattern>
       </defs>
-      <rect x={-ext} y={-ext} width={w + 2 * ext} height={h + 2 * ext} fill="url(#tt-wood)" />
+      {tex && <pattern id="tt-tex" width={TEX} height={TEX} patternUnits="userSpaceOnUse"><image href={tex} width={TEX} height={TEX} preserveAspectRatio="none" /></pattern>}
+      <rect x={-ext} y={-ext} width={w + 2 * ext} height={h + 2 * ext} fill={tex ? 'url(#tt-tex)' : 'url(#tt-wood)'} />
       <rect x={-ext} y={-ext} width={w + 2 * ext} height={h + 2 * ext} fill="url(#tt-lamp)" />
       {mat && <>
         {/* 桌垫的投影：几层半透明的圆角框叠出软边（不用模糊滤镜，缩放时不用重算） */}
@@ -91,10 +97,12 @@ export function TableTop({ w, h, mat, boards = [] }: {
         <rect x={-pad + 16} y={-pad + 16} width={w + 2 * pad - 32} height={h + 2 * pad - 32} rx="22" fill="none" stroke="#b8905a" stroke-width="3" stroke-dasharray="14 10" opacity=".28" />
         <rect x={-pad + 1.5} y={-pad + 1.5} width={w + 2 * pad - 3} height={h + 2 * pad - 3} rx="33" fill="none" stroke="#0e0804" stroke-width="3" opacity=".7" />
       </>}
-      {/* 版图投影：往右下偏一点，三层叠出软边 */}
-      {boards.map((b) => [26, 14, 6].map((k, i) => (
-        <rect x={b[0] - k / 2 + 10} y={b[1] - k / 2 + 16} width={b[2] - b[0] + k} height={b[3] - b[1] + k} rx={12 + k / 2} fill="#000" opacity={[0.14, 0.2, 0.3][i]} />
-      )))}
+      {/* 版图投影：每个格子一块，往右下偏一点；同一层的格子画在一个组里整体半透明（重叠处不会更黑），三层叠出软边 */}
+      {boards.length > 0 && [26, 14, 6].map((k, i) => (
+        <g fill="#000" opacity={[0.14, 0.2, 0.3][i]}>
+          {boards.map((b) => <rect x={b[0] - k / 2 + 10} y={b[1] - k / 2 + 16} width={b[2] - b[0] + k} height={b[3] - b[1] + k} rx={6 + k / 2} />)}
+        </g>
+      ))}
     </g>
   );
 }
