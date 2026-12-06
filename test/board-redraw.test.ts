@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildBoardManifest, sceneCanvas, woodlandMask, cityMask, dungeonMask, highlandMask, mainMask, BOARD_FILE, CITY_CONTENT, DUNGEON_CONTENT, HIGHLAND_CONTENT, MAIN_CONTENT, MAIN_INNER } from '../scripts/artgen/board-manifest';
-import { bendMesh, fromStrip, pctOnSeg, regionOf, stripRegion, toStrip, unrollMesh, type StripSpec } from '../scripts/artgen/board-strip';
+import { RING_SQUASH, bendMesh, edgeV, fromStrip, pctOnSeg, regionOf, ringSquash, stripRegion, toStrip, unrollMesh, type StripSpec } from '../scripts/artgen/board-strip';
 import { DEFAULT_SCENE, DETAIL_ZOOM, PLATE_FONT, SCENE_IDS, SCENE_PICK, SCENE_PLACEHOLDER, plateBox, redrawPlan, ruleSummary, sceneChoices, textWidth, uprightBox } from '../src/client/game/board-art';
 import { WOODLAND_SPACES } from '../src/data';
 import { WOODLAND_CONTENT, WOODLAND_EXTRA, WOODLAND_H, WOODLAND_HOLE, WOODLAND_RECTS, WOODLAND_W } from '../src/client/game/woodland-layout';
@@ -376,6 +376,42 @@ describe('其余版图的展开', () => {
     const atStart = fromStrip(st, 60, 200);
     expect(pctOnSeg(st, 0, ...atStart)).not.toBeNull();
     expect(pctOnSeg(st, st.segs.length - 1, ...atStart)).not.toBeNull();
+  });
+  it('主版图外缘压缩按每个方向到外缘的实际距离：四边只拉长 1.4–1.6 倍（原来一刀切约 2.9 倍），外缘取样不进暗边，边和拐角接缝处连续', () => {
+    const st = m.boards.main.strip;
+    expect(st.content).toEqual(MAIN_CONTENT);
+    const [hx0, hy0, hx1, hy1] = MAIN_INNER;
+    // 四条边：到外缘的距离是常数
+    const sideOf = (at: string) => st.pieces.findIndex((p) => p.kind === 'side' && p.at === at);
+    expect(edgeV(st, st.pieces[sideOf('top')].u0 + 10, sideOf('top'))).toBe(hy0 - MAIN_CONTENT[1]);
+    expect(edgeV(st, st.pieces[sideOf('right')].u0 + 10, sideOf('right'))).toBe(MAIN_CONTENT[2] - hx1);
+    expect(edgeV(st, st.pieces[sideOf('bottom')].u0 + 10, sideOf('bottom'))).toBe(MAIN_CONTENT[3] - hy1);
+    expect(edgeV(st, st.pieces[sideOf('left')].u0 + 10, sideOf('left'))).toBe(hx0 - MAIN_CONTENT[0]);
+    // 拐角：外缘上的点换算回去，v 正好是那个方向的 edgeV
+    for (const [x, y] of [[MAIN_CONTENT[0], MAIN_CONTENT[1]], [MAIN_CONTENT[0], 300], [400, MAIN_CONTENT[1]], [MAIN_CONTENT[2], MAIN_CONTENT[3]], [2200, MAIN_CONTENT[3]]] as [number, number][]) {
+      const r = regionOf(st, x, y), [u, v] = toStrip(st, x, y, r)!;
+      expect(st.pieces[r].kind).toBe('corner');
+      expect(Math.abs(edgeV(st, u, r) - v), `${x},${y}`).toBeLessThan(1e-6);
+    }
+    // 边和拐角的分界上两边算出来一样（弯回不裂缝）
+    for (let i = 0; i < st.pieces.length; i++) {
+      const pc = st.pieces[i], prev = (i + st.pieces.length - 1) % st.pieces.length;
+      expect(Math.abs(edgeV(st, pc.u0, i) - edgeV(st, st.pieces[prev].u0 + st.pieces[prev].len, prev)), pc.at).toBeLessThan(1e-6);
+    }
+    // 压缩：0.62 t 以内不动；外缘取样在 0.86 t（Codex 画的亮部到约 0.88–0.93 t）
+    const [a, b] = RING_SQUASH;
+    expect(ringSquash(st, a * st.t - 5, 400)).toBe(a * st.t - 5);
+    expect(ringSquash(st, 484, 484)).toBeCloseTo(b * st.t, 6);
+    expect(ringSquash(st, 634, 634)).toBeCloseTo(b * st.t, 6);
+    // 四边外圈的径向拉伸：取样斜率的倒数
+    for (const e of [484, 489, 499, 502]) expect(1 / ((ringSquash(st, e, e) - ringSquash(st, e - 50, e)) / 50)).toBeLessThan(1.6);
+    // 弯回网格里版图外缘一圈都取样在 ≤ 0.86 t + padTop
+    const mesh = bendMesh(st, 2510, 1700, 30);
+    let maxV = 0;
+    for (const [bx, q] of mesh) if (bx[0] >= MAIN_CONTENT[0] && bx[1] >= MAIN_CONTENT[1] && bx[2] <= MAIN_CONTENT[2] && bx[3] <= MAIN_CONTENT[3]) for (let i = 1; i < 8; i += 2) maxV = Math.max(maxV, q[i]);
+    expect(maxV).toBeLessThanOrEqual(b * st.t + st.padTop + 1e-6);
+    // 角落版图不受影响（没有 content，仍走 outerSquash）
+    expect(m.boards.woodland.strip.content).toBeUndefined();
   });
   it('主版图中心图：16:9，盖住内域并留羽化余量', () => {
     const c = m.boards.main.center!;

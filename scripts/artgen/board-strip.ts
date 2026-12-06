@@ -41,6 +41,8 @@ export interface StripSpec {
   closed: boolean;
   pieces: Piece[];
   aspect: '16:9';
+  /** 闭合环（主版图）：版图有画的范围。弯回时按每个方向上到这条外缘的实际距离做外缘压缩（ringSquash），不再一刀切 */
+  content?: Rect;
 }
 
 /** 角度 φ（0 = 指向 a，π/2 = 指向 b）上范数为 1 的点在 (a, b) 基下的分量 */
@@ -138,7 +140,7 @@ export function ringStrip(o: { hole: Rect; content: Rect; t: number; r0?: number
   while (len / n > segW - minOv) n++;
   const segs = Array.from({ length: n }, (_, k) => Math.round((k * len) / n));
   const fades = segs.map((s, k) => fadeOf(k + 1 < n ? segs[k + 1] : len, s + segW));
-  return { ...s0, padBot, segW, segs, fade: fades[0], fades };
+  return { ...s0, padBot, segW, segs, fade: fades[0], fades, content: o.content };
 }
 
 const inHole = (s: StripSpec, x: number, y: number) => x >= s.hole[0] && x < s.hole[2] && y >= s.hole[1] && y < s.hole[3];
@@ -238,7 +240,7 @@ export function bendMesh(s: StripSpec, w: number, h: number, step = 6): MeshCell
     const region = regionOf(s, mx, my);
     if (region < 0) continue;
     if (s.closed && toStrip(s, mx, my, region)![1] < -s.padTop) continue;
-    const q = ([x, y]: Pt) => { const [u, v] = toStrip(s, x, y, region)!; return [u, outerSquash(s, v) + s.padTop]; };
+    const q = ([x, y]: Pt) => { const [u, v] = toStrip(s, x, y, region)!; return [u, (s.content ? ringSquash(s, v, edgeV(s, u, region)) : outerSquash(s, v)) + s.padTop]; };
     out.push([[x0, y0, x1, y1], [...q([x0, y0]), ...q([x0, y1]), ...q([x1, y1]), ...q([x1, y0])] as MeshCell[1]]);
   }
   return out;
@@ -254,6 +256,35 @@ export const OUTER_SQUASH: [number, number] = [0.7, 0.9];
 export function outerSquash(s: StripSpec, v: number): number {
   const a = s.t * OUTER_SQUASH[0], b = s.t * OUTER_SQUASH[1], e = s.t + s.padBot;
   return v <= a ? v : a + (Math.min(v, e) - a) * ((b - a) / (e - a));
+}
+
+/**
+ * 闭合环（主版图）的外缘压缩：按这个方向上到版图外缘的实际距离 edge 压（edgeV），只压 [RING_SQUASH[0]·t, edge] 这一段，压进 [RING_SQUASH[0]·t, RING_SQUASH[1]·t]。
+ * 为什么不用 outerSquash：它一律把 [0.7t, t + padBot] 压进 [0.7t, 0.9t]，可四条边的外缘只在 v ≈ t（0.96–1.0 t）处，
+ * 这样外圈靠外的 130 多像素整条被径向拉长约 2.9 倍；拐角里外缘最远到 1.26 t，再叠上超椭圆环越往外越宽（外角处切向约 1.76 倍），
+ * 四个角格（村庄、礼拜堂、城市、酒馆）的房子、田地就被扯成长条。按实际外缘压以后，四边只拉长 1.4–1.6 倍；
+ * 拐角外角仍然没有画面可取（Codex 在横条上只画到约 0.9 t，再往外是暗边），那一块由角块覆盖图（board-overlay.ts 的 corner-*）重画。
+ * 横条上 Codex 画出的亮部到约 0.88–0.93 t（三档画风实测），所以目标上限取 0.86 t，不会取到暗边。
+ */
+export const RING_SQUASH: [number, number] = [0.62, 0.86];
+export function ringSquash(s: StripSpec, v: number, edge: number): number {
+  const a = s.t * RING_SQUASH[0], b = s.t * RING_SQUASH[1];
+  if (v <= a) return v;
+  return Math.min(s.t + s.padBot, a + (v - a) * ((b - a) / Math.max(1, edge - a)));
+}
+/** 闭合环：横条 u 处（属于 pieces[region]）那条射线走到版图外缘（content）时的 v；边上是常数，拐角里沿超椭圆的同一角度算 */
+export function edgeV(s: StripSpec, u: number, region = stripRegion(s, u)): number {
+  const pc = s.pieces[region], c = s.content!;
+  const [hx0, hy0, hx1, hy1] = s.hole;
+  if (pc.kind === 'side') return pc.at === 'top' ? hy0 - c[1] : pc.at === 'bottom' ? c[3] - hy1 : pc.at === 'left' ? hx0 - c[0] : c[2] - hx1;
+  if (s.closed && (u < pc.u0 - 1e-9 || u > pc.u0 + pc.len + 1e-9)) u = ((u % s.len) + s.len) % s.len;
+  const [cx, cy] = centreOf(s, pc.at as CornerAt), [a, b] = DIRS[pc.at as CornerAt];
+  const [ka, kb] = unitRing(s.p, (Math.min(Math.max(u - pc.u0, 0), pc.len) / pc.len) * (Math.PI / 2));
+  const dx = ka * a[0] + kb * b[0], dy = ka * a[1] + kb * b[1];
+  let r = Infinity;
+  if (dx < -1e-9) r = Math.min(r, (cx - c[0]) / -dx); else if (dx > 1e-9) r = Math.min(r, (c[2] - cx) / dx);
+  if (dy < -1e-9) r = Math.min(r, (cy - c[1]) / -dy); else if (dy > 1e-9) r = Math.min(r, (c[3] - cy) / dy);
+  return r - s.r0;
 }
 
 /** 展开的网格（做参考图用）：输出是第 k 段横条（segW × (padTop + t + padBot)），输入是版图坐标再平移 (ox, oy)（参考图画布上的位置） */
@@ -423,6 +454,11 @@ export type OverlayJob = { src: string; dst: string; quality: number } & (
    * 透明度 = 覆盖格（cells）的并集按 blur 羽化，再扣掉主版图中心图的羽化带（center：主版图本身那一圈是中心图的画面），裁出 rect
    */
   | { mode: 'patch'; u0: number; w: number; h: number; len: number; mesh: string; W: number; H: number; rect: Rect; cells: Rect[]; blur: number; center: { rect: Rect; hole: Rect; feather: number } }
+  /**
+   * 角块：src 是 rect 这块版图顺时针转 rot × 90° 后重画的样子；缩放到转过的尺寸、逆时针转回来，
+   * 透明度同 patch（cells 的并集按 blur 羽化、扣掉中心图羽化带），输出 rect 大小
+   */
+  | { mode: 'corner'; rect: Rect; rot: number; W: number; H: number; cells: Rect[]; blur: number; center: { rect: Rect; hole: Rect; feather: number } }
   /** 单张版图（龙之塔）：缩放到画布 canvas，裁出版图那一块（W × H） */
   | { mode: 'single'; canvas: { w: number; h: number; x: number; y: number }; W: number; H: number }
 );
@@ -438,6 +474,16 @@ def center_mask(rect, hole, feather):
     g = feather * 0.6
     ImageDraw.Draw(m).rectangle([hole[0] - x0 - g, hole[1] - y0 - g, hole[2] - x0 - 1 + g, hole[3] - y0 - 1 + g], fill=255)
     return m.filter(ImageFilter.GaussianBlur(feather / 3))
+def cells_mask(J):
+    # 覆盖格的并集按 blur 羽化，再扣掉主版图中心图的羽化带（整张版图大小）
+    m = Image.new('L', (J['W'], J['H']), 0)
+    d = ImageDraw.Draw(m)
+    for r in J['cells']: d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(J['blur']))
+    c = J['center']
+    cm = Image.new('L', (J['W'], J['H']), 0)
+    cm.paste(center_mask(c['rect'], c['hole'], c['feather']), tuple(c['rect'][:2]))
+    return ImageChops.multiply(m, ImageChops.invert(cm))
 src = Image.open(J['src']).convert('RGB')
 mode = J['mode']
 if mode == 'center':
@@ -453,22 +499,35 @@ elif mode == 'patch':
         if off < ext and off + w > 0: strip.paste(win, (off, 0))
     mesh = json.load(open(J['mesh']))
     full = strip.transform((J['W'], J['H']), Image.MESH, [(tuple(b), tuple(q)) for b, q in mesh], Image.BICUBIC, fillcolor=BG)
-    m = Image.new('L', (J['W'], J['H']), 0)
-    d = ImageDraw.Draw(m)
-    for r in J['cells']: d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=255)
-    m = m.filter(ImageFilter.GaussianBlur(J['blur']))
-    c = J['center']
-    cm = Image.new('L', (J['W'], J['H']), 0)
-    cm.paste(center_mask(c['rect'], c['hole'], c['feather']), tuple(c['rect'][:2]))
-    m = ImageChops.multiply(m, ImageChops.invert(cm))
     full = full.convert('RGBA')
-    full.putalpha(m)
+    full.putalpha(cells_mask(J))
     out = full.crop(tuple(J['rect']))
+elif mode == 'corner':
+    x0, y0, x1, y1 = J['rect']
+    k = J['rot'] % 4
+    w, h = x1 - x0, y1 - y0
+    im = src.resize((h, w) if k % 2 else (w, h), Image.LANCZOS)
+    # 生成画布是顺时针转了 k 次的版图；PIL 的 rotate 是逆时针，转 90k 度正好转回来
+    if k: im = im.rotate(90 * k, expand=True)
+    out = im.convert('RGBA')
+    out.putalpha(cells_mask(J).crop((x0, y0, x1, y1)))
 else:
     cv = J['canvas']
     out = src.resize((cv['w'], cv['h']), Image.LANCZOS).crop((cv['x'], cv['y'], cv['x'] + J['W'], cv['y'] + J['H']))
 dst = J['dst']
 out.save(dst, 'WEBP', quality=J['quality'], method=6) if dst.endswith('.webp') else out.save(dst)
+`;
+
+/** 版图裁块并顺时针转 rot × 90°（角块的底图 / 经典参考）：python3 -I -c TURN_PY src dst x0 y0 x1 y1 rot [ox oy]（src 上的版图偏移 ox / oy，参考图画布补过黑边时用） */
+export const TURN_PY = String.raw`
+import sys
+from PIL import Image
+a = sys.argv
+x0, y0, x1, y1, k = map(int, a[3:8])
+ox, oy = (int(a[8]), int(a[9])) if len(a) > 9 else (0, 0)
+im = Image.open(a[1]).convert('RGB').crop((x0 + ox, y0 + oy, x1 + ox, y1 + oy))
+if k % 4: im = im.rotate(-90 * (k % 4), expand=True)
+im.save(a[2])
 `;
 
 /** 横条窗口裁图（patch 的底图参考）：python3 -I -c WINDOW_PY strip.png dst u0 w（横条图宽 = len，闭合环取模接上） */

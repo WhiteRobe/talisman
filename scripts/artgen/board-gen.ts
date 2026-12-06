@@ -1,5 +1,6 @@
 // 版图重绘素材的 Codex 生图：读 board-assets.json（由 board-manifest.ts 生成，方案 B），按批次调用 codex-artgen 技能，再后处理。
-// 一般经 codex-gen.ts 调用：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json [--board main] [--only seg1|seg2|center|frame|single|overlay] [--ids a,b] [--limit N] [--force] [--dry-run]`
+// 一般经 codex-gen.ts 调用：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json [--board main] [--only seg1|seg2|center|frame|single|overlay] [--spot corner,bridge] [--ids a,b] [--limit N] [--force] [--dry-run]`
+// --spot：只画这些覆盖区（按 spot 前缀匹配，corner = 四个角块，bridge = 哨兵的桥，cataclysm = 大灾变几块）
 // 流程：
 //   1. 补齐参考图（board-ref.ts → art-src/board-ref/<版图>/：经典底图去文字框 + 布局示意图，再展开成横条各段 strip-*-<k>.png；主版图另有 center-*.png）。
 //   2. 按批次跑 codex-artgen：第一批 = 所有版图的首段（seg1）、中心图、名牌；之后第 k 批 = 所有版图的第 k 段（续画，依赖第 k-1 段）。
@@ -18,6 +19,8 @@
 // 主版图覆盖风景（kind = overlay，龙之国度 / 大灾变）：依赖主版图同一档画风已画好，放在最后一批。开跑前先把主版图拼好（拿到横条），
 //   patch 的底图参考从横条上裁窗口（board-ref.ts 的 overlayBaseRefs）；center 直接用主版图中心图的原图。缺底图的条目跳过。
 //   后处理（OVERLAY_PY center / patch）输出带羽化透明边的 public/art/board-redraw/main/<spot>-<a|b|c>.webp，贴在 overlays.<spot>.rect。
+//   修补类（四个角块 corner-*、哨兵的桥 bridge，pack = base）同在这一批：角块的底图参考从已画好的主版图风景 webp 裁 rect 再转 rot，
+//   经典参考从去文字框的扫描图裁同一块（桥展开成同一个横条窗口）；后处理 OVERLAY_PY corner（转回来、按格子羽化）/ patch。
 // Codex 额度用尽时（codex-artgen 退出码 3）停止后续批次，已画好的照常后处理，退出码 3；重置后用同一条命令重跑即可续画。
 // --post-only：不调 Codex，只把 art-src/board-redraw 里已有的原图重新后处理。
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -72,9 +75,10 @@ export function overlayJob(m: BoardManifest, it: BoardItem, src: string, dst: st
   if (it.kind === 'single') return { mode: 'single', src, dst, quality, canvas: m.tower.canvas, W: m.tower.w, H: m.tower.h };
   const o = m.overlays[it.spot!], main = m.boards.main;
   if (o.kind === 'center') return { mode: 'center', src, dst, quality, rect: o.rect, hole: o.center.hole, feather: o.center.feather };
+  if (o.kind === 'corner') return { mode: 'corner', src, dst, quality, rect: o.rect, rot: o.rot ?? 0, W: main.w, H: main.h, cells: o.mask, blur: o.blur!, center: o.center };
   const mesh = join(tmpdir(), `board-bend-main-${process.pid}.json`);
   if (!existsSync(mesh)) writeFileSync(mesh, JSON.stringify(bendMesh(main.strip, main.w, main.h)));
-  return { mode: 'patch', src, dst, quality, u0: o.window!.u0, w: o.window!.w, h: o.window!.h, len: main.strip.len, mesh, W: main.w, H: main.h, rect: o.rect, cells: o.cells.flatMap((c) => c.rects), blur: o.blur!, center: o.center };
+  return { mode: 'patch', src, dst, quality, u0: o.window!.u0, w: o.window!.w, h: o.window!.h, len: main.strip.len, mesh, W: main.w, H: main.h, rect: o.rect, cells: o.mask, blur: o.blur!, center: o.center };
 }
 
 /** 覆盖风景开画前：主版图先拼好（要横条），patch 的窗口参考从横条上裁；底图（主版图那一档画风）还没有的条目跳过 */
@@ -162,13 +166,15 @@ export function runBoard(argv: string[]): number {
   const only = take(args, 'only');
   const idsArg = take(args, 'ids');
   const ids = idsArg ? idsArg.split(',') : null;
+  const spotArg = take(args, 'spot');
+  const spots = spotArg ? spotArg.split(',') : null;
   const limitArg = take(args, 'limit');
   let left = limitArg ? Number(limitArg) : Infinity;
   const force = take(args, 'force') !== null;
   const dry = take(args, 'dry-run') !== null;
   const postOnly = take(args, 'post-only') !== null;
   const m = JSON.parse(readFileSync(file, 'utf8')) as BoardManifest;
-  const pick = (it: BoardItem) => (!board || it.board === board) && (!only || it.kind === only) && (!ids || ids.includes(it.id));
+  const pick = (it: BoardItem) => (!board || it.board === board) && (!only || it.kind === only) && (!ids || ids.includes(it.id)) && (!spots || (!!it.spot && spots.some((p) => it.spot!.startsWith(p))));
   if (only && !(only in m.kinds)) { console.error(`清单里没有类别 ${only}（可选：${Object.keys(m.kinds).join(' / ')}）`); return 1; }
 
   let status = 0;

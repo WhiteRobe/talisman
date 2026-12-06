@@ -2,6 +2,7 @@
 // 用法：`npx tsx scripts/artgen/board-manifest.ts`（改了格子数据、地形、地标描述或画风后重跑）
 // 版图：林地、城市、地下城、高地（L 形角落版图）+ 主版图（闭合矩形环 + 中心图）。
 // 另有龙之塔（tower：一张塔顶俯视图，kind = single）和主版图覆盖风景（overlays：龙之国度 / 大灾变，kind = overlay，画在已画好的主版图上），见 docs/BOARD-REDRAW.md 第 8 节。
+// 主版图另有修补覆盖（四角角块 corner-*、哨兵的桥 bridge，pack = base，第 9 节）：拉伸的四角和没跨过河的桥单独重画，画好就自动贴。
 // 清单内容（每块版图）：
 //   - 风景候选（scene-a / b / c）：一整张连续风景，最终输出成经典底图的尺寸、摆法，格子坐标天然对齐。
 //     重力向外辐射（同经典版图每格插画的朝向：每格的地面朝版图外缘），所以不直接画原形，
@@ -29,7 +30,7 @@ import { DUNGEON_EXTRA, DUNGEON_H, DUNGEON_RECTS, DUNGEON_W } from '../../src/cl
 import { HIGHLAND_EXTRA, HIGHLAND_H, HIGHLAND_RECTS, HIGHLAND_W } from '../../src/client/game/highland-layout';
 import { BOARD_H, BOARD_W, MAIN_ART_EXTRA, RECTS as MAIN_RECTS } from '../../src/client/game/layout';
 import { CHALLENGE_TOWER_RECTS, TOWER_GRID_SIZE, TOWER_H, TOWER_W, towerCellRect } from '../../src/client/game/tower-layout';
-import { CENTER_FEATHER, MAIN_CENTER_RECT, MAIN_CONTENT as MAIN_CONTENT_RECT, MAIN_INNER as MAIN_INNER_RECT, OVERLAY_SPOTS, PATCH_BLUR, overlayArtId, overlayCellRects, overlaySpace, type OverlayPack } from '../../src/client/game/board-overlay';
+import { BRIDGE_LINE, CENTER_FEATHER, MAIN_CENTER_RECT, MAIN_CONTENT as MAIN_CONTENT_RECT, MAIN_INNER as MAIN_INNER_RECT, OVERLAY_SPOTS, PATCH_BLUR, cornerCanvasPt, overlayArea, overlayArtId, overlayCellRects, overlayMaskRects, overlaySpace, type OverlayPack } from '../../src/client/game/board-overlay';
 
 type Rect = [number, number, number, number];
 type Pt = [number, number];
@@ -86,14 +87,20 @@ export interface TowerSpec {
 }
 /** 覆盖风景的规格（主版图；位置与蒙版的几何在 board-overlay.ts） */
 export interface OverlaySpec {
-  spot: string; pack: OverlayPack; kind: 'center' | 'patch';
+  spot: string; pack: OverlayPack; kind: 'center' | 'patch' | 'corner';
   /** 贴到主版图上的位置 */
   rect: Rect;
+  /** 重画的范围（版图坐标的矩形并集）与羽化蒙版的矩形（贴着版图外缘的边伸到图边，外缘不羽化） */
+  area: Rect[]; mask: Rect[];
+  /** corner：生成画布 = rect 这块顺时针转 rot × 90°（版图外角在右下） */
+  rot?: number;
+  /** 修补类（pack = base：角块、桥）的经典底图参考：去文字框的扫描图裁同一块（corner 转 rot；patch 展开成同一个横条窗口） */
+  classic?: string;
   /** 示意图上要涂的格子（center：整个内域按覆盖后的地形；patch：只有换了地点的几格，其余压暗）；changed = 地点换了 */
   cells: { id: string; kind: string; rects: Rect[]; color: string; changed: boolean; mark: boolean }[];
-  /** 示意图参考（center：裁出中心图那块；patch：展开成横条窗口） */
+  /** 示意图参考（center：裁出中心图那块；patch：展开成横条窗口；corner：裁出 rect 再转 rot） */
   layout: string;
-  /** patch：横条上的窗口、羽化 */
+  /** patch：横条上的窗口；patch / corner：羽化 */
   window?: PatchWindow; blur?: number;
   /** 主版图中心图的几何（center 的蒙版；patch 要扣掉的中心图羽化带） */
   center: { rect: Rect; hole: Rect; feather: number };
@@ -800,7 +807,7 @@ const OVERLAY_LANDMARKS: Record<string, string> = {
   cx_mutants_den: "the Mutant's Den — a reeking warped burrow among blighted rocks, twisted bones and a hulking misshapen mutant in the shadows",
   cx_lich: 'the Lich — a ruined necropolis of black stone where a crowned skeletal lich sorcerer stands in a cold violet glow',
 };
-const OVERLAY_TEXT: Record<OverlayPack, string> = {
+const OVERLAY_TEXT: Record<Exclude<OverlayPack, 'base'>, string> = {
   realm: 'The Inner Region has been conquered by dragons: scorched black-and-red volcanic land, cracked lava veins, drifts of ash and huge dragon bones, still ringed by the loop of dusty track that links its eight places, with the great tower of the Crown of Command lying across the middle.',
   cataclysm: 'The Inner Region after a great cataclysm: the same scorched wasteland, the same loop of track and the same tower of the Crown of Command across the middle.',
 };
@@ -809,34 +816,48 @@ const placeText = (kind: string) => OVERLAY_LANDMARKS[kind] ?? MAIN_LANDMARKS[ki
 /** 地标名（“—” 前面那段），没有就用地形说明 */
 const placeName = (kind: string) => (OVERLAY_LANDMARKS[kind] ?? MAIN_LANDMARKS[kind])?.split(' — ')[0] ?? TERRAIN[OVERLAY_TERRAIN[kind] ?? 'plains'].label;
 
-const flagOf = (pack: OverlayPack) => (pack === 'realm' ? { realm: true } : { cataclysm: true });
-/** 覆盖区里一格的画面种类：龙之国度整个内域换掉；大灾变只有地点换了的格子用新种类，其余照基础版图 */
+const flagOf = (pack: OverlayPack) => (pack === 'realm' ? { realm: true } : pack === 'cataclysm' ? { cataclysm: true } : {});
+/** 覆盖区里一格的画面种类：龙之国度整个内域换掉；大灾变只有地点换了的格子用新种类，其余照基础版图；修补类（角块、桥）照基础版图 */
 function artKind(pack: OverlayPack, id: string, changed: boolean): string {
   return changed ? overlaySpace(id, flagOf(pack))!.kind : SPACE[id].kind;
 }
 export const overlayLayoutRef = (spot: string) => `${REF_DIR}/main/${spot}-layout.png`;
-/** 覆盖风景的底图参考：center 是主版图同一档画风的中心图原图；patch 是拼好的横条上那个窗口（board-gen / board-ref 裁出来） */
-export const overlayBaseRef = (spot: string, kind: 'center' | 'patch', scene: string) => (kind === 'center' ? `${STAGE_DIR}/main/${scene}-center.png` : `${REF_DIR}/main/${overlayArtId(spot, scene)}-base.png`);
+/** 修补类（角块、桥）的经典底图参考 */
+export const overlayClassicRef = (spot: string) => `${REF_DIR}/main/${spot}-classic.png`;
+/**
+ * 覆盖风景的底图参考：center 是主版图同一档画风的中心图原图；patch 是拼好的横条上那个窗口；
+ * corner 是已画好的主版图风景（public/art/board-redraw/main/<候选>.webp）裁出 rect 再转 rot（board-gen / board-ref 裁出来）
+ */
+export const overlayBaseRef = (spot: string, kind: OverlaySpec['kind'], scene: string) => (kind === 'center' ? `${STAGE_DIR}/main/${scene}-center.png` : `${REF_DIR}/main/${overlayArtId(spot, scene)}-base.png`);
 
 export function overlaySpecs(main: BoardSpec): Record<string, OverlaySpec> {
   const inner = MAIN_SPACES.filter((sp) => /^(i\d|crown)$/.test(sp.id)).map((sp) => sp.id);
   return Object.fromEntries(OVERLAY_SPOTS.map((spot): [string, OverlaySpec] => {
     const ids = spot.kind === 'center' ? inner : spot.cells;
     const cells = ids.map((id) => {
-      const changed = spot.cells.includes(id), kind = artKind(spot.pack, id, changed);
+      const changed = spot.cells.includes(id) && spot.pack !== 'base', kind = artKind(spot.pack, id, changed);
       return { id, kind, rects: overlayCellRects(id), color: TERRAIN[OVERLAY_TERRAIN[kind] ?? 'inner'].color, changed, mark: !!(OVERLAY_LANDMARKS[kind] ?? MAIN_LANDMARKS[kind]) };
     });
+    const area = overlayArea(spot);
     return [spot.id, {
-      spot: spot.id, pack: spot.pack, kind: spot.kind, rect: spot.rect, cells, layout: overlayLayoutRef(spot.id),
-      ...(spot.kind === 'patch' ? { window: patchWindow(main.strip, spot.cells.flatMap(overlayCellRects)), blur: PATCH_BLUR } : {}),
+      spot: spot.id, pack: spot.pack, kind: spot.kind, rect: spot.rect, area, mask: overlayMaskRects(spot), cells, layout: overlayLayoutRef(spot.id),
+      ...(spot.kind === 'patch' ? { window: patchWindow(main.strip, area), blur: PATCH_BLUR } : {}),
+      ...(spot.kind === 'corner' ? { rot: spot.rot ?? 0, blur: PATCH_BLUR } : {}),
+      ...(spot.pack === 'base' ? { classic: overlayClassicRef(spot.id) } : {}),
       center: { rect: main.center!.rect, hole: main.center!.hole, feather: main.center!.feather },
     }];
   }));
 }
 
-const overlayLegend = (o: OverlaySpec) => [...new Set(o.cells.map((c) => OVERLAY_TERRAIN[c.kind] ?? 'inner'))].map((t) => `${TERRAIN[t].name} (${TERRAIN[t].color}) = ${TERRAIN[t].label}`).join('; ');
+/** 图例：修补类按重画范围碰到的所有格子（示意图上那块保留原来的地形色），其余按覆盖格 */
+const legendKinds = (o: OverlaySpec) => (o.pack === 'base'
+  ? MAIN_SPACES.filter((sp) => overlayCellRects(sp.id).some((r) => o.area.some((a) => r[0] < a[2] && a[0] < r[2] && r[1] < a[3] && a[1] < r[3]))).map((sp) => sp.kind)
+  : o.cells.map((c) => c.kind));
+const overlayLegend = (o: OverlaySpec) => [...new Set(legendKinds(o).map((k) => OVERLAY_TERRAIN[k] ?? 'inner'))].map((t) => `${TERRAIN[t].name} (${TERRAIN[t].color}) = ${TERRAIN[t].label}`).join('; ');
 /** 覆盖风景的提示词 */
 export function overlayPrompt(main: BoardSpec, o: OverlaySpec, mood: string): string {
+  if (o.kind === 'corner') return cornerPrompt(o, mood);
+  if (o.spot === 'bridge') return bridgePrompt(main, o, mood);
   if (o.kind === 'center') {
     const [x0, y0, x1, y1] = o.rect;
     const pos = (r: Rect) => { const [x, y] = centre(r); return `centred about ${Math.round(((x - x0) / (x1 - x0)) * 100)}% from the left, ${Math.round(((y - y0) / (y1 - y0)) * 100)}% from the top`; };
@@ -845,7 +866,7 @@ export function overlayPrompt(main: BoardSpec, o: OverlaySpec, mood: string): st
     return [
       'A new version of the painting in the first reference: the heart of a fantasy board game realm, the Inner Region, painted as the same nearly straight-down aerial view from high above (very little perspective, no horizon, no sky), so that it reads correctly from every side of the board.',
       'Keep the same framing and composition as that painting: the ground runs right out to all four edges with no plateau, frame or vignette, and around the very edges the wasteland gives way to the rockier, greener ground of the middle region exactly as before — it will be blended into the surrounding board in the same place.',
-      OVERLAY_TEXT[o.pack],
+      OVERLAY_TEXT[o.pack as 'realm' | 'cataclysm'],
       changed.length === o.cells.length
         ? `Landmarks, each painted at its place in the layout: ${list(o.cells)}.`
         : `Repaint only these ${changed.length} places, each at its place in the layout: ${list(changed)}; every other place (${o.cells.filter((c) => !c.changed && c.mark).map((c) => placeName(c.kind)).join(', ')}) stays exactly as in the first reference.`,
@@ -869,6 +890,7 @@ export function overlayPrompt(main: BoardSpec, o: OverlaySpec, mood: string): st
   ].join(' ');
 }
 export function overlayRefNote(o: OverlaySpec): string {
+  if (o.pack === 'base') return repairRefNote(o);
   return o.kind === 'center'
     ? [
       'References: {1} is the current painting of this area (the centre picture of the board); keep its framing, light, palette, track and edges so the new picture drops into exactly the same place.',
@@ -883,9 +905,72 @@ export function overlayRefNote(o: OverlaySpec): string {
 }
 export function overlayItems(main: BoardSpec, overlays: Record<string, OverlaySpec>): BoardItem[] {
   return Object.values(overlays).flatMap((o) => MAIN_TEXT.moods.map(([scene, mood]): BoardItem => ({
-    board: 'main', kind: 'overlay', id: overlayArtId(o.spot, scene), base: scene, spot: o.spot, aspect: '16:9',
-    prompt: overlayPrompt(main, o, mood), ref: [overlayBaseRef(o.spot, o.kind, scene), o.layout], refNote: overlayRefNote(o),
+    board: 'main', kind: 'overlay', id: overlayArtId(o.spot, scene), base: scene, spot: o.spot, aspect: o.kind === 'corner' ? '1:1' : '16:9',
+    prompt: overlayPrompt(main, o, mood),
+    // 修补类多一张经典底图参考（布局和比例照它）
+    ref: [overlayBaseRef(o.spot, o.kind, scene), ...(o.classic ? [o.classic] : []), o.layout], refNote: overlayRefNote(o),
   })));
+}
+
+// ---- 修补类：四个角块、哨兵的桥（pack = base，几何见 board-overlay.ts）----
+// 三张参考图：{1} 主版图同一档画风现在的样子（角块：已画好的风景裁 rect 转 rot；桥：拼好的横条窗口），
+//   {2} 去文字框的经典扫描图同一块（角块同样裁、转；桥同样展开成横条窗口）——经典版图的比例是对的、桥是通的，
+//   {3} 示意图：重画范围保留原来的地形色、道路、河流和地标圆点，其余压暗（桥另画一道灰色桥身横跨河面）。
+
+/** 角块提示词：画布上版图外角在右下；角格的地标画大，相邻格按位置点名 */
+function cornerPrompt(o: OverlaySpec, mood: string): string {
+  const pos = (id: string) => {
+    const [px, py] = cornerCanvasPt(o.rect, o.rot ?? 0, ...centre(MAIN_RECTS[id]));
+    return `centred about ${Math.round(px * 100)}% from the left, ${Math.round(py * 100)}% from the top`;
+  };
+  const [corner, ...rest] = o.cells.map((c) => c.id);
+  return [
+    'A repaint of one outer corner of a painted fantasy board game kingdom — the same painting as the first reference, at the same scale and position.',
+    'The picture is turned so that the outer corner of the board is at the bottom-right: the bottom edge and the right edge of the picture are the outer edges of the board; the Storm River and the wilder middle region lie toward the top-left, and the scorched inner land is in the far top-left.',
+    'In the first reference this corner was badly stretched by an earlier warp: buildings, fields, hedges and trees are smeared into long streaks fanning out toward the bottom-right. Repaint the bright area of the map with natural, undistorted proportions — every building, field, hedge and tree at its true shape, at the same scale as the undistorted painting near the river.',
+    'Viewpoint: a high oblique aerial view that turns smoothly around the corner, like the corner of a board game: along the bottom edge everything stands with its base toward the bottom edge, along the right edge everything stands with its base toward the right edge, and in the corner itself the ground faces diagonally toward the bottom-right corner.',
+    `Places: ${placeText(SPACE[corner].kind)} (${pos(corner)}) — the main landmark of this corner, painted large, clear and well proportioned; ${rest.map((id) => `${placeText(SPACE[id].kind)} (${pos(id)})`).join('; ')}.`,
+    'A dirt road links them along the outer ring exactly as the tan line in the map and runs on out of the bright area into the existing road of the first reference.',
+    'Everything outside the bright area — the river and its banks, the middle region, the inner land — stays exactly as in the first reference, and the repainted corner blends seamlessly into it with no visible seam, frame or hard edge. Paint the land right out to the bottom and right edges, with no dark border, shadow or vignette along them.',
+    mood,
+    NO_TEXT,
+  ].join(' ');
+}
+
+/** 桥提示词：哨兵格 + 河面 + 对岸那一截，桥必须两头落在两岸的路上 */
+function bridgePrompt(main: BoardSpec, o: OverlaySpec, mood: string): string {
+  const st = main.strip, win = o.window!;
+  const at = (p: Pt) => { const q = pctOnWindow(st, win, ...p)!; return `about ${q[0]}% from the left, ${q[1]}% from the top`; };
+  const [near, far] = BRIDGE_LINE;
+  const cross: Pt = [Math.round((near[0] + far[0]) / 2), 296];
+  return [
+    'A repaint of part of one section of a long painted panorama of a fantasy kingdom — the same painting as the first reference, at the same scale and position.',
+    'Viewpoint exactly as in that painting: a high three-quarter view, the nearest ground along the bottom edge and the land receding upward; every tree, building, rock and figure stands upright — gravity points straight down everywhere in the picture.',
+    `Repaint the bright area of the map: ${MAIN_LANDMARKS.sentinel}. The wide blue Storm River runs across the picture (the crossing is ${at(cross)}); the great stone bridge spans the WHOLE width of the river from bank to bank on strong stone arches.`,
+    `Its near end starts on the dirt road of the near bank (${at(near)}, the lower side), and its far end lands on dry ground on the far bank and joins the dirt road there (towards ${at(far)}, the upper side).`,
+    "Both ends of the bridge sit firmly on dry land with the road running straight onto them; the bridge must not stop at the water's edge, end in mid-river or float — a traveller could walk across it from one road to the other. The giant armoured stone sentinel stands at the near end of the bridge, towering over it and guarding the crossing; the river flows on under the arches.",
+    'Everything outside the bright area stays exactly as in the first reference — same trees, river, roads, colours, light and positions — and the repainted area blends seamlessly into it, with no visible seams, frames or hard edges.',
+    mood,
+    NO_TEXT,
+  ].join(' ');
+}
+
+/** 修补类的参考图说明 */
+function repairRefNote(o: OverlaySpec): string {
+  const legend = `Colour legend: ${overlayLegend(o)}.`;
+  return (o.kind === 'corner'
+    ? [
+      'References: {1} is the existing painting of this corner area, turned so that the outer corner of the board is at the bottom-right. Keep its colours, light, river and everything outside the area to repaint, but do NOT copy the stretched, smeared shapes inside the corner.',
+      '{2} is the original printed board at exactly the same scale, position and turn (its text panels painted out): follow its layout and proportions for the buildings, fields, road and river bank — this is how the corner should look, undistorted.',
+      `{3} is a map of the same area at the same scale, position and turn: the area to repaint keeps its flat terrain colours, everything dimmed stays as in {1}; the tan line is the dirt road, the blue band is the river and dots mark landmarks. ${legend}`,
+      'Keep the same framing as the references (1:1). Never reproduce any text, text boxes, colour blocks, outlines or grid lines from the references.',
+    ]
+    : [
+      'References: {1} is the existing painting of this section; reproduce it exactly — same composition, framing, colours and light — except inside the area to repaint, where its bridge is broken: it stops at the river bank and does not reach the far side.',
+      "{2} is the original printed board at exactly the same scale and position, unrolled the same way (its text panels painted out): there the sentinel's bridge crosses the whole river from one bank to the other — follow it.",
+      `{3} is a map of the same section at the same scale and position: the area to repaint keeps its flat terrain colours, everything dimmed stays as in {1}; the grey band crossing the blue river is the bridge, the tan lines are dirt roads and the dot marks the sentinel. ${legend}`,
+      'Keep the same framing as the references (16:9). Never reproduce any text, text boxes, colour blocks, outlines or grid lines from the references.',
+    ]).join(' ');
 }
 
 export function buildBoardManifest(): BoardManifest {

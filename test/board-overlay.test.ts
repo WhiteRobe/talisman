@@ -1,12 +1,13 @@
 // 版图重绘第二轮：龙之塔（塔顶俯视图）与主版图覆盖区（龙之国度 / 大灾变）的清单、几何与渲染方案
 import { describe, expect, it } from 'vitest';
 import { buildBoardManifest } from '../scripts/artgen/board-manifest';
-import { pctOnWindow, toStrip } from '../scripts/artgen/board-strip';
+import { pctOnWindow, regionOf, toStrip } from '../scripts/artgen/board-strip';
 import { SCENE_IDS, SCENE_PLACEHOLDER, redrawPlan } from '../src/client/game/board-art';
-import { CATACLYSM_RENAMED, MAIN_CENTER_RECT, MAIN_CONTENT, MAIN_INNER, OVERLAY_SPOT, OVERLAY_SPOTS, activeOverlays, overlayArtId, overlayCellRects, overlaySpace } from '../src/client/game/board-overlay';
+import { BRIDGE_LANDING, BRIDGE_LINE, CATACLYSM_RENAMED, CORNER_CELLS, MAIN_CENTER_RECT, MAIN_CONTENT, MAIN_INNER, OVERLAY_SPOT, OVERLAY_SPOTS, activeOverlays, cornerCanvasPt, overlayArea, overlayArtId, overlayCellRects, overlayMaskRects, overlaySpace } from '../src/client/game/board-overlay';
 import { CHALLENGE_TOWER_RECTS, TOWER_H, TOWER_RECTS, TOWER_W } from '../src/client/game/tower-layout';
-import { RECTS as MAIN_RECTS } from '../src/client/game/layout';
-import { DRAGON_REALM_SPACES } from '../src/data';
+import { BOARD_H, BOARD_W, RECTS as MAIN_RECTS } from '../src/client/game/layout';
+import { BRIDGE } from '../src/data/board';
+import { DRAGON_REALM_SPACES, SPACE } from '../src/data';
 
 type Rect = [number, number, number, number];
 const m = buildBoardManifest();
@@ -79,11 +80,12 @@ describe('主版图覆盖区：覆盖了哪些格子', () => {
     expect(overlaySpace('m1', {})!.name).toBe('黑骑士');
     expect(overlaySpace('o5', { realm: true })!.name).toBe('丘陵');
   });
-  it('要贴哪些：patch 先、中心图后；两个都开时内域只贴龙之国度', () => {
-    expect(activeOverlays({})).toEqual([]);
-    expect(activeOverlays({ realm: true })).toEqual(['realm']);
-    expect(activeOverlays({ cataclysm: true })).toEqual(['cataclysm-m1', 'cataclysm-m3', 'cataclysm-left', 'cataclysm-center']);
-    expect(activeOverlays({ cataclysm: true, realm: true })).toEqual(['cataclysm-m1', 'cataclysm-m3', 'cataclysm-left', 'realm']);
+  it('要贴哪些：角块先、patch 其次（桥在大灾变 m3 之后）、中心图最后；角块和桥一律贴；两个都开时内域只贴龙之国度', () => {
+    const corners = ['corner-tl', 'corner-tr', 'corner-br', 'corner-bl'];
+    expect(activeOverlays({})).toEqual([...corners, 'bridge']);
+    expect(activeOverlays({ realm: true })).toEqual([...corners, 'bridge', 'realm']);
+    expect(activeOverlays({ cataclysm: true })).toEqual([...corners, 'cataclysm-m1', 'cataclysm-m3', 'cataclysm-left', 'bridge', 'cataclysm-center']);
+    expect(activeOverlays({ cataclysm: true, realm: true })).toEqual([...corners, 'cataclysm-m1', 'cataclysm-m3', 'cataclysm-left', 'bridge', 'realm']);
   });
   it('贴图位置：中心图和主版图中心图同一块；patch 盖住格子并留羽化余量，不出版图有效范围', () => {
     expect(MAIN_CENTER_RECT).toEqual(m.boards.main.center!.rect);
@@ -91,13 +93,92 @@ describe('主版图覆盖区：覆盖了哪些格子', () => {
     for (const s of OVERLAY_SPOTS) {
       expect(inside(s.rect, MAIN_CONTENT), s.id).toBe(true);
       if (s.kind === 'center') { expect(s.rect).toEqual(MAIN_CENTER_RECT); continue; }
-      for (const id of s.cells) for (const r of overlayCellRects(id)) expect(inside([r[0] - 40, r[1] - 40, r[2] + 40, r[3] + 40], s.rect), id).toBe(true);
+      // 羽化余量（贴着版图外缘的一侧到有效范围为止）
+      const pad = (r: Rect): Rect => [Math.max(MAIN_CONTENT[0], r[0] - 40), Math.max(MAIN_CONTENT[1], r[1] - 40), Math.min(MAIN_CONTENT[2], r[2] + 40), Math.min(MAIN_CONTENT[3], r[3] + 40)];
+      for (const r of overlayArea(s)) expect(inside(pad(r), s.rect), s.id).toBe(true);
     }
+  });
+});
+
+describe('主版图修补：四个角块', () => {
+  const st = m.boards.main.strip;
+  const corners = OVERLAY_SPOTS.filter((s) => s.kind === 'corner');
+  const outer: Record<string, [number, number]> = { 'corner-tl': [MAIN_CONTENT[0], MAIN_CONTENT[1]], 'corner-tr': [MAIN_CONTENT[2], MAIN_CONTENT[1]], 'corner-br': [MAIN_CONTENT[2], MAIN_CONTENT[3]], 'corner-bl': [MAIN_CONTENT[0], MAIN_CONTENT[3]] };
+  it('四个角各一块：角格（村庄、礼拜堂、城市、酒馆）+ 相邻三格，正方形（1:1 画幅），版图外角正好是一个角', () => {
+    expect(corners.map((s) => s.id)).toEqual(['corner-tl', 'corner-tr', 'corner-br', 'corner-bl']);
+    expect(corners.map((s) => SPACE[s.cells[0]].kind)).toEqual(['village', 'chapel', 'city', 'tavern']);
+    for (const s of corners) {
+      expect(s.pack).toBe('base');
+      expect(s.rect[2] - s.rect[0], s.id).toBe(s.rect[3] - s.rect[1]);
+      expect(inside(s.rect, MAIN_CONTENT), s.id).toBe(true);
+      const [ox, oy] = outer[s.id];
+      expect(s.rect[0] === ox || s.rect[2] === ox, s.id).toBe(true);
+      expect(s.rect[1] === oy || s.rect[3] === oy, s.id).toBe(true);
+      // 四块不重叠
+      for (const t of corners) if (t !== s) expect(s.rect[0] < t.rect[2] && t.rect[0] < s.rect[2] && s.rect[1] < t.rect[3] && t.rect[1] < s.rect[3], `${s.id} × ${t.id}`).toBe(false);
+    }
+  });
+  it('重画的格子 = 中心落在横条拐角放射区里的外圈格（拉伸就出在这里）', () => {
+    const cornerPiece = (id: string) => { const r = MAIN_RECTS[id]; return st.pieces[regionOf(st, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)].kind === 'corner'; };
+    const outerRing = Object.keys(MAIN_RECTS).filter((id) => /^o\d+$/.test(id));
+    expect(outerRing.filter(cornerPiece).sort()).toEqual(Object.values(CORNER_CELLS).flat().sort());
+  });
+  it('转向：版图外角转到画布右下，四个角朝向一致；角格在画布右下那一片', () => {
+    for (const s of corners) {
+      const [ox, oy] = outer[s.id];
+      expect(cornerCanvasPt(s.rect, s.rot!, ox, oy), s.id).toEqual([1, 1]);
+      const r = MAIN_RECTS[s.cells[0]];
+      const [px, py] = cornerCanvasPt(s.rect, s.rot!, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+      expect(px, s.id).toBeGreaterThan(0.6);
+      expect(py, s.id).toBeGreaterThan(0.6);
+      // 内域角（离外角最远的那个格子角）在左上那一半
+      const [ix, iy] = cornerCanvasPt(s.rect, s.rot!, ox === MAIN_CONTENT[0] ? MAIN_INNER[0] : MAIN_INNER[2], oy === MAIN_CONTENT[1] ? MAIN_INNER[1] : MAIN_INNER[3]);
+      expect(ix + iy, s.id).toBeLessThan(1);
+    }
+    // 转 4 次回到原样；转 1 次：左上角 → 右上角
+    expect(cornerCanvasPt([0, 0, 100, 50], 4, 10, 20)).toEqual([0.1, 0.4]);
+    expect(cornerCanvasPt([0, 0, 100, 50], 1, 0, 0)).toEqual([1, 0]);
+  });
+  it('羽化蒙版：贴着版图外缘的边伸到图边（外缘不羽化），朝里的边留在格线上', () => {
+    const tl = overlayMaskRects(OVERLAY_SPOT['corner-tl']);
+    expect(tl[0]).toEqual([0, 0, MAIN_RECTS.o0[2], MAIN_RECTS.o0[3]]);
+    const br = overlayMaskRects(OVERLAY_SPOT['corner-br']);
+    expect(br[0]).toEqual([MAIN_RECTS.o12[0], MAIN_RECTS.o12[1], BOARD_W, BOARD_H]);
+    // 中圈的 patch 不碰外缘，蒙版就是格子本身
+    expect(overlayMaskRects(OVERLAY_SPOT['cataclysm-m1'])).toEqual(overlayCellRects('m1'));
+  });
+});
+
+describe('主版图修补：哨兵的桥', () => {
+  const s = OVERLAY_SPOT.bridge;
+  it('哨兵格 + 河面 + 对岸 m3 靠河那一截；桥从哨兵格跨过风暴河（y = 296）落到 m3', () => {
+    expect(s.kind).toBe('patch');
+    expect(s.cells).toEqual([BRIDGE.outer]);
+    expect(overlayArea(s)).toEqual([MAIN_RECTS[BRIDGE.outer], BRIDGE_LANDING]);
+    const m3 = MAIN_RECTS[BRIDGE.middle];
+    expect(inside(BRIDGE_LANDING, m3)).toBe(true);
+    expect(BRIDGE_LANDING[1]).toBe(MAIN_RECTS[BRIDGE.outer][3]);
+    const [near, far] = BRIDGE_LINE;
+    expect(inside([near[0], near[1], near[0], near[1]], MAIN_RECTS[BRIDGE.outer])).toBe(true);
+    expect(inside([far[0], far[1], far[0], far[1]], m3)).toBe(true);
+    expect(near[1]).toBeLessThan(296);
+    expect(far[1]).toBeGreaterThan(296);
+    // 桥落脚的那一截要接上中圈的路（m3 中心那一排）
+    expect(BRIDGE_LANDING[3]).toBeGreaterThanOrEqual(far[1]);
   });
 });
 
 describe('主版图覆盖区：渲染方案', () => {
   const has = (k: string) => ['main/scene-a', 'main/scene-b', 'main/realm-b', 'main/cataclysm-m1-b', 'main/cataclysm-center-a'].includes(k);
+  it('角块、桥画好就贴（同一档画风），没画好照旧', () => {
+    const has2 = (k: string) => ['main/scene-b', 'main/corner-tl-b', 'main/corner-br-a', 'main/bridge-b'].includes(k);
+    const p = redrawPlan('main', has2, 'scene-b', { overlays: activeOverlays({}) })!;
+    expect(p.overlays).toEqual([
+      { id: 'corner-tl-b', href: '/art/board-redraw/main/corner-tl-b.webp', rect: OVERLAY_SPOT['corner-tl'].rect },
+      { id: 'bridge-b', href: '/art/board-redraw/main/bridge-b.webp', rect: OVERLAY_SPOT.bridge.rect },
+    ]);
+    expect(redrawPlan('main', (k) => k === 'main/scene-b', 'scene-b', { overlays: activeOverlays({}) })!.overlays).toEqual([]);
+  });
   it('名牌换成覆盖后的名字，覆盖风景只贴和当前风景同一档画风的那张', () => {
     const f = { cataclysm: true };
     const p = redrawPlan('main', has, 'scene-b', { space: (id) => overlaySpace(id, f), overlays: activeOverlays(f) })!;
@@ -124,20 +205,30 @@ describe('主版图覆盖区：渲染方案', () => {
 
 describe('主版图覆盖区：清单', () => {
   const items = m.items.filter((x) => x.kind === 'overlay');
-  it('5 个覆盖区 × 三档画风 = 15 张，底图参考依赖主版图同一档画风', () => {
-    expect(items).toHaveLength(15);
+  it('10 个覆盖区 × 三档画风 = 30 张（扩展 15 + 角块 12 + 桥 3），底图参考依赖主版图同一档画风；修补类多一张经典参考', () => {
+    expect(items).toHaveLength(30);
+    expect(items.filter((x) => x.spot!.startsWith('corner-'))).toHaveLength(12);
+    expect(items.filter((x) => x.spot === 'bridge')).toHaveLength(3);
     expect(Object.keys(m.overlays).sort()).toEqual(OVERLAY_SPOTS.map((s) => s.id).sort());
     for (const it of items) {
       const o = m.overlays[it.spot!];
       expect(it.board).toBe('main');
       expect(it.id).toBe(overlayArtId(it.spot!, it.base!));
-      expect(it.aspect).toBe('16:9');
-      expect(it.ref![1]).toBe(`art-src/board-ref/main/${it.spot}-layout.png`);
+      expect(it.aspect).toBe(o.kind === 'corner' ? '1:1' : '16:9');
+      expect(it.ref!.at(-1)).toBe(`art-src/board-ref/main/${it.spot}-layout.png`);
       expect(it.ref![0]).toBe(o.kind === 'center' ? `art-src/board-redraw/main/${it.base}-center.png` : `art-src/board-ref/main/${it.id}-base.png`);
+      if (o.pack === 'base') {
+        expect(it.ref).toHaveLength(3);
+        expect(it.ref![1]).toBe(`art-src/board-ref/main/${it.spot}-classic.png`);
+        expect(it.refNote).toMatch(/\{2\} is the original printed board/);
+        expect(it.refNote).toMatch(/Colour legend: .*\. Keep the same framing/);
+      } else {
+        expect(it.ref).toHaveLength(2);
+        expect(it.refNote).toMatch(/Colour legend: .*\. Put/);
+      }
       expect(it.prompt).toMatch(/No text anywhere/);
-      expect(it.refNote).toMatch(/Colour legend: .*\. Put/);
     }
-    expect(new Set(items.map((x) => x.prompt)).size).toBe(15);
+    expect(new Set(items.map((x) => x.prompt)).size).toBe(30);
     // 现有条目不受影响：主版图仍是 3 张中心图
     expect(m.items.filter((x) => x.kind === 'center')).toHaveLength(3);
   });
@@ -150,6 +241,30 @@ describe('主版图覆盖区：清单', () => {
     expect(p('cataclysm-left-a')).toMatch(/\(now the Castle\) becomes rolling green grassy hills/);
     expect(p('cataclysm-left-a')).toMatch(/becomes a Desert/);
   });
+  it('角块提示词：说明外角在右下、原图被拉伸、按经典比例重画；角格地标点名，位置和转向一致', () => {
+    const p = (id: string) => items.find((x) => x.id === id)!.prompt;
+    for (const [id, name] of [['corner-tl-a', 'the Village'], ['corner-tr-b', 'the Chapel'], ['corner-br-c', 'the City'], ['corner-bl-a', 'the Tavern']]) {
+      expect(p(id)).toContain(`${name} — `);
+      expect(p(id)).toMatch(/outer corner of the board is at the bottom-right/);
+      expect(p(id)).toMatch(/badly stretched/);
+      expect(p(id)).toMatch(/undistorted/);
+    }
+    const o = m.overlays['corner-tr'], r = MAIN_RECTS.o6;
+    const [px, py] = cornerCanvasPt(o.rect, o.rot!, Math.round((r[0] + r[2]) / 2), Math.round((r[1] + r[3]) / 2));
+    expect(p('corner-tr-a')).toContain(`(centred about ${Math.round(px * 100)}% from the left, ${Math.round(py * 100)}% from the top) — the main landmark`);
+  });
+  it('桥提示词：桥完整横跨河面、两头落在两岸的路上；参考图说明经典版图上桥是通的', () => {
+    const it = items.find((x) => x.id === 'bridge-b')!;
+    expect(it.prompt).toMatch(/spans the WHOLE width of the river from bank to bank/);
+    expect(it.prompt).toMatch(/near end starts on the dirt road of the near bank/);
+    expect(it.prompt).toMatch(/far end lands on dry ground on the far bank and joins the dirt road/);
+    expect(it.prompt).toMatch(/must not stop at the water's edge/);
+    expect(it.refNote).toMatch(/bridge crosses the whole river/);
+    // 横条上近岸（外圈）在下、对岸（中圈）在上
+    const st = m.boards.main.strip, w = m.overlays.bridge.window!;
+    const [near, far] = BRIDGE_LINE;
+    expect(pctOnWindow(st, w, ...near)![1]).toBeGreaterThan(pctOnWindow(st, w, ...far)![1]);
+  });
   it('patch 窗口：16:9，覆盖格整块落在窗口里，提示词里的位置落在格子的外接框里', () => {
     const st = m.boards.main.strip;
     for (const o of Object.values(m.overlays).filter((x) => x.kind === 'patch')) {
@@ -159,8 +274,8 @@ describe('主版图覆盖区：清单', () => {
       expect(w.u0).toBeLessThan(st.len);
       expect(w.box[0]).toBeGreaterThan(0);
       expect(w.box[2]).toBeLessThan(w.w);
-      // 中圈在横条的上半（v 小 = 靠内域）
-      expect(w.box[3]).toBeLessThan(w.h / 2);
+      // 大灾变的几格在中圈：横条的上半（v 小 = 靠内域）；桥从外圈跨到中圈
+      if (o.pack === 'cataclysm') expect(w.box[3]).toBeLessThan(w.h / 2);
       for (const c of o.cells) {
         const r = MAIN_RECTS[c.id];
         const at = pctOnWindow(st, w, (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)!;

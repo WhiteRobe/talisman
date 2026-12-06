@@ -1,6 +1,6 @@
 # 版图重绘计划（Codex）
 
-> 状态：**林地、城市、地下城、高地、主版图已画好 A/B/C 三档（展开横条，重力向外辐射，见第 7 节）；龙之塔、龙之国度 / 大灾变覆盖区的清单 / 参考图 / 渲染层已就绪，等生图（18 张，见第 8 节）**。
+> 状态：**林地、城市、地下城、高地、主版图、龙之塔、龙之国度 / 大灾变覆盖区都已画好 A/B/C 三档（见第 7、8 节）；主版图外缘拉伸已用代码减轻，四角角块 + 哨兵的桥（修补 15 张）清单 / 参考图 / 渲染层已就绪，等生图（见第 9 节）**。
 > 目标：用 Codex 按原版布局重绘全部版图。选项里可以在「经典版图」（原版扫描）和「重绘版图」之间切换，随时能切回去。
 
 ## 0. 方案选择：B（连续风景 + 细格线）
@@ -259,7 +259,7 @@ npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json 
 - 龙之塔（覆盖板和王冠挑战两种格子 id）：16 格名牌、格线、塔心 / 塔外空位都对，悬停高亮落在格子上。
 - **修了两处名牌被盖住**：① 指引徽章（区域入口、过河、内域入口、要护符、龙之塔）画在格子左上角，正好压住名牌——现在有徽章的格子名牌往右让出 82（`RedrawOpts.indent` / `plateBox(..., indent)`）；
   ② 龙鳞标记也画在格子左上角——重绘版图上挪到名牌下面（有徽章时再往右）。经典风格不变。
-- 已知：主版图右下角城市格（o12）的风景在拐角处被网格变形拉得有点糊，是素材本身的问题，渲染层没法修。
+- 已知：主版图右下角城市格（o12）的风景在拐角处被网格变形拉得有点糊。原因和修法见第 9 节（四个角都有这个问题，改成单独画角块）。
 
 ### 8.6 主会话要跑的命令
 
@@ -267,3 +267,60 @@ npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json 
 # 已画好的会跳过：龙之塔 3 张（第一批）+ 覆盖风景 15 张（最后一批，依赖已画好的主版图）= 18 张
 npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json
 ```
+
+## 9. 主版图修补：四角拉伸、哨兵的桥（2026-12-06）
+
+### 9.1 四个角格被拉得很离谱：原因
+
+外圈四角（左上村庄、右上礼拜堂、右下城市、左下酒馆）连同相邻几格，房子、田地都被扯成朝外角放射的长条。两样叠在一起：
+
+1. **外缘压缩一刀切**（`board-strip.ts` 的 `outerSquash`）：Codex 在横条上只画到约 0.9 倍带宽（t = 502，三档实测亮部到 v ≈ 445–469），再往外是它自己画的暗边。
+   为了不露黑边，弯回时把 v ∈ [0.7 t, t + padBot] 统一压进 [0.7 t, 0.9 t] 去取样。可四条边的外缘其实只在 v ≈ 0.96–1.0 t，这样外圈靠外 130 多像素整条被径向拉长约 **2.9 倍**（外圈每格的外侧一半都在这条带里）。
+2. **拐角的超椭圆环**：拐角绕“内域角点往里退 r0 = 251”的中心放射，横条上一个拐角长 `lc` 按半带宽那一圈算（半径 502）。版图外角离放射中心约 885，切向被拉宽约 **1.76 倍**；
+   外角的 v 最远到 634（1.26 t），横条上那里根本没有画面，只能靠第 1 条硬压。两者相乘，角格靠外角的地方面积被放大到 5 倍左右。
+
+### 9.2 修法
+
+- **代码（已做）**：闭合环（主版图）改用 `ringSquash`——按每个方向上到版图外缘的实际距离 `edgeV` 压，只压 [0.62 t, edge] 这一段，压进 [0.62 t, 0.86 t]（0.86 t 低于三档实测的亮部边界，不会取到暗边）。
+  四条边只拉长 1.4–1.6 倍（原来约 2.9 倍），边和拐角交界处 `edgeV` 连续，弯回不裂缝；`StripSpec.content` 只有主版图有，角落版图仍走 `outerSquash`，画面不变。
+  三档主版图风景已用 `--post-only --force` 重新后处理（龙之国度 / 大灾变覆盖风景都在 0.62 t 以内，重新后处理后字节都没变）。
+- **拐角换素材（待生图）**：外角那块横条上没有画面，代码救不回来，所以四个角不走横条，各画一张**角块**覆盖图（kind = `corner`，spot `corner-tl / tr / br / bl`）：
+  - 重画的格子 = 中心落在横条拐角放射区里的外圈格：角格 + 横向 1 格 + 纵向 2 格（左上 o0 o1 o23 o22、右上 o6 o5 o7 o8、右下 o12 o13 o11 o10、左下 o18 o17 o19 o20；有测试核对）。
+  - 位置（`board-overlay.ts` 的 `cornerRect`）：几格外接框外扩 48、裁进有效范围，再朝版图里面补成正方形（Codex 的 1:1 画幅，748–852 见方），版图外角正好是方块的一个角。
+  - **转向**：rect 这块版图顺时针转 `rot` × 90°（左上 180°、右上 90°、右下 0°、左下 270°），把版图外角转到画面右下——四个角朝向一致：底边、右边是版图外缘，河和中圈在左上。
+    提示词：高空斜俯视、绕着拐角转（底边一排地面朝下、右边一列地面朝右、角上斜朝右下），角格的地标画大，相邻格按画布百分比点名（`cornerCanvasPt`）。
+  - 三张参考图（都按同一个 rect 裁、同样转）：{1} 已画好的主版图风景（`<spot>-<a|b|c>-base.png`，从 `public/art/board-redraw/main/scene-x.webp` 裁，风景重新后处理过就重裁）、
+    {2} 去文字框的经典扫描图（`<spot>-classic.png`，比例是对的）、{3} 示意图（`<spot>-layout.png`：重画范围保留地形色 / 路 / 河 / 地标圆点，其余压暗）。
+  - 后处理（`OVERLAY_PY` corner）：缩放到转过的尺寸、逆时针转回来，透明度 = 几格并集按 14 像素高斯羽化；贴着版图外缘的边伸到图边（`overlayMaskRects`），外缘一侧不羽化，不会透出底下被拉伸的风景。
+- 自检：`board-selfcheck.ts` 拿 {1} 当生成结果走一遍后处理贴回去，四个角和风景平均差 RGB 约 1–2 / 255（转向、位置都对）；示意图混进去贴回的 `main-repair-<x>.png` 换色正好落在这几格上。
+
+### 9.3 哨兵的桥没通到对面
+
+- **问题**：外圈哨兵（o4，过河的桥）的重绘图里，石桥只画到河边、顺着河岸摆，没有跨过风暴河连到中圈（m3，大灾变里是树林）。经典扫描图上哨兵和桥是横跨河面的。
+- **修法**：桥一片单独重画（spot `bridge`，kind = `patch`，走横条窗口，重力和周围一致）：重画范围 = 哨兵格 o4 + m3 靠河那一截 `BRIDGE_LANDING [1520, 296, 1760, 410]`（河岸 + 桥头接上中圈的路）。
+  提示词写明：石桥完整横跨河面（WHOLE width, bank to bank），近端从近岸的土路起、远端落在对岸干地上接上那边的土路，不能停在水边、断在河中或悬空；哨兵立在近端桥头。
+  三张参考图：{1} 主版图拼好的横条窗口、{2} 去文字框的经典扫描图展开成同一个窗口（桥是通的）、{3} 示意图（重画范围保留原色，另画一道灰色桥身从哨兵格中心跨过河到 m3 中心 `BRIDGE_LINE`）。
+- 画的顺序在大灾变 m3 patch 之后：开大灾变时 m3 换成树林，桥头那一截（只占 m3 靠河的上半）照样盖在上面；提示词里对岸只写“干地 + 土路”，和丘陵、树林都接得上。
+- **另一处过河点**：全版图只有哨兵这一处桥。中圈进内域走威能之门（m0，石门，没有河）；经典版图上风暴河在左上、左下两处流出版图边，那里也没有桥。
+
+### 9.4 渲染与清单
+
+- `board-overlay.ts`：`OVERLAY_SPOTS` 新增 4 个角块 + 桥（pack = `base`），`activeOverlays` 对 base 一律返回（不管开没开扩展）；顺序：角块 → 大灾变中圈 patch → 桥 → 中心图。
+  `BoardArt` 照旧按 rect 贴、只贴和当前风景同一档画风的那张，没画好不贴。
+- 清单：`board-assets.json` 的 `overlays.corner-* / bridge`（`area` 重画范围、`mask` 羽化矩形、`rot`、`classic`），条目 `main/corner-<tl|tr|br|bl>-<a|b|c>`（1:1，3 张参考图）和 `main/bridge-<a|b|c>`（16:9，3 张参考图），共 15 张。
+- 参考图：`npx tsx scripts/artgen/board-ref.ts --board main`（生图前也会自动补齐；角块底图依赖主版图风景 webp，桥底图依赖拼好的横条 `art-src/board-redraw/main/scene-x.strip.png`）。
+- 测试：`test/board-overlay.test.ts`（角块 / 桥的几何、转向、蒙版、清单、提示词、渲染）、`test/board-redraw.test.ts`（`ringSquash` / `edgeV`）。
+
+### 9.5 主会话要跑的命令
+
+```bash
+# 只画修补的 15 张：四角角块 12 张（1:1）+ 哨兵的桥 3 张（16:9），都在 overlay 那一批
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json --board main --only overlay --spot corner,bridge
+# 只画角块 / 只画桥
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json --board main --only overlay --spot corner
+npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json --board main --only overlay --spot bridge
+# 画完自检（可选）：art-src/board-check/main-repair-<x>.png、overlay-identity.txt
+npx tsx scripts/artgen/board-selfcheck.ts --scene scene-b
+```
+
+画好后挑图看三点：角格的房子、田地比例正常，外缘一圈没有暗边；角块和周围（河岸、相邻格）接得上；桥两头都落在岸上的路上。不满意的单张用 `--ids corner-tl-b --force` 重画。

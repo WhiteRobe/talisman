@@ -2,7 +2,7 @@
 // 再贴回版图、描上格线，输出到 art-src/board-check/（不提交）：
 //   tower-roundtrip.png：龙之塔示意图当成生成结果 → 裁回 1500 × 1240 → 描格线，色块应正好落在格子里；
 //   overlay-identity.txt：覆盖风景用主版图自己的原图（中心图原图 / 横条窗口）当生成结果 → 贴回去应和主版图风景几乎一样（几何对齐、羽化无缝），记平均差；
-//   main-<cataclysm|realm>-<a|b|c>.png：示意图按 50% 混进原图当生成结果 → 贴回主版图、描格线，看换色落在哪几格、边缘怎么过渡；
+//   main-<repair|cataclysm|realm>-<a|b|c>.png（repair = 角块 + 桥）：示意图按 50% 混进原图当生成结果 → 贴回主版图、描格线，看换色落在哪几格、边缘怎么过渡；
 //   new-refs.png：新参考图拼图。
 // 用法：`npx tsx scripts/artgen/board-selfcheck.ts [--scene scene-a]`（要先跑 board-manifest.ts、board-ref.ts，主版图风景要已画好）
 import { execFileSync } from 'node:child_process';
@@ -113,7 +113,7 @@ for (const o of Object.values(m.overlays)) {
   tinted[o.spot] = dst;
 }
 const shots: string[] = [];
-for (const [name, flags] of [['cataclysm', { cataclysm: true }], ['realm', { realm: true }]] as const) {
+for (const [name, flags] of [['repair', {}], ['cataclysm', { cataclysm: true }], ['realm', { realm: true }]] as const) {
   const spots = activeOverlays(flags).filter((s) => tinted[s]);
   const cj = tmp(`${name}-compose.json`), dst = `${CHECK}/main-${name}-${scene.slice(-1)}.png`;
   writeFileSync(cj, JSON.stringify({ base: sceneWebp, W: main.w, H: main.h, overlays: spots.map((s) => ({ src: tinted[s], rect: m.overlays[s].rect })), cells: cellsOf(Object.keys(MAIN_RECTS)), dst, scale: 0.5 }));
@@ -122,6 +122,6 @@ for (const [name, flags] of [['cataclysm', { cataclysm: true }], ['realm', { rea
 }
 
 // 3. 新参考图拼图
-const refs = [t.refs.layout, t.refs.height, ...Object.values(m.overlays).flatMap((o) => [overlayBaseRef(o.spot, o.kind, scene), o.layout])].filter((f) => existsSync(f));
+const refs = [t.refs.layout, t.refs.height, ...Object.values(m.overlays).flatMap((o) => [overlayBaseRef(o.spot, o.kind, scene), ...(o.classic ? [o.classic] : []), o.layout])].filter((f) => existsSync(f));
 py(SHEET_PY, `${CHECK}/new-refs.png`, '2', '700', ...refs);
 console.log(`自检图 → ${CHECK}/tower-roundtrip.png、${shots.join('、')}、new-refs.png、overlay-identity.txt`);
