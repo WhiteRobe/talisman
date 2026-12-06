@@ -230,6 +230,6 @@ D1 表：`users`、`match_results(id, room, players_json, winner, reason, rounds
 - [x] 重绘主版图四边外缘拉伸：外缘压缩改成按每个方向到外缘的实际距离，四边从约 2.9 倍降到 1.4–1.6 倍（三档风景已重新后处理）
 - [x] 重绘主版图修补 15 张（见 `docs/BOARD-REDRAW.md` 第 9 节）：四角角块 12 张（村庄 / 礼拜堂 / 城市 / 酒馆各带相邻三格，三档画风）+ 哨兵的桥 3 张（桥完整跨过风暴河）。画好自动贴，没画好照旧。（2026-12-06 已画完上线）
   命令：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json --board main --only overlay --spot corner,bridge`
-- [ ] 第三批替换立绘对应的立牌：已画 21 个，剩 48 个等 Codex 额度（`codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees`）；没画好的先用原版立牌
+- [ ] 第三批替换立绘对应的立牌：已画 27 个，剩 42 个等 Codex 额度（`codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees`）；没画好的先用原版立牌
 
 不做（用户已定）：手机适配、同屏隐私遮罩、单机云存档、快速匹配、赛季、第 5 版规则。

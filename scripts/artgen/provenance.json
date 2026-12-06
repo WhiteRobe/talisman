@@ -9123,6 +9123,10 @@
   "by": "codex",
   "at": "2026-12-02T16:40:31.689Z"
  },
+ "ui/standees/leprechaun_autumn": {
+  "by": "codex",
+  "at": "2026-12-06T05:12:44.443Z"
+ },
  "ui/standees/leprechaun_gold": {
   "by": "codex",
   "at": "2026-12-05T12:16:05.228Z"
@@ -9239,6 +9243,10 @@
   "by": "codex",
   "at": "2026-12-05T12:16:12.443Z"
  },
+ "ui/standees/necromancer_shadow": {
+  "by": "codex",
+  "at": "2026-12-06T05:12:48.591Z"
+ },
  "ui/standees/nomad": {
   "by": "codex",
   "at": "2026-12-02T16:42:10.876Z"
@@ -9255,6 +9263,10 @@
   "by": "codex",
   "at": "2026-12-02T16:40:37.681Z"
  },
+ "ui/standees/ogre_chieftain_ember": {
+  "by": "codex",
+  "at": "2026-12-06T05:12:52.630Z"
+ },
  "ui/standees/ogre_chieftain_frost": {
   "by": "codex",
   "at": "2026-12-05T12:16:19.778Z"
@@ -9266,6 +9278,10 @@
  "ui/standees/philosopher": {
   "by": "codex",
   "at": "2026-12-02T16:40:25.095Z"
+ },
+ "ui/standees/philosopher_arcane": {
+  "by": "codex",
+  "at": "2026-12-06T05:12:36.388Z"
  },
  "ui/standees/philosopher_night": {
   "by": "codex",
@@ -9435,6 +9451,10 @@
   "by": "codex",
   "at": "2026-12-05T12:15:58.450Z"
  },
+ "ui/standees/swashbuckler_tide": {
+  "by": "codex",
+  "at": "2026-12-06T05:12:40.699Z"
+ },
  "ui/standees/tavern_maid": {
   "by": "codex",
   "at": "2026-12-02T16:40:55.986Z"
@@ -9550,6 +9570,10 @@
  "ui/standees/warlock_night": {
   "by": "codex",
   "at": "2026-12-05T12:16:25.516Z"
+ },
+ "ui/standees/warlock_shadow": {
+  "by": "codex",
+  "at": "2026-12-06T05:12:56.130Z"
  },
  "ui/standees/warlord": {
   "by": "codex",

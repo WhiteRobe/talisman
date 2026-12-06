@@ -3055,3 +3055,7 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 .look-page-tools { margin-left: auto; display: flex; gap: 8px; }
 .look-sheet { padding: 8px 26px 20px; border-radius: 10px; color: #3a2410; box-shadow: inset 0 0 40px #a07a3a44, 0 12px 30px #000a;
   background: radial-gradient(ellipse at 50% 0%, #fbf1d6 0%, #f1e1b8 55%, #e2cb94 100%); animation: lux-unfold .46s cubic-bezier(.2,.9,.25,1) both; transform-origin: 50% 0; }
+.look-modal { z-index: 80; }
+.look-pop { position: relative; width: min(900px, 94vw); max-height: 86vh; overflow-y: auto; }
+.look-pop-head { display: flex; align-items: center; gap: 10px; padding: 10px 40px 4px 0; }
+.look-pop-head h2 { flex: 1; margin: 0; font: 700 20px var(--serif); color: #8a3a10; }

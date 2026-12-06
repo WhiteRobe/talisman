@@ -1,3 +1,4 @@
+import { LookModal, lookOpen } from '../pages/Look';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS } from '../../data';
 import { winnersOf, type LogEntry } from '../../engine/types';
@@ -731,6 +732,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
       <TableFx session={session} view={view} />
       <LuxRoot session={session} view={view} fx={fx} noFinale={tutorial} />
       <Hud undo={session.undo && view.phase === 'play' ? () => session.undo!() : undefined} onManual={() => setManual('goal')} leave={leave} />
+      <LookModal />
       {/* 对局总结放在卡牌预览、手册、悬停卡片之前，让它们能叠在总结上面 */}
       {view.phase === 'over' && sumOpen && !tutorial && (
         <Summary view={view} log={log} onClose={() => setSumOpen(false)} onHome={() => go('/')}
@@ -1099,6 +1101,7 @@ function Hud({ undo, onManual, leave }: { undo?: () => void; onManual: () => voi
           </SetRow>
           <div class="hs-sep" />
           {undo && <button class={`hs-link ${armed ? 'armed' : ''}`} onClick={() => { pressUndo(); if (armed || !prefs.value.undoConfirm) close(); }}><i class="hs-ic"><Icon name="undo" size={18} /></i><span>{armed ? '再点一次确认悔棋' : '悔一步'}</span><small>撤回你刚才的选择</small></button>}
+          <button class="hs-link" onClick={() => { close(); lookOpen.value = true; }}><i class="hs-ic">♛</i><span>装扮</span><small>换骰子、立绘、特效、桌面</small></button>
           <button class="hs-link" onClick={() => { onManual(); close(); }}><i class="hs-ic">📖</i><span>手册</span></button>
           <button class="hs-link" onClick={() => { close(); exit(leave); }}><i class="hs-ic">←</i><span>{leave.label}</span>{leave.note && <small>{leave.note}</small>}</button>
           <button class="hs-main" onClick={() => { close(); openSettings(); }}>⚙ 设置<em>›</em></button>
@@ -1106,7 +1109,7 @@ function Hud({ undo, onManual, leave }: { undo?: () => void; onManual: () => voi
       )}
       {undo && <button class={`hud-undo ${armed ? 'armed' : ''}`} title={armed ? '再点一次确认悔棋' : '撤回你刚才的选择（Ctrl / ⌘ + Z）'} onClick={pressUndo}><Icon name="undo" size={22} /><small>{armed ? '确认？' : '悔一步'}</small></button>}
       <button aria-label={`倍速 ${speedLabel()}`} class={`hud-speed ${undo ? '' : 'solo'} ${prefs.value.turbo && prefs.value.speed ? 'turbo' : ''}`} title="倍速：加快动画和 AI 的动作（点一下切换；♾️ 超级快进）" onClick={nextSpeed}>⏩<small>{speedLabel()}</small></button>
-      <button class="hud-gear" title="快捷菜单：倍速、声音、悔棋、手册、设置" aria-label="快捷菜单" aria-expanded={open} onClick={() => setOpen(!open)}>⚙</button>
+      <button class="hud-gear" title="快捷菜单：倍速、声音、悔棋、装扮、手册、设置" aria-label="快捷菜单" aria-expanded={open} onClick={() => setOpen(!open)}>⚙</button>
     </div>
   );
 }
