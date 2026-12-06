@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FightInfo, FightSideInfo } from '../../engine/types';
-import { cardArt, charArt, hideOnError } from '../art';
+import { artId, cardArt, charArt, hideOnError } from '../art';
+import { hasUi, uiArt } from '../ui-art';
 import { Die, scaleCss } from './fx/Dice';
 import { emitFightHit, shakeBoard } from './fx/core';
 import { FIGHT_STD, FIGHT_T, fightTimes } from './fx/timing';
 import { rollUsed } from './explain';
 import { fxLevel } from '../fxlevel';
-import { isMySeat, myEquip, seatCharArt } from '../cosmetics/store';
+import { isMySeat, lookOf, myEquip, seatCharArt } from '../cosmetics/store';
 
 /** 战斗动画的时间线（毫秒）：入场 → 冲撞 → 掷骰 → 亮出点数 → 分出胜负（有命运重掷时掷骰之后整体后移，见 fightTimes） */
 export { FIGHT_T };
@@ -56,6 +57,17 @@ function Calc({ s, psychic }: { s: FightSideInfo; psychic: boolean }) {
   );
 }
 
+/** 这一方的全身立牌：角色用这位玩家选的替换立绘对应的立牌（没画就用原版），敌人用 monsters/<插画 id>；都没有时不出立牌 */
+function figOf(s: FightSideInfo, seat: number): string | null {
+  if (s.char) {
+    const v = seat >= 0 ? lookOf(seat).art?.[s.char] : undefined;
+    const id = v && hasUi('standees', `${s.char}_${v}`) ? `${s.char}_${v}` : s.char;
+    return hasUi('standees', id) ? uiArt('standees', id) : null;
+  }
+  const id = s.card ? artId(s.card) : '';
+  return id && hasUi('monsters', id) ? uiArt('monsters', id) : null;
+}
+
 /**
  * kfx / hfx：击杀、受击特效（成就奖励；只在你是攻击方或受击方时用你的装备，否则默认的碎裂、火花）。
  * seat：这一方是角色时的座位（立绘用这位玩家选的替换立绘）
@@ -64,6 +76,7 @@ function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards =
   const art = s.char ? (seat >= 0 ? seatCharArt(seat, s.char) : charArt(s.char)) : s.card ? cardArt(s.card) : null;
   const kx = kill && kfx !== 'shatter' ? kfx : '';
   const hx = outcome === 'lose' && !kill && hfx !== 'sparks' ? hfx : '';
+  const fig = figOf(s, seat);
   return (
     <div class={`ff-side ff-${side} ff-${outcome} ${kill ? 'ff-kill' : ''} ${kx ? `kfx-${kx}` : ''} ${hx ? `hfx-${hx}` : ''}`} style={color ? { '--fc': color } as Record<string, string> : undefined}>
       <div class="ff-streak" />
@@ -106,6 +119,8 @@ function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards =
         ))}
         {Array.from({ length: 12 }, (_, i) => <i class="ff-ember" style={{ '--a': `${i * 30 + (i % 3) * 7}deg`, '--d': `${60 + (i * 37) % 70}px` } as Record<string, string>} />)}
       </div>}
+      {/* 立牌站在头像前面靠中间：冲撞时扑上去，赢了跳一下，输了被击退，被击杀时向后倒下 */}
+      {fig && <div class="ff-fig" aria-hidden="true"><img src={fig} alt="" onError={hideOnError} /><i class="ff-fig-base" /></div>}
       <div class="ff-name">{s.name}</div>
       <Count from={s.base} to={s.total} at={at} k={k} />
       <Calc s={s} psychic={psychic} />

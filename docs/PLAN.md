@@ -223,6 +223,7 @@ D1 表：`users`、`match_results(id, room, players_json, winner, reason, rounds
   - 规则手册章节头图 24 张
   - 新功能图标 12 个（每日任务三档、排行、悔棋、重连等）、应用图标 1 个
   - 第三批替换立绘：每个角色再加一套（69 套，用这个角色赢 6 局解锁）
+- [ ] 敌人立牌 362 个（同一插画的敌人共用；`--only monsters`）：战斗动画里立牌和圆形头像一起演出（扑上去、赢了跳起、输了击退、被杀倒下），没画好的敌人只有头像
 - [ ] 第三批替换立绘对应的立牌：已画 12 个，剩 57 个等 Codex 额度（`codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees`）；没画好的先用原版立牌
 
 不做（用户已定）：手机适配、同屏隐私遮罩、单机云存档、快速匹配、赛季、第 5 版规则。

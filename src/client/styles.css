@@ -3018,3 +3018,26 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 @keyframes cx-std-in { from { opacity: 0; transform: translateY(24px) scale(0.9); } }
 @keyframes cx-std-bob { 50% { transform: translateY(-5px) rotate(-1deg); } }
 .sd-tier { vertical-align: -3px; margin-right: 4px; }
+
+/* 战斗里的全身立牌：站在圆形头像前面、靠画面中间，和头像一起演出 */
+.ff-fig { position: absolute; top: 34%; width: 66%; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center;
+  animation: ff-fig-in 0.5s cubic-bezier(.3,1.4,.5,1) 0.2s both; }
+.ff-l .ff-fig { right: -40%; --dir: 1; }
+.ff-r .ff-fig { left: -40%; --dir: -1; }
+.ff-fig img { width: 100%; max-height: 260px; object-fit: contain; object-position: bottom; transform-origin: 50% 100%; filter: drop-shadow(0 8px 10px #000c);
+  animation: ff-fig-lunge 0.5s cubic-bezier(.3,.9,.4,1) calc(0.35s) both; }
+.ff-fig-base { display: block; width: 70%; height: 18px; margin-top: -9px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--fc) 70%, #fff), var(--fc) 55%, #1a0a05);
+  box-shadow: 0 6px 14px #000c; }
+@keyframes ff-fig-in { from { opacity: 0; transform: translateY(40px) scale(0.6); } }
+@keyframes ff-fig-lunge { 0% { transform: none; } 45% { transform: translateX(calc(var(--dir) * 34px)) rotate(calc(var(--dir) * 8deg)); } 100% { transform: none; } }
+.ff-win .ff-fig img { animation: ff-fig-lunge 0.5s cubic-bezier(.3,.9,.4,1) 0.35s both, ff-fig-cheer 0.7s cubic-bezier(.3,1.6,.5,1) calc(2s + var(--rr, 0ms)) both; }
+@keyframes ff-fig-cheer { 0% { transform: none; } 40% { transform: translateY(-22px) scale(1.06); } 100% { transform: scale(1.04); filter: drop-shadow(0 0 14px #ffd860) drop-shadow(0 8px 10px #000c); } }
+.ff-lose .ff-fig img { animation: ff-fig-lunge 0.5s cubic-bezier(.3,.9,.4,1) 0.35s both, ff-fig-hurt 0.7s ease calc(2s + var(--rr, 0ms)) both; }
+@keyframes ff-fig-hurt { 0% { transform: none; } 15% { transform: translateX(calc(var(--dir) * -26px)) rotate(calc(var(--dir) * -14deg)); filter: brightness(2) sepia(1) hue-rotate(-40deg) saturate(3) drop-shadow(0 8px 10px #000c); }
+  100% { transform: translateX(calc(var(--dir) * -8px)) rotate(calc(var(--dir) * -4deg)); filter: saturate(0.6) brightness(0.8) drop-shadow(0 8px 10px #000c); } }
+.ff-kill .ff-fig img { animation: ff-fig-lunge 0.5s cubic-bezier(.3,.9,.4,1) 0.35s both, ff-fig-fall 0.9s cubic-bezier(.5,0,.8,.6) calc(2s + var(--rr, 0ms)) both; }
+@keyframes ff-fig-fall { 0% { transform: none; } 20% { transform: rotate(calc(var(--dir) * 10deg)); filter: brightness(2.2) sepia(1) saturate(3) hue-rotate(-20deg); }
+  80% { transform: translateX(calc(var(--dir) * -30px)) rotate(calc(var(--dir) * -88deg)); opacity: 1; } 100% { transform: translateX(calc(var(--dir) * -34px)) rotate(calc(var(--dir) * -90deg)); opacity: 0; } }
+.ff-kill .ff-fig-base { animation: ff-fade-out 0.4s ease calc(2.7s + var(--rr, 0ms)) both; }
+@keyframes ff-fade-out { to { opacity: 0; } }
+.ff-tie .ff-fig img { animation: ff-fig-lunge 0.5s cubic-bezier(.3,.9,.4,1) 0.35s both, ff-fig-lunge 0.6s cubic-bezier(.3,1.5,.5,1) calc(2s + var(--rr, 0ms)) reverse both; }

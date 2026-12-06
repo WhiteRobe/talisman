@@ -117,6 +117,23 @@
    "fit": "square",
    "quality": 88,
    "style": "App icon for the fantasy board game Talisman, hand-painted in the style of classic 1990s Games Workshop art: one bold central emblem filling about 70% of a rounded square, rich deep background colour, strong silhouette readable at 32 pixels, gilded metal and enamel. No text, no letters, no border. Emblem:"
+  },
+  "monsters": {
+   "aspect": "3:4",
+   "width": 320,
+   "thumb": 0,
+   "alpha": true,
+   "fit": "standee",
+   "quality": 82,
+   "ref": [
+    "art-src/cards/{id}.trim.png",
+    "art-src/cards/{id}.png",
+    "art-src/cards/{id}.jpg",
+    "public/art/cards/{id}.webp"
+   ],
+   "refNote": "Attached image {1} is this creature's card illustration. Paint the SAME creature as in that image: same species, anatomy, colours, markings, armour, clothing and weapons. If the card shows several creatures, paint the single most prominent one. Only change the pose to a full-body standing or prowling pose and replace the background with flat pure white; keep the painterly style; do not copy its background, scenery or any text.",
+   "batch": 3,
+   "style": "Full-body monster figure for a cardboard standee token of the fantasy board game Talisman, hand-painted oil and gouache in classic 1990s Games Workshop fantasy art style, dramatic lighting, visible brushstrokes. The entire creature is visible from head to feet (or tail), in a menacing ready-to-fight three-quarter pose, centred and filling most of the height, feet near the bottom edge. Isolated on a perfectly flat pure white (#FFFFFF) background: no scenery, no ground, no shadow, no frame. Ignore any setting described below and paint only the creature and what it holds. Creature:"
   }
  },
  "items": [
@@ -3511,6 +3528,1816 @@
    "id": "scavenger_sand",
    "prompt": "The sand alternate version of this character: scavenger digging through the half-buried ruins of a fallen city in the desert, goggles on, pack overflowing, ochre and rust palette.",
    "traits": "MAN (male, not a woman) with shaggy dark hair and stubble, goggles pushed up on his forehead; patchwork brown leather and scrap-metal armour, red scarf; enormous overloaded backpack of salvaged gear (helmets, pots, rope, lanterns, an armillary sphere).; wear exactly the outfit, colours, armour and props of this alternate version as shown in the reference image (not the original costume)."
+  },
+  {
+   "kind": "monsters",
+   "id": "ape",
+   "prompt": "Ape. Savage giant ape beating its chest on a jungle-covered rock, fangs bared, fur bristling, mist and vines behind."
+  },
+  {
+   "kind": "monsters",
+   "id": "bear",
+   "prompt": "Bear. Ferocious brown bear rearing on hind legs in a pine forest clearing, roaring, claws raised, autumn leaves swirling."
+  },
+  {
+   "kind": "monsters",
+   "id": "lion",
+   "prompt": "Lion. Majestic lion with a shaggy mane stalking through tall golden grass, eyes fixed on prey, hot afternoon sun."
+  },
+  {
+   "kind": "monsters",
+   "id": "serpent",
+   "prompt": "Serpent. Enormous coiled green serpent rising from a swamp, hood flared, jaws open with dripping fangs, murky twilight."
+  },
+  {
+   "kind": "monsters",
+   "id": "wild_boar",
+   "prompt": "Wild Boar. Bristling wild boar with curved tusks charging through ferns and brambles in an oak woodland, mud flying."
+  },
+  {
+   "kind": "monsters",
+   "id": "wolf",
+   "prompt": "Wolf. Lean grey wolf snarling on a snowy hillside under a full moon, hackles raised, breath steaming."
+  },
+  {
+   "kind": "monsters",
+   "id": "dragon",
+   "prompt": "Dragon. Colossal red dragon with spread wings perched on a rocky peak breathing a torrent of fire, scattered gold and bones below."
+  },
+  {
+   "kind": "monsters",
+   "id": "bandit",
+   "prompt": "Bandit. Scarred bandit with an eyepatch and drawn cutlass blocking a forest road, demanding coin with an outstretched hand."
+  },
+  {
+   "kind": "monsters",
+   "id": "giant",
+   "prompt": "Giant. Towering bearded giant in furs wielding an uprooted tree as a club, striding over rolling hills, tiny cottages at his feet."
+  },
+  {
+   "kind": "monsters",
+   "id": "goblin",
+   "prompt": "Goblin. Scrawny green goblin with pointed ears and a rusty sword, grinning wickedly amid a burning farmstead."
+  },
+  {
+   "kind": "monsters",
+   "id": "hobgoblin",
+   "prompt": "Hobgoblin. Brutal armored hobgoblin with orange skin and a spiked mace, prowling a rocky path, banners of skulls behind."
+  },
+  {
+   "kind": "monsters",
+   "id": "ogre",
+   "prompt": "Ogre. Massive pot-bellied ogre with a crude club, drooling and grinning, sitting on a pile of plunder outside a cave."
+  },
+  {
+   "kind": "monsters",
+   "id": "demon",
+   "prompt": "Demon. Huge horned demon with burning eyes and leathery wings rising from a fiery chasm, molten rock and smoke swirling."
+  },
+  {
+   "kind": "monsters",
+   "id": "ghost",
+   "prompt": "Ghost. Translucent pale ghost of a robed woman drifting through a ruined hall, cold blue glow, cobwebs and broken candles."
+  },
+  {
+   "kind": "monsters",
+   "id": "lemure",
+   "prompt": "Lemure. Small shapeless blob-like creature of the underworld with many eyes and claws, lunging from deep shadows in a crypt."
+  },
+  {
+   "kind": "monsters",
+   "id": "shadow",
+   "prompt": "Shadow. Tall shadowy humanoid silhouette with glowing white eyes peeling from a dark corner of a torchlit stone corridor."
+  },
+  {
+   "kind": "monsters",
+   "id": "spectre",
+   "prompt": "Spectre. Skeletal spectre in tattered grey shrouds floating over a misty moor, spectral green light pouring from its eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "wraith",
+   "prompt": "Wraith. Crowned wraith in black rags with a ghostly sword, hovering above a barrow mound, wisps of cold mist."
+  },
+  {
+   "kind": "monsters",
+   "id": "giant_spider",
+   "prompt": "Giant Spider. Monstrous giant spider descending from a vast web between dark forest trees, glistening eyes and dripping fangs."
+  },
+  {
+   "kind": "monsters",
+   "id": "mammoth",
+   "prompt": "Mammoth. Huge woolly mammoth with great curved tusks trumpeting on a snowy tundra, adventurer dwarfed before it."
+  },
+  {
+   "kind": "monsters",
+   "id": "pack_of_wolves",
+   "prompt": "Pack of Wolves. Pack of grey wolves with glowing eyes circling a lone traveler in a snowy moonlit forest clearing."
+  },
+  {
+   "kind": "monsters",
+   "id": "raging_bull",
+   "prompt": "Raging Bull. Enormous black bull charging across a meadow with lowered horns, dust and turf flying, nostrils steaming."
+  },
+  {
+   "kind": "monsters",
+   "id": "sabertooth_tiger",
+   "prompt": "Sabertooth Tiger. Massive sabertooth tiger with long fangs leaping from rocky crags, muscles rippling, ready to pounce."
+  },
+  {
+   "kind": "monsters",
+   "id": "miser_dragon",
+   "prompt": "Miser Dragon. Old green dragon coiled possessively on a glittering hoard of gold coins and treasure in a dark cavern, one eye opening."
+  },
+  {
+   "kind": "monsters",
+   "id": "cave_troll",
+   "prompt": "Cave Troll. Hulking grey-green cave troll swinging a massive club in a torchlit cavern, wounds closing as it regenerates."
+  },
+  {
+   "kind": "monsters",
+   "id": "cerberus",
+   "prompt": "Cerberus. Colossal three-headed hellhound Cerberus guarding a great stone portal, flames dripping from its jaws, chains around its neck."
+  },
+  {
+   "kind": "monsters",
+   "id": "chimera",
+   "prompt": "Chimera. Fearsome chimera with lion, goat and serpent heads breathing fire on a rocky hillside."
+  },
+  {
+   "kind": "monsters",
+   "id": "ekor",
+   "prompt": "Ekor. Small cowardly hairy creature with big frightened eyes scampering away from an armoured warrior across a field."
+  },
+  {
+   "kind": "monsters",
+   "id": "gargoyle",
+   "prompt": "Gargoyle. Winged stone gargoyle swooping down from a gothic cathedral spire, claws outstretched, under stormy skies."
+  },
+  {
+   "kind": "monsters",
+   "id": "goblin_trapsmith",
+   "prompt": "Goblin Trapsmith. Grinning goblin trapsmith hurling a weighted net over a struggling adventurer in a forest, snares hanging from trees."
+  },
+  {
+   "kind": "monsters",
+   "id": "hippogriff",
+   "prompt": "Hippogriff. Majestic hippogriff with eagle head and horse body diving from the sky over a grassy plain, wings spread wide."
+  },
+  {
+   "kind": "monsters",
+   "id": "hydra",
+   "prompt": "Hydra. Many-headed hydra rearing from a fetid swamp, severed necks sprouting new heads, a warrior with a bloody sword."
+  },
+  {
+   "kind": "monsters",
+   "id": "lord_of_the_pit",
+   "prompt": "Lord of the Pit. Towering horned demon lord of the pit wreathed in hellfire, wielding a flaming whip, rising from a fiery chasm."
+  },
+  {
+   "kind": "monsters",
+   "id": "stone_golem",
+   "prompt": "Stone Golem. Massive animated stone golem with glowing runes carved on its body, swords shattering against its rocky fists."
+  },
+  {
+   "kind": "monsters",
+   "id": "trapper",
+   "prompt": "Trapper. Wild-eyed fur-clad trapper crouching behind a hidden pit trap and snares in a dark wood, holding a spiked club."
+  },
+  {
+   "kind": "monsters",
+   "id": "storm_caller",
+   "prompt": "Storm Caller. Cultist sorcerer in dark robes summoning lightning from a black storm sky on a cliff top, bolts striking an armoured man."
+  },
+  {
+   "kind": "monsters",
+   "id": "banshee",
+   "prompt": "Banshee. Wailing banshee with flowing white hair and spectral tattered gown shrieking over a misty moor."
+  },
+  {
+   "kind": "monsters",
+   "id": "black_unicorn",
+   "prompt": "Black Unicorn. Sinister black unicorn with red glowing eyes and a dark spiraled horn rearing in a shadowy forest glade."
+  },
+  {
+   "kind": "monsters",
+   "id": "crone",
+   "prompt": "Crone. Wicked hunched crone with a crooked staff cackling as green magic swirls toward a frightened adventurer turning into a toad."
+  },
+  {
+   "kind": "monsters",
+   "id": "crypt_keeper",
+   "prompt": "Crypt Keeper. Skeletal crypt keeper in a tattered hood holding a lantern among stone sarcophagi and piles of treasure in a crypt."
+  },
+  {
+   "kind": "monsters",
+   "id": "haunt",
+   "prompt": "Haunt. Ghostly pale spirit clinging to the shoulders of a weary traveler, whispering in his ear, on a foggy road."
+  },
+  {
+   "kind": "monsters",
+   "id": "lesser_demon",
+   "prompt": "Lesser Demon. Snarling red-skinned lesser demon with bat wings and claws prowling among ruined stones, eyes burning."
+  },
+  {
+   "kind": "monsters",
+   "id": "mummy",
+   "prompt": "Mummy. Rotting bandaged mummy lurching out of a sandstone tomb, arms outstretched, dust and scarabs swirling."
+  },
+  {
+   "kind": "monsters",
+   "id": "nightmare",
+   "prompt": "Nightmare. Shadowy horse-like nightmare creature made of smoke and dark mist, mirroring the pose of a terrified sleeper's dream-self."
+  },
+  {
+   "kind": "monsters",
+   "id": "succubus",
+   "prompt": "Succubus. Seductive succubus with dark wings and curling horns beckoning from violet mist, draining a spellbound wizard."
+  },
+  {
+   "kind": "monsters",
+   "id": "wight",
+   "prompt": "Wight. Pale armoured wight with burning eyes rising from an ancient barrow mound, gripping a rusted sword."
+  },
+  {
+   "kind": "monsters",
+   "id": "giant_beetle",
+   "prompt": "Giant Beetle. Enormous armoured black beetle with iridescent shell and huge mandibles crawling over cave rocks."
+  },
+  {
+   "kind": "monsters",
+   "id": "giant_rat",
+   "prompt": "Giant Rat. Huge mangy rat with red eyes and yellow teeth lurking among bones in a damp sewer tunnel."
+  },
+  {
+   "kind": "monsters",
+   "id": "giant_worm",
+   "prompt": "Giant Worm. Colossal pale segmented worm bursting from the cavern floor, ringed maw full of teeth."
+  },
+  {
+   "kind": "monsters",
+   "id": "umbra_spider",
+   "prompt": "Umbra Spider. Shadowy black spider with glowing violet eyes descending on a thread in a web-choked crypt."
+  },
+  {
+   "kind": "monsters",
+   "id": "bronze_dragon",
+   "prompt": "Bronze Dragon. Gleaming bronze-scaled dragon coiled on a hoard in a vast underground cavern, smoke curling from its nostrils."
+  },
+  {
+   "kind": "monsters",
+   "id": "battle_hulk",
+   "prompt": "Battle Hulk. Towering iron battle hulk construct with riveted plates and hammer fists, steam venting, stomping through a dungeon hall."
+  },
+  {
+   "kind": "monsters",
+   "id": "gate_smasher",
+   "prompt": "Gate Smasher. Massive stone-and-iron construct with a battering-ram head smashing through a dungeon gate, splinters flying."
+  },
+  {
+   "kind": "monsters",
+   "id": "grinder",
+   "prompt": "Grinder. Mindless clockwork grinder construct with spinning blades and gears rampaging through a corridor."
+  },
+  {
+   "kind": "monsters",
+   "id": "living_statue",
+   "prompt": "Living Statue. Marble warrior statue cracking to life on its plinth, stone sword raised, dust falling."
+  },
+  {
+   "kind": "monsters",
+   "id": "black_elf",
+   "prompt": "Black Elf. Sinister dark elf sorcerer with ashen skin and white hair weaving purple shadow magic in an underground grotto."
+  },
+  {
+   "kind": "monsters",
+   "id": "bloodroot",
+   "prompt": "Bloodroot. Writhing blood-red roots erupting from the cave walls, grasping tendrils dripping crimson sap."
+  },
+  {
+   "kind": "monsters",
+   "id": "cave_goblin",
+   "prompt": "Cave Goblin. Foul green cave goblin with a rusty knife rummaging through a sack of loot by a guttering candle."
+  },
+  {
+   "kind": "monsters",
+   "id": "colossal_ogre",
+   "prompt": "Colossal Ogre. Gigantic hunched ogre filling an entire cavern passage, club dragging, crouching under the ceiling."
+  },
+  {
+   "kind": "monsters",
+   "id": "crawling_slime",
+   "prompt": "Crawling Slime. Translucent green slime oozing along a dungeon wall, half-dissolved bones and a sword inside it."
+  },
+  {
+   "kind": "monsters",
+   "id": "gnoll",
+   "prompt": "Gnoll. Hyena-headed gnoll warrior in ragged furs with a crude flail, snarling in a torchlit tunnel."
+  },
+  {
+   "kind": "monsters",
+   "id": "goblin_ambusher",
+   "prompt": "Goblin Ambusher. Grinning goblin ambusher crouched beside a concealed pit trap, rope and spikes ready."
+  },
+  {
+   "kind": "monsters",
+   "id": "goblin_king",
+   "prompt": "Goblin King. Fat goblin king with a crooked crown on a throne of junk and bones, goblin courtiers around him."
+  },
+  {
+   "kind": "monsters",
+   "id": "goblin_marauders_5",
+   "prompt": "Goblin Marauders. Horde of shrieking goblin marauders with spears and torches charging through a cavern."
+  },
+  {
+   "kind": "monsters",
+   "id": "goblin_sniper",
+   "prompt": "Goblin Sniper. Goblin sniper with a crossbow hiding on a dark ledge, one eye squinting along the bolt."
+  },
+  {
+   "kind": "monsters",
+   "id": "goblin_tunneler",
+   "prompt": "Goblin Tunneler. Goblin tunneler with a pickaxe and miner's candle helmet digging through rock, dirt flying."
+  },
+  {
+   "kind": "monsters",
+   "id": "kobold_brute",
+   "prompt": "Kobold Brute. Hulking scaly kobold brute with a spiked club patrolling a dungeon corridor."
+  },
+  {
+   "kind": "monsters",
+   "id": "mimic",
+   "prompt": "Mimic. Treasure chest revealing itself as a monster, toothy lid gaping and long tongue lashing at a startled adventurer."
+  },
+  {
+   "kind": "monsters",
+   "id": "dark_acolyte",
+   "prompt": "Dark Acolyte. Hooded dark acolyte chanting over a black candle-lit altar with a ritual dagger."
+  },
+  {
+   "kind": "monsters",
+   "id": "servant_of_darkness",
+   "prompt": "Servant of Darkness. Gaunt robed servant of darkness with hollow eyes dragging chains through a shadowy hall."
+  },
+  {
+   "kind": "monsters",
+   "id": "soulbinder",
+   "prompt": "Soulbinder. Cultist soulbinder holding a glowing jar of trapped wailing souls, ghostly wisps swirling."
+  },
+  {
+   "kind": "monsters",
+   "id": "vassal_of_darkness",
+   "prompt": "Vassal of Darkness. Armoured vassal of darkness kneeling before a shadowy throne, black aura rising around him."
+  },
+  {
+   "kind": "monsters",
+   "id": "blight_haunt",
+   "prompt": "Blight Haunt. Diseased ghostly haunt trailing sickly yellow vapour through a crypt, flies swirling."
+  },
+  {
+   "kind": "monsters",
+   "id": "death_knight",
+   "prompt": "Death Knight. Skeletal death knight in black plate armour with a glowing runic greatsword, cold blue eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "gate_keeper",
+   "prompt": "Gate Keeper. Towering spectral gate keeper guarding an ancient rune-carved portal, holding a great key."
+  },
+  {
+   "kind": "monsters",
+   "id": "dungeon_nightmare",
+   "prompt": "Nightmare. Demonic black horse wreathed in hellfire with burning mane and hooves, rearing in a dark cavern."
+  },
+  {
+   "kind": "monsters",
+   "id": "phantom_hound",
+   "prompt": "Phantom Hound. Translucent ghostly hound with glowing eyes bounding through a dungeon wall."
+  },
+  {
+   "kind": "monsters",
+   "id": "rune_dancer",
+   "prompt": "Rune Dancer. Ethereal spirit dancer whirling among floating glowing runes in a dark chamber."
+  },
+  {
+   "kind": "monsters",
+   "id": "shadow_stalker",
+   "prompt": "Shadow Stalker. Silent shadow stalker, a tall wraith of darkness creeping along a corridor behind an unaware adventurer."
+  },
+  {
+   "kind": "monsters",
+   "id": "spirit_of_vengeance",
+   "prompt": "Spirit of Vengeance. Furious red-tinged spirit of vengeance with outstretched claws, screaming face, chains trailing."
+  },
+  {
+   "kind": "monsters",
+   "id": "tinker_imp",
+   "prompt": "Tinker Imp. Mischievous tiny imp rummaging through an adventurer's pack, tossing out trinkets and grinning."
+  },
+  {
+   "kind": "monsters",
+   "id": "tomb_warden",
+   "prompt": "Tomb Warden. Ancient mummified tomb warden with a halberd standing guard before a sealed sarcophagus."
+  },
+  {
+   "kind": "monsters",
+   "id": "vampire_bats",
+   "prompt": "Vampire Bats. Swarm of red-eyed vampire bats diving from a cave ceiling at a torch-bearing hero."
+  },
+  {
+   "kind": "monsters",
+   "id": "vampire_prince",
+   "prompt": "Vampire Prince. Pale aristocratic vampire prince in a high-collared cloak, fangs bared, in a candlelit crypt."
+  },
+  {
+   "kind": "monsters",
+   "id": "burrow_worm",
+   "prompt": "Burrow Worm. Gruesome burrow worm erupting from the earth of a field, dirt and rocks flying, gaping maw."
+  },
+  {
+   "kind": "monsters",
+   "id": "ice_bear",
+   "prompt": "Ice Bear. Ferocious white ice bear rearing up on a frozen tundra, roaring, breath steaming in the cold air."
+  },
+  {
+   "kind": "monsters",
+   "id": "icecap_elk",
+   "prompt": "Icecap Elk. Majestic elk with frost-covered antlers grazing in a snowy clearing under pale winter sun."
+  },
+  {
+   "kind": "monsters",
+   "id": "winter_wolf",
+   "prompt": "Winter Wolf. Lone white winter wolf with icy blue eyes stalking through a frozen pine forest at dusk."
+  },
+  {
+   "kind": "monsters",
+   "id": "eastern_dragon",
+   "prompt": "Eastern Dragon. Long serpentine eastern dragon with flowing whiskers and jade scales coiling through mountain mist and clouds, pearl glowing in its claw."
+  },
+  {
+   "kind": "monsters",
+   "id": "frost_drake",
+   "prompt": "Frost Drake. Pale blue frost drake with icicle spines breathing a freezing gale over a snowy ridge."
+  },
+  {
+   "kind": "monsters",
+   "id": "basilisk",
+   "prompt": "Basilisk. Scaly eight-legged basilisk with a crowned head and petrifying glowing eyes, stone statues of victims around its lair."
+  },
+  {
+   "kind": "monsters",
+   "id": "frost_giant",
+   "prompt": "Frost Giant. Titanic frost giant with a beard of icicles lumbering across a glacier, swinging a huge frozen club."
+  },
+  {
+   "kind": "monsters",
+   "id": "glory_seeker",
+   "prompt": "Glory Seeker. Arrogant armoured warrior with a plumed helm and trophy banners, challenging all comers in a muddy arena."
+  },
+  {
+   "kind": "monsters",
+   "id": "griffon",
+   "prompt": "Griffon. Fierce griffon with eagle head and lion body swooping from a cliff, talons outstretched."
+  },
+  {
+   "kind": "monsters",
+   "id": "sky_screecher",
+   "prompt": "Sky Screecher. Eldritch winged horror with many eyes shrieking from a stormy sky, tentacles trailing beneath leathery wings."
+  },
+  {
+   "kind": "monsters",
+   "id": "snow_goblin",
+   "prompt": "Snow Goblin. Ragged pale-skinned snow goblin with a crude spear, snarling amid a ransacked snowy camp."
+  },
+  {
+   "kind": "monsters",
+   "id": "yeti",
+   "prompt": "Yeti. Shaggy white yeti hurling a huge boulder down a snowy mountain pass at a startled adventurer."
+  },
+  {
+   "kind": "monsters",
+   "id": "cryomancer",
+   "prompt": "Cryomancer. Hooded cultist cryomancer conjuring jagged shards of ice from his hands in a frozen ritual circle."
+  },
+  {
+   "kind": "monsters",
+   "id": "apparition",
+   "prompt": "Apparition. Translucent spectral apparition of a weeping woman drifting through a moonlit ruined hall."
+  },
+  {
+   "kind": "monsters",
+   "id": "barrow_wight",
+   "prompt": "Barrow Wight. Skeletal barrow wight in ancient corroded armour and crown, rising from a burial mound with a cold sword."
+  },
+  {
+   "kind": "monsters",
+   "id": "chill_wraith",
+   "prompt": "Chill Wraith. Shadowy hooded wraith trailing frost and icy mist, frozen grasping hands reaching out of the darkness."
+  },
+  {
+   "kind": "monsters",
+   "id": "chillbane",
+   "prompt": "Chillbane. Horrifying spectral beast of ice and shadow with glowing white eyes, freezing everything around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "ice_elemental",
+   "prompt": "Ice Elemental. Towering elemental creature made of jagged blue ice crystals drifting over a frozen lake, cold light within."
+  },
+  {
+   "kind": "monsters",
+   "id": "lich",
+   "prompt": "Lich. Withered skeletal lich in rotting royal robes with a glowing phylactery, casting dark magic in a crypt."
+  },
+  {
+   "kind": "monsters",
+   "id": "medusa",
+   "prompt": "Medusa. Medusa with writhing snakes for hair and a deadly gaze, petrified warriors around her in a ruined temple."
+  },
+  {
+   "kind": "monsters",
+   "id": "rimespawn",
+   "prompt": "Rimespawn. Lurking amorphous creature of rime and frost with many glinting eyes crawling from an ice cave."
+  },
+  {
+   "kind": "monsters",
+   "id": "shiver_nymph",
+   "prompt": "Shiver Nymph. Mischievous icy nymph with frosty translucent skin and snowflake hair laughing as she dances over a frozen pond."
+  },
+  {
+   "kind": "monsters",
+   "id": "trickster",
+   "prompt": "Trickster. Grinning spectral trickster in a jester-like cloak juggling stolen trinkets, fading into smoke."
+  },
+  {
+   "kind": "monsters",
+   "id": "city_rat",
+   "prompt": "City Rat. Mangy city rat with yellow teeth gnawing refuse in a dark gutter beside a cobbled lane."
+  },
+  {
+   "kind": "monsters",
+   "id": "feral_pet",
+   "prompt": "Feral Pet. Wild snarling feral pet creature with a broken jewelled collar leaping from a heap of crates in an alley."
+  },
+  {
+   "kind": "monsters",
+   "id": "giant_fly",
+   "prompt": "Giant Fly. Huge buzzing bloated fly with iridescent wings hovering over a rubbish-strewn street."
+  },
+  {
+   "kind": "monsters",
+   "id": "bravo",
+   "prompt": "Bravo. Swaggering duellist bravo with rapier drawn and a coin purse held high, challenging the viewer in a city square."
+  },
+  {
+   "kind": "monsters",
+   "id": "clockwork_cabinet",
+   "prompt": "Clockwork Cabinet. Animated brass-bound wooden cabinet on clockwork legs, drawers snapping open like jaws, gears visible."
+  },
+  {
+   "kind": "monsters",
+   "id": "clockwork_dragon",
+   "prompt": "Clockwork Dragon. Magnificent clockwork dragon of brass and copper plates breathing steam, gears turning in its chest, atop a city rooftop."
+  },
+  {
+   "kind": "monsters",
+   "id": "city_watch",
+   "prompt": "City Watch. Stout city watchmen with halberds and lanterns blocking a narrow street, one brandishing manacles."
+  },
+  {
+   "kind": "monsters",
+   "id": "night_guard",
+   "prompt": "Night Guard. Hooded night guard with a lantern and a glowing warding amulet patrolling misty moonlit alleys."
+  },
+  {
+   "kind": "monsters",
+   "id": "heretic_priest",
+   "prompt": "Heretic Priest. Fanatical heretic priest in tattered vestments preaching beside a defaced shrine, dark sigils glowing."
+  },
+  {
+   "kind": "monsters",
+   "id": "sneakthief",
+   "prompt": "Sneakthief. Sneaky cloaked thief creeping along a wall with a stolen dagger and a purse, eyes glinting."
+  },
+  {
+   "kind": "monsters",
+   "id": "air_elemental",
+   "prompt": "Air Elemental. Howling air elemental, a vortex of wind with a stormy face, tearing tiles from city rooftops."
+  },
+  {
+   "kind": "monsters",
+   "id": "fire_elemental",
+   "prompt": "Fire Elemental. Blazing fire elemental of living flame rising from a burning market stall, sparks everywhere."
+  },
+  {
+   "kind": "monsters",
+   "id": "water_elemental",
+   "prompt": "Water Elemental. Towering water elemental surging out of a city canal, waves forming arms that sweep away crates."
+  },
+  {
+   "kind": "monsters",
+   "id": "carrion_crows",
+   "prompt": "Carrion Crows. Flock of black carrion crows swarming around a fallen warrior's trophies on a windswept crag, beady eyes and ragged wings."
+  },
+  {
+   "kind": "monsters",
+   "id": "crag_crawler",
+   "prompt": "Crag Crawler. Enormous segmented centipede-like crag crawler emerging from a dark mountain cavern, chitinous armour plates and snapping mandibles."
+  },
+  {
+   "kind": "monsters",
+   "id": "crag_growler",
+   "prompt": "Crag Growler. Ravenous shaggy wolf-like crag growler snarling from a rocky ledge, bared yellow fangs, matted grey fur."
+  },
+  {
+   "kind": "monsters",
+   "id": "hatchling",
+   "prompt": "Hatchling. Hungry fluffy giant eagle hatchling perched in a huge nest of branches high on a mountain peak, beak open, screeching."
+  },
+  {
+   "kind": "monsters",
+   "id": "mountain_goat",
+   "prompt": "Mountain Goat. Imposing shaggy mountain goat with great curling horns standing stubbornly on a narrow cliff path, snowy peaks behind."
+  },
+  {
+   "kind": "monsters",
+   "id": "mountain_lion",
+   "prompt": "Mountain Lion. Tawny mountain lion stalking along a rocky outcrop, crouched to pounce, golden evening light."
+  },
+  {
+   "kind": "monsters",
+   "id": "roc",
+   "prompt": "Roc. Colossal roc with vast bronze wings carrying a struggling adventurer in its talons high above a mountain pass."
+  },
+  {
+   "kind": "monsters",
+   "id": "thundercrest",
+   "prompt": "Thundercrest. Noble crested thunderbird-like beast with storm-blue plumage defending its cliff-top nest, sparks crackling along its crest."
+  },
+  {
+   "kind": "monsters",
+   "id": "tuskgore",
+   "prompt": "Tuskgore. Massive tusked boar-like beast with gored ivory tusks charging down a steep slope, snorting steam."
+  },
+  {
+   "kind": "monsters",
+   "id": "amphiptere",
+   "prompt": "Amphiptere. Winged serpentine amphiptere dragon coiling through the air, feathered wings, breathing a cone of searing flame at an armoured knight."
+  },
+  {
+   "kind": "monsters",
+   "id": "cloud_dragon",
+   "prompt": "Cloud Dragon. Monstrous pale cloud dragon emerging from billowing storm clouds over mountain peaks, pearly scales and long whiskers."
+  },
+  {
+   "kind": "monsters",
+   "id": "mountain_dragon",
+   "prompt": "Mountain Dragon. Huge rock-scaled mountain dragon perched on a granite summit, breathing fire down at adventurers on the slope below."
+  },
+  {
+   "kind": "monsters",
+   "id": "wyvern",
+   "prompt": "Wyvern. Foul green wyvern with barbed tail and leathery wings in its lair among bones on a rocky crag."
+  },
+  {
+   "kind": "monsters",
+   "id": "eyrie_outrider",
+   "prompt": "Eyrie Outrider. Keen-eyed winged humanoid scout in light leather armour soaring among the clouds, bow drawn, eagle feathers in hair."
+  },
+  {
+   "kind": "monsters",
+   "id": "harpy",
+   "prompt": "Harpy. Shrieking harpy with tattered wings and hooked talons swooping to snatch a traveler from a cliff edge."
+  },
+  {
+   "kind": "monsters",
+   "id": "kobold",
+   "prompt": "Kobold. Miscreant little reptilian kobold with a rusty spear and stolen trinkets, grinning in a mountain cave mouth."
+  },
+  {
+   "kind": "monsters",
+   "id": "manticore",
+   "prompt": "Manticore. Ferocious manticore with lion body, bat wings and spiked scorpion tail prowling a rocky highland plateau."
+  },
+  {
+   "kind": "monsters",
+   "id": "rock_mauler",
+   "prompt": "Rock Mauler. Hulking rock mauler golem-like brute with stone fists smashing through boulders, carving a path of destruction."
+  },
+  {
+   "kind": "monsters",
+   "id": "skyfall_sentry",
+   "prompt": "Skyfall Sentry. Gargoyle-like winged sentry hovering above a mountain trail, dropping a huge boulder onto travelers below."
+  },
+  {
+   "kind": "monsters",
+   "id": "wind_rider",
+   "prompt": "Wind Rider. Merciless wind rider mounted on a griffon, lance lowered, keeping watch high above a valley."
+  },
+  {
+   "kind": "monsters",
+   "id": "falconer",
+   "prompt": "Falconer. Spectral huntress falconer in grey robes with a ghostly falcon on her gauntlet, glowing eyes, misty mountain backdrop."
+  },
+  {
+   "kind": "monsters",
+   "id": "felclaw",
+   "prompt": "Felclaw. Ghostly feline spirit with enormous glowing claws, half shadow half flame, lunging out of the darkness."
+  },
+  {
+   "kind": "monsters",
+   "id": "night_gaunt",
+   "prompt": "Night Gaunt. Faceless black horned night gaunt with bat wings rising against a moonlit mountain sky, bone-chilling dread."
+  },
+  {
+   "kind": "monsters",
+   "id": "phantasm",
+   "prompt": "Phantasm. Terrifying translucent phantasm of shifting faces and grasping hands haunting a ruined shrine on a cliff."
+  },
+  {
+   "kind": "monsters",
+   "id": "revenant",
+   "prompt": "Revenant. Sinister armoured revenant, a rotting knight bound in chains, lingering in a cursed misty gorge."
+  },
+  {
+   "kind": "monsters",
+   "id": "sky_seeker",
+   "prompt": "Sky Seeker. Vigilant spectral rider on a winged mount patrolling the sky, glowing lantern searching the peaks below."
+  },
+  {
+   "kind": "monsters",
+   "id": "stormwing",
+   "prompt": "Stormwing. Fearsome stormwing, a huge blue-grey griffin-like beast with lightning crackling along its feathered wings, diving from a jagged mountain peak at a terrified traveller clinging to a narrow ledge."
+  },
+  {
+   "kind": "monsters",
+   "id": "talon_mage",
+   "prompt": "Talon Mage. Powerful sorcerer with eagle-feather cloak and clawed gauntlets crackling with arcane energy atop a windswept rock."
+  },
+  {
+   "kind": "monsters",
+   "id": "windlasher",
+   "prompt": "Windlasher. Whirling elemental spirit of lashing winds with whip-like tendrils of air tearing at a mountain path."
+  },
+  {
+   "kind": "monsters",
+   "id": "winged_stalker",
+   "prompt": "Winged Stalker. Silent winged stalker, a gaunt predatory spirit with folded bat wings, gliding through mist hunting prey."
+  },
+  {
+   "kind": "monsters",
+   "id": "earth_elemental",
+   "prompt": "Earth Elemental. Massive earth elemental of living rock and soil rising from the ground, dragging an adventurer down into the earth."
+  },
+  {
+   "kind": "monsters",
+   "id": "lightning_elemental",
+   "prompt": "Lightning Elemental. Formidable lightning elemental of crackling blue-white energy dominating a dark horizon above the peaks."
+  },
+  {
+   "kind": "monsters",
+   "id": "stormcrow",
+   "prompt": "Stormcrow. Ominous giant crow made of thunderclouds summoning a storm, eyes glowing with lightning."
+  },
+  {
+   "kind": "monsters",
+   "id": "puca",
+   "prompt": "Puca. Mischievous shapeshifting puca, a black goat-like fae with glowing yellow eyes and a sly grin, capering in a moonlit glade."
+  },
+  {
+   "kind": "monsters",
+   "id": "breeze_sylph",
+   "prompt": "Breeze Sylph. Ethereal breeze sylph in a flowing opaque silver gown, fully clothed, riding the wind above a mountain meadow, leaves and petals spiralling around her."
+  },
+  {
+   "kind": "monsters",
+   "id": "forest_goat",
+   "prompt": "Forest Goat. Imposing shaggy forest goat with great curling horns standing stubbornly on a mossy forest path."
+  },
+  {
+   "kind": "monsters",
+   "id": "boggart",
+   "prompt": "Boggart. Treacherous little boggart with a leering face and long fingers stealing coins from a sleeping traveller's purse in a dark cottage."
+  },
+  {
+   "kind": "monsters",
+   "id": "coblynau",
+   "prompt": "Coblynau. Small grim mine fae with pick and lantern, rock-grey skin, tapping on stone walls in a forest mine entrance as rocks tumble."
+  },
+  {
+   "kind": "monsters",
+   "id": "red_cap",
+   "prompt": "Red Cap. Murderous red cap goblin with iron boots and a pike, his cap dripping crimson, lurking in the ruins of a woodland tower."
+  },
+  {
+   "kind": "monsters",
+   "id": "shaefoal",
+   "prompt": "Shaefoal. Terrifying spectral black foal with burning eyes and wild mane rearing in a misty wood, travellers fleeing in terror."
+  },
+  {
+   "kind": "monsters",
+   "id": "rusalka",
+   "prompt": "Rusalka. Pale drowned water maiden rusalka with long wet green hair rising from a swift-running river, reaching for a victim."
+  },
+  {
+   "kind": "monsters",
+   "id": "webspinner_spider",
+   "prompt": "Webspinner Spider. Giant webspinner spider in a vast web strung between forest trees, a struggling adventurer caught in sticky silk."
+  },
+  {
+   "kind": "monsters",
+   "id": "wyrd_dragon",
+   "prompt": "Wyrd Dragon. Wild fae-touched dragon with iridescent shifting scales and glowing runes, coiled among twisted enchanted trees."
+  },
+  {
+   "kind": "monsters",
+   "id": "big_bad_wolf",
+   "prompt": "Big Bad Wolf. Enormous menacing grey wolf with gaping jaws and cunning eyes stalking through a dark fairy-tale forest."
+  },
+  {
+   "kind": "monsters",
+   "id": "wyrdling",
+   "prompt": "Wyrdling. Aberrant fae creature woven from tangled threads of fate, many-eyed and hungry, devouring glowing strands of destiny."
+  },
+  {
+   "kind": "monsters",
+   "id": "fomorian",
+   "prompt": "Fomorian. Hideous one-eyed Fomorian giant with deformed limbs flexing his might, smashing trees in a misty Celtic forest."
+  },
+  {
+   "kind": "monsters",
+   "id": "earthbreaker",
+   "prompt": "Earthbreaker. Massive stone and root elemental tearing up the forest floor, boulders and earth erupting around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "vassal_of_mab",
+   "prompt": "Vassal of Mab. Hollow-eyed mortal servant in tattered finery, puppeted by shadowy threads leading to a mad fae queen's distant silhouette."
+  },
+  {
+   "kind": "monsters",
+   "id": "fae_witch",
+   "prompt": "Fae Witch. Wicked fae witch with bark-like skin casting a spell over a bubbling cauldron, a terrified toad hopping at her feet."
+  },
+  {
+   "kind": "monsters",
+   "id": "storm_sylph",
+   "prompt": "Storm Sylph. Dark storm sylph dancing among black thunderclouds, lightning crackling from her outstretched hands."
+  },
+  {
+   "kind": "monsters",
+   "id": "white_stag",
+   "prompt": "White Stag. Majestic pure white stag with glowing antlers standing in a shaft of moonlight in an ancient wood."
+  },
+  {
+   "kind": "monsters",
+   "id": "brownie",
+   "prompt": "Brownie. Small shaggy brown household fae with a mischievous face sitting on a cottage hearth beside a bowl of cream and a pile of coins."
+  },
+  {
+   "kind": "monsters",
+   "id": "thieving_piskies",
+   "prompt": "Thieving Piskies. Swarm of tiny giggling piskies with dragonfly wings carrying off a traveller's pack, boots and sword through the forest."
+  },
+  {
+   "kind": "monsters",
+   "id": "totem_bear",
+   "prompt": "Totem Bear. Huge spirit bear painted with glowing tribal totem markings, guarding a sacred grove with a ghostly aura."
+  },
+  {
+   "kind": "monsters",
+   "id": "knocker",
+   "prompt": "Knocker. Wizened little knocker fae tapping on a rock face with a hammer, revealing a glint of gold and a looming shadow."
+  },
+  {
+   "kind": "monsters",
+   "id": "sidhe",
+   "prompt": "Sidhe. Beautiful but deadly sidhe warrior maiden with a gossamer blade, elegant armour of leaves, haughty glare."
+  },
+  {
+   "kind": "monsters",
+   "id": "sluagh",
+   "prompt": "Sluagh. Flock of dark winged spirits, the sluagh, sweeping over the forest at dusk carrying away wailing souls."
+  },
+  {
+   "kind": "monsters",
+   "id": "naiad",
+   "prompt": "Naiad. Mysterious naiad in a flowing modest gown of dark green and silver, fully clothed, sitting by still dark waters at the forest edge, beckoning mortals with a pale hand, eerie rather than sensual."
+  },
+  {
+   "kind": "monsters",
+   "id": "scythian_unicorn",
+   "prompt": "Scythian Unicorn. Fierce wild horned unicorn with shaggy coat and a long spiral horn, charging across a steppe-like forest clearing."
+  },
+  {
+   "kind": "monsters",
+   "id": "servant_of_mab",
+   "prompt": "Servant of Mab. Ghostly entity of twisted fate, a shadowy wraith devouring glowing threads of destiny, eyes like dying stars."
+  },
+  {
+   "kind": "monsters",
+   "id": "verdandi",
+   "prompt": "Verdandi. Serene Norn of the present weaving a single glowing thread between her fingers, seated beneath a vast world tree."
+  },
+  {
+   "kind": "monsters",
+   "id": "woodland_drake",
+   "prompt": "Woodland Drake. Green mossy woodland drake camouflaged among leaves and branches, ambushing from the deep woods."
+  },
+  {
+   "kind": "monsters",
+   "id": "firemane",
+   "prompt": "Firemane. Wild stallion with a mane and tail of living flame rearing on a scorched plain, embers swirling in the wind."
+  },
+  {
+   "kind": "monsters",
+   "id": "infernal_legion",
+   "prompt": "Infernal Legion. Endless marching army of horned demons in black iron armour beneath a crimson sky, banners of flayed hide, hellfire on the horizon."
+  },
+  {
+   "kind": "monsters",
+   "id": "pit_fiend",
+   "prompt": "Pit Fiend. Hulking winged pit fiend with smouldering skin and great horns, clawing out of a fiery crack in the earth amid burning farmland."
+  },
+  {
+   "kind": "monsters",
+   "id": "vindicator",
+   "prompt": "Vindicator. Stern inquisitor in black and red robes wielding a heavy flanged mace, a burning pyre behind him, judging eyes beneath a wide-brimmed hat."
+  },
+  {
+   "kind": "monsters",
+   "id": "wrathborn_knight",
+   "prompt": "Wrathborn Knight. Furious knight in spiked blood-red armour, veins of fire glowing through the plates, charging with a notched greatsword."
+  },
+  {
+   "kind": "monsters",
+   "id": "wrathborn_warrior",
+   "prompt": "Wrathborn Warrior. Snarling cultist warrior with crude red war paint and a jagged axe, eyes burning with rage, frenzied mob behind him."
+  },
+  {
+   "kind": "monsters",
+   "id": "wretched",
+   "prompt": "Wretched. Pitiful hunched creature in filthy rags crawling from a sewer grate, grasping clawed hands, sunken yellow eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "dark_fey",
+   "prompt": "Dark Fey. Sinister fairy with moth wings and pale grey skin hovering in a moonlit bog, casting a toad-curse with green sparks, a frog at her feet."
+  },
+  {
+   "kind": "monsters",
+   "id": "fel_steed",
+   "prompt": "Fel Steed. Spectral black warhorse with burning red eyes and smoke for a mane galloping out of a dark forest, ghostly chains trailing."
+  },
+  {
+   "kind": "monsters",
+   "id": "heavenly_host",
+   "prompt": "Heavenly Host. Vast host of armoured angels with spears of light descending through golden clouds in perfect ranks, blinding radiance."
+  },
+  {
+   "kind": "monsters",
+   "id": "shadowsoul",
+   "prompt": "Shadowsoul. Faint wraith-like shadow peeling itself away from a traveller's own silhouette on a stone wall, empty white eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "swamp_siren",
+   "prompt": "Swamp Siren. Beautiful pale siren in a modest tattered grey-green gown covered in swamp weed, fully clothed, long weed-tangled hair, singing on a mossy log in a misty swamp, luring a traveller into the murky water."
+  },
+  {
+   "kind": "monsters",
+   "id": "wrathborn_acolyte",
+   "prompt": "Wrathborn Acolyte. Young female cultist acolyte in red hooded robes, hands crackling with angry crimson magic in a candlelit shrine."
+  },
+  {
+   "kind": "monsters",
+   "id": "wrathborn_witch",
+   "prompt": "Wrathborn Witch. Wild-haired witch in tattered red robes screaming a curse, a whirlwind of fiery sigils around her, bones and candles on a stone altar."
+  },
+  {
+   "kind": "monsters",
+   "id": "ebony_sentinel",
+   "prompt": "Ebony Sentinel. Colossal statue of carved black ebony wood shaped like a hooded guardian, animated with violet runes, blocking a forest road."
+  },
+  {
+   "kind": "monsters",
+   "id": "ivory_sentinel",
+   "prompt": "Ivory Sentinel. Massive gleaming ivory statue of an armoured knight come to life, white stone cracking as it raises a great sword in a mountain pass."
+  },
+  {
+   "kind": "monsters",
+   "id": "direwolf",
+   "prompt": "Direwolf. Huge black direwolf with bared fangs and glowing yellow eyes lunging out of a snowy pine forest at night."
+  },
+  {
+   "kind": "monsters",
+   "id": "fire_salamander",
+   "prompt": "Fire Salamander. Small fiery salamander with molten glowing scales coiled on scorched rock, flames licking the grass around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "flesh_golem",
+   "prompt": "Flesh Golem. Hulking stitched-together flesh golem with mismatched limbs lumbering out of a stone laboratory crackling with lightning."
+  },
+  {
+   "kind": "monsters",
+   "id": "herald_of_the_dawn",
+   "prompt": "Herald of the Dawn. Gleaming bronze and gold automaton angel with a trumpet, its chest glowing like the rising sun, standing on a hilltop at dawn."
+  },
+  {
+   "kind": "monsters",
+   "id": "scarecrow",
+   "prompt": "Scarecrow. Sinister living scarecrow with a burlap face and stitched grin stepping off its pole in a wheat field at dusk, crows circling."
+  },
+  {
+   "kind": "monsters",
+   "id": "night_stalker",
+   "prompt": "Night Stalker. Masked cultist assassin in black robes creeping through moonlit alleys with a curved dagger, eyes gleaming from the shadows."
+  },
+  {
+   "kind": "monsters",
+   "id": "balefire_dragon",
+   "prompt": "Balefire Dragon. Enormous crimson dragon breathing a torrent of green-tinged balefire across a burning countryside."
+  },
+  {
+   "kind": "monsters",
+   "id": "umbral_drake",
+   "prompt": "Umbral Drake. Sleek shadowy drake with smoky black scales and violet eyes, half dissolving into darkness among moonlit ruins."
+  },
+  {
+   "kind": "monsters",
+   "id": "crawling_hand",
+   "prompt": "Crawling Hand. Severed undead hand scuttling across a dusty crypt floor on its fingers, a dim candle casting long shadows."
+  },
+  {
+   "kind": "monsters",
+   "id": "fire_giant",
+   "prompt": "Fire Giant. Colossal fire giant with a beard of flame and a burning maul striding over a village, smoke and embers everywhere."
+  },
+  {
+   "kind": "monsters",
+   "id": "lurking_horror",
+   "prompt": "Lurking Horror. Tentacled formless horror lurking in the black depths of a cellar, only glistening eyes and teeth visible in the gloom."
+  },
+  {
+   "kind": "monsters",
+   "id": "pit_fiend_shirker",
+   "prompt": "Pit Fiend Shirker. Lazy pot-bellied pit fiend lounging against a rock picking its teeth, ignoring the adventurer who approaches."
+  },
+  {
+   "kind": "monsters",
+   "id": "swamp_creature",
+   "prompt": "Swamp Creature. Moss-covered scaly swamp creature rising from murky bog water among dead trees and fireflies."
+  },
+  {
+   "kind": "monsters",
+   "id": "wolfen",
+   "prompt": "Wolfen. Muscular wolf-headed humanoid warrior with ragged fur and claws, snarling in a moonlit forest clearing."
+  },
+  {
+   "kind": "monsters",
+   "id": "eventide_invoker",
+   "prompt": "Eventide Invoker. Robed cultist raising a black staff as the sun sinks, summoning a premature twilight that swallows the sky."
+  },
+  {
+   "kind": "monsters",
+   "id": "lunar_witch",
+   "prompt": "Lunar Witch. Pale witch in silver robes drawing power from a full moon reflected in a still lake, a crescent staff in hand."
+  },
+  {
+   "kind": "monsters",
+   "id": "crypt_wyvern",
+   "prompt": "Crypt Wyvern. Bony grey wyvern bursting out of a collapsed crypt with tattered wings, gravestones tumbling around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "zombie_dragon",
+   "prompt": "Zombie Dragon. Rotting undead dragon with exposed ribs and torn wings rising from a misty bone-strewn battlefield."
+  },
+  {
+   "kind": "monsters",
+   "id": "harvest_horror",
+   "prompt": "Harvest Horror. Creeping vine-and-straw creature with a carved glowing pumpkin head stalking through a cornfield at night."
+  },
+  {
+   "kind": "monsters",
+   "id": "duskwood_wraith",
+   "prompt": "Duskwood Wraith. Translucent shrieking wraith drifting between gnarled black trees of a dusk-lit forest, trailing tatters of mist."
+  },
+  {
+   "kind": "monsters",
+   "id": "headless_horseman",
+   "prompt": "Headless Horseman. Headless horseman in a dark cloak on a black stallion galloping through an autumn forest, holding a flaming jack-o-lantern aloft."
+  },
+  {
+   "kind": "monsters",
+   "id": "mummy_king",
+   "prompt": "Mummy King. Ancient mummified pharaoh-king in golden crown and rotting bandages rising from a sarcophagus in a torchlit tomb."
+  },
+  {
+   "kind": "monsters",
+   "id": "night_gaunt_blood_moon",
+   "prompt": "Night Gaunt. Faceless winged black night gaunt swooping across a starless sky with barbed tail and leathery wings."
+  },
+  {
+   "kind": "monsters",
+   "id": "sepulchre_spectre",
+   "prompt": "Sepulchre Spectre. Ghostly spectre hovering above an open sepulchre, drawing a swirl of lesser spirits toward it in the dark."
+  },
+  {
+   "kind": "monsters",
+   "id": "vampire_prince_blood_moon",
+   "prompt": "Vampire Prince. Imperious vampire prince in crimson and black finery on a gothic throne, red eyes gleaming, a bat-winged shadow behind him."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_sultan",
+   "prompt": "Ifrit Sultan. Colossal ifrit sultan with a body of living flame, jewelled turban and scimitar, enthroned on a throne of obsidian amid a sea of fire."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_sultana",
+   "prompt": "Ifrit Sultana. Beautiful and terrifying ifrit sultana of white-hot flame wearing golden jewellery and veils of smoke, cradling a burning world in her hands."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_sheikh",
+   "prompt": "Ifrit Sheikh. Ifrit sheikh of smouldering coal and fire with a long flaming beard and brass staff, commanding fire to spread across the land."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_emir",
+   "prompt": "Ifrit Emir. Ifrit emir in ornate brass armour leading ranks of fire elementals, pointing with a flaming sword from atop a burning hill."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_shapeshifter",
+   "prompt": "Ifrit Shapeshifter. Shifting ifrit whose fiery body morphs between beast, man and serpent, half-formed faces flickering in the flames."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_sorceress",
+   "prompt": "Ifrit Sorceress. Ifrit sorceress of blue and orange flame burning ancient spellbooks, pages turning to ash in a swirling vortex of fire."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_envoy",
+   "prompt": "Ifrit Envoy. Fiery ifrit envoy bowing mockingly while holding a sealed scroll of flame, brass bracers, smoky courtly robes."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_invader",
+   "prompt": "Ifrit Invader. Muscular ifrit warrior with burning skin and a brass spear stepping out of a pillar of fire onto scorched fields."
+  },
+  {
+   "kind": "monsters",
+   "id": "ifrit_raider",
+   "prompt": "Ifrit Raider. Small cackling ifrit raider looting a burning farmstead, sack of plunder on its back, flames trailing behind it."
+  },
+  {
+   "kind": "monsters",
+   "id": "cultist_of_flame",
+   "prompt": "Cultist of Flame. Fanatical robed cultist with fire-tattooed arms chanting before a roaring brazier, eyes glowing, smoke pouring from his mouth."
+  },
+  {
+   "kind": "monsters",
+   "id": "horseman_of_war",
+   "prompt": "Horseman of War. Armoured horseman on a red warhorse wielding a great bloody sword, battlefield of burning banners behind him, demonic horned helm."
+  },
+  {
+   "kind": "monsters",
+   "id": "horseman_of_disease",
+   "prompt": "Horseman of Disease. Rotting horseman on a sickly white horse, carrying a bow, flies and green pestilent mist trailing behind, diseased fields."
+  },
+  {
+   "kind": "monsters",
+   "id": "horseman_of_famine",
+   "prompt": "Horseman of Famine. Gaunt female horseman on a skeletal black horse holding a pair of balance scales, withered crops and starving land below."
+  },
+  {
+   "kind": "monsters",
+   "id": "horseman_of_death",
+   "prompt": "Horseman of Death. Hooded skeletal horseman on a pale horse wielding a scythe, shroud billowing, graves opening in his wake."
+  },
+  {
+   "kind": "monsters",
+   "id": "the_beast",
+   "prompt": "The Beast. Colossal seven-headed beast of the apocalypse with crowned horns, coiled around the Crown of Command atop a mountain, fire and storm clouds."
+  },
+  {
+   "kind": "monsters",
+   "id": "skeleton",
+   "prompt": "Skeleton. Rattling skeleton warrior in rusted armour scraps, notched sword and cracked shield, rising from a dusty tomb."
+  },
+  {
+   "kind": "monsters",
+   "id": "swarm_of_flies",
+   "prompt": "Swarm of Flies. Thick buzzing swarm of black flies forming a monstrous shape over rotting carcasses in a desolate field."
+  },
+  {
+   "kind": "monsters",
+   "id": "skeleton_king",
+   "prompt": "Skeleton King. Skeleton king on a throne of bones, tarnished crown and royal cloak in tatters, commanding an army of skeletons in a crypt."
+  },
+  {
+   "kind": "monsters",
+   "id": "scavenging_beasts",
+   "prompt": "Scavenging Beasts. Pack of mangy hyena-like scavenging beasts with glowing eyes circling a fallen warrior on a bone-strewn plain."
+  },
+  {
+   "kind": "monsters",
+   "id": "possessed_cultist",
+   "prompt": "Possessed Cultist. Cultist in black robes levitating, possessed by a great evil, eyes and mouth blazing with dark fire, ritual circle beneath."
+  },
+  {
+   "kind": "monsters",
+   "id": "putrid_zombie",
+   "prompt": "Putrid Zombie. Bloated putrid zombie shambling through a swamp, rotting flesh, green stench clouds, flies buzzing around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "herald_of_war",
+   "prompt": "Herald of War. Demonic herald in spiked red armour blowing a war horn, banners of slaughter behind, smoke and fire."
+  },
+  {
+   "kind": "monsters",
+   "id": "nephilim",
+   "prompt": "Nephilim. Towering half-angel giant with tattered feathered wings and a massive club, looming over a mountain pass."
+  },
+  {
+   "kind": "monsters",
+   "id": "bone_giant",
+   "prompt": "Bone Giant. Enormous giant made of fused bones and skulls, lumbering across a misty moor, small adventurer bracing below."
+  },
+  {
+   "kind": "monsters",
+   "id": "demon_of_pride",
+   "prompt": "Demon of Pride. Arrogant muscular demon admiring itself in a golden mirror, gilded horns and jewels, flexing on a marble dais."
+  },
+  {
+   "kind": "monsters",
+   "id": "herald_of_death",
+   "prompt": "Herald of Death. Gaunt demonic herald with a skull face ringing a funeral bell, pale candles and black lilies around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "demon_of_sloth",
+   "prompt": "Demon of Sloth. Fat sluggish demon sprawled on cushions in a dim cave, yawning, cobwebs covering its limbs."
+  },
+  {
+   "kind": "monsters",
+   "id": "doomsday_prophet",
+   "prompt": "Doomsday Prophet. Wild-eyed female prophet in rags preaching doom on a town square, holding up a scroll of omens, crowd uneasy."
+  },
+  {
+   "kind": "monsters",
+   "id": "vengeful_ghosts",
+   "prompt": "Vengeful Ghosts. Wailing translucent ghosts swirling out of a ruined chapel, faces twisted in anguish, cold blue light."
+  },
+  {
+   "kind": "monsters",
+   "id": "herald_of_disease",
+   "prompt": "Herald of Disease. Plague-ridden demonic herald with a beaked mask and a censer spilling green fumes through a sick village."
+  },
+  {
+   "kind": "monsters",
+   "id": "herald_of_famine",
+   "prompt": "Herald of Famine. Emaciated demonic herald holding an empty bowl and a sickle, barren dusty fields and dead livestock behind her."
+  },
+  {
+   "kind": "monsters",
+   "id": "infernal_corruptor",
+   "prompt": "Infernal Corruptor. Sly horned demon in fine robes whispering into a knight's ear, offering a black contract, candlelit hall."
+  },
+  {
+   "kind": "monsters",
+   "id": "crypt_horror",
+   "prompt": "Crypt Horror. Spectral horror of mist and grasping hands rising from a crypt sarcophagus, thousand years of despair in its hollow eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "essence_eater",
+   "prompt": "Essence Eater. Demon with a glowing chest full of trapped souls, inhaling ghostly life essence from a fallen warrior."
+  },
+  {
+   "kind": "monsters",
+   "id": "insane_elemental",
+   "prompt": "Insane Elemental. Chaotic elemental of rock, fire and water twisting wildly, ground transforming into strange terrain around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "demon_of_gluttony",
+   "prompt": "Demon of Gluttony. Grotesque obese demon devouring a feast at a long table, gnawing bones, servants cowering, overflowing platters."
+  },
+  {
+   "kind": "monsters",
+   "id": "exalted_dragon",
+   "prompt": "Exalted Dragon. A majestic crowned dragon enthroned on a mountain summit, scales gleaming like polished armour, lesser dragons bowing in the clouds below."
+  },
+  {
+   "kind": "monsters",
+   "id": "brimstone_wyvern",
+   "prompt": "Brimstone Wyvern. A soot-black wyvern crouching on scorched cracked earth, yellow sulphurous fumes curling from its jaws and rising from smouldering vents."
+  },
+  {
+   "kind": "monsters",
+   "id": "red_dragon",
+   "prompt": "Red Dragon. An enormous red dragon rearing over a battlefield of fallen henchmen, captured followers trapped in a cage beneath its claws."
+  },
+  {
+   "kind": "monsters",
+   "id": "two_headed_dragon",
+   "prompt": "Two-Headed Dragon. A massive two-headed dragon, both serpentine heads snarling in different directions, guarding a rocky gorge littered with broken shields."
+  },
+  {
+   "kind": "monsters",
+   "id": "dragon_matriarch",
+   "prompt": "Dragon Matriarch. A vast scarred mother dragon spreading her wings protectively over a nest of younger dragons on a volcanic crag."
+  },
+  {
+   "kind": "monsters",
+   "id": "dragon_whelp",
+   "prompt": "Dragon Whelp. A small scrappy red dragon whelp hissing defiantly from a rock, tiny wings flared, ready to bolt at the first blow."
+  },
+  {
+   "kind": "monsters",
+   "id": "swordscale_dragon",
+   "prompt": "Swordscale Dragon. A steel-grey dragon whose scales are shaped like overlapping sword blades, glinting coldly as it stalks across a ruined armoury."
+  },
+  {
+   "kind": "monsters",
+   "id": "ruby_dragon",
+   "prompt": "Ruby Dragon. A ruby-red crystalline dragon blocking a narrow mountain pass, its faceted scales scattering blood-red light across the canyon walls."
+  },
+  {
+   "kind": "monsters",
+   "id": "black_dragon",
+   "prompt": "Black Dragon. A sleek black dragon rising from a tar-dark swamp, shattered pieces of a knight's plate armour scattered in the mud."
+  },
+  {
+   "kind": "monsters",
+   "id": "ivory_dragon",
+   "prompt": "Ivory Dragon. A pale ivory dragon with bone-white horns snapping a knight's sword between its jaws inside a moonlit marble ruin."
+  },
+  {
+   "kind": "monsters",
+   "id": "volcanic_dragon",
+   "prompt": "Volcanic Dragon. A dragon of molten rock emerging from an erupting volcano, breathing a torrent of lava that buries everything around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "dragon_toad",
+   "prompt": "Dragon Toad. A bloated warty dragon-toad squatting in a fetid marsh, long tongue lashing out, tiny bat-like wings on its back."
+  },
+  {
+   "kind": "monsters",
+   "id": "inferno_dragon",
+   "prompt": "Inferno Dragon. A blazing dragon wreathed entirely in flame, breathing a vast cone of fire over a group of fleeing adventurers."
+  },
+  {
+   "kind": "monsters",
+   "id": "hydra_dragon",
+   "prompt": "Hydra Dragon. A many-headed hydra dragon writhing in a flooded cavern, necks coiling and fanged heads striking from every direction."
+  },
+  {
+   "kind": "monsters",
+   "id": "storm_dragon",
+   "prompt": "Storm Dragon. A storm-blue dragon soaring through thunderclouds, lightning crackling from its open jaws toward armoured warriors on a hilltop."
+  },
+  {
+   "kind": "monsters",
+   "id": "fire_drake",
+   "prompt": "Fire Drake. A lean wingless fire drake prowling a scorched heath, flames licking between its teeth, eyes glowing like coals."
+  },
+  {
+   "kind": "monsters",
+   "id": "varthrax_zealot",
+   "prompt": "Varthrax Zealot. A wild-eyed cult zealot in red robes daubed with dragon symbols, brandishing a crude spiked club before a burning shrine."
+  },
+  {
+   "kind": "monsters",
+   "id": "varthrax_warrior",
+   "prompt": "Varthrax Warrior. A brutal cult warrior in blackened scale armour and a horned dragon helm, wielding a heavy axe amid smoke and embers."
+  },
+  {
+   "kind": "monsters",
+   "id": "varthrax_warlord",
+   "prompt": "Varthrax Warlord. A towering warlord in crimson dragon-scale plate, great sword raised, leading a horde of cultists beneath a red dragon banner."
+  },
+  {
+   "kind": "monsters",
+   "id": "dragons_lair",
+   "prompt": "Dragon's Lair. A dragon coiled atop a mountain of gold coins, jewels and treasure chests in a vast torchlit cavern."
+  },
+  {
+   "kind": "monsters",
+   "id": "wyvern_fledgling",
+   "prompt": "Wyvern Fledgling. A young bronze wyvern fledgling flapping awkwardly from a cliff nest, screeching with its beak wide open."
+  },
+  {
+   "kind": "monsters",
+   "id": "desert_drake",
+   "prompt": "Desert Drake. A sandy-coloured drake rising from desert dunes, carrying a struggling adventurer in its claws over endless sun-baked sands."
+  },
+  {
+   "kind": "monsters",
+   "id": "amber_dragon",
+   "prompt": "Amber Dragon. An amber-scaled dragon breathing a golden resinous cloud that freezes a fleeing warrior in place, autumn forest behind."
+  },
+  {
+   "kind": "monsters",
+   "id": "topaz_dragon",
+   "prompt": "Topaz Dragon. A topaz-yellow crystalline dragon coiled around a mountain pass, its gemstone eyes fixed unblinkingly on approaching travellers."
+  },
+  {
+   "kind": "monsters",
+   "id": "gold_dragon",
+   "prompt": "Gold Dragon. A magnificent gold dragon sprawled on a vast heap of coins, greedily sweeping more treasure toward itself with one claw."
+  },
+  {
+   "kind": "monsters",
+   "id": "copper_wyvern",
+   "prompt": "Copper Wyvern. A gleaming copper wyvern diving on a farmstead, its metallic wings flashing in the afternoon sun as livestock scatter."
+  },
+  {
+   "kind": "monsters",
+   "id": "covetous_dragon",
+   "prompt": "Covetous Dragon. A sly golden dragon clutching a stolen sword, shield and jewelled goblet, eyes narrowed with possessive greed."
+  },
+  {
+   "kind": "monsters",
+   "id": "frost_drake_dragon",
+   "prompt": "Frost Drake. A pale blue drake breathing a blast of icy frost on a snowy ridge, a warrior encased in a sheet of ice."
+  },
+  {
+   "kind": "monsters",
+   "id": "gilded_dragon",
+   "prompt": "Gilded Dragon. A dragon covered in gilded gold-leaf scales breathing a dazzling golden haze that leaves a mage reeling and blinded."
+  },
+  {
+   "kind": "monsters",
+   "id": "ethereal_drake",
+   "prompt": "Ethereal Drake. A translucent ghostly drake drifting through a moonlit forest, its body shimmering between this world and the spirit realm."
+  },
+  {
+   "kind": "monsters",
+   "id": "ancient_dragon",
+   "prompt": "Ancient Dragon. A colossal ancient dragon, scales cracked and mossy with age, rising from a mountain cavern with eyes burning like suns."
+  },
+  {
+   "kind": "monsters",
+   "id": "radiant_dragon",
+   "prompt": "Radiant Dragon. A brilliant white-gold dragon radiating blinding light from its scales, illuminating a dark valley like a second sun."
+  },
+  {
+   "kind": "monsters",
+   "id": "cadorus_priestess",
+   "prompt": "Cadorus Priestess. A haughty priestess in gold-trimmed robes and a dragon-crested headdress, holding a jewelled sceptre in a treasure-filled temple."
+  },
+  {
+   "kind": "monsters",
+   "id": "cadorus_archpriest",
+   "prompt": "Cadorus Archpriest. An elderly archpriest in heavy cloth-of-gold vestments, raising a golden dragon idol before kneeling worshippers."
+  },
+  {
+   "kind": "monsters",
+   "id": "cadorus_acolyte",
+   "prompt": "Cadorus Acolyte. A young acolyte in simple gold-sashed robes carrying a censer of incense through a gilded temple corridor."
+  },
+  {
+   "kind": "monsters",
+   "id": "green_dragon",
+   "prompt": "Green Dragon. A massive green dragon coiled in a rotting forest, poisonous breath wilting the trees, a mage's spellbooks scattered at its feet."
+  },
+  {
+   "kind": "monsters",
+   "id": "shadow_dragon",
+   "prompt": "Shadow Dragon. A dragon formed of living darkness emerging from a black mist, its eyes the only points of light."
+  },
+  {
+   "kind": "monsters",
+   "id": "dracolich",
+   "prompt": "Dracolich. A skeletal undead dragon with tattered wings and glowing green eye sockets, rising from a crypt of dragon bones."
+  },
+  {
+   "kind": "monsters",
+   "id": "vampiric_dragon",
+   "prompt": "Vampiric Dragon. A gaunt crimson-black dragon with bat-like wings drinking the life from a fallen henchman in a moonlit graveyard."
+  },
+  {
+   "kind": "monsters",
+   "id": "wyrmling",
+   "prompt": "Wyrmling. A small green wyrmling peeking from behind a mossy log, tiny horns, hissing at intruders in the forest."
+  },
+  {
+   "kind": "monsters",
+   "id": "arboreal_dragon",
+   "prompt": "Arboreal Dragon. A dragon with bark-like scales and branches for horns, blending into an ancient forest canopy, leaves sprouting along its spine."
+  },
+  {
+   "kind": "monsters",
+   "id": "mist_dragon",
+   "prompt": "Mist Dragon. A pale grey dragon half-dissolved into a thick rolling mist over a dark lake, its form shifting and uncertain."
+  },
+  {
+   "kind": "monsters",
+   "id": "vapour_dragon",
+   "prompt": "Vapour Dragon. A ghostly dragon made of swirling steam rising from hot springs, exhaling a dense cloud over a dazed adventurer."
+  },
+  {
+   "kind": "monsters",
+   "id": "emerald_dragon",
+   "prompt": "Emerald Dragon. A gleaming emerald-green crystalline dragon blocking a forest road, its gemstone scales glittering in dappled sunlight."
+  },
+  {
+   "kind": "monsters",
+   "id": "spectral_dragon",
+   "prompt": "Spectral Dragon. A translucent spectral dragon breathing a ghostly blue mist that tears glowing spell runes from a fleeing wizard's hands."
+  },
+  {
+   "kind": "monsters",
+   "id": "slumbering_dragon",
+   "prompt": "Slumbering Dragon. A huge green dragon deep in slumber, curled within an overgrown ruin, vines and moss growing over its body."
+  },
+  {
+   "kind": "monsters",
+   "id": "venomous_dragon",
+   "prompt": "Venomous Dragon. A sickly green dragon dripping venom from its fangs, spraying a cloud of poison across a withered marsh."
+  },
+  {
+   "kind": "monsters",
+   "id": "nether_drake",
+   "prompt": "Nether Drake. A dark purple drake emerging from a crack in the earth, wreathed in otherworldly shadow and faint violet flames."
+  },
+  {
+   "kind": "monsters",
+   "id": "amethyst_dragon",
+   "prompt": "Amethyst Dragon. A regal violet dragon studded with amethyst crystals, arcane sigils of light swirling around it in a mountain observatory."
+  },
+  {
+   "kind": "monsters",
+   "id": "plague_dragon",
+   "prompt": "Plague Dragon. A rotting diseased dragon exhaling a sickly yellow-green miasma over a dying village, flies swarming around its wounds."
+  },
+  {
+   "kind": "monsters",
+   "id": "carrion_drake",
+   "prompt": "Carrion Drake. A scrawny vulture-like drake feeding on carcasses in a bone-strewn wasteland, crows scattering around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "swamp_dragon",
+   "prompt": "Swamp Dragon. A mud-caked dragon rising from a fetid bog, breathing clinging slime that mires a struggling warrior knee-deep."
+  },
+  {
+   "kind": "monsters",
+   "id": "grilipus_druid",
+   "prompt": "Grilipus Druid. A grim druid in moss-green robes and an antlered headdress, holding a gnarled staff in a dark overgrown grove."
+  },
+  {
+   "kind": "monsters",
+   "id": "grilipus_druidess",
+   "prompt": "Grilipus Druidess. A fierce druidess with vines woven through her hair, casting spells of decay as plants wither around her outstretched hands."
+  },
+  {
+   "kind": "monsters",
+   "id": "grilipus_shaman",
+   "prompt": "Grilipus Shaman. A wild-haired shaman in hides and bones, dancing around a smoking fire in a swamp, drum beating."
+  },
+  {
+   "kind": "monsters",
+   "id": "lord_varthrax",
+   "prompt": "Varthrax. Varthrax, an enormous warlike red dragon, roaring atop a volcano amid fire and smoke, armies of cultists marching below."
+  },
+  {
+   "kind": "monsters",
+   "id": "lord_cadorus",
+   "prompt": "Cadorus. Cadorus, a magnificent gold dragon lounging atop a vast hoard of treasure, eyes gleaming with cunning greed."
+  },
+  {
+   "kind": "monsters",
+   "id": "lord_grilipus",
+   "prompt": "Grilipus. Grilipus, a huge green dragon in a rotting primeval forest, wielding magic of nature and decay, vines withering around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "arcane_dragon",
+   "prompt": "Arcane Dragon. A shimmering blue dragon crackling with runic arcane energy breathes a torrent of sorcerous light at a cowering wizard clutching scrolls."
+  },
+  {
+   "kind": "monsters",
+   "id": "nether_wyrm",
+   "prompt": "Nether Wyrm. A serpentine black wyrm coiling out of a misty rift between worlds, eyes like dying stars, its breath trailing ghostly smoke."
+  },
+  {
+   "kind": "monsters",
+   "id": "temple_drake",
+   "prompt": "Temple Drake. A bronze-scaled drake coiled upon a ruined temple altar, demanding sacrifice as offerings and bones lie scattered before it."
+  },
+  {
+   "kind": "monsters",
+   "id": "wrathborn_wyvern",
+   "prompt": "Wrathborn Wyvern. A furious crimson wyvern with barbed tail swoops down from a storm-lashed sky, talons outstretched, screeching in rage."
+  },
+  {
+   "kind": "monsters",
+   "id": "boukha",
+   "prompt": "Boukha. A sly hunched spirit of tattered grey mist with a cruel grin, drifting through a haunted glade while loyal companions flee in terror."
+  },
+  {
+   "kind": "monsters",
+   "id": "glimmer",
+   "prompt": "Glimmer. A sudden flash of pale glittering light forms a beautiful yet deadly phantom that lunges at a startled traveller on a moonlit road."
+  },
+  {
+   "kind": "monsters",
+   "id": "nether_torment",
+   "prompt": "Nether Torment. A shrieking tormented spirit wrapped in chains and green spectral fire, rising from a cracked abyss with hollow burning eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "titan_wraith",
+   "prompt": "Titan Wraith. A towering spectral giant in ghostly ancient armour striding across a fog-bound battlefield, dwarfing the lone warrior facing it."
+  },
+  {
+   "kind": "monsters",
+   "id": "changeling",
+   "prompt": "Changeling. A shifting spectral figure caught mid-transformation between a witch, a bog wraith and a dark shadow, swirling in eerie mist."
+  },
+  {
+   "kind": "monsters",
+   "id": "atlas_ogre",
+   "prompt": "Atlas Ogre. A colossal ogre carrying an enormous boulder upon its shoulders, muscles straining, glaring down at a tiny adventurer in a rocky pass."
+  },
+  {
+   "kind": "monsters",
+   "id": "blink",
+   "prompt": "Blink. A lithe shadowy beast with too many eyes bursting suddenly from the darkness of a forest path, claws already slashing."
+  },
+  {
+   "kind": "monsters",
+   "id": "crail",
+   "prompt": "Crail. A fearless armoured reptilian brute shrugging off broken swords and shields, its scaly hide gleaming in torchlight within a cavern."
+  },
+  {
+   "kind": "monsters",
+   "id": "mist_giant",
+   "prompt": "Mist Giant. An immense giant half-formed from rolling grey fog looming over a misty moor, a lone knight barely visible beneath its fists."
+  },
+  {
+   "kind": "monsters",
+   "id": "nether_blight",
+   "prompt": "Nether Blight. A bloated diseased horror oozing sickly green ichor, crawling from a blighted marsh where trees rot and crows lie dead."
+  },
+  {
+   "kind": "monsters",
+   "id": "polymorph",
+   "prompt": "Polymorph. A writhing monster caught mid-shift between a hill giant, a frost ogre and a goblin warrior, flesh bubbling and twisting."
+  },
+  {
+   "kind": "monsters",
+   "id": "poldhu",
+   "prompt": "Poldhu. An ancient stone guardian construct covered in moss and faded runes, awakening in a forgotten ruin as spells fizzle around it."
+  },
+  {
+   "kind": "monsters",
+   "id": "nether_golem",
+   "prompt": "Nether Golem. A massive golem of dark iron and swirling nether energy, glowing fate symbols pulsing across its chest in a shadowy vault."
+  },
+  {
+   "kind": "monsters",
+   "id": "dragon_wraith",
+   "prompt": "Dragon Wraith. A ghostly skeletal dragon of pale spectral flame rising from an underground chasm, its hollow eye sockets blazing with cold light."
+  },
+  {
+   "kind": "monsters",
+   "id": "zombie_knight",
+   "prompt": "Zombie Knight. A rotting undead knight in rusted plate armour raising a notched sword, emerging from a crypt deep beneath the earth."
+  },
+  {
+   "kind": "monsters",
+   "id": "vampire_bats_bridge",
+   "prompt": "Vampire Bats. A swarm of red-eyed vampire bats bursting from the darkness beneath a narrow stone bridge spanning a bottomless abyss."
+  },
+  {
+   "kind": "monsters",
+   "id": "crawling_slime_bridge",
+   "prompt": "Crawling Slime. A glistening acidic green slime oozing across an ancient underground bridge, melting a dropped sword into bubbling ruin."
+  },
+  {
+   "kind": "monsters",
+   "id": "rat_pack",
+   "prompt": "Rat Pack. A seething swarm of giant brown rats pouring through a sewer-like tunnel, beady eyes glinting in the light of a dropped torch."
+  },
+  {
+   "kind": "monsters",
+   "id": "plague_rat",
+   "prompt": "Plague Rat. A huge diseased rat with matted fur and festering sores, baring yellow fangs amid bones and filth in a dank tunnel."
+  },
+  {
+   "kind": "monsters",
+   "id": "void_minotaur",
+   "prompt": "Void Minotaur. A colossal minotaur with dark starry hide and burning eyes charging through a crumbling underground labyrinth of black stone."
+  },
+  {
+   "kind": "monsters",
+   "id": "will_o_the_wisps",
+   "prompt": "Will o' the Wisps. Dozens of pale flickering ghost lights drifting through a dark flooded cavern, luring a lost traveller deeper into the gloom."
+  },
+  {
+   "kind": "monsters",
+   "id": "harbinger_wraith",
+   "prompt": "Harbinger Wraith. A tall gaunt wraith in tattered black shrouds holding an hourglass of falling ash, heralding doom in a cavern of bones."
+  },
+  {
+   "kind": "monsters",
+   "id": "rage_demon",
+   "prompt": "Rage Demon. A muscular red-skinned demon roaring with fury, wreathed in flames and smashing stone pillars in a subterranean temple."
+  },
+  {
+   "kind": "monsters",
+   "id": "doppelganger",
+   "prompt": "Doppelganger. A sinister double mirroring a startled warrior exactly, identical stance and sword raised, their faces twisted into a cruel smile."
+  },
+  {
+   "kind": "monsters",
+   "id": "abomination_wraith",
+   "prompt": "Abomination Wraith. A towering mass of a thousand fused screaming ghosts writhing together, drifting over a battlefield of ancient bones and rusted armour."
+  },
+  {
+   "kind": "monsters",
+   "id": "aeon_demon",
+   "prompt": "Aeon Demon. A many-eyed demon wreathed in shattered clocks and swirling sand, stepping out of a rip in time above apocalyptic ruins."
+  },
+  {
+   "kind": "monsters",
+   "id": "ancient_lich",
+   "prompt": "Ancient Lich. A withered crowned lich in rotting royal robes unravelling glowing threads of magic between skeletal fingers atop a crumbling tower."
+  },
+  {
+   "kind": "monsters",
+   "id": "ashfield_looters",
+   "prompt": "Ashfield Looters. Ragged bandits in scavenged armour and ash-caked scarves raiding a desert oasis, hauling stolen loot from abandoned camps."
+  },
+  {
+   "kind": "monsters",
+   "id": "blightwood_rabble",
+   "prompt": "Blightwood Rabble. A mob of mutated, pitchfork-wielding cultists emerging from a twisted, diseased forest of blackened trees and glowing fungus."
+  },
+  {
+   "kind": "monsters",
+   "id": "blightwood_slaver",
+   "prompt": "Blightwood Slaver. A brutish slaver with chains and a spiked whip dragging shackled captives through a gnarled blighted forest."
+  },
+  {
+   "kind": "monsters",
+   "id": "blightwood_terror",
+   "prompt": "Blightwood Terror. A hideous mutated beast of many limbs and tumorous flesh bursting from a poisoned forest of twisted dying trees."
+  },
+  {
+   "kind": "monsters",
+   "id": "ironscale_dragon",
+   "prompt": "Ironscale Dragon. A battle-scarred dragon with plates of rusted iron scales, survivor of the apocalypse, roaring atop a ruined castle keep."
+  },
+  {
+   "kind": "monsters",
+   "id": "junk_golem",
+   "prompt": "Junk Golem. A lumbering golem cobbled together from scrap armour, broken swords, cartwheels and pots, glowing runes binding its frame."
+  },
+  {
+   "kind": "monsters",
+   "id": "mongrel_sprite",
+   "prompt": "Mongrel Sprite. A pitiful ragged little fairy with torn wings and matted hair hovering over a dead flower in a grey, ruined meadow."
+  },
+  {
+   "kind": "monsters",
+   "id": "queen_of_ashes",
+   "prompt": "Queen of Ashes. A regal sorceress in a gown of drifting ash and cinders seated upon a throne of scavenged treasures in a desert oasis."
+  },
+  {
+   "kind": "monsters",
+   "id": "rusthill_marauders",
+   "prompt": "Rusthill Marauders. Savage raiders in rusted spiked armour storming over a hill of scrap metal, torching a crumbling shrine below."
+  },
+  {
+   "kind": "monsters",
+   "id": "undying_horde",
+   "prompt": "Undying Horde. A relentless horde of rotting undead shambling across a scorched wasteland beneath a blood-red sky, rusty weapons in hand."
+  },
+  {
+   "kind": "monsters",
+   "id": "void_demon",
+   "prompt": "Void Demon. A demon of swirling starless black emptiness with clawed hands, its body a hole in reality amid floating ruined stones."
+  },
+  {
+   "kind": "monsters",
+   "id": "demon_of_decay",
+   "prompt": "Demon of Decay. A gaunt rotting demon whose touch withers everything, flies swarming as rust and mould spread from its clawed fingers."
+  },
+  {
+   "kind": "monsters",
+   "id": "ravenous_wraith",
+   "prompt": "Ravenous Wraith. An emaciated howling wraith with a gaping hole in its chest, clawing hungrily at a fleeing companion amid ruined walls."
   }
  ]
 }
