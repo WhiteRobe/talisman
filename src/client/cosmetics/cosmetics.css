@@ -105,7 +105,7 @@
   font: 600 10.5px/16px var(--serif); letter-spacing: 1px; color: #ffe6a0; white-space: nowrap;
   background: linear-gradient(#5a3a14, #2e1c08); border: 1px solid #c89a4a; box-shadow: 0 0 6px #e8b83033, inset 0 1px 0 #ffe0a044; text-shadow: 0 1px 0 #000; }
 .ttl img { width: 14px; height: 14px; object-fit: contain; margin-left: -3px; }
-.pm-name .ttl { margin-left: 2px; padding: 0 5px; font-size: 10px; line-height: 15px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pm-name .ttl { margin-left: 2px; padding: 0 5px; font-size: 10px; line-height: 15px; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
 .sum-who .ttl { font-size: 10px; }
 
 /* ---------- 玩家卡片边框（左侧角色卡 / 紧凑角色条 / 对局总结 / 房间座位） ---------- */

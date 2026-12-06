@@ -3,15 +3,36 @@ import { CHARACTER } from '../../data/chars';
 import { REWARD, titleText, type SeatLook } from '../../shared/rewards';
 import { charArt, charArtV, hasCharArt, hideOnError } from '../art';
 import { hasUi, uiArt } from '../ui-art';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import './cosmetics.css';
+
+/** 字号自适应：放不下时逐步缩小字号（最小 7px），容器尺寸变了重新算；放得下就用 CSS 里的字号 */
+export function useFitText(dep: unknown, min = 7) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = '';
+      let fs = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 1 && fs > min) el.style.fontSize = `${(fs -= 0.5)}px`;
+    };
+    fit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (el.parentElement) ro?.observe(el.parentElement);
+    return () => ro?.disconnect();
+  }, [dep]);
+  return ref;
+}
 
 /** 名字旁边的称号小字（有位图徽章时前面加一枚小徽章） */
 export function TitleTag({ k, cls = '' }: { k?: string; cls?: string }) {
   const t = titleText(k);
   if (!t) return null;
   const badge = hasUi('badges', `title_${k}`);
+  const ref = useFitText(t);
   return (
-    <span class={`ttl ${cls}`} title={`称号：${t}`}>
+    <span class={`ttl ${cls}`} title={`称号：${t}`} ref={ref}>
       {badge && <img src={uiArt('badges', `title_${k}`)} alt="" />}
       {t}
     </span>
