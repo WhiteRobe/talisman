@@ -191,7 +191,7 @@ describe('结局', () => {
     expect(q.char).toBeNull();
   });
 
-  it('恶魔领主（end_demon_lord）：用技巧连胜夺走他 4 条生命的角色获胜', () => {
+  it('恶魔领主（end_demon_lord）：用智力连胜夺走他 4 条生命的角色获胜', () => {
     const { g, e, p } = game('end_demon_lord');
     strong(p);
     toCrown(p);
@@ -292,7 +292,7 @@ describe('结局', () => {
     expect(winnerOf(r)).toBe(p.seat);
   });
 
-  it('末日（end_of_days）：杀死王冠上的末日之兽（力量 / 技巧 18）的角色获胜', () => {
+  it('末日（end_of_days）：杀死王冠上的末日之兽（力量 / 智力 18）的角色获胜', () => {
     const { g, e, p } = game('end_of_days');
     strong(p);
     toCrown(p);
@@ -425,7 +425,7 @@ describe('结局', () => {
     expect(winnerOf(over(r) ? r : go(g, e.crownTurn!(g, p)))).toBe(p.seat);
   });
 
-  it('唯一护符（end_one_talisman）：只有一张护符，持有者力量、技巧各 +2；持有它到达王冠获胜', () => {
+  it('唯一护符（end_one_talisman）：只有一张护符，持有者力量、智力各 +2；持有它到达王冠获胜', () => {
     const { g, e, p } = game('end_one_talisman');
     go(g, e.setup!(g));
     const id = g.s.ext.oneTalisman as string;

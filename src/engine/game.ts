@@ -47,7 +47,7 @@ export function rerollStakes(p: Player, mine: number, theirs: number, base: numb
  *    大灾变哨兵选战斗方式、虚空恶魔拿标记还是留战利品、治疗药水保随从、烈焰王冠路过时交出、吉普赛人 / 星盘避开别人抽到的事件、
  *    私人请柬换居民、拾荒选牌堆、星界幽魂 / 裂隙从任意弃牌堆挑牌等询问；回合菜单里收割者药剂、毁灭之杖、圣约瑟芬、
  *    德鲁伊法杖、占星师、寒冬之油的选项值也改了（any: 开头）。同样没有按版本号分支，旧存档回放到这些位置会错位。
- * 7：生魂替身（W22）全部接入：被要求失去命运 / 力量 / 技巧、弃掉（含被杀死、焚毁）物品 / 随从 / 法术时，持有替身的角色多一次
+ * 7：生魂替身（W22）全部接入：被要求失去命运 / 力量 / 智力、弃掉（含被杀死、焚毁）物品 / 随从 / 法术时，持有替身的角色多一次
  *    “弃掉替身免掉这次”的询问；失去生命时弃替身改为免掉这次还没抵掉的全部生命（原来只免 1 条）。只有持有生魂替身的对局受影响：
  *    没有替身时不多出任何决策、不多动随机数，v6 存档照常回放；持有替身的 v6 存档回放到这些位置会错位。
  */
@@ -168,7 +168,7 @@ export function strLoss(g: Game, p: Player, n = 1): number {
   if (p.objects.some((o) => o.id === 'nuadus_torc') && magicUsable(g.s, {}, p)) return 0;
   return Math.min(n, p.toad > 0 ? p.tStr : p.str);
 }
-/** 失去 n 点技巧实际会少几点 */
+/** 失去 n 点智力实际会少几点 */
 export function craftLoss(p: Player, n = 1): number {
   return Math.min(n, p.toad > 0 ? p.tCraft : p.craft);
 }
@@ -690,8 +690,8 @@ export class Game {
   // =====================================================================
 
   /**
-   * 生魂替身：p 被外部效果要求失去生命 / 命运 / 力量 / 技巧，或弃掉自己的物品 / 随从 / 法术时，可以弃掉替身忽略整个效果。
-   * what 是这次效果的说法（“失去 1 点力量”）；worth 是损失的估值（力量 / 技巧 / 物品 / 随从每样 2，命运 / 法术每样 1），
+   * 生魂替身：p 被外部效果要求失去生命 / 命运 / 力量 / 智力，或弃掉自己的物品 / 随从 / 法术时，可以弃掉替身忽略整个效果。
+   * what 是这次效果的说法（“失去 1 点力量”）；worth 是损失的估值（力量 / 智力 / 物品 / 随从每样 2，命运 / 法术每样 1），
    * AI 在 worth ≥ 2 时用。返回 true 表示效果被忽略（调用方跳过整个效果）。
    * 身上没有替身、或这次实际上没有损失（worth ≤ 0）时直接返回 false：不产生任何询问，也不动随机数。
    * 自愿花费 / 交换 / 献祭、超出上限自己选的丢弃、用完即弃、随从按自己卡面离开、被别人拿走都不经过这里
@@ -712,9 +712,9 @@ export class Game {
     this.loseStr(p, n);
   }
 
-  /** 被要求失去技巧（生魂替身可以忽略） */
+  /** 被要求失去智力（生魂替身可以忽略） */
   *forceCraft(p: Player, n = 1): Gen {
-    if (yield* this.fetchSave(p, `失去 ${n} 点技巧`, craftLoss(p, n) * 2)) return;
+    if (yield* this.fetchSave(p, `失去 ${n} 点智力`, craftLoss(p, n) * 2)) return;
     yield* this.loseCraft(p, n);
   }
 
@@ -742,7 +742,7 @@ export class Game {
   *gainCraft(p: Player, n = 1): Gen {
     if (p.toad > 0) p.tCraft += n;
     else p.craft += n;
-    this.log(`${p.name} 获得 ${n} 点技巧`, { kind: 'gain', seat: p.seat });
+    this.log(`${p.name} 获得 ${n} 点智力`, { kind: 'gain', seat: p.seat });
     for (const h of REG.hooks) if (h.afterGainCraft) yield* h.afterGainCraft(this, p, n);
   }
 
@@ -750,7 +750,7 @@ export class Game {
     if (p.toad > 0) p.tCraft = Math.max(0, p.tCraft - n);
     else if (p.craft > 0) {
       p.craft = Math.max(0, p.craft - n);
-      this.log(`${p.name} 失去 ${n} 点技巧`, { kind: 'loss', seat: p.seat });
+      this.log(`${p.name} 失去 ${n} 点智力`, { kind: 'loss', seat: p.seat });
     }
     yield* this.fixSpells(p);
   }
@@ -943,7 +943,7 @@ export class Game {
         }
         continue;
       }
-      // 扩展：替身生命（自画像）、牧师弃 1 点命运、军阀弃征召随从、忠诚维齐尔改失技巧……防止失去生命
+      // 扩展：替身生命（自画像）、牧师弃 1 点命运、军阀弃征召随从、忠诚维齐尔改失智力……防止失去生命
       let saved = false;
       for (const h of REG.hooks) if (!saved && h.saveLife) saved = yield* h.saveLife(this, p, why, opts);
       if (saved) continue;
@@ -1305,9 +1305,9 @@ export class Game {
     this.log(`${p.name} 选了${c.name}，从${spaceName(c.start)}出发`, { kind: 'turn', seat: p.seat, space: c.start });
     noteRegion(this.s, p, p.space);
     if (this.s.options.bonusStat) {
-      const v = yield* this.ask(p.seat, 'bonus', '开局多拿 1 点：力量还是技巧？', [
+      const v = yield* this.ask(p.seat, 'bonus', '开局多拿 1 点：力量还是智力？', [
         { v: 'str', label: '力量', rate: c.str <= c.craft ? 0.1 : 0.2 },
-        { v: 'craft', label: '技巧', rate: c.craft > c.str ? 0.2 : 0.1 },
+        { v: 'craft', label: '智力', rate: c.craft > c.str ? 0.2 : 0.1 },
       ]);
       if (v === 'str') p.str++;
       else p.craft++;
@@ -1377,7 +1377,7 @@ export function charName(p: Player) {
 
 function charHint(id: string) {
   const c = CHARACTER[id];
-  return `力量 ${c.str} 技巧 ${c.craft} 生命 ${c.life} 命运 ${c.fate} · ${ALIGN_ZH[c.align]} · ${SPACE[c.start].name}出发`;
+  return `力量 ${c.str} 智力 ${c.craft} 生命 ${c.life} 命运 ${c.fate} · ${ALIGN_ZH[c.align]} · ${SPACE[c.start].name}出发`;
 }
 
 // 魔法盾 4–6、魔法头盔 5–6（战斗中失去生命时）
@@ -1464,7 +1464,7 @@ export function* castSpell(g: Game, p: Player, c: CardInst, keep = false, target
   return !countered;
 }
 
-/** 刚弃掉的法术：夺咒可以拿走；吉普赛人技巧允许时也可以拿走 */
+/** 刚弃掉的法术：夺咒可以拿走；吉普赛人智力允许时也可以拿走 */
 function* grabSpell(g: Game, caster: Player, c: CardInst): Gen {
   const s = g.s;
   if (s.spellDiscard[s.spellDiscard.length - 1] !== c.id) return;

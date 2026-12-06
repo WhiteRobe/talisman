@@ -302,7 +302,7 @@ function* exchange(g: Game, a: Player, b: Player): Gen {
   }
 }
 
-/** 血月狼人结局：王冠上的连战（力量 / 技巧 12，4 条命） */
+/** 血月狼人结局：王冠上的连战（力量 / 智力 12，4 条命） */
 function* crownWerewolf(g: Game, p: Player): Gen {
   if (lycan(g, p)) {
     // 狼化者：选一名角色远程攻击，打赢就杀死他
@@ -321,9 +321,9 @@ function* crownWerewolf(g: Game, p: Player): Gen {
   while (lives > 0 && alive(p)) {
     const st = strength(g.s, p, { battle: true });
     const cr = craft(g.s, p, { psychic: true });
-    const psychic = (yield* g.ask(p.seat, 'choice', `血月狼人（力量 12、技巧 12，还剩 ${lives} 条生命）：用力量还是技巧打？`, [
+    const psychic = (yield* g.ask(p.seat, 'choice', `血月狼人（力量 12、智力 12，还剩 ${lives} 条生命）：用力量还是智力打？`, [
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: st / 12 },
-      { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: cr / 12 },
+      { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: cr / 12 },
     ])) === 'craft';
     const r = yield* fightCreature(g, p, { name: '血月狼人', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
     if (!alive(p)) return;
@@ -342,7 +342,7 @@ register({
   ending: {
     end_blood_moon_werewolf: {
       id: 'end_blood_moon_werewolf', pack: 'blood_moon', name: '血月狼人', hiddenOnly: true, requires: ['blood_moon'],
-      text: '王冠上不是狼化者的角色要和血月狼人（力量 / 技巧 12、4 条生命）连续战斗，夺走它最后一条生命的角色获胜；落败就结束回合，并查狼人表。王冠上的狼化者每回合可以攻击任意一名角色，打赢就杀死他；其他人都死了，他就获胜。',
+      text: '王冠上不是狼化者的角色要和血月狼人（力量 / 智力 12、4 条生命）连续战斗，夺走它最后一条生命的角色获胜；落败就结束回合，并查狼人表。王冠上的狼化者每回合可以攻击任意一名角色，打赢就杀死他；其他人都死了，他就获胜。',
       *crownArrive(g, p) {
         // 狼化者到达王冠时不战斗：从下一个回合开始，每回合开始时攻击 1 名角色
         if (lycan(g, p)) return void g.log(`${p.name} 以狼化者的身份登上了王冠，从下回合起每回合开始时要攻击 1 名角色`, { kind: 'warn', seat: p.seat });
@@ -375,7 +375,7 @@ register({
     },
     end_lightbearers: {
       id: 'end_lightbearers', pack: 'blood_moon', name: '持光者', revealedOnly: true, requires: ['blood_moon'], noPvp: true,
-      text: '合作模式：只能用善良角色，阵营始终是善良（要改变阵营时改为失去 1 条生命）。角色之间不能互相攻击，相遇时可以自由交换金币、物品和随从；同格的角色战斗时可以把力量或技巧加在一起。开局每人放 2 点命运到这张牌上，每次夜幕降临弃掉 1 点，弃光了所有人都输；在这之前有人登上谕令王冠，所有人都获胜。',
+      text: '合作模式：只能用善良角色，阵营始终是善良（要改变阵营时改为失去 1 条生命）。角色之间不能互相攻击，相遇时可以自由交换金币、物品和随从；同格的角色战斗时可以把力量或智力加在一起。开局每人放 2 点命运到这张牌上，每次夜幕降临弃掉 1 点，弃光了所有人都输；在这之前有人登上谕令王冠，所有人都获胜。',
       charFilter: (id) => CHARACTER[id]?.align === 'good',
       onAlign(g, p) {
         // 阵营不变，回合结束时失去 1 条生命
@@ -614,15 +614,15 @@ register({
       for (;;) {
         const list = p.trophies;
         if (!list.length) return;
-        const v = yield* g.ask(p.seat, 'choice', '石冢守墓人：弃掉哪张战利品，换 1 点力量或技巧？', [{ v: 'done', label: '不换了', rate: 0 }, ...list.map((t) => ({ v: String(t.uid), label: `弃掉【${cardName(t.id)}】（${enemyValue(t)}）`, rate: enemyValue(t) <= 3 ? 0.6 : 0.1 }))]);
+        const v = yield* g.ask(p.seat, 'choice', '石冢守墓人：弃掉哪张战利品，换 1 点力量或智力？', [{ v: 'done', label: '不换了', rate: 0 }, ...list.map((t) => ({ v: String(t.uid), label: `弃掉【${cardName(t.id)}】（${enemyValue(t)}）`, rate: enemyValue(t) <= 3 ? 0.6 : 0.1 }))]);
         if (v === 'done') return;
         const t = list.find((x) => String(x.uid) === v)!;
         p.trophies = p.trophies.filter((x) => x !== t);
         g.discard(t);
-        // 每张换 1 点力量或技巧（自选）
-        const s = yield* g.ask(p.seat, 'choice', '石冢守墓人：换 1 点力量还是 1 点技巧？', [
+        // 每张换 1 点力量或智力（自选）
+        const s = yield* g.ask(p.seat, 'choice', '石冢守墓人：换 1 点力量还是 1 点智力？', [
           { v: 'str', label: '1 点力量', rate: strength(g.s, p) >= craft(g.s, p) ? 0.5 : 0.4 },
-          { v: 'craft', label: '1 点技巧', rate: craft(g.s, p) > strength(g.s, p) ? 0.5 : 0.4 },
+          { v: 'craft', label: '1 点智力', rate: craft(g.s, p) > strength(g.s, p) ? 0.5 : 0.4 },
         ]);
         if (s === 'str') g.gainStr(p, 1);
         else yield* g.gainCraft(p, 1);
@@ -653,11 +653,11 @@ register({
       else if (d === 5) yield* g.gainCraft(p, 1);
       else {
         discardHere(g, p, c);
-        // 任意点数（最多全部）的力量换成技巧，或反过来
+        // 任意点数（最多全部）的力量换成智力，或反过来
         const v = yield* g.ask(p.seat, 'choice', '疯狂炼金术士：要不要转换属性？', [
           { v: 'none', label: '不换', rate: 0 },
-          ...(p.str > 0 ? [{ v: 'toCraft', label: `把力量换成技巧（最多 ${p.str} 点）`, rate: -0.1 }] : []),
-          ...(p.craft > 0 ? [{ v: 'toStr', label: `把技巧换成力量（最多 ${p.craft} 点）`, rate: 0.1 }] : []),
+          ...(p.str > 0 ? [{ v: 'toCraft', label: `把力量换成智力（最多 ${p.str} 点）`, rate: -0.1 }] : []),
+          ...(p.craft > 0 ? [{ v: 'toStr', label: `把智力换成力量（最多 ${p.craft} 点）`, rate: 0.1 }] : []),
         ]);
         if (v === 'none') return;
         const max = v === 'toCraft' ? p.str : p.craft;
@@ -670,7 +670,7 @@ register({
           p.craft -= n;
           yield* g.fixSpells(p);
         }
-        g.log(`${p.name} 把 ${n} 点${v === 'toCraft' ? '力量换成了技巧' : '技巧换成了力量'}`, { seat: p.seat });
+        g.log(`${p.name} 把 ${n} 点${v === 'toCraft' ? '力量换成了智力' : '智力换成了力量'}`, { seat: p.seat });
       }
     },
     *fallen_adventurer(g, p, c) {
@@ -795,7 +795,7 @@ register({
       }
     },
     *gypsy_caravan(g, p, c) {
-      if (p.gold < 3 || !(yield* g.yesNo(p.seat, `吉普赛篷车：要不要付 3 金币，获得 1 点${night(g) ? '技巧' : '力量'}？`, '付 3 金币', '不付', [0.5, 0]))) return;
+      if (p.gold < 3 || !(yield* g.yesNo(p.seat, `吉普赛篷车：要不要付 3 金币，获得 1 点${night(g) ? '智力' : '力量'}？`, '付 3 金币', '不付', [0.5, 0]))) return;
       g.loseGold(p, 3);
       if (night(g)) yield* g.gainCraft(p, 1);
       else g.gainStr(p, 1);
@@ -1187,7 +1187,7 @@ register({
           const book = p.objects.find((o) => o.id === 'book_of_the_dead');
           if (book?.on?.length && !tags.includes('book')) opts.push({ v: 'bm:book', label: `亡者之书：用上书里的 ${book.on.length} 个敌人（+${book.on.reduce((a, x) => a + enemyValue(x), 0)}）`, rate: 0.3, uses: 'object' });
         }
-        // 持光者：同格的其他角色把力量值 / 技巧值加进来
+        // 持光者：同格的其他角色把力量值 / 智力值加进来
         const mates = lightbearers(g) && foe ? g.others(p).filter((q) => q.space === p.space) : [];
         if (mates.length && !tags.includes('light')) {
           const n = mates.reduce((a, q) => a + (psychic ? craft(g.s, q) : strength(g.s, q)), 0);
@@ -1250,7 +1250,7 @@ register({
         const r = foeRule(vs);
         if (!psychic && !night(g) && hasObj(p, 'hammer_of_light') && !banned(r, 'weapon')) n += 2;
         if (psychic && night(g) && hasObj(p, 'shadow_dagger') && !banned(r, 'weapon')) n += 2;
-        // 屠狼者的 +2 是常驻属性，算在 stats.ts 的力量 / 技巧里
+        // 屠狼者的 +2 是常驻属性，算在 stats.ts 的力量 / 智力里
         return n;
       },
       *fightResult(g, p, result, psychic, vs) {
@@ -1293,7 +1293,7 @@ register({
         const book = p.objects.find((o) => o.id === 'book_of_the_dead');
         if (!loser && book && foe?.psychic && dead.length) {
           for (const c of dead) {
-            if (!(yield* g.yesNo(p.seat, `亡者之书：要不要把【${cardName(c.id)}】放在书上（不作为战利品，以后可以弃掉它为一场灵能战斗加上它的技巧）？`, '放在书上', '留作战利品', [0.3, 0.1], { card: book.id, resp: { src: 'book_of_the_dead' } }))) continue;
+            if (!(yield* g.yesNo(p.seat, `亡者之书：要不要把【${cardName(c.id)}】放在书上（不作为战利品，以后可以弃掉它为一场灵能战斗加上它的智力）？`, '放在书上', '留作战利品', [0.3, 0.1], { card: book.id, resp: { src: 'book_of_the_dead' } }))) continue;
             ((g.s.ext.bookPut ??= []) as number[]).push(c.uid);
           }
         }
@@ -1349,12 +1349,12 @@ register({
           yield* werewolfChart(g, lose);
           return true;
         }
-        // 汲能权杖：拿走对方 1 点力量或技巧
-        if (win.objects.some((o) => o.id === 'syphoning_sceptre') && (lose.str > 0 || lose.craft > 0) && (yield* g.yesNo(win.seat, `汲能权杖：要不要拿走 ${lose.name} 的 1 点力量或技巧？（代替获胜奖励）`, '汲取', '照常领奖', [0.6, 0.3], { resp: { src: 'syphoning_sceptre' } }))) {
+        // 汲能权杖：拿走对方 1 点力量或智力
+        if (win.objects.some((o) => o.id === 'syphoning_sceptre') && (lose.str > 0 || lose.craft > 0) && (yield* g.yesNo(win.seat, `汲能权杖：要不要拿走 ${lose.name} 的 1 点力量或智力？（代替获胜奖励）`, '汲取', '照常领奖', [0.6, 0.3], { resp: { src: 'syphoning_sceptre' } }))) {
           const which = lose.str > 0 && lose.craft > 0
-            ? yield* g.ask(win.seat, 'choice', `汲能权杖：拿走 ${lose.name} 的哪一项？`, [{ v: 'str', label: '1 点力量', rate: 0.5 }, { v: 'craft', label: '1 点技巧', rate: 0.4 }])
+            ? yield* g.ask(win.seat, 'choice', `汲能权杖：拿走 ${lose.name} 的哪一项？`, [{ v: 'str', label: '1 点力量', rate: 0.5 }, { v: 'craft', label: '1 点智力', rate: 0.4 }])
             : lose.str > 0 ? 'str' : 'craft';
-          if (yield* g.fetchSave(lose, `被 ${win.name} 拿走 1 点${which === 'str' ? '力量' : '技巧'}`, 2)) return true;
+          if (yield* g.fetchSave(lose, `被 ${win.name} 拿走 1 点${which === 'str' ? '力量' : '智力'}`, 2)) return true;
           if (which === 'str') {
             g.loseStr(lose, 1);
             g.gainStr(win, 1);
@@ -1388,9 +1388,9 @@ register({
           g.s.advDiscard.push(...rest);
           if (pick !== 'none') yield* g.give(p, g.inst(pick));
         }
-        if ((kind === 'chapel' || kind === 'graveyard') && p.followers.some((f) => f.id === 'lost_soul') && (yield* g.yesNo(p.seat, '迷失之魂：要不要让它安息，换 1 点力量 / 技巧 / 生命 / 命运或 1 个法术？', '让它安息', '留着', [0.5, 0], { resp: { src: 'lost_soul' } }))) {
+        if ((kind === 'chapel' || kind === 'graveyard') && p.followers.some((f) => f.id === 'lost_soul') && (yield* g.yesNo(p.seat, '迷失之魂：要不要让它安息，换 1 点力量 / 智力 / 生命 / 命运或 1 个法术？', '让它安息', '留着', [0.5, 0], { resp: { src: 'lost_soul' } }))) {
           yield* g.loseFollower(p, p.followers.find((f) => f.id === 'lost_soul')!, '迷失之魂安息');
-          const v = yield* g.ask(p.seat, 'choice', '迷失之魂的谢礼：要哪一样？', [{ v: 'str', label: '1 点力量', rate: 0.6 }, { v: 'craft', label: '1 点技巧', rate: 0.5 }, { v: 'life', label: '1 条生命', rate: 0.3 }, { v: 'fate', label: '1 点命运', rate: 0.2 }, { v: 'spell', label: '1 个法术', rate: 0.3 }]);
+          const v = yield* g.ask(p.seat, 'choice', '迷失之魂的谢礼：要哪一样？', [{ v: 'str', label: '1 点力量', rate: 0.6 }, { v: 'craft', label: '1 点智力', rate: 0.5 }, { v: 'life', label: '1 条生命', rate: 0.3 }, { v: 'fate', label: '1 点命运', rate: 0.2 }, { v: 'spell', label: '1 个法术', rate: 0.3 }]);
           if (v === 'str') g.gainStr(p, 1);
           else if (v === 'craft') yield* g.gainCraft(p, 1);
           else if (v === 'life') g.gainLife(p, 1);

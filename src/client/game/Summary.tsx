@@ -93,7 +93,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
     { key: 'tal', label: '护符', tip: '获得护符的次数（包括抢来的）', v: (t) => t.talismans },
     { key: 'death', label: '阵亡', tip: '角色阵亡的次数', v: (t) => t.deaths },
     { key: 'str', label: '最高力量', tip: '对局中力量达到的最高值（不含战斗时的武器加成）', v: (t) => t.maxStr },
-    { key: 'craft', label: '最高技巧', tip: '对局中技巧达到的最高值', v: (t) => t.maxCraft },
+    { key: 'craft', label: '最高智力', tip: '对局中智力达到的最高值', v: (t) => t.maxCraft },
     { key: 'reg', label: '区域', tip: '到过的区域数（悬停看名字）', v: (t) => t.regions.length },
     { key: 'fate', label: '花掉命运', tip: '花命运的次数（重掷等）', v: (t) => t.fateSpent },
     { key: 'rate', label: '胜 / 战', tip: '赢下的战斗 / 参与的战斗', v: (t) => (t.fights ? t.wins / t.fights : 0), show: (t) => `${t.wins}/${t.fights}` },

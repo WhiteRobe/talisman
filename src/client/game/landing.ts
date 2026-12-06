@@ -109,7 +109,7 @@ function compute(view: GameView, seat: number, space: string, opt?: { bridge?: b
     const psy = cx && craft(s, me0, { psychic: true }) > strength(s, me0, { battle: true });
     const o = fightOdds(s, seat, { name: '哨兵', value: cx ? 8 : 9, psychic: psy }, psy);
     const r = fightRisk(o, lives);
-    add({ icon: '⚔', text: `过河先要打赢守桥的哨兵（${psy ? '技巧' : '力量'} ${cx ? 8 : 9}）：${o ? oddsText(o) : '算不出'}。没打赢就停在桥头，回合结束`, risk: r, sum: o ? `打哨兵胜率只有 ${pct(o.win)}` : '要先打赢哨兵' });
+    add({ icon: '⚔', text: `过河先要打赢守桥的哨兵（${psy ? '智力' : '力量'} ${cx ? 8 : 9}）：${o ? oddsText(o) : '算不出'}。没打赢就停在桥头，回合结束`, risk: r, sum: o ? `打哨兵胜率只有 ${pct(o.win)}` : '要先打赢哨兵' });
   }
   // 威能之门：掷骰开门
   if (opt?.portal) {
@@ -126,7 +126,7 @@ function compute(view: GameView, seat: number, space: string, opt?: { bridge?: b
     const ps = probLE((key ? 1 : 2) + more, strength(s, me0) - plus);
     const pc = probLE((key || oneDie ? 1 : 2) + more, craft(s, me0) - plus);
     const best = Math.max(ps, pc);
-    add({ icon: '🚪', text: `打开威能之门：用力量 ${pct(ps)}、用技巧 ${pct(pc)}。失败的话那项属性 −1，回合结束`, risk: best >= 0.6 ? 'safe' : best >= 0.3 ? 'warn' : 'danger', sum: `开门成功率最高 ${pct(best)}` });
+    add({ icon: '🚪', text: `打开威能之门：用力量 ${pct(ps)}、用智力 ${pct(pc)}。失败的话那项属性 −1，回合结束`, risk: best >= 0.6 ? 'safe' : best >= 0.3 ? 'warn' : 'danger', sum: `开门成功率最高 ${pct(best)}` });
     return finish(items, risk, me0);
   }
 
@@ -144,7 +144,7 @@ function compute(view: GameView, seat: number, space: string, opt?: { bridge?: b
     }
     const r = fightRisk(o, lives);
     const what = gr.foe.psychic ? '灵能战斗' : '战斗';
-    const extra = [gr.either ? '可选力量或技巧（按较好的算）' : '', o?.death ? `被当场杀死 ${pct(o.death)}` : '', evade && !gr.foe.rule?.noEvade && SPACE[space].region !== 'inner' ? `可以回避（${evade}）` : ''].filter(Boolean).join('；');
+    const extra = [gr.either ? '可选力量或智力（按较好的算）' : '', o?.death ? `被当场杀死 ${pct(o.death)}` : '', evade && !gr.foe.rule?.noEvade && SPACE[space].region !== 'inner' ? `可以回避（${evade}）` : ''].filter(Boolean).join('；');
     add({ icon: gr.foe.psychic ? '✦' : '⚔', text: `要和${gr.foe.name}${what}（你 ${o?.mine ?? '?'} 对 ${o?.theirs ?? gr.foe.value}）：${o ? oddsText(o) : '算不出'}${extra ? `。${extra}` : ''}。赢了能留作战利品`, risk: r, card: gr.foe.cards?.[0]?.id, sum: o ? `和${gr.foe.name}${what}，负 ${pct(o.lose)}${o.death ? `（当场被杀 ${pct(o.death)}）` : ''}` : `要和${gr.foe.name}${what}` });
   }
   const blocked = groups.some((x) => !x.passive);
@@ -230,7 +230,7 @@ function spaceEffect(s: GameState, me: Player, kind: string, text: string, add: 
       }
       const foe = kind === 'crags' ? { name: '灵体', value: 4, psychic: true } : { name: '山贼', value: 4, psychic: false };
       const o = fightOdds(s, me.seat, foe, foe.psychic);
-      add({ icon: '⛰', text: `${kind === 'crags' ? '峭壁' : '森林'}要掷 1 颗骰：1 要和${foe.name}（${foe.psychic ? '技巧' : '力量'} 4）${foe.psychic ? '灵能战斗' : '战斗'}${o ? `（${oddsText(o)}）` : ''}；2–3 迷路，失去下一回合（33%）；6 ${kind === 'crags' ? '力量' : '技巧'} +1`, risk: 'warn', sum: '掷骰：一半可能迷路或要打架' });
+      add({ icon: '⛰', text: `${kind === 'crags' ? '峭壁' : '森林'}要掷 1 颗骰：1 要和${foe.name}（${foe.psychic ? '智力' : '力量'} 4）${foe.psychic ? '灵能战斗' : '战斗'}${o ? `（${oddsText(o)}）` : ''}；2–3 迷路，失去下一回合（33%）；6 ${kind === 'crags' ? '力量' : '智力'} +1`, risk: 'warn', sum: '掷骰：一半可能迷路或要打架' });
       return;
     }
     case 'chasm': {
@@ -291,7 +291,7 @@ function spaceEffect(s: GameState, me: Player, kind: string, text: string, add: 
       const n = mines && (isChar(me, 'dwarf') || hasFol(me, 'gnome')) ? 2 : 3;
       const attr = (mines ? craft(s, me) : strength(s, me)) + (hasObj(me, mines ? 'map' : 'shovel') ? 2 : 0) - (hasObj(me, 'cursed_talisman') ? 3 : 0);
       const ok = probLE(n, attr);
-      add({ icon: '⛏', text: `${mines ? '矿坑' : '地穴'}：掷 ${n} 颗骰减去${mines ? '技巧' : '力量'}，结果 ≤ 0 才能留下继续前进：成功率 ${pct(ok)}；否则会被送回中域甚至外域`, risk: ok >= 0.7 ? 'safe' : ok >= 0.35 ? 'warn' : 'danger', sum: `${mines ? '矿坑' : '地穴'}成功率 ${pct(ok)}` });
+      add({ icon: '⛏', text: `${mines ? '矿坑' : '地穴'}：掷 ${n} 颗骰减去${mines ? '智力' : '力量'}，结果 ≤ 0 才能留下继续前进：成功率 ${pct(ok)}；否则会被送回中域甚至外域`, risk: ok >= 0.7 ? 'safe' : ok >= 0.35 ? 'warn' : 'danger', sum: `${mines ? '矿坑' : '地穴'}成功率 ${pct(ok)}` });
       return;
     }
     case 'vampire':

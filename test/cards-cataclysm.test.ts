@@ -52,7 +52,7 @@ describe('大灾变', () => {
       expectConserved(e.before, e.after, def.id);
       expectSane(e.g, def.id);
     });
-    it('潜藏之力（hidden_power）：获得 2 点力量或 2 点技巧', () => {
+    it('潜藏之力（hidden_power）：获得 2 点力量或 2 点智力', () => {
       const e = remnantRun('hidden_power');
       expect(e.p.str + e.p.craft).toBe(2);
     });
@@ -146,7 +146,7 @@ describe('大灾变', () => {
       const e = encounterCard('dead_magic');
       expect((e.g.s.ext.deadMagic as number) - e.g.s.round).toBeGreaterThanOrEqual(2);
     });
-    it('神圣赐福（divine_blessings）：自己获得 1 点力量或技巧，另一名角色力量、技巧各 +1', () => {
+    it('神圣赐福（divine_blessings）：自己获得 1 点力量或智力，另一名角色力量、智力各 +1', () => {
       const e = encounterCard('divine_blessings');
       expect(e.p.str + e.p.craft - e.was.str - e.was.craft).toBe(1);
       const others = e.g.s.players.slice(1);

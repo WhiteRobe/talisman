@@ -147,7 +147,7 @@ describe('深渊国度：AI 是否走进去', () => {
     const g = ready();
     const p = place(g, 'c15');
     g.s.spaces.c16.cards = [];
-    // 巨魔：力量 6、技巧 1
+    // 巨魔：力量 6、智力 1
     Object.assign(p, { char: 'troll', str: 4, craft: 3, lives: 5 });
     expect(aiChoose(g, decision(p.seat))).toBe('x1');
     Object.assign(p, { str: 0, craft: 0 });

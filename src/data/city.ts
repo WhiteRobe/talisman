@@ -84,7 +84,7 @@ const ELIXIR3 = (what: string) =>
 const LAW_TEXT = (who: string) =>
   `你可以回避${who}，而不攻击他们。若你落败，你不失去生命，而是被投入监狱。${THEY_REMAIN}`;
 const WANTED_ENEMY = (what: string) =>
-  `${TRINKET}领取此赏金时，弃掉任意张${what}类敌人战利品，获得与这些战利品的力量或技巧点数之和相等的金币。`;
+  `${TRINKET}领取此赏金时，弃掉任意张${what}类敌人战利品，获得与这些战利品的力量或智力点数之和相等的金币。`;
 const WANTED_CHAR = (what: string) =>
   `${TRINKET}若你在战斗或灵能战斗中击败一名${what}角色，除通常的奖励外，你可以立即领取此赏金：掷 1 颗骰，获得等量的金币。`;
 
@@ -128,13 +128,13 @@ const CITY_DECK: CityCardDef[] = [
   stranger('assassin_c', '刺客', 'Assassin', `你可以支付至多 3 金币，然后选择一名角色，你每支付 1 金币，他就失去 1 条生命。${ONCE}`),
   stranger('barterer', '以物易物者', 'Barterer', `你可以弃掉你的 1 件物品，从军械库或魔法商行牌堆中任选 1 件物品拿走。${ONCE}`),
   stranger('beggar_king', '乞丐王', 'Beggar King', '你可以支付至多 3 金币。然后掷 1 颗骰，每支付 1 金币点数 +1：（1–2）你因吝啬受到诅咒，变成蟾蜍 1 回合（3–4）他感谢你的慷慨（5–6）其他所有角色各给你 1 件他们的物品，随后弃掉此牌。'),
-  stranger('cutpurse', '扒手', 'Cutpurse', '掷 1 颗骰。若点数大于或等于你的技巧，失去 1 金币；若点数小于你的技巧，获得等同于两者之差的金币，随后弃掉此牌。'),
+  stranger('cutpurse', '扒手', 'Cutpurse', '掷 1 颗骰。若点数大于或等于你的智力，失去 1 金币；若点数小于你的智力，获得等同于两者之差的金币，随后弃掉此牌。'),
   stranger('dung_sweeper', '清粪工', 'Dung Sweeper', `一名清粪工给你介绍了一份活计。若你接受，获得 3 金币，但要失去下一回合去干这份脏活。${ONCE}`, 2),
   stranger('grifter', '骗子', 'Grifter', '掷 1 颗骰（你失去的东西都放在此牌上）：（1–2）失去 1 件物品（3–4）失去 1 金币（5–6）拿走骗子身上所有的物品和金币，随后弃掉此牌。骗子身上的物品不计入此格的牌数。'),
   stranger('madcap', '疯子', 'Madcap', '疯子会留在这里直到游戏结束。掷 1 颗骰，变为对应的阵营：（1–2）邪恶（3–4）中立（5–6）善良。若你变成的阵营与原来相同，本回合结束后你可以再行动一个回合。'),
-  stranger('philosopher_c', '哲学家', 'Philosopher', `你可以支付 1 金币并失去一回合，获得 1 点技巧。${ONCE}`),
+  stranger('philosopher_c', '哲学家', 'Philosopher', `你可以支付 1 金币并失去一回合，获得 1 点智力。${ONCE}`),
   stranger('pied_piper', '花衣魔笛手', 'Pied Piper', '掷 2 颗骰，把魔笛手沿版图顺时针移动等量的格数。魔笛手经过的格子上的所有敌人都必须随他一起移动。'),
-  stranger('racketeer', '敲诈者', 'Racketeer', '掷 1 颗骰。若点数大于或等于你的技巧，弃掉你的 1 件物品；若点数小于你的技巧，从任意一个商店牌堆免费拿 1 张牌，随后弃掉此牌。'),
+  stranger('racketeer', '敲诈者', 'Racketeer', '掷 1 颗骰。若点数大于或等于你的智力，弃掉你的 1 件物品；若点数小于你的智力，从任意一个商店牌堆免费拿 1 张牌，随后弃掉此牌。'),
   stranger('shady_dealer', '可疑商贩', 'Shady Dealer', '失去 1 金币。然后掷 1 颗骰：（1–3）你可以再付 1 金币重掷（4–6）获得 1 张护符；可疑商贩随即消失，置入弃牌堆。'),
   stranger('spendthrift', '挥金者', 'Spendthrift', '翻开时，掷 2 颗骰，在此牌上放置等量的金币。每次来访，你可以从此牌上拿走 2 金币。金币被拿光时，弃掉此牌。'),
   stranger('street_sage', '街头智者', 'Street Sage', '街头智者会留在这里直到游戏结束。抽 3 张城市牌，把其中 1 张面朝下放在你面前，弃掉其余的牌。你可以在任意角色的回合开始时，把你面前这张城市牌放回城市牌堆顶。'),
@@ -175,7 +175,7 @@ const CITY_DECK: CityCardDef[] = [
   place('six_fates_inn', '六命旅店', 'Six-Fates Inn', '旅店会留在这里直到游戏结束。你可以掷 1 颗骰，结果与酒馆相同；或者花 1 金币从购买牌堆买 1 个水壶。'),
   place('wanted_list', '通缉名单', 'Wanted List', '翻开时，抽 4 张通缉令放在此牌上。每次来访，你可以从此牌上任选 1 张通缉令拿走。4 张通缉令都被拿走后，通缉名单化为碎片，置入弃牌堆。这些通缉令不计入此格的牌数。'),
   place('wishing_well', '许愿井', 'Wishing Well', '你可以支付 1 金币。若这样做，掷 1 颗骰，你每有 1 点命运点数 +1：（1–3）无事发生（4–6）获得 1 点命运（7+）从任意一个商店牌堆免费拿 1 张牌，随后弃掉此牌。'),
-  place('wizards_chess', '巫师棋', "Wizards' Chess", `你可以从任意区域召来 1 名角色下一盘巫师棋。把该角色放到这一格，和他来一场灵能战斗，但胜者获得 1 点技巧，而不是通常的奖励。${ONCE}`),
+  place('wizards_chess', '巫师棋', "Wizards' Chess", `你可以从任意区域召来 1 名角色下一盘巫师棋。把该角色放到这一格，和他来一场灵能战斗，但胜者获得 1 点智力，而不是通常的奖励。${ONCE}`),
 ];
 
 // ======================= 军械库（12 张） =======================
@@ -190,19 +190,19 @@ const ARMOURY_DECK: CityCardDef[] = [
 
 // ======================= 魔法商行（16 张） =======================
 const EMPORIUM_DECK: CityCardDef[] = [
-  magic(EMPORIUM, 'scroll', '卷轴', 'Scroll', 3, `${PRICE(1)}${TRINKET}你可以随时弃掉卷轴，获得 1 个法术（若技巧允许）。`, { price: 1 }),
-  magic(EMPORIUM, 'psychic_crystal_c', '灵能水晶', 'Psychic Crystal', 3, `${PRICE(2)}灵能战斗中你的技巧 +1。`, { mods: { psychic: 1 }, price: 2 }),
+  magic(EMPORIUM, 'scroll', '卷轴', 'Scroll', 3, `${PRICE(1)}${TRINKET}你可以随时弃掉卷轴，获得 1 个法术（若智力允许）。`, { price: 1 }),
+  magic(EMPORIUM, 'psychic_crystal_c', '灵能水晶', 'Psychic Crystal', 3, `${PRICE(2)}灵能战斗中你的智力 +1。`, { mods: { psychic: 1 }, price: 2 }),
   magic(EMPORIUM, 'mirror_shield_c', '镜盾', 'Mirror Shield', 3, `${PRICE(3)}若你在灵能战斗中落败并刚刚失去 1 条生命，掷 1 颗骰：掷出 5 或 6，镜盾保护了你，你不失去这条生命，但仍然输掉这场灵能战斗。`, { sub: 'armour', price: 3 }),
   magic(EMPORIUM, 'crystal_sceptre', '水晶权杖', 'Crystal Sceptre', 3, `${PRICE(4)}你攻击另一名角色时，可以选择灵能战斗。被其他角色攻击时不能这样做。`, { price: 4 }),
-  magic(EMPORIUM, 'magic_ring', '魔戒', 'Magic Ring', 2, `${PRICE(5)}${TRINKET}你的力量 +1，技巧 +1。`, { mods: { str: 1, craft: 1 }, price: 5 }),
-  magic(EMPORIUM, 'spellbook', '法术书', 'Spellbook', 2, `${PRICE(6)}在你的回合开始时，你可以获得 1 个法术（若技巧允许）。`, { price: 6 }),
+  magic(EMPORIUM, 'magic_ring', '魔戒', 'Magic Ring', 2, `${PRICE(5)}${TRINKET}你的力量 +1，智力 +1。`, { mods: { str: 1, craft: 1 }, price: 5 }),
+  magic(EMPORIUM, 'spellbook', '法术书', 'Spellbook', 2, `${PRICE(6)}在你的回合开始时，你可以获得 1 个法术（若智力允许）。`, { price: 6 }),
 ];
 
 // ======================= 马厩（8 张） =======================
 const STABLES_DECK: CityCardDef[] = [
   follower(STABLES, 'riding_horse_c', '坐骑', 'Riding Horse', 2, `${PRICE(2)}你可以掷 2 颗骰，以两者之和作为移动步数。`, { price: 2 }),
   follower(STABLES, 'mule_c', '骡子', 'Mule', 2, `${PRICE(3)}骡子可以为你额外携带 4 件物品。若你失去骡子，必须立即把多出的物品（由你选择）弃在你所在的格子上。`, { mods: { capacity: 4 }, price: 3 }),
-  follower(STABLES, 'warhorse_c', '战马', 'Warhorse', 2, `${PRICE(4)}战斗中把你的技巧值加到力量上。若你在任何战斗或灵能战斗中失去生命，必须弃掉战马。`, { price: 4 }),
+  follower(STABLES, 'warhorse_c', '战马', 'Warhorse', 2, `${PRICE(4)}战斗中把你的智力值加到力量上。若你在任何战斗或灵能战斗中失去生命，必须弃掉战马。`, { price: 4 }),
   follower(STABLES, 'horse_and_cart_c', '马车', 'Horse and Cart', 2, `${PRICE(5)}马车可以为你额外携带 8 件物品。若你失去马车，必须把多出的物品（由你选择）留在你所在的格子上。`, { mods: { capacity: 8 }, price: 5 }),
 ];
 
@@ -210,11 +210,11 @@ const STABLES_DECK: CityCardDef[] = [
 const PET_DECK: CityCardDef[] = [
   follower(PET, 'fang', '獠牙', 'Fang', 1, '每场战斗或灵能战斗中，你可以重掷一次攻击掷骰。獠牙不会被其他角色的特殊能力或法术夺走。'),
   follower(PET, 'fez', '菲兹', 'Fez', 1, '每当你停在指示抽 1 张或更多冒险牌的格子，在遭遇该格之前，你可以把同一区域内 1 张正面朝上的冒险牌移到你的格子。每回合只能这样做一次。'),
-  follower(PET, 'glitter', '闪闪', 'Glitter', 1, '无论你的技巧多少，你始终至少有 1 个法术。任何时候若你没有法术，获得 1 个法术。'),
+  follower(PET, 'glitter', '闪闪', 'Glitter', 1, '无论你的智力多少，你始终至少有 1 个法术。任何时候若你没有法术，获得 1 个法术。'),
   follower(PET, 'hopper', '跳跳', 'Hopper', 1, '每当你停在有牌或有角色的格子，你可以沿当前移动方向（顺时针或逆时针）再前进到下一格。'),
   follower(PET, 'lucky', '幸运儿', 'Lucky', 1, '在你的回合开始时，你可以恢复 1 点命运。'),
   follower(PET, 'luna', '露娜', 'Luna', 1, '每当你花费 1 点命运重掷骰子时，你可以直接选择骰子的点数，而不用重掷。'),
-  follower(PET, 'singe', '焦焦', 'Singe', 1, '你的力量 +1，技巧 +1。若你被龙类敌人击败，必须弃掉焦焦。', { mods: { str: 1, craft: 1 } }),
+  follower(PET, 'singe', '焦焦', 'Singe', 1, '你的力量 +1，智力 +1。若你被龙类敌人击败，必须弃掉焦焦。', { mods: { str: 1, craft: 1 } }),
   follower(PET, 'stinker', '臭臭', 'Stinker', 1, '你可以不攻击敌人，改为把它放到顺时针或逆时针方向的下一格。每回合只能这样做一次。'),
   follower(PET, 'stompy', '踏踏', 'Stompy', 1, '你移动结束后，可以弃掉你所在格上的 1 张冒险牌。'),
   follower(PET, 'terrance', '泰伦斯', 'Terrance', 1, '你可以不掷骰移动，改为只移动 1 格。'),
@@ -229,16 +229,16 @@ const POTION_DECK: CityCardDef[] = [
   magic(POTION, 'elixir_of_might_c', '力量药剂', 'Elixir of Might', 1, ELIXIR('力量'), { price: 1 }),
   magic(POTION, 'elixir_of_rage_c', '狂怒药剂', 'Elixir of Rage', 1, ELIXIR3('力量'), { price: 1 }),
   magic(POTION, 'elixir_of_vitality', '活力药剂', 'Elixir of Vitality', 1, ELIXIR('生命').replace('获得 1 点生命', '获得 1 条生命').replace('获得 2 点生命', '获得 2 条生命'), { price: 1 }),
-  magic(POTION, 'elixir_of_wisdom_c', '智慧药剂', 'Elixir of Wisdom', 1, ELIXIR('技巧'), { price: 1 }),
-  magic(POTION, 'elixir_of_wrath_c', '盛怒药剂', 'Elixir of Wrath', 1, ELIXIR3('技巧'), { price: 1 }),
+  magic(POTION, 'elixir_of_wisdom_c', '智慧药剂', 'Elixir of Wisdom', 1, ELIXIR('智力'), { price: 1 }),
+  magic(POTION, 'elixir_of_wrath_c', '盛怒药剂', 'Elixir of Wrath', 1, ELIXIR3('智力'), { price: 1 }),
   magic(POTION, 'flight_potion', '飞行药水', 'Flight Potion', 1, `${TRINKET}你可以不掷骰移动，改为弃掉这瓶药水，移到同一区域内的任意另一格。`, { price: 1 }),
   magic(POTION, 'healing_potion', '治疗药水', 'Healing Potion', 1, `${TRINKET}你可以随时弃掉这瓶药水，恢复 1 条生命，或防止 1 名随从被杀死。`, { price: 1 }),
   magic(POTION, 'invisibility_potion', '隐身药水', 'Invisibility Potion', 1, `${TRINKET}你可以随时弃掉这瓶药水，直到回合结束，你可以回避任何生物或角色。`, { price: 1 }),
   magic(POTION, 'phoenix_potion', '凤凰药水', 'Phoenix Potion', 1, `${TRINKET}当你失去最后 1 条生命时，可以弃掉这瓶药水，立即恢复全部生命。`, { price: 1 }),
   magic(POTION, 'potion_of_strength_c', '力量药水', 'Potion of Strength', 1, `${TRINKET}随时喝下此药水，直到回合结束，你的力量 +2。喝下后弃掉此牌。`, { price: 1 }),
   magic(POTION, 'renewal_potion', '更新药水', 'Renewal Potion', 1, `${TRINKET}你可以随时弃掉这瓶药水，弃掉你任意个法术，然后抽取同样数量的法术。`, { price: 1 }),
-  magic(POTION, 'spellbound_potion', '咒缚药水', 'Spellbound Potion', 1, `${TRINKET}你可以随时弃掉这瓶药水，获得 1 个法术（若技巧允许）。`, { price: 1 }),
-  magic(POTION, 'unstable_potion', '不稳定药水', 'Unstable Potion', 1, `${TRINKET}你可以随时弃掉这瓶药水并掷 1 颗骰：（1）变成蟾蜍 1 回合（2）失去 1 点力量（3）失去 1 点技巧（4）获得 1 条生命（5）获得 1 点技巧（6）获得 1 点力量。`, { price: 1 }),
+  magic(POTION, 'spellbound_potion', '咒缚药水', 'Spellbound Potion', 1, `${TRINKET}你可以随时弃掉这瓶药水，获得 1 个法术（若智力允许）。`, { price: 1 }),
+  magic(POTION, 'unstable_potion', '不稳定药水', 'Unstable Potion', 1, `${TRINKET}你可以随时弃掉这瓶药水并掷 1 颗骰：（1）变成蟾蜍 1 回合（2）失去 1 点力量（3）失去 1 点智力（4）获得 1 条生命（5）获得 1 点智力（6）获得 1 点力量。`, { price: 1 }),
   magic(POTION, 'vial_of_poison', '毒药瓶', 'Vial of Poison', 1, `${TRINKET}若你在战斗或灵能战斗中击败一名角色并让他失去生命，可以弃掉这瓶药水，迫使他再失去 1 条生命。`, { price: 1 }),
 ];
 

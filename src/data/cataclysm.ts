@@ -100,7 +100,7 @@ const ADVENTURE_DECK: CardDef[] = [
   event(ADV, 'dead_magic', '魔法凋零', 'Dead Magic', 2,
     '很久以前，大灾变把魔法撕成了碎片，至今仍未完全修复。在接下来的 3 轮中，角色不能施放法术，也不能使用魔法物品。'),
   event(ADV, 'divine_blessings', '神圣赐福', 'Divine Blessings', 1,
-    '神圣的力量从天界照耀下来，赐福于值得之人。获得 1 点力量或 1 点技巧。然后选择另一名角色获得 1 点力量和 1 点技巧。'),
+    '神圣的力量从天界照耀下来，赐福于值得之人。获得 1 点力量或 1 点智力。然后选择另一名角色获得 1 点力量和 1 点智力。'),
   // 规则书卡图（7 种物品）；PL 页只列了前 5 种
   event(ADV, 'market_day_cataclysm', '集市日', 'Market Day', 1,
     '今天是全境的集市日！从你开始按顺时针方向，所有角色可以按以下价格购买现有物品：卷轴 1 金币、背囊 1 金币、铲子 2 金币、水晶权杖 3 金币、医疗包 1 金币、磨刀石 2 金币、地图 2 金币。'),
@@ -115,12 +115,12 @@ const ADVENTURE_DECK: CardDef[] = [
 
   // ---- 敌人（17 张，14 种） ----
   enemy(ADV, 'abomination_wraith', '憎恶怨灵', 'Abomination Wraith', 'spirit', 1, 'craft', 0,
-    '上千亡魂的聚合体，渴望吞噬更多亡者。憎恶怨灵掷 3 颗骰，以点数之和作为攻击骰点数。若你击败它，获得 2 点技巧，而不是把它作为战利品。'),
+    '上千亡魂的聚合体，渴望吞噬更多亡者。憎恶怨灵掷 3 颗骰，以点数之和作为攻击骰点数。若你击败它，获得 2 点智力，而不是把它作为战利品。'),
   enemy(ADV, 'aeon_demon', '永劫恶魔', 'Aeon Demon', 'demon', 1, 'craft', 7,
     '它存在于时间的夹缝之中，随它邪恶的意志篡改事件。若你击败永劫恶魔，可以从弃牌堆中选择 1 张事件并遭遇它。'),
   // EN “discards 3 Spells”；PL / RU “3 张或更多”
   enemy(ADV, 'ancient_lich', '远古巫妖', 'Ancient Lich', 'undead', 1, 'craft', 10,
-    '抽到远古巫妖时，它会扭曲魔法的织锦。每名角色必须弃掉自己的全部法术。弃掉 1 个法术的角色失去 1 条生命；弃掉 2 个法术的角色失去 1 点技巧；弃掉 3 个或更多法术的角色变成蟾蜍 3 回合。'),
+    '抽到远古巫妖时，它会扭曲魔法的织锦。每名角色必须弃掉自己的全部法术。弃掉 1 个法术的角色失去 1 条生命；弃掉 2 个法术的角色失去 1 点智力；弃掉 3 个或更多法术的角色变成蟾蜍 3 回合。'),
   enemy(ADV, 'ashfield_looters', '灰烬原掠夺者', 'Ashfield Looters', 'outlaw', 2, 'craft', 4,
     '抽到掠夺者时，把它们放到绿洲。然后把你的 1 件物品放到绿洲。'),
   enemy(ADV, 'blightwood_rabble', '荒木林暴民', 'Blightwood Rabble', 'cultist', 1, 'craft', 5,
@@ -145,9 +145,9 @@ const ADVENTURE_DECK: CardDef[] = [
   // ⚠ PL
   enemy(ADV, 'undying_horde', '不灭尸群', 'Undying Horde', 'undead', 1, 'str', 5,
     '抽到不灭尸群时，每名角色必须把自己所有力量战利品放到这一格。'),
-  // ⚠ PL。力量 / 技巧敌人，按角色较弱的属性强制战斗方式（同龙扩展卡多鲁斯的邪教徒），遭遇编号 1
+  // ⚠ PL。力量 / 智力敌人，按角色较弱的属性强制战斗方式（同龙扩展卡多鲁斯的邪教徒），遭遇编号 1
   c(ADV, 'void_demon', 'enemy', '虚空恶魔', 'Void Demon', 1,
-    '若你的力量低于你的技巧，你必须与虚空恶魔战斗；否则必须与它灵能战斗。若它击败你，你失去 1 点力量或 1 点技巧，并把失去的属性标记放到此牌上。若你击败虚空恶魔，可以获得此牌上的所有标记，而不是把它作为战利品。',
+    '若你的力量低于你的智力，你必须与虚空恶魔战斗；否则必须与它灵能战斗。若它击败你，你失去 1 点力量或 1 点智力，并把失去的属性标记放到此牌上。若你击败虚空恶魔，可以获得此牌上的所有标记，而不是把它作为战利品。',
     { sub: 'demon', str: 5, craft: 5, either: true, enc: 1 }),
 
   // ---- 怪客（5 张） ----
@@ -200,7 +200,7 @@ const ADVENTURE_DECK: CardDef[] = [
   place(ADV, 'astral_rift', '星界裂隙', 'Astral Rift',
     '创造之力从裂隙中倾泻而出，重建昔日之物。遭遇星界裂隙时，你可以从任意弃牌堆中选择 1 张地点加到此格；若这样做，弃掉此牌。', { enc: 1 }),
   place(ADV, 'blightwood_shrine', '荒木林神龛', 'Blightwood Shrine',
-    '一处散发恶臭的变异巢穴。掷 1 颗骰。若点数大于你的技巧，获得 1 点技巧并弃掉 1 名随从；若点数小于或等于你的技巧，获得 1 个法术并弃掉此牌。'),
+    '一处散发恶臭的变异巢穴。掷 1 颗骰。若点数大于你的智力，获得 1 点智力并弃掉 1 名随从；若点数小于或等于你的智力，获得 1 个法术并弃掉此牌。'),
   // ⚠ PL
   place(ADV, 'havenville', '天佑镇', 'Havenville',
     `抽到此牌时，在你所在的格子放地形牌“${TERRAIN_NAMES.settlement}”。然后把冒险弃牌堆中的所有随从放到此牌上。角色拜访天佑镇时，可以从此牌上拿走 1 名随从。此牌上的随从都被拿走后，天佑镇消失，置入弃牌堆。`),
@@ -219,9 +219,9 @@ const REMNANT_DECK: CardDef[] = [
   event(REM, 'ancient_vault', '远古宝库', 'Ancient Vault', 1,
     '翻开冒险牌堆顶的 10 张牌。拿走其中所有物品，弃掉其余的牌。若没有翻到任何物品，改为获得 3 金币。'),
   event(REM, 'hidden_power', '潜藏之力', 'Hidden Power', 1,
-    '你在探索往昔的废墟时，突然被一股神秘而强大的力量笼罩。获得 2 点力量或 2 点技巧。'),
+    '你在探索往昔的废墟时，突然被一股神秘而强大的力量笼罩。获得 2 点力量或 2 点智力。'),
   event(REM, 'lost_knowledge', '失落的知识', 'Lost Knowledge', 1,
-    `你发现了一座古老的图书馆，里面满是失落年代的学识。掷 1 颗骰：${TABLE([['1', '失去 1 点技巧'], ['2', '失去一回合'], ['3–4', '获得 1 个法术'], ['5–6', '获得 1 点技巧']])}。`),
+    `你发现了一座古老的图书馆，里面满是失落年代的学识。掷 1 颗骰：${TABLE([['1', '失去 1 点智力'], ['2', '失去一回合'], ['3–4', '获得 1 个法术'], ['5–6', '获得 1 点智力']])}。`),
 
   // ---- 敌人（4） ----
   // ⚠ PL
@@ -266,7 +266,7 @@ const REMNANT_DECK: CardDef[] = [
   magic(REM, 'cataclysm_blade', '大灾变之刃', 'Cataclysm Blade', 1,
     '传说这是终结了世界的武器之一。在任何战斗中掷骰之前，你可以抛弃大灾变之刃，把你的攻击点数 +5。', { sub: 'weapon' }),
   magic(REM, 'ageless_talisman', '不朽护符', 'Ageless Talisman', 1,
-    `${TALISMAN_LINE}当有角色在谕令王冠上时，你的力量和技巧各 +5。`),
+    `${TALISMAN_LINE}当有角色在谕令王冠上时，你的力量和智力各 +5。`),
   // ⚠ PL
   magic(REM, 'mysterious_elixir', '神秘药剂', 'Mysterious Elixir', 1,
     `${TRINKET}弃掉此药剂，掷 1 颗骰：${TABLE([['1', '失去 1 点力量'], ['2', '失去 1 条生命'], ['3–4', '获得 1 条生命'], ['5–6', '获得 1 点力量']])}。`),
@@ -287,15 +287,15 @@ const REMNANT_DECK: CardDef[] = [
     '在你的下一回合，你可以不进行正常移动，改为传送到任意另一张正面朝上的符文门或符文格。符文门使用一次后消失，置入弃牌堆。'),
   // ⚠ PL
   place(REM, 'toxic_spring', '毒泉', 'Toxic Spring',
-    '翻开毒泉时，在上面放 2 个力量标记和 2 个技巧标记。拜访毒泉时，你可以饮用泉水并失去 1 条生命，获得 1 点力量或 1 点技巧（从此牌上拿走相应的标记）。4 个标记都被拿走后，毒泉干涸，置入弃牌堆。'),
+    '翻开毒泉时，在上面放 2 个力量标记和 2 个智力标记。拜访毒泉时，你可以饮用泉水并失去 1 条生命，获得 1 点力量或 1 点智力（从此牌上拿走相应的标记）。4 个标记都被拿走后，毒泉干涸，置入弃牌堆。'),
   place(REM, 'broken_spire', '倾颓法塔', 'Broken Spire',
     `掷 2 颗骰：${TABLE([
       ['2–3', '诅咒！你变成蟾蜍 3 回合，然后弃掉此牌'],
       ['4–5', '时间陷阱！失去一回合'],
       ['6–7', '发霉的卷轴，获得 1 个法术'],
-      ['8–9', '古怪的药水，获得 1 点技巧'],
+      ['8–9', '古怪的药水，获得 1 点智力'],
       ['10–11', '法术书，获得 2 个法术'],
-      ['12', '巫师的实验室，获得 2 点技巧和 1 个法术，然后弃掉此牌'],
+      ['12', '巫师的实验室，获得 2 点智力和 1 个法术，然后弃掉此牌'],
     ])}。`),
   // ⚠ PL
   place(REM, 'ruined_city', '废墟之城', 'Ruined City',
@@ -340,7 +340,7 @@ const DENIZEN_DECK: CardDef[] = [
       ['2', '给她小费，失去 1 金币'],
       ['3', '玩得很开心！'],
       ['4–5', '丰盛的一餐，获得 1 条生命'],
-      ['6', '奇怪的酒，获得 1 点力量或 1 点技巧'],
+      ['6', '奇怪的酒，获得 1 点力量或 1 点智力'],
     ]) + '。' + AGAIN('女侍', '她')),
   // ⚠ PL
   denizen('dz_master_builder', '建筑大师', 'Master Builder', ['castle', 'city', 'village'],
@@ -350,7 +350,7 @@ const DENIZEN_DECK: CardDef[] = [
     TABLE([
       ['1', '你被逮捕了，失去下一回合'],
       ['2–3', '你被无视了'],
-      ['4', '他向你悬赏：你可以弃掉 1 张战利品，获得等同于该敌人力量或技巧的金币'],
+      ['4', '他向你悬赏：你可以弃掉 1 张战利品，获得等同于该敌人力量或智力的金币'],
       ['5', '他派卫兵对付你的对手：你可以付给他 1 金币，把另一名角色移回他的起始格'],
       ['6', '他想把你引荐给他的王室表亲：你的下一次移动是前往城堡'],
     ]) + '。'),
@@ -361,8 +361,8 @@ const DENIZEN_DECK: CardDef[] = [
     TABLE([
       ['1', '变成蟾蜍 3 回合'],
       ['2', '失去 1 点力量'],
-      ['3', '失去 1 点技巧'],
-      ['4', '获得 1 点技巧'],
+      ['3', '失去 1 点智力'],
+      ['4', '获得 1 点智力'],
       ['5', '获得 1 点力量'],
       ['6', '获得 1 个法术'],
     ]) + '。' + MOVE_INSTEAD('女魔法师', '城市')),
@@ -426,7 +426,7 @@ const DENIZEN_DECK: CardDef[] = [
       ['1', '变为邪恶阵营'],
       ['2–3', '不予理睬'],
       ['4', '变为善良阵营'],
-      ['5', '获得 1 点技巧'],
+      ['5', '获得 1 点智力'],
       ['6', '获得 1 个法术'],
     ]) + '。' + MOVE_INSTEAD('神秘人', '村庄')),
   // ⚠ PL
@@ -440,7 +440,7 @@ const DENIZEN_DECK: CardDef[] = [
     '依阵营而定。\n邪恶：将命运补满至你的命运值，或掷 1 颗骰祈祷：1–4）不予理睬；5）获得 1 点命运；6）获得 1 个法术。\n中立：每支付 1 金币补充 1 点命运，至多补满至你的命运值。\n善良：失去 1 条生命。\n' + MOVE_INSTEAD('守墓人', '墓地')),
   // ⚠ PL
   denizen('dz_enlightened_monk', '开悟僧侣', 'Enlightened Monk', ['chapel', 'village'],
-    '依阵营而定。\n善良：将生命恢复至你的生命值，或掷 1 颗骰祈祷：1）失去 1 点技巧；2–3）不予理睬；4–5）获得 1 个法术；6）获得 1 点技巧。\n中立：恢复 1 条生命。\n邪恶：失去 1 点技巧。'),
+    '依阵营而定。\n善良：将生命恢复至你的生命值，或掷 1 颗骰祈祷：1）失去 1 点智力；2–3）不予理睬；4–5）获得 1 个法术；6）获得 1 点智力。\n中立：恢复 1 条生命。\n邪恶：失去 1 点智力。'),
   // ⚠ PL（英文名 Wanderer 只来自 talismanwiki 页面名列表，未见卡面）
   denizen('dz_wanderer', '流浪者', 'Wanderer', [],
     TABLE([
@@ -460,7 +460,7 @@ const DENIZEN_DECK: CardDef[] = [
     ]) + '。被船夫摆渡到某格后，把船夫移到你所在的格子。'),
   // ⚠ PL
   denizen('dz_cult_leader', '教团首领', 'Cult Leader', ['graveyard', 'village'],
-    '依阵营而定。\n邪恶：恢复 1 点命运，或掷 1 颗骰祈祷（你可以弃掉 1 名随从，把点数 +2）：1）失去 1 条生命；2–3）不予理睬；4–5）获得 1 点命运；6）获得 1 个法术；7 及以上）失去 1 条生命，并获得 1 点力量或 1 点技巧。\n中立：弃掉 1 名随从，或变为邪恶阵营。\n善良：弃掉你的全部随从，或变为邪恶阵营。'),
+    '依阵营而定。\n邪恶：恢复 1 点命运，或掷 1 颗骰祈祷（你可以弃掉 1 名随从，把点数 +2）：1）失去 1 条生命；2–3）不予理睬；4–5）获得 1 点命运；6）获得 1 个法术；7 及以上）失去 1 条生命，并获得 1 点力量或 1 点智力。\n中立：弃掉 1 名随从，或变为邪恶阵营。\n善良：弃掉你的全部随从，或变为邪恶阵营。'),
   // ⚠ PL
   denizen('dz_shopkeeper', '店主', 'Shopkeeper', ['city'],
     '你可以按以下价格购买任意件物品：磨刀石 1 金币、水壶 1 金币、医疗包 1 金币、卷轴 1 金币、背囊 2 金币、头盔 2 金币、地图 2 金币、铲子 2 金币、骡子 3 金币、灵能水晶 3 金币、私人日志 3 金币、水晶权杖 3 金币。'),
@@ -524,7 +524,7 @@ const DENIZEN_DECK: CardDef[] = [
     '你可以支付 2 金币，把本区域内任意一张正面朝上的敌人作为战利品拿走。'),
   // ⚠ PL（同大灾变版图的神殿表）
   denizen('dz_temple_priest', '神殿祭司', 'Temple Priest', ['chapel', 'graveyard'],
-    '掷 2 颗骰祈祷：2）失去 2 条生命；3）失去 1 条生命；4）弃掉 1 名随从；5）弃掉 1 件物品；6）恢复 1 点命运；7）恢复 1 条生命；8）获得 1 点技巧；9）获得 1 点力量；10）获得 1 个法术；11）获得 2 点命运；12）获得 2 条生命。'),
+    '掷 2 颗骰祈祷：2）失去 2 条生命；3）失去 1 条生命；4）弃掉 1 名随从；5）弃掉 1 件物品；6）恢复 1 点命运；7）恢复 1 条生命；8）获得 1 点智力；9）获得 1 点力量；10）获得 1 个法术；11）获得 2 点命运；12）获得 2 条生命。'),
   denizen('dz_beggar', '乞丐', 'Beggar', ['city', 'tavern', 'village'],
     '若你有金币，失去 1 金币；若你没有金币，获得 1 金币。'),
 ];
@@ -536,12 +536,12 @@ function spell(id: string, name: string, en: string, copies: number, when: strin
 const SPELL_DECK: CardDef[] = [
   spell('arcane_construction', '奥术营造', 'Arcane Construction', 1, '对你所在区域内某名角色刚结束移动的格子施放',
     `在该格放 1 张地形牌：${TERRAIN_NAMES.settlement}、${TERRAIN_NAMES.outpost}、${TERRAIN_NAMES.highway}、${TERRAIN_NAMES.monastery}或${TERRAIN_NAMES.bonefield}。`),
-  spell('astral_journey', '星界之旅', 'Astral Journey', 1, '在你的回合开始时对自己施放', '你的回合立即结束，你获得 1 点力量和 1 点技巧。'),
+  spell('astral_journey', '星界之旅', 'Astral Journey', 1, '在你的回合开始时对自己施放', '你的回合立即结束，你获得 1 点力量和 1 点智力。'),
   spell('blink_spell', '闪现', 'Blink', 2, '在某名角色完成移动后，对任意一名角色施放', '将该角色向任意方向传送 1 格。'),
   spell('curse_of_rust', '锈蚀诅咒', 'Curse of Rust', 1, '在你完成移动后，对你所在格的 1 名角色施放', '该角色为他的每件物品各掷 1 颗骰：掷出 1、2 或 3，弃掉那件物品。'),
-  spell('death_pact', '死亡契约', 'Death Pact', 1, '在你即将失去任意条生命时对自己施放', '选择另一名角色代替你失去这么多生命。然后你失去 1 点力量和 1 点技巧。'),
+  spell('death_pact', '死亡契约', 'Death Pact', 1, '在你即将失去任意条生命时对自己施放', '选择另一名角色代替你失去这么多生命。然后你失去 1 点力量和 1 点智力。'),
   spell('misers_grasp', '守财奴之握', "Miser's Grasp", 1, '当另一名角色试图从你那里拿走物品或随从时，对他施放', '抵消该效果，并从该角色那里拿走 1 件物品或 1 名随从。'),
-  spell('mutation', '变异术', 'Mutation', 2, '随时对自己施放', '直到回合结束，你的力量或技巧 +5。'),
+  spell('mutation', '变异术', 'Mutation', 2, '随时对自己施放', '直到回合结束，你的力量或智力 +5。'),
   spell('reclamation', '回收', 'Reclamation', 1, '在任意一名角色即将抽冒险牌时对其施放', '从冒险弃牌堆拿 1 张牌，放到冒险牌堆顶。'),
 ];
 
@@ -556,22 +556,22 @@ const PURCHASE_DECK: CardDef[] = [
   object(PURCHASE, 'p_map', '地图', 'Map', 2, '在矿坑中掷骰后，将点数 -2。'),
   object(PURCHASE, 'p_shovel', '铲子', 'Shovel', 2, '在地穴中掷骰后，将点数 -2。'),
   object(PURCHASE, 'p_whetstone', '磨刀石', 'Whetstone', 2, `${TRINKET}若你在战斗中使用武器，你的力量 +1。`),
-  object(PURCHASE, 'p_personal_journal', '私人日志', 'Personal Journal', 2, `${TRINKET}当你用战利品兑换力量或技巧时，所需的点数减 1。`),
+  object(PURCHASE, 'p_personal_journal', '私人日志', 'Personal Journal', 2, `${TRINKET}当你用战利品兑换力量或智力时，所需的点数减 1。`),
   object(PURCHASE, 'p_healers_kit', '医疗包', "Healer's Kit", 2,
     `${TRINKET}当你失去 1 条或更多生命时，可以掷 1 颗骰：掷出 6，防止这次失去的全部生命；掷出 1，弃掉此牌。`),
   // 英文取自俄语 wiki 页面上的官方英文
   object(PURCHASE, 'p_haversack', '背囊', 'Haversack', 2,
     `${TRINKET}你可以额外携带 1 件物品。若你失去背囊，必须把多出的物品（由你选择）留在你所在的格子上。当你必须抛弃、弃掉或以其他方式失去另一件物品时，可以弃掉背囊来取消该效果。`,
     { mods: { capacity: 1 } }),
-  magic(PURCHASE, 'p_psychic_crystal', '灵能水晶', 'Psychic Crystal', 2, '灵能战斗中你的技巧 +1。', { mods: { psychic: 1 } }),
+  magic(PURCHASE, 'p_psychic_crystal', '灵能水晶', 'Psychic Crystal', 2, '灵能战斗中你的智力 +1。', { mods: { psychic: 1 } }),
   magic(PURCHASE, 'p_crystal_sceptre', '水晶权杖', 'Crystal Sceptre', 2, '你攻击另一名角色时，可以选择灵能战斗。被其他角色攻击时不能这样做。'),
-  magic(PURCHASE, 'p_scroll', '卷轴', 'Scroll', 2, `${TRINKET}你可以随时弃掉卷轴，获得 1 个法术（若技巧允许）。`),
+  magic(PURCHASE, 'p_scroll', '卷轴', 'Scroll', 2, `${TRINKET}你可以随时弃掉卷轴，获得 1 个法术（若智力允许）。`),
 ];
 
 // ======================= 护符牌（6 张，各不相同） =======================
 const TALISMAN_DECK: CardDef[] = [
   magic(TALISMAN, 'talisman_of_power', '力量护符', 'Talisman of Power', 1, `${TALISMAN_LINE}你在中域或内域时，力量 +2。`),
-  magic(TALISMAN, 'talisman_of_wisdom', '智慧护符', 'Talisman of Wisdom', 1, `${TALISMAN_LINE}你在中域或内域时，技巧 +2。`),
+  magic(TALISMAN, 'talisman_of_wisdom', '智慧护符', 'Talisman of Wisdom', 1, `${TALISMAN_LINE}你在中域或内域时，智力 +2。`),
   // ⚠ PL / RU
   magic(TALISMAN, 'talisman_of_protection', '守护护符', 'Talisman of Protection', 1, `${TALISMAN_LINE}你在内域时，每回合至多失去 1 条生命。`),
   magic(TALISMAN, 'talisman_of_censure', '谴责护符', 'Talisman of Censure', 1, `${TALISMAN_LINE}其他角色穿过威能之门时，必须额外掷 2 颗骰。`),
@@ -628,7 +628,7 @@ const strip = (t: string) => t.replace(/。$/, '');
 export const CULT_CULTIST = { str: 4, enc: 2 } as const;
 /** 奇迹之地：到达王冠时需要的面朝下牌数 */
 export const LANDS_OF_WONDER_GOAL = 12;
-/** 唯一护符：持有者力量、技巧各 +2 */
+/** 唯一护符：持有者力量、智力各 +2 */
 export const ONE_TALISMAN_BONUS = 2;
 const ENDINGS: CardDef[] = [
   // 标准结局（没有明置 / 暗置图标）；使用大灾变版图时开局必放在谕令王冠上（CATACLYSM_DEFAULT_ENDING）
@@ -647,13 +647,13 @@ const ENDINGS: CardDef[] = [
   c(ENDING, 'end_lands_of_wonder', 'event', '奇迹之地', 'Lands of Wonder', 1,
     `${STAR}角色遭遇指示抽 1 张或更多冒险牌的格子、抽完规定数量的牌之后，再额外抽 1 张牌加到他所在的格子。` +
     `${STAR}每回合一次，角色遭遇敌人、物品或地点之后，可以掷 2 颗骰：若点数小于或等于他的力量，他拿走那张牌，面朝下放在自己的游戏区，而不是照常保留、弃掉或留在格子上。` +
-    `${STAR}每回合一次，角色遭遇事件、怪客或随从之后，可以掷 2 颗骰：若点数小于或等于他的技巧，他拿走那张牌，面朝下放在自己的游戏区，而不是照常保留、弃掉或留在格子上。` +
+    `${STAR}每回合一次，角色遭遇事件、怪客或随从之后，可以掷 2 颗骰：若点数小于或等于他的智力，他拿走那张牌，面朝下放在自己的游戏区，而不是照常保留、弃掉或留在格子上。` +
     `${STAR}第一个带着 ${LANDS_OF_WONDER_GOAL} 张或更多面朝下的牌到达谕令王冠的角色赢得游戏！`),
   // 明置（Revealed）。[EN] 页面没有标星号（⚠ 卡图未见）
   c(ENDING, 'end_one_talisman', 'event', '唯一护符', 'The One Talisman', 1,
     '开局时，从护符牌堆拿 1 张普通护符放到此牌上，它就是唯一护符。然后把其余所有护符牌放回盒中。' +
     '每当角色要获得护符时，改为拿取唯一护符：若唯一护符在另一名角色那里，从该角色处拿走；若它正面朝上放在某个格子上，从该格拿走。' +
-    `持有唯一护符的角色力量和技巧各 +${ONE_TALISMAN_BONUS}。唯一护符要被弃掉或以其他方式移出游戏时，改为把它抛弃。` +
+    `持有唯一护符的角色力量和智力各 +${ONE_TALISMAN_BONUS}。唯一护符要被弃掉或以其他方式移出游戏时，改为把它抛弃。` +
     '第一个持有唯一护符到达谕令王冠的角色赢得游戏！'),
 ];
 
@@ -691,19 +691,19 @@ const CX_KINDS: Record<string, Kind> = {
   cx_graveyard: { name: '墓地', en: 'Graveyard', text: DENIZEN_VISIT('墓地', '若你是善良阵营，失去 1 条生命。') },
   cx_sentinel: {
     name: '哨兵', en: 'Sentinel', draw: 1,
-    text: `${DRAW1}\n若你要渡河前往中域，就不抽牌，而是必须先击败哨兵（力量 8 或技巧 8）。从中域渡河返回时不必与哨兵战斗。`,
+    text: `${DRAW1}\n若你要渡河前往中域，就不抽牌，而是必须先击败哨兵（力量 8 或智力 8）。从中域渡河返回时不必与哨兵战斗。`,
   },
   cx_chapel: { name: '礼拜堂', en: 'Chapel', text: DENIZEN_VISIT('礼拜堂', '若你是邪恶阵营，失去 1 条生命。') },
   // ⚠ PL（“trupojady” 英文名未知）
   cx_crags: {
     name: '峭壁', en: 'Crags',
-    text: '掷 1 颗骰。1–2）迷路：弃掉 1 件物品，或失去下一回合；3–4）安全；5–6）遭到技巧 6 的食腐者攻击，若你击败它们，获得 1 点力量。',
+    text: '掷 1 颗骰。1–2）迷路：弃掉 1 件物品，或失去下一回合；3–4）安全；5–6）遭到智力 6 的食腐者攻击，若你击败它们，获得 1 点力量。',
   },
   cx_city: { name: '城市', en: 'City', text: DENIZEN_VISIT('城市') },
   cx_tavern: { name: '酒馆', en: 'Tavern', text: DENIZEN_VISIT('酒馆') },
   cx_forest: {
     name: '森林', en: 'Forest',
-    text: '掷 1 颗骰。1–2）迷路：弃掉 1 名随从，或失去下一回合；3–4）安全；5–6）遭到力量 6 的荒木林狂信徒攻击，若你击败他们，获得 1 点技巧。',
+    text: '掷 1 颗骰。1–2）迷路：弃掉 1 名随从，或失去下一回合；3–4）安全；5–6）遭到力量 6 的荒木林狂信徒攻击，若你击败他们，获得 1 点智力。',
   },
   // ---- 中域 ----
   // ⚠ PL（“有未完成的术士任务 +2”只见于波兰语格子文字）
@@ -711,7 +711,7 @@ const CX_KINDS: Record<string, Kind> = {
     name: '威能之门', en: 'Portal of Power', draw: 1,
     text:
       '抽 1 张牌。若此格已有牌，或你要穿越前往危难平原，则不抽。\n' +
-      '你可以用力量破门或用技巧撬锁：选择所用的属性并掷 2 颗骰，若你有未完成的术士任务，点数 +2。若总点数小于或等于该属性，你可以移动到危难平原；若大于该属性，威能之门仍然紧闭，你失去 1 点该属性。',
+      '你可以用力量破门或用智力撬锁：选择所用的属性并掷 2 颗骰，若你有未完成的术士任务，点数 +2。若总点数小于或等于该属性，你可以移动到危难平原；若大于该属性，威能之门仍然紧闭，你失去 1 点该属性。',
   },
   cx_castle: { name: '城堡', en: 'Castle', text: DENIZEN_VISIT('城堡') },
   cx_cursed_glade: { name: '诅咒林地', en: 'Cursed Glade', draw: 2, text: `${DRAW2}\n在此格，你不能使用物品、随从或法术。` },
@@ -729,7 +729,7 @@ const CX_KINDS: Record<string, Kind> = {
     text:
       '祈祷：掷 2 颗骰。\n' +
       '2）失去 2 条生命；3）失去 1 条生命；4）失去 1 名随从；5）失去 1 件物品；6）恢复 1 点命运；7）恢复 1 条生命；' +
-      '8）获得 1 点技巧；9）获得 1 点力量；10）获得 1 个法术；11）获得 2 点命运；12）获得 2 条生命。',
+      '8）获得 1 点智力；9）获得 1 点力量；10）获得 1 个法术；11）获得 2 点命运；12）获得 2 条生命。',
   },
   // ---- 内域（规则书第 6 页）----
   cx_plain_of_peril: {
@@ -813,7 +813,7 @@ export const CATACLYSM_BRIDGE = { outer: 'o4', middle: 'm3' } as const;
 export const CATACLYSM_PORTAL = 'm0';
 export const CATACLYSM_PLAIN = 'i0';
 export const CATACLYSM_VALLEY = 'i4';
-/** 哨兵：从外域渡河去中域时必须击败的力量 8 / 技巧 8 敌人（角色选择战斗或灵能战斗；从中域返回不用打） */
+/** 哨兵：从外域渡河去中域时必须击败的力量 8 / 智力 8 敌人（角色选择战斗或灵能战斗；从中域返回不用打） */
 export const CATACLYSM_SENTINEL = { str: 8, craft: 8, either: true } as const;
 /** 威能之门：有未完成的术士任务时开门掷骰 +2（⚠ PL）；谴责护符：其他角色开门额外掷 2 颗骰 */
 export const CATACLYSM_PORTAL_QUEST_PENALTY = 2;
@@ -857,7 +857,7 @@ export const CATACLYSM_REMNANT_SPACES_VERIFIED = false;
 
 /** 内域格子的数值 */
 export const MUTANT_DEN_DICE = 3;
-/** 矿坑 / 地穴：沿用基础版图（掷 3 颗骰减技巧 / 力量；6 及以上分别到酒馆 / 城市） */
+/** 矿坑 / 地穴：沿用基础版图（掷 3 颗骰减智力 / 力量；6 及以上分别到酒馆 / 城市） */
 export const CATACLYSM_MINES_CRYPT_SAME_AS_BASE = true;
 /** 永恒王冠之外，大灾变版图上的谕令王冠没有自己的文字：总是结算替代结局 */
 export const CATACLYSM_CROWN_USES_ENDING = true;
@@ -865,7 +865,7 @@ export const CATACLYSM_CROWN_USES_ENDING = true;
 // ======================= 其他规则常量 =======================
 /** 【饰品】牌（不占携带上限） */
 export const CATACLYSM_TRINKETS: string[] = CATACLYSM_CARDS.filter((x) => x.text.startsWith(TRINKET)).map((x) => x.id);
-/** 力量 / 技巧敌人：虚空恶魔（按较弱属性强制战斗方式） */
+/** 力量 / 智力敌人：虚空恶魔（按较弱属性强制战斗方式） */
 export const CATACLYSM_STR_CRAFT: string[] = CATACLYSM_CARDS.filter((x) => x.either).map((x) => x.id);
 /** 抽到时放到指定格子的敌人（绿洲 m10 / 森林 o22），同时把物品 / 随从放过去 */
 export const CATACLYSM_PLACED_ON_DRAW: Record<string, string> = {

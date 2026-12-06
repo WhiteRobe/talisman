@@ -29,7 +29,7 @@ export function UiTab() {
         <Row label="高对比" hint="文字更亮、边框更清楚、浅色字的底更深">
           <Toggle label="高对比" on={!!p.contrast} set={(v) => setPrefs({ contrast: v })} />
         </Row>
-        <Row label="色弱友好" hint={<>座位换成红绿色弱也分得开的颜色，并给阵营、力量 / 技巧、增减加上形状提示
+        <Row label="色弱友好" hint={<>座位换成红绿色弱也分得开的颜色，并给阵营、力量 / 智力、增减加上形状提示
           <span class="st-swatches">{SEAT_COLORS.map((c, i) => <i style={{ background: c }}>{p.cbSafe ? SEAT_SHAPES[i] : ''}</i>)}</span></>}>
           <Toggle label="色弱友好" on={!!p.cbSafe} set={(v) => setPrefs({ cbSafe: v })} />
         </Row>

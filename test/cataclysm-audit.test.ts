@@ -63,7 +63,7 @@ describe('大灾变核对：护符的属性加成', () => {
     // 诅咒林地 / 魔法凋零：魔法物品不能用
     expect(strength(g.s, a, { glade: true })).toBe(base);
   });
-  it('智慧护符：在中域 / 内域时技巧 +2；不朽护符：有角色在谕令王冠上时力量、技巧各 +5', () => {
+  it('智慧护符：在中域 / 内域时智力 +2；不朽护符：有角色在谕令王冠上时力量、智力各 +5', () => {
     const g = start(newGame());
     const [a, b] = cast(g);
     a.objects = [g.inst('talisman_of_wisdom'), g.inst('ageless_talisman')];
@@ -240,7 +240,7 @@ describe('大灾变核对：卡牌', () => {
     expect(g.s.spaces.o9.cards).not.toContain(st);
     expect(a.followers).toHaveLength(1);
   });
-  it('变异术：回合开始施放时自己选力量还是技巧 +5', () => {
+  it('变异术：回合开始施放时自己选力量还是智力 +5', () => {
     const g = start(newGame());
     const [a] = cast(g);
     a.str = 9;

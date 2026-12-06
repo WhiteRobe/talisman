@@ -48,13 +48,13 @@ describe('收割者：事件 / 怪客 / 地点', () => {
     expect(prompts.some((x) => x.includes('狼人'))).toBe(true);
   });
 
-  it('魔术师：可以只换一部分获得的力量 / 技巧', () => {
+  it('魔术师：可以只换一部分获得的力量 / 智力', () => {
     const g = newGame();
     const p = g.s.players[0];
     p.str = 3;
     const c = g.inst('magician');
     g.s.spaces[p.space].cards.push(c);
-    drive(g, REG.stranger.magician(g, p, c), (d) => optWith(d, '把 2 点获得的力量换成技巧'));
+    drive(g, REG.stranger.magician(g, p, c), (d) => optWith(d, '把 2 点获得的力量换成智力'));
     expect(p.str).toBe(1);
     expect(p.craft).toBe(2);
   });
@@ -78,7 +78,7 @@ describe('收割者：事件 / 怪客 / 地点', () => {
 });
 
 describe('收割者：敌人', () => {
-  it('捕猎者：掷骰不高于技巧时可以选择照常战斗（照常掷攻击骰）', () => {
+  it('捕猎者：掷骰不高于智力时可以选择照常战斗（照常掷攻击骰）', () => {
     const g = newGame();
     const p = g.s.players[0];
     p.craft = 20;
@@ -88,10 +88,10 @@ describe('收割者：敌人', () => {
     expect(REG.enemy.trapper.noRollIf!(g, p)).toBe(false);
   });
 
-  it('捕猎者：掷骰高于技巧时必须战斗，且不能掷攻击骰', () => {
+  it('捕猎者：掷骰高于智力时必须战斗，且不能掷攻击骰', () => {
     const g = newGame();
     const p = g.s.players[0];
-    p.toad = 1; // 蟾蜍技巧 1，2 颗骰总高于它
+    p.toad = 1; // 蟾蜍智力 1，2 颗骰总高于它
     const c = g.inst('trapper');
     const r = drive(g, REG.enemy.trapper.before!(g, p, c, { name: '捕猎者', value: 2, psychic: false, cards: [c] }));
     expect(r).toBeUndefined();

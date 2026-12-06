@@ -54,7 +54,7 @@ describe('sacred pool expansion', () => {
     expect([n('event'), n('enemy'), n('stranger'), n('follower'), n('object'), n('magic'), n('place')]).toEqual([14, 16, 10, 10, 5, 7, 10]);
     const s = (sub: string) => copies('adventure', (c) => c.type === 'enemy' && c.sub === sub);
     expect([s('spirit'), s('cultist'), s('monster'), s('construct'), s('animal')]).toEqual([5, 5, 3, 2, 1]);
-    // 力量敌人 7（遭遇编号 2）、技巧敌人 7（遭遇编号 3）、两个哨兵遭遇编号 1
+    // 力量敌人 7（遭遇编号 2）、智力敌人 7（遭遇编号 3）、两个哨兵遭遇编号 1
     expect(copies('adventure', (c) => c.type === 'enemy' && c.enc === 2)).toBe(7);
     expect(copies('adventure', (c) => c.type === 'enemy' && c.enc === 3)).toBe(7);
     expect(SACRED_POOL_CARDS.filter((c) => c.type === 'enemy' && c.enc === 1).map((c) => c.id).sort()).toEqual(['ebony_sentinel', 'ivory_sentinel']);

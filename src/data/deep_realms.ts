@@ -70,7 +70,7 @@ const BRIDGE_DECK: CardDef[] = [
   card(BRIDGE, 'turncoat', 'event', '叛徒', 'Turncoat', '你的一名随从认定你的冒险太过危险，而你又太过富有。随机抛弃 1 名随从和 1 件物品。'),
   // ⚠ [PL] / [RU]；英文名取自卡图文件名 TheGeminax.png
   card(BRIDGE, 'geminax', 'event', '双子魔', 'The Geminax',
-    '你意外地陷入一对注定在地底永世缠斗的双子之间。掷 2 颗骰：若点数之和为偶数，你毫发无伤地脱身；若为奇数，你失去 1 条生命并失去下一回合。若你掷出对子，你击败了他们两个，获得 1 点力量或 1 点技巧。'),
+    '你意外地陷入一对注定在地底永世缠斗的双子之间。掷 2 颗骰：若点数之和为偶数，你毫发无伤地脱身；若为奇数，你失去 1 条生命并失去下一回合。若你掷出对子，你击败了他们两个，获得 1 点力量或 1 点智力。'),
   // ---- 地点（1） ----
   card(BRIDGE, 'akbars_revenge', 'place', '阿克巴的复仇', "Akbar's Revenge",
     `${TRAP}只有持有护符，你才能解除这个古老的机关。若你没有护符，失去 1 条生命，并且你在下一回合必须逃离。`),
@@ -108,7 +108,7 @@ const BRIDGE_DECK: CardDef[] = [
 const TUNNEL_DECK: CardDef[] = [
   // ---- 事件（5，全是陷阱） ----
   card(TUNNEL, 'sphinx_of_khayu', 'event', '卡尤的斯芬克斯', 'Sphinx of Khayu',
-    `${TRAP}一尊雕像挡住了你的去路，只有解开它的谜语，它才会让开。掷 2 颗骰：若点数小于或等于你的技巧，你解开谜语，弃掉此牌。若点数更高，而你下回合选择继续深入，必须再试一次。`),
+    `${TRAP}一尊雕像挡住了你的去路，只有解开它的谜语，它才会让开。掷 2 颗骰：若点数小于或等于你的智力，你解开谜语，弃掉此牌。若点数更高，而你下回合选择继续深入，必须再试一次。`),
   card(TUNNEL, 'turings_enigma', 'event', '图灵之谜', "Turing's Enigma",
     `${TRAP}一道魔法谜锁守着去路。掷 3 颗骰：若三颗点数各不相同，你解开谜题，弃掉此牌。若掷出任何对子，你失去 1 条生命，并且必须重掷。若掷出三颗相同的点数，你被杀死！`),
   // ⚠ [PL] / [RU]
@@ -128,7 +128,7 @@ const TUNNEL_DECK: CardDef[] = [
     `若牛头人在战斗中击败你，除失去 1 条生命外，你还失去 1 点力量，然后在此牌上放 1 个力量标记。此牌上每有 1 个标记，牛头人的力量 +1。${HE_REMAINS}`),
   // ⚠ [PL] / [RU]
   enemy(TUNNEL, 'will_o_the_wisps', '鬼火', "Will o' the Wisps", 'spirit', 'craft', 0,
-    `掷 2 颗骰决定鬼火的技巧总值。若你杀死它们，获得 1 点技巧，但必须弃掉此牌，不能作为战利品保留。${THEY_REMAIN}`),
+    `掷 2 颗骰决定鬼火的智力总值。若你杀死它们，获得 1 点智力，但必须弃掉此牌，不能作为战利品保留。${THEY_REMAIN}`),
   // ⚠ [PL] / [RU]
   enemy(TUNNEL, 'harbinger_wraith', '先驱亡灵', 'Harbinger Wraith', 'spirit', 'craft', 6,
     `这个怨灵预示着世界的末日。当你遭遇它时，失去你的全部命运，并弃掉你的全部法术。${REMAIN}`),
@@ -144,7 +144,7 @@ const TUNNEL_DECK: CardDef[] = [
   // ---- 物品（1） ----
   // ⚠ [PL]：陷阱一句 [PL] 作“支付 1 金币”，[RU] 作“花费 1 点命运”
   card(TUNNEL, 'skeleton_key', 'object', '骨钥匙', 'Skeleton Key',
-    '当你尝试以力量或技巧打开威能之门时，只需掷 1 颗骰。当你抽到陷阱时，可以支付 1 金币把它弃掉，不结算它的效果。'),
+    '当你尝试以力量或智力打开威能之门时，只需掷 1 颗骰。当你抽到陷阱时，可以支付 1 金币把它弃掉，不结算它的效果。'),
   // ---- 魔法物品（2） ----
   // ⚠ [PL] / [RU]：[PL] 的掷骰表 6–11 都是“对方失去 1 条生命”，[RU] 作 6–8 失去 1 条、9–11 失去 2 条
   card(TUNNEL, 'horn_of_dread', 'magic', '恐惧号角', 'Horn of Dread',
@@ -164,7 +164,7 @@ export type DeepRealmId = 'rat_lair' | 'wraith_domain';
 const BRIDGE_TEXT = '抽 2 张牌：从桥牌堆抽 2 张牌放到此格，即使此格已有牌。在你的回合结束时，把此格上的所有牌洗回桥牌堆。';
 const TUNNEL_TEXT = '搜索隧道：拿取隧道牌堆顶的 3 张牌，在你面前叠成一叠。每回合遭遇你那叠牌最上面的一张，直到用完。';
 const RAT_BONUS = '鼠类的力量 +1。';
-const SPIRIT_BONUS = '灵体的技巧 +1。';
+const SPIRIT_BONUS = '灵体的智力 +1。';
 
 /** 鼠后 / 亡灵领主（不是卡牌；数值写在格子上） */
 export interface DeepRealmRuler {
@@ -196,7 +196,7 @@ const LAYOUT: { id: string; kind: string; name: string; en: string; region: Deep
   { id: 'x5', kind: 'catacombs', name: '地下墓穴', en: 'Catacombs', region: 'wraith_domain', text: `${TUNNEL_TEXT}\n${SPIRIT_BONUS}`, gx: 0, gy: 1 },
   {
     id: 'x6', kind: 'throne_room', name: '王座厅', en: 'Throne Room', region: 'wraith_domain', gx: 1, gy: 1,
-    text: `与亡灵领主战斗：你必须与亡灵领主灵能战斗。他的技巧为 4，此格上每有 1 张宝藏牌再 +1。\n${SPIRIT_BONUS}`,
+    text: `与亡灵领主战斗：你必须与亡灵领主灵能战斗。他的智力为 4，此格上每有 1 张宝藏牌再 +1。\n${SPIRIT_BONUS}`,
   },
 ];
 
@@ -221,7 +221,7 @@ export const DEEP_REALMS: Record<DeepRealmId, { name: string; en: string; spaces
   },
   wraith_domain: {
     name: '亡灵领主领域', en: "Wraith Lord's Domain", spaces: ['x4', 'x5', 'x6'], ruler: 'wraith_lord',
-    text: '亡灵领主以恐惧和诡秘的力量统治着阴湿的墓窖与无尽的地下墓穴。想洗劫他陵墓的人，必须直面他可怕的力量。在亡灵领主领域中遭遇的灵体，灵能战斗时技巧 +1。',
+    text: '亡灵领主以恐惧和诡秘的力量统治着阴湿的墓窖与无尽的地下墓穴。想洗劫他陵墓的人，必须直面他可怕的力量。在亡灵领主领域中遭遇的灵体，灵能战斗时智力 +1。',
   },
 };
 
@@ -232,7 +232,7 @@ export const DEEP_REALMS_RULERS: DeepRealmRuler[] = [
   },
   {
     id: 'wraith_lord', name: '亡灵领主', en: 'Wraith Lord', realm: 'wraith_domain', space: 'x6', stat: 'craft', base: 4, perCard: 'treasure',
-    defeatPenalty: '失去 1 点技巧，并从宝藏牌堆随机拿 1 张牌正面朝上放到王座厅', sendTo: 'd14',
+    defeatPenalty: '失去 1 点智力，并从宝藏牌堆随机拿 1 张牌正面朝上放到王座厅', sendTo: 'd14',
   },
 ];
 /** 两位统治者的完整规则（规则单原文翻译） */
@@ -242,8 +242,8 @@ export const DEEP_REALMS_RULER_TEXT: Record<'rat_queen' | 'wraith_lord', string>
     '若角色击败鼠后，他从鼠巢上剩余的物品中任选 1 件拿走，然后传送到外域任意一格。若角色被鼠后击败，除失去生命外，还要随机抛弃 1 件物品。' +
     '若结果是平局或角色被击败，他移到城市的老鼠路，回合结束。',
   wraith_lord:
-    '角色遭遇王座厅时，不能拿取此格上的宝藏牌，而是与亡灵领主灵能战斗。亡灵领主不能被回避，随从、法术、物品都不能代替角色作战。亡灵领主技巧 4，王座厅上每有 1 张宝藏牌，他在灵能战斗中技巧 +1。' +
-    '若角色击败亡灵领主，他从王座厅上剩余的宝藏牌中任选 1 张拿走，然后传送到外域任意一格。若角色被亡灵领主击败，除失去生命外，还失去 1 点技巧，并从宝藏牌堆随机拿 1 张牌正面朝上放到王座厅。' +
+    '角色遭遇王座厅时，不能拿取此格上的宝藏牌，而是与亡灵领主灵能战斗。亡灵领主不能被回避，随从、法术、物品都不能代替角色作战。亡灵领主智力 4，王座厅上每有 1 张宝藏牌，他在灵能战斗中智力 +1。' +
+    '若角色击败亡灵领主，他从王座厅上剩余的宝藏牌中任选 1 张拿走，然后传送到外域任意一格。若角色被亡灵领主击败，除失去生命外，还失去 1 点智力，并从宝藏牌堆随机拿 1 张牌正面朝上放到王座厅。' +
     '若结果是平局或角色被击败，他移到地下城的黑暗大厅，回合结束。',
 };
 /** 开局在统治者格上放的战利品：王座厅 3 张随机宝藏牌；鼠巢军械库、魔法商行各 2 张随机牌（正面朝上） */
@@ -298,7 +298,7 @@ export const DEEP_REALMS_RESHUFFLE_ON_DISCARD = true;
 export const DEEP_REALMS_NO_CHARACTER_ENCOUNTERS = true;
 /** 地形牌、法术牌和各种标记（火域标记、龙鳞、角色标记等）不能放到国度格上；忽略这类效果 */
 export const DEEP_REALMS_NO_TOKENS = true;
-/** 国度加成：鼠后巢穴里名字带“鼠”（Rat）的敌人战斗时力量 +1；亡灵领主领域里的灵体灵能战斗时技巧 +1 */
+/** 国度加成：鼠后巢穴里名字带“鼠”（Rat）的敌人战斗时力量 +1；亡灵领主领域里的灵体灵能战斗时智力 +1 */
 export const DEEP_REALMS_BONUS: Record<DeepRealmId, { stat: 'str' | 'craft'; amount: number; match: 'rat' | 'spirit' }> = {
   rat_lair: { stat: 'str', amount: 1, match: 'rat' },
   wraith_domain: { stat: 'craft', amount: 1, match: 'spirit' },

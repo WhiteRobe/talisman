@@ -230,12 +230,12 @@ register({
   },
 
   stranger: {
-    // 促销：教官（留在格上）：每付 3 金币失去一回合，获得 1 点力量或技巧
+    // 促销：教官（留在格上）：每付 3 金币失去一回合，获得 1 点力量或智力
     *instructor(g, p) {
-      while (p.gold >= 3 && (yield* g.yesNo(p.seat, '教官：要不要付 3 金币、失去一回合，学 1 点力量或技巧？', '学', '不学', [0.5, 0], { resp: { src: 'instructor' } }))) {
+      while (p.gold >= 3 && (yield* g.yesNo(p.seat, '教官：要不要付 3 金币、失去一回合，学 1 点力量或智力？', '学', '不学', [0.5, 0], { resp: { src: 'instructor' } }))) {
         g.loseGold(p, 3);
         p.miss++;
-        if (yield* g.yesNo(p.seat, '学力量还是技巧？', '力量', '技巧', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, 1);
+        if (yield* g.yesNo(p.seat, '学力量还是智力？', '力量', '智力', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, 1);
         else yield* g.gainCraft(p, 1);
       }
     },
@@ -399,7 +399,7 @@ function* takeForm(g: Game, c: CardInst): Gen {
   if (!f) return;
   const d = g.d6();
   c.n = f.values[d - 1];
-  g.log(`【${cardName(c.id)}】化作${f.names[d - 1]}（${f.stat === 'str' ? '力量' : '技巧'} ${c.n}）`, { kind: 'roll', dice: [d] });
+  g.log(`【${cardName(c.id)}】化作${f.names[d - 1]}（${f.stat === 'str' ? '力量' : '智力'} ${c.n}）`, { kind: 'roll', dice: [d] });
 }
 
 /** 试炼长廊：王冠上的第二张牌 */

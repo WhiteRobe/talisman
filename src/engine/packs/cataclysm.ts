@@ -55,13 +55,13 @@ function* orPray(g: Game, p: Player, who: string, direct: string, rate: number):
   return !(yield* g.yesNo(p.seat, `${who}：${direct}，还是掷 1 颗骰祈祷？`, direct, '祈祷', [rate, 0.2]));
 }
 function* gainStrOrCraft(g: Game, p: Player, n = 1): Gen {
-  if (yield* g.yesNo(p.seat, `获得 ${n} 点力量还是技巧？`, '力量', '技巧', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, n);
+  if (yield* g.yesNo(p.seat, `获得 ${n} 点力量还是智力？`, '力量', '智力', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, n);
   else yield* g.gainCraft(p, n);
 }
 function* loseStrOrCraft(g: Game, p: Player): Gen<'str' | 'craft' | null> {
   if (p.str <= 0 && p.craft <= 0) return null;
-  if (yield* g.fetchSave(p, '失去 1 点力量或技巧', Math.max(strLoss(g, p), craftLoss(p)) * 2)) return null;
-  const v = p.str <= 0 ? 'craft' : p.craft <= 0 ? 'str' : (yield* g.yesNo(p.seat, '失去 1 点力量还是技巧？', '力量', '技巧', [strength(g.s, p) < craft(g.s, p) ? -0.6 : -0.4, -0.5])) ? 'str' : 'craft';
+  if (yield* g.fetchSave(p, '失去 1 点力量或智力', Math.max(strLoss(g, p), craftLoss(p)) * 2)) return null;
+  const v = p.str <= 0 ? 'craft' : p.craft <= 0 ? 'str' : (yield* g.yesNo(p.seat, '失去 1 点力量还是智力？', '力量', '智力', [strength(g.s, p) < craft(g.s, p) ? -0.6 : -0.4, -0.5])) ? 'str' : 'craft';
   if (v === 'str') g.loseStr(p, 1);
   else yield* g.loseCraft(p, 1);
   return v;
@@ -992,7 +992,7 @@ function oneTalismanAt(g: Game, taker: Player): { card: CardInst; from?: Player;
   return nothing;
 }
 
-/** 奇迹之地：遭遇后可以收走的牌（力量类：敌人、物品、地点；技巧类：事件、怪客、随从） */
+/** 奇迹之地：遭遇后可以收走的牌（力量类：敌人、物品、地点；智力类：事件、怪客、随从） */
 const WONDER_STR = ['enemy', 'object', 'magic', 'place'];
 const WONDER_CRAFT = ['event', 'stranger', 'follower'];
 /** 找到刚遭遇过的牌现在在哪，返回把它拿出来的函数（已经不在角色、格子或刚进的弃牌堆里就返回 null） */
@@ -1004,7 +1004,7 @@ function wonderLocate(g: Game, p: Player, c: CardInst, mark: number): (() => voi
   if (pile && i >= mark) return () => { pile.splice(i, 1); };
   return null;
 }
-/** 奇迹之地：每回合各一次（力量类、技巧类），遭遇后掷 2 颗骰不超过力量 / 技巧，就把那张牌面朝下收进游戏区 */
+/** 奇迹之地：每回合各一次（力量类、智力类），遭遇后掷 2 颗骰不超过力量 / 智力，就把那张牌面朝下收进游戏区 */
 function* wonderTake(g: Game, p: Player, cards: CardInst[], marks: number[]): Gen {
   for (const [kind, types] of [['str', WONDER_STR], ['craft', WONDER_CRAFT]] as const) {
     const key = `wonder${kind === 'str' ? 'S' : 'C'}${p.seat}`;
@@ -1016,7 +1016,7 @@ function* wonderTake(g: Game, p: Player, cards: CardInst[], marks: number[]): Ge
     const prob = Math.max(0, Math.min(36, [0, 0, 1, 3, 6, 10, 15, 21, 26, 30, 33, 35, 36][Math.min(12, Math.max(0, need))])) / 36;
     // 失败没有损失（照常保留 / 弃掉）；成功时手里的物品、随从要交出来，所以按它的价值打折
     const loss = (c: CardInst) => (p.objects.includes(c) || p.followers.includes(c) ? Math.max(0, itemValue(g, p, c)) : 0);
-    const v = yield* g.ask(p.seat, 'choice', `奇迹之地：要不要掷 2 颗骰（不超过${kind === 'str' ? `力量 ${need}` : `技巧 ${need}`}）把刚遭遇的一张牌面朝下收起来？（每回合一次）`, [
+    const v = yield* g.ask(p.seat, 'choice', `奇迹之地：要不要掷 2 颗骰（不超过${kind === 'str' ? `力量 ${need}` : `智力 ${need}`}）把刚遭遇的一张牌面朝下收起来？（每回合一次）`, [
       { v: 'no', label: '不收', rate: 0 },
       ...list.map(({ c }) => ({ v: String(c.uid), label: `收【${cardName(c.id)}】`, rate: prob * (1 - loss(c)) - 0.1 })),
     ], { resp: { def: 'no', src: 'end_lands_of_wonder' } });
@@ -1218,7 +1218,7 @@ register({
     },
     end_lands_of_wonder: {
       id: 'end_lands_of_wonder', pack: 'cataclysm', name: '奇迹之地', revealedOnly: true,
-      text: '★ 抽牌格多抽 1 张；每回合一次，可以掷 2 颗骰（不超过力量 / 技巧）把遭遇的一张牌面朝下收进自己的游戏区。第一个带着 12 张以上到达谕令王冠的角色获胜。',
+      text: '★ 抽牌格多抽 1 张；每回合一次，可以掷 2 颗骰（不超过力量 / 智力）把遭遇的一张牌面朝下收进自己的游戏区。第一个带着 12 张以上到达谕令王冠的角色获胜。',
       crownReady: (g, p) => (p.tokens?.wonder ?? 0) >= LANDS_OF_WONDER_GOAL,
       *crownArrive(g, p) {
         if ((p.tokens?.wonder ?? 0) >= LANDS_OF_WONDER_GOAL) throw new GameOver(p.seat, `带着 ${p.tokens!.wonder} 张奇迹抵达谕令王冠`);
@@ -1230,7 +1230,7 @@ register({
     },
     end_one_talisman: {
       id: 'end_one_talisman', pack: 'cataclysm', name: '唯一护符', revealedOnly: true,
-      text: '只有一张护符（唯一护符），持有者力量、技巧各 +2；获得护符时改为拿走唯一护符（从别人手里也要拿过来）。第一个持有唯一护符到达谕令王冠的角色获胜。',
+      text: '只有一张护符（唯一护符），持有者力量、智力各 +2；获得护符时改为拿走唯一护符（从别人手里也要拿过来）。第一个持有唯一护符到达谕令王冠的角色获胜。',
       crownReady: (g, p) => p.objects.some((o) => o.id === g.s.ext.oneTalisman),
       *setup(g) {
         const deck = (g.s.decks.ctalisman ??= [...CATACLYSM_TALISMANS]);
@@ -1428,7 +1428,7 @@ register({
       yield* gainStrOrCraft(g, p);
       const others = g.others(p);
       if (!others.length) return;
-      const q = others.length === 1 ? others[0] : g.p(Number(yield* g.ask(p.seat, 'target', '神圣赐福：让谁获得 1 点力量和 1 点技巧？', others.map((x) => ({ v: String(x.seat), label: x.name, rate: -(strength(g.s, x) + craft(g.s, x)) / 20 })))));
+      const q = others.length === 1 ? others[0] : g.p(Number(yield* g.ask(p.seat, 'target', '神圣赐福：让谁获得 1 点力量和 1 点智力？', others.map((x) => ({ v: String(x.seat), label: x.name, rate: -(strength(g.s, x) + craft(g.s, x)) / 20 })))));
       g.gainStr(q, 1);
       yield* g.gainCraft(q, 1);
     },
@@ -1500,7 +1500,7 @@ register({
       for (const q of g.living()) {
         const n = q.spells.length;
         // 生魂替身：弃法术和随之而来的惩罚是同一个效果，问一次
-        if (n && (yield* g.fetchSave(q, `弃掉全部 ${n} 个法术${n === 1 ? '并失去 1 条生命' : n === 2 ? '并失去 1 点技巧' : '并变成蟾蜍或失去生命'}`, n + 2))) continue;
+        if (n && (yield* g.fetchSave(q, `弃掉全部 ${n} 个法术${n === 1 ? '并失去 1 条生命' : n === 2 ? '并失去 1 点智力' : '并变成蟾蜍或失去生命'}`, n + 2))) continue;
         for (const s of q.spells) g.discard(s);
         q.spells = [];
         if (n === 1) yield* g.loseLife(q, 1, '远古巫妖', { fetchAsked: true });
@@ -1636,7 +1636,7 @@ register({
         const ns = held.filter((h) => h === 'str').length;
         const nc = held.length - ns;
         const take = held.length > 0 && (yield* g.ask(p.seat, 'choice', `击败了虚空恶魔：拿走牌上的 ${held.length} 个标记，还是把它留作战利品？`, [
-          { v: 'tokens', label: `拿走标记（${[ns ? `力量 +${ns}` : '', nc ? `技巧 +${nc}` : ''].filter(Boolean).join('、')}）`, rate: held.length * 0.5 },
+          { v: 'tokens', label: `拿走标记（${[ns ? `力量 +${ns}` : '', nc ? `智力 +${nc}` : ''].filter(Boolean).join('、')}）`, rate: held.length * 0.5 },
           { v: 'trophy', label: '留作战利品', rate: 0.3 },
         ])) === 'tokens';
         c.held = undefined;
@@ -1787,13 +1787,13 @@ register({
       }
     },
     *toxic_spring(g, p, c) {
-      // 牌上 2 个力量标记、2 个技巧标记（held 记剩下的）
+      // 牌上 2 个力量标记、2 个智力标记（held 记剩下的）
       const left = (c.held ??= ['str', 'str', 'craft', 'craft']);
-      if (!left.length || p.lives <= 1 || !(yield* g.yesNo(p.seat, `毒泉：要不要失去 1 条生命，拿 1 个力量或技巧标记？（还剩力量 ${left.filter((x) => x === 'str').length}、技巧 ${left.filter((x) => x === 'craft').length}）`, '喝', '不喝', [p.lives >= 4 ? 0.4 : -0.3, 0]))) return;
+      if (!left.length || p.lives <= 1 || !(yield* g.yesNo(p.seat, `毒泉：要不要失去 1 条生命，拿 1 个力量或智力标记？（还剩力量 ${left.filter((x) => x === 'str').length}、智力 ${left.filter((x) => x === 'craft').length}）`, '喝', '不喝', [p.lives >= 4 ? 0.4 : -0.3, 0]))) return;
       yield* g.loseLife(p, 1, '毒泉');
       if (!alive(p)) return;
       const both = left.includes('str') && left.includes('craft');
-      const kind = !both ? left[0] : (yield* g.yesNo(p.seat, '拿力量还是技巧标记？', '力量', '技巧', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) ? 'str' : 'craft';
+      const kind = !both ? left[0] : (yield* g.yesNo(p.seat, '拿力量还是智力标记？', '力量', '智力', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) ? 'str' : 'craft';
       left.splice(left.indexOf(kind), 1);
       if (kind === 'str') g.gainStr(p, 1);
       else yield* g.gainCraft(p, 1);
@@ -1848,8 +1848,8 @@ register({
       when: ['start', 'battle'],
       rate: -0.2,
       *cast(g, p) {
-        // 力量还是技巧 +5（由自己选）
-        if (yield* g.yesNo(p.seat, '变异术：本回合力量 +5，还是技巧 +5？', '力量 +5', '技巧 +5', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) p.potion += 5;
+        // 力量还是智力 +5（由自己选）
+        if (yield* g.yesNo(p.seat, '变异术：本回合力量 +5，还是智力 +5？', '力量 +5', '智力 +5', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) p.potion += 5;
         else p.boostCraft = (p.boostCraft ?? 0) + 5;
       },
       *battle() {
@@ -2171,7 +2171,7 @@ register({
           const t = MUTANT_MUTATION_TABLE[d - 2];
           g.log(`变异（${d}）：${t}`, { kind: 'warn', seat: p.seat });
           if (d === 2) {
-            if (!(yield* g.fetchSave(p, '失去 1 点力量和 1 点技巧', (strLoss(g, p) + craftLoss(p)) * 2))) {
+            if (!(yield* g.fetchSave(p, '失去 1 点力量和 1 点智力', (strLoss(g, p) + craftLoss(p)) * 2))) {
               g.loseStr(p, 1);
               yield* g.loseCraft(p, 1);
             }
@@ -2339,11 +2339,11 @@ register({
             g.log('医疗包用坏了', { seat: p.seat });
           }
         }
-        // 死亡契约：让另一名角色代替你失去这么多生命，然后你失去 1 点力量和 1 点技巧
+        // 死亡契约：让另一名角色代替你失去这么多生命，然后你失去 1 点力量和 1 点智力
         const pact = g.castable(p, 'death_pact');
         const victims = g.others(p).filter((q) => !spellImmune(g.s, q));
         if (pact && victims.length && canCastNow(g, p) && !banned(opts?.rule, 'spell')
-          && (yield* g.yesNo(p.seat, `即将失去 ${n} 条生命（${why}）：要不要施放【死亡契约】，让别人替你承受？（之后你失去 1 点力量和 1 点技巧）`, '施放', '不施放', [p.lives <= n ? 1 : n >= 2 ? 0.5 : -0.1, 0], { resp: { src: 'death_pact', stakes: lifeStakes(p, n) } }))
+          && (yield* g.yesNo(p.seat, `即将失去 ${n} 条生命（${why}）：要不要施放【死亡契约】，让别人替你承受？（之后你失去 1 点力量和 1 点智力）`, '施放', '不施放', [p.lives <= n ? 1 : n >= 2 ? 0.5 : -0.1, 0], { resp: { src: 'death_pact', stakes: lifeStakes(p, n) } }))
           && (yield* castSpell(g, p, pact))) {
           const q = yield* pickPlayer(g, p, victims, `死亡契约：让谁替你失去 ${n} 条生命？`, (x) => (x.lives <= n ? 0.5 : 0) + (strength(g.s, x) + craft(g.s, x)) / 40);
           g.log(`${q.name} 替 ${p.name} 失去生命（死亡契约）`, { kind: 'warn', seat: p.seat });
@@ -2442,12 +2442,12 @@ register({
         g.log(`${a.name} 撞上了 ${b.name} 的尖刺盾`, { seat: a.seat });
         yield* g.loseLife(a, 1, '尖刺盾');
       },
-      // 奥术后裔：任何角色获得技巧时，可以获得 1 个法术
+      // 奥术后裔：任何角色获得智力时，可以获得 1 个法术
       *afterGainCraft(g, q) {
         if (!on(g)) return;
         for (const s of g.living()) {
           if (!isChar(s, 'arcane_scion') || s.spells.length >= spellLimit(g.s, s)) continue;
-          if (yield* g.yesNo(s.seat, `${s === q ? '你' : q.name} 获得了技巧：奥术后裔要不要获得 1 个法术？`, '获得', '不必', [0.8, 0], { resp: { src: 'char:arcane_scion' } })) yield* g.gainSpell(s, 1);
+          if (yield* g.yesNo(s.seat, `${s === q ? '你' : q.name} 获得了智力：奥术后裔要不要获得 1 个法术？`, '获得', '不必', [0.8, 0], { resp: { src: 'char:arcane_scion' } })) yield* g.gainSpell(s, 1);
         }
       },
       *adjustRoll(g, p, dice, why, rate) {

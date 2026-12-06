@@ -62,7 +62,7 @@ describe('圣池', () => {
       expect(e.p.gold).toBe(1);
       expect(e.p.spells.length).toBe(e.was.spells + 1);
     });
-    it('巨人之力 / 智慧颂歌 / 铁肤咒 / 好运结：力量值、技巧值、生命值、命运值各 +1', () => {
+    it('巨人之力 / 智慧颂歌 / 铁肤咒 / 好运结：力量值、智力值、生命值、命运值各 +1', () => {
       const g = table(PACKS);
       const p = g.s.players[0];
       const was = { s: strength(g.s, p), c: craft(g.s, p), l: lifeValue(p), f: fateValue(p) };

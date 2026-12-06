@@ -589,7 +589,7 @@ export function oddsInfo(o: FightOdds, kind: 'fight' | 'reroll' = 'fight', now?:
 
 export interface FoeGroup {
   foe: Foe;
-  /** 可选力量或技巧作战的敌人：两种都算了，odds 是较好的那种 */
+  /** 可选力量或智力作战的敌人：两种都算了，odds 是较好的那种 */
   either?: boolean;
   /** 不会主动攻击（吟游诗人的动物、死灵法师的灵体……） */
   passive?: boolean;

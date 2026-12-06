@@ -7,7 +7,7 @@ describe('促销卡', () => {
   packSuite('promo');
 
   describe('按卡面文字的定向断言', () => {
-    it('教官（instructor）：付 3 金币失去一回合，获得 1 点力量或技巧；留在格上', () => {
+    it('教官（instructor）：付 3 金币失去一回合，获得 1 点力量或智力；留在格上', () => {
       const e = encounterCard('instructor', { setup: (g, p) => { p.gold = 3; }, pick: (d) => (d.tag === 'yesno' ? 'yes' : d.options.find((o) => o.label.includes('力量') || o.v === 'str' || o.v === '1')?.v) });
       expect(e.p.gold).toBe(0);
       expect(e.p.miss).toBe(1);

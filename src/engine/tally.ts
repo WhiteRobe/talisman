@@ -16,7 +16,7 @@ export function tallyOf(s: GameState, seat: number): SeatTally {
   return (s.tally[seat] ??= blankTally());
 }
 
-/** 记下当前力量 / 技巧的最高值 */
+/** 记下当前力量 / 智力的最高值 */
 export function noteStats(s: GameState, p: Player) {
   if (!p.char) return;
   const t = tallyOf(s, p.seat);

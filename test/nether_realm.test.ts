@@ -69,7 +69,7 @@ describe('nether realm', () => {
     expect(NETHER_BREATH.sort()).toEqual(['arcane_dragon', 'nether_wyrm', 'storm_dragon_n']);
     for (const [id, f] of Object.entries(NETHER_FORMS)) {
       expect(f.values).toHaveLength(6);
-      for (const v of new Set(f.values)) expect(card(id).text, id).toContain(`${f.stat === 'str' ? '力量' : '技巧'} ${v}）`);
+      for (const v of new Set(f.values)) expect(card(id).text, id).toContain(`${f.stat === 'str' ? '力量' : '智力'} ${v}）`);
     }
     for (const id of [...Object.keys(NETHER_VARIABLE_STAT), ...Object.keys(NETHER_COMBAT_HOOKS)]) expect(card(id).type, id).toBe('enemy');
   });

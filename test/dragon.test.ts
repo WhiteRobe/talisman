@@ -116,7 +116,7 @@ describe('dragon expansion', () => {
         expect(c.enc, c.id).toBe(want);
       }
     }
-    // 瓦斯拉克斯邪教徒用力量（2），格里利普斯用技巧（3），卡多鲁斯按较弱属性（1）
+    // 瓦斯拉克斯邪教徒用力量（2），格里利普斯用智力（3），卡多鲁斯按较弱属性（1）
     expect(Object.keys(DRAGON_CULTIST_LORD)).toHaveLength(9);
     for (const [id, lord] of Object.entries(DRAGON_CULTIST_LORD)) {
       expect(card(id).enc, id).toBe({ varthrax: 2, cadorus: 1, grilipus: 3 }[lord]);
@@ -130,7 +130,7 @@ describe('dragon expansion', () => {
       'radiant_dragon', 'shadow_dragon', 'spectral_dragon', 'storm_dragon', 'swamp_dragon', 'vapour_dragon', 'venomous_dragon', 'volcanic_dragon',
     ]);
     for (const id of DRAGON_BREATH) expect(card(id).sub, id).toBe('dragon');
-    // 灵能战斗前喷吐的是技巧龙
+    // 灵能战斗前喷吐的是智力龙
     for (const id of DRAGON_BREATH.filter((x) => card(x).text.includes('灵能战斗之前'))) expect(card(id).craft, id).toBeDefined();
     expect(card('gilded_dragon').text).toContain('灵能战斗之前'); // FAQ 勘误
     expect(Object.values(DRAGON_KING_BOOST).length).toBe(6);
@@ -191,7 +191,7 @@ describe('dragon expansion', () => {
     expect(DRAGON_REVEALED_ONLY.sort()).toEqual(['end_domain_of_dragons', 'end_dragon_slayers']);
     expect(DRAGON_HIDDEN_ONLY).toEqual([]);
     expect(Object.keys(DRAGON_ENDING_USES).sort()).toEqual(endings.map((c) => c.id).sort());
-    expect(card('end_dragon_king').text).toContain(`力量 ${DRAGON_KING_ENDING_STATS.str}，技巧 ${DRAGON_KING_ENDING_STATS.craft}，生命 ${DRAGON_KING_ENDING_STATS.lives}`);
+    expect(card('end_dragon_king').text).toContain(`力量 ${DRAGON_KING_ENDING_STATS.str}，智力 ${DRAGON_KING_ENDING_STATS.craft}，生命 ${DRAGON_KING_ENDING_STATS.lives}`);
     for (const l of DRACONIC_LORDS) expect(card('end_domain_of_dragons').text).toContain(`${l.name}牌堆`);
   });
 
@@ -214,7 +214,7 @@ describe('dragon expansion', () => {
     for (const id of DRAGON_REALM_SCALING) expect(DRAGON_REALM_SPACES.find((x) => x.id === id)!.text, id).toContain('所有龙主卡上每有 1 枚龙鳞');
     const sp = (k: string) => DRAGON_REALM_SPACES.find((x) => x.kind === k)!;
     expect(sp('dr_mines').text).toContain('减去你的力量');
-    expect(sp('dr_crypt').text).toContain('减去你的技巧');
+    expect(sp('dr_crypt').text).toContain('减去你的智力');
     expect(sp('dr_mines').text).toContain(`4–5）${main.get('m12')!.name}；6 及以上）${main.get('o6')!.name}`);
     expect(sp('dr_crypt').text).toContain(`4–5）${main.get('m4')!.name}；6 及以上）${main.get('o2')!.name}`);
     for (const [k, base] of Object.entries(DRAGON_REALM_ALIAS)) expect(main.get(INNER.find((id) => main.get(id)!.kind === base)!)!.id).toBe(DRAGON_REALM_SPACES.find((x) => x.kind === k)!.id);

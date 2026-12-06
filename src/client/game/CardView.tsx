@@ -23,7 +23,7 @@ export function typeLine(id: string) {
 export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?: 'sm' | 'md' | 'lg'; extra?: string; fixed?: boolean }) {
   const d = CARD[id];
   if (!d) return null;
-  const stat = d.str !== undefined ? { k: '力量', v: d.str } : d.craft !== undefined ? { k: '技巧', v: d.craft } : null;
+  const stat = d.str !== undefined ? { k: '力量', v: d.str } : d.craft !== undefined ? { k: '智力', v: d.craft } : null;
   // 卡牌文字里的术语：整张牌只标第一次
   const seen = new Set<string>();
   return (
@@ -84,7 +84,7 @@ export function CharacterCard({ id, fixed, art }: { id: string; fixed?: boolean;
       </div>
       <div class="char-stats">
         <span class="st-str">力量 {c.str}</span>
-        <span class="st-craft">技巧 {c.craft}</span>
+        <span class="st-craft">智力 {c.craft}</span>
         <span class="st-life">生命 {c.life}</span>
         <span class="st-fate">命运 {c.fate}</span>
         <AlignBadge a={c.align} small />

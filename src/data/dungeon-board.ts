@@ -16,13 +16,13 @@ const KINDS: Record<string, { name: string; en: string; text: string; draw?: num
   guard_room: { name: '守卫室', en: 'Guard Room', text: '贿赂守卫：付 2 金币，否则遭到力量 5 的守卫攻击。' },
   cell: { name: '牢房', en: 'Cell', text: '失去 1 名随从：你必须把 1 名随从留在牢房。若这里已有随从，你可以带走其中 1 名。' },
   kitchen: { name: '厨房', en: 'Kitchen', text: '你可以掷 1 颗骰吃东西：1）中毒，失去 1 条生命；2–3）真好吃！；4–5）治疗 1 条生命；6）治疗 2 条生命。' },
-  torture_chamber: { name: '刑讯室', en: 'Torture Chamber', text: '向刑讯者付钱：付 1 金币，或失去 1 点力量或技巧。' },
+  torture_chamber: { name: '刑讯室', en: 'Torture Chamber', text: '向刑讯者付钱：付 1 金币，或失去 1 点力量或智力。' },
   hall_of_darkness: { name: '黑暗大厅', en: 'Hall of Darkness', text: '步入黑暗：下一回合不正常移动，改为掷 1 颗骰：1）后退 3 格；2）后退 2 格；3）后退 1 格；4）前进 1 格；5）前进 2 格；6）前进 3 格。' },
   monster_pit: { name: '怪物坑', en: 'Monster Pit', text: '抽牌（掷 1 颗骰决定张数）：1）1 张；2–3）2 张；4–5）3 张；6）1、2 或 3 张任选。若此格已有牌，只需补足到掷出的张数。' },
   summoning_circle: { name: '召唤法阵', en: 'Summoning Circle', text: '召唤敌人：把地下城里离这里最近的敌人移到这一格（距离相同时由你选）。地下城里没有敌人时，改为抽 1 张牌。' },
   treasure_chamber: {
     name: '宝藏室', en: 'Treasure Chamber',
-    text: '与黑暗领主战斗：黑暗领主力量 12、技巧 12，可选战斗或灵能战斗，不能回避。若你获胜，获得 1 张宝藏牌。不论胜负，用你的攻击点数减去领主的攻击点数，决定你出现在哪里：0 或更少）峭壁；1）森林；2）深渊；3）诅咒林地；4）术士洞穴；5）神殿；6）威能之门；7）危难平原；8+）谕令王冠。',
+    text: '与黑暗领主战斗：黑暗领主力量 12、智力 12，可选战斗或灵能战斗，不能回避。若你获胜，获得 1 张宝藏牌。不论胜负，用你的攻击点数减去领主的攻击点数，决定你出现在哪里：0 或更少）峭壁；1）森林；2）深渊；3）诅咒林地；4）术士洞穴；5）神殿；6）威能之门；7）危难平原；8+）谕令王冠。',
   },
 };
 

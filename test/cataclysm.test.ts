@@ -261,7 +261,7 @@ describe('cataclysm expansion', () => {
     expect(CATACLYSM_BRIDGE).toEqual(BRIDGE);
     expect(CATACLYSM_PORTAL).toBe(PORTAL);
     expect([cxEn(CATACLYSM_BRIDGE.outer), cxEn(CATACLYSM_BRIDGE.middle)]).toEqual(['Sentinel', 'Woods']);
-    expect(CX.get('o4')!.text).toContain(`力量 ${CATACLYSM_SENTINEL.str} 或技巧 ${CATACLYSM_SENTINEL.craft}`);
+    expect(CX.get('o4')!.text).toContain(`力量 ${CATACLYSM_SENTINEL.str} 或智力 ${CATACLYSM_SENTINEL.craft}`);
     expect(CX.get('m0')!.text).toContain('未完成的术士任务');
     // 遗物：废墟 2 张；放出去的总数要给拾荒者留 5 张
     expect(CATACLYSM_REMNANT_SPACES.o20).toBe(2);

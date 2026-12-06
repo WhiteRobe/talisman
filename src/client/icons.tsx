@@ -60,7 +60,7 @@ const ICON_DEFS: Record<string, [string, string]> = {
 <rect x="7" y="9" width="18.5" height="14.5" rx="4.5" ${F('steel')} ${O}/>
 ${[7, 11.6, 16.2, 20.8].map((x) => `<rect x="${x}" y="5.5" width="4.7" height="9.5" rx="2.35" ${F('steel')} ${O1}/><rect x="${x + 0.9}" y="6.4" width="2.9" height="2.6" rx="1" ${F('blood')}/>`).join('')}
 <rect x="6.5" y="15" width="13" height="5.2" rx="2.6" ${F('steel')} ${O1}/>${HL('M8.5 16.4h8')}${HL('M23.8 12v8', .8)}`],
-  craft: ['技巧', `<polygon points="${star(16, 16, 14, 4.2, 4)}" ${F('azure')} ${O}/><polygon points="${star(16, 16, 9, 2.4, 4)}" fill="#e8f6ff" opacity=".55"/><circle cx="16" cy="16" r="2.1" fill="#fff"/>
+  craft: ['智力', `<polygon points="${star(16, 16, 14, 4.2, 4)}" ${F('azure')} ${O}/><polygon points="${star(16, 16, 9, 2.4, 4)}" fill="#e8f6ff" opacity=".55"/><circle cx="16" cy="16" r="2.1" fill="#fff"/>
 <polygon points="${star(25.5, 6.5, 3.4, 1.1, 4)}" ${F('gold')} ${O1}/><polygon points="${star(6.5, 25.5, 2.4, .8, 4)}" ${F('gold')} ${O1}/>`],
   life: ['生命', `<path d="M16 28.5C9 23.5 3.5 18.8 3.5 12.2 3.5 8 6.6 5 10.4 5c2.5 0 4.4 1.3 5.6 3.2C17.2 6.3 19.1 5 21.6 5c3.8 0 6.9 3 6.9 7.2 0 6.6-5.5 11.3-12.5 16.3z" ${F('blood')} ${O}/>${HL('M7.6 11.2c.3-2 1.7-3.2 3.4-3.2', 1.6)}${HL('M21.5 8.4c1.4.1 2.6.9 3.2 2.2', .8)}`],
   fate: ['命运', `<polygon points="${star(16, 16.5, 14, 6, 5)}" ${F('arcane')} ${O}/>${HL('M16 7.5l2.3 4.8 4.8.6')}<circle cx="16" cy="16.5" r="1.8" fill="#fff" opacity=".85"/>`],
@@ -307,7 +307,7 @@ export function optIconName(label: string, isSpace: boolean, tag: string): strin
   if (/金币/.test(t)) return 'gold';
   if (/生命/.test(t)) return 'life';
   if (/力量/.test(t)) return 'str';
-  if (/技巧/.test(t)) return 'craft';
+  if (/智力/.test(t)) return 'craft';
   if (tag === 'reward') return 'reward';
   return 'misc';
 }

@@ -67,7 +67,7 @@ const DUNGEON: CardDef[] = [
   event('fire', '火灾', 'Fire', '一场大火肆虐，烧毁本区域内某一类的所有牌。掷 1 颗骰：（1–2）地点牌（3–4）怪客牌（5–6）敌人牌。随后大火熄灭，置入弃牌堆。'),
   event('green_mist', '绿雾', 'Green Mist', '一股诡异的雾气腐蚀了你的全部装备。弃掉你所有的盔甲和武器。随后绿雾消散，置入弃牌堆。'),
   event('lone_dwarf', '独行矮人', 'Lone Dwarf', '掷 1 颗骰决定他对你的反应：（1）以力量 4 攻击你（2）后退 2 格（3）失去 1 金币（4）获得 1 金币（5）前进 2 格（6）成为你的随从；在宝藏室时你的结果 +2。'),
-  event('magic_mirror', '魔镜', 'Magic Mirror', '获得 1 个法术（若技巧允许）。随后魔镜碎裂，置入弃牌堆。'),
+  event('magic_mirror', '魔镜', 'Magic Mirror', '获得 1 个法术（若智力允许）。随后魔镜碎裂，置入弃牌堆。'),
   event('sliding_walls', '移墙', 'Sliding Walls', '天花板和墙壁开始向你挤压过来。掷 2 颗骰：若点数不高于你的力量，你撑住了墙壁，安然无恙；若高于你的力量，你失去 1 条生命。'),
   event('trap_door_d', '活板门', 'Trap Door', TRAP_DOOR),
 
@@ -98,7 +98,7 @@ const DUNGEON: CardDef[] = [
   enemy('goblin_marauders_5', '哥布林掠夺队', 'Goblin Marauders', 'monster', 1, 5, '哥布林掠夺队正在席卷这一带。它们会留在这里，直到被杀死。'),
   enemy('goblin_marauders_7', '哥布林掠夺队', 'Goblin Marauders', 'monster', 1, 7, '哥布林掠夺队正在席卷这一带。它们会留在这里，直到被杀死。'),
   enemy('goblin_marauders_9', '哥布林掠夺队', 'Goblin Marauders', 'monster', 1, 9, '哥布林掠夺队正在席卷这一带。它们会留在这里，直到被杀死。'),
-  enemy('goblin_sniper', '哥布林狙击手', 'Goblin Sniper', 'monster', 2, 2, `一名哥布林狙击手潜伏在黑暗中。掷 1 颗骰：若点数高于你的技巧，你不能为你的攻击掷骰。${REMAIN}`),
+  enemy('goblin_sniper', '哥布林狙击手', 'Goblin Sniper', 'monster', 2, 2, `一名哥布林狙击手潜伏在黑暗中。掷 1 颗骰：若点数高于你的智力，你不能为你的攻击掷骰。${REMAIN}`),
   enemy('goblin_trapsmith_d', '哥布林陷阱匠', 'Goblin Trapsmith', 'monster', 1, 1, `哥布林陷阱匠用网罗缠住猎物。你的攻击要多掷 1 颗骰，取较低的点数。${REMAIN}`),
   enemy('goblin_tunneler', '哥布林掘洞者', 'Goblin Tunneler', 'monster', 2, 4, `一只哥布林掘洞者正在这一带干它最拿手的事——挖地道。${REMAIN}若你杀死它，在你的下一回合，你可以不进行正常移动，改为移到地下城中的任意一个隧道格。`),
   enemy('hobgoblin_d', '大地精', 'Hobgoblin', 'monster', 1, 3, `一只残暴的大地精正在这一带潜行。${REMAIN}`),
@@ -108,7 +108,7 @@ const DUNGEON: CardDef[] = [
   enemy('dark_acolyte', '黑暗侍僧', 'Dark Acolyte', 'cultist', 2, 2, `一名黑暗侍僧正在这一带举行邪恶的仪式。${HE_REMAINS}`),
   enemy('servant_of_darkness', '黑暗仆从', 'Servant of Darkness', 'cultist', 2, 3, `黑暗领主的一名仆从以主人之名占据了这一带。${HE_REMAINS}`),
   enemy('soulbinder', '缚魂者', 'Soulbinder', 'cultist', 2, 2, `缚魂者会留在这里，直到被杀死。与缚魂者战斗时，你不能花费命运重掷。`),
-  enemy('vassal_of_darkness', '黑暗附庸', 'Vassal of Darkness', 'cultist', 2, 0, `若你是邪恶阵营，黑暗附庸的技巧为 3；中立为 6；善良为 9。若你杀死它，获得 1 点技巧，但必须把它弃掉，不能作为战利品保留。${REMAIN}`),
+  enemy('vassal_of_darkness', '黑暗附庸', 'Vassal of Darkness', 'cultist', 2, 0, `若你是邪恶阵营，黑暗附庸的智力为 3；中立为 6；善良为 9。若你杀死它，获得 1 点智力，但必须把它弃掉，不能作为战利品保留。${REMAIN}`),
   // ---- 敌人：灵体（25） ----
   enemy('blight_haunt', '疫病怨灵', 'Blight Haunt', 'spirit', 2, 5, '疫病怨灵出现在（掷 1 颗骰）：（1）本格（2）废墟（3）地牢入口（4）牢房（5）怪物坑（6）诅咒林地。它会留在该格，直到被杀死。'),
   enemy('crypt_keeper_d', '守墓人', 'Crypt Keeper', 'spirit', 1, 5, `若你杀死守墓人，可以搜寻他的墓穴：抽取地下城牌堆顶的 5 张牌，从中拿走 1 件你选择的物品，弃掉其余的牌。${REMAIN}`),
@@ -117,7 +117,7 @@ const DUNGEON: CardDef[] = [
   enemy('lesser_demon_d', '次级恶魔', 'Lesser Demon', 'spirit', 1, 7, `一名邪恶的爪牙被派来在这一带潜行。${REMAIN}`),
   enemy('dungeon_nightmare', '梦魇', 'Nightmare', 'spirit', 2, 6, `一匹烈焰战马在这一带出没。${REMAIN}`),
   enemy('phantom_hound', '幽灵猎犬', 'Phantom Hound', 'spirit', 2, 4, `一只幽灵猎犬正在这一带狩猎。${REMAIN}`),
-  enemy('rune_dancer', '符文舞者', 'Rune Dancer', 'spirit', 2, 6, '一名符文舞者正在这一带编织她的魅惑之术。她会留在这里，直到被杀死。若你杀死她，可以获得法术，直到达到你的技巧所允许的数量。'),
+  enemy('rune_dancer', '符文舞者', 'Rune Dancer', 'spirit', 2, 6, '一名符文舞者正在这一带编织她的魅惑之术。她会留在这里，直到被杀死。若你杀死她，可以获得法术，直到达到你的智力所允许的数量。'),
   enemy('shadow_d', '暗影', 'Shadow', 'spirit', 1, 2, `一道暗影潜伏在这一带的黑暗角落里。${REMAIN}`),
   enemy('shadow_stalker', '暗影潜猎者', 'Shadow Stalker', 'spirit', 2, 5, `一个暗影潜猎者正在这一带悄无声息地搜寻猎物。${REMAIN}`),
   enemy('spirit_of_vengeance', '复仇之魂', 'Spirit of Vengeance', 'spirit', 1, 3, '若你落败，除失去 1 条生命外，还要收复仇之魂为随从。它作为你的随从时，每当你停在有其他角色的格子，就必须攻击他。若你获胜，可以强迫他收下复仇之魂，代替你通常的奖励。'),
@@ -135,16 +135,16 @@ const DUNGEON: CardDef[] = [
 
   // ---- 随从（6） ----
   follower('faithful_hound', '忠犬', 'Faithful Hound', '忠犬可以以力量 3 代替你作战。若忠犬战胜生物，该生物被杀死；若战胜角色，该角色失去 1 条生命。若忠犬打成平局，你的回合立即结束；若忠犬落败，它还会被杀死。被杀死的敌人可以作为战利品保留。'),
-  follower('holy_avenger', '圣复仇者', 'Holy Avenger', '邪恶角色不能拥有圣复仇者。每当你停在有邪恶角色的格子，必须攻击他，并将攻击点数 +3。若你获胜，除通常的奖励外，再获得 1 点力量和 1 点技巧。随后圣复仇者升天而去，置入弃牌堆。', { mods: { forbid: 'evil' } }),
+  follower('holy_avenger', '圣复仇者', 'Holy Avenger', '邪恶角色不能拥有圣复仇者。每当你停在有邪恶角色的格子，必须攻击他，并将攻击点数 +3。若你获胜，除通常的奖励外，再获得 1 点力量和 1 点智力。随后圣复仇者升天而去，置入弃牌堆。', { mods: { forbid: 'evil' } }),
   follower('hunchback', '驼背人', 'Hunchback', '移动时，你可以移动不超过骰子点数的任意格数，而不必走满点数。你离开地下城时必须弃掉驼背人。'),
   follower('miner', '矿工', 'Miner', '若你付给矿工 1 金币，他可以为你额外携带 4 件物品；若你不付钱，他就离开，置入弃牌堆。若你失去矿工，必须把多出的物品（由你选择）留在你所在的格子上。', { mods: { capacity: 4 } }),
   follower('tunnel_fighter', '隧道斗士', 'Tunnel Fighter', '战斗中你的力量 +1。在地下城中战斗时，力量改为 +3。', { mods: { battle: 1 } }),
-  follower('wise_man', '智者', 'Wise Man', '你的技巧 +1。若另一名角色遭遇你，智者会投奔他，除非你回避了该角色。', { mods: { craft: 1 } }),
+  follower('wise_man', '智者', 'Wise Man', '你的智力 +1。若另一名角色遭遇你，智者会投奔他，除非你回避了该角色。', { mods: { craft: 1 } }),
 
   // ---- 物品（10 张） ----
   object('casket_d', '宝匣', 'Casket', 1, '你可以掷 1 颗骰看看宝匣里有什么：（1–2）毒针，失去 1 条生命（3）毒气陷阱，失去下一回合（4）获得 2 金币（5）获得 1 个法术（6）获得 1 张护符。随后宝匣碎裂，置入弃牌堆。'),
-  object('chest', '箱子', 'Chest', 1, '若你想打开箱子，掷 1 颗骰：若点数不高于你的技巧，获得 3 金币；若高于你的技巧，你被毒针扎到，失去 1 条生命。随后箱子碎裂，置入弃牌堆。'),
-  object('oaths_of_vengeance', '复仇誓约', 'Oaths of Vengeance', 1, '在地下城中战斗时，复仇誓约使你的力量 +2；在地下城中灵能战斗时，复仇誓约使你的技巧 +2。'),
+  object('chest', '箱子', 'Chest', 1, '若你想打开箱子，掷 1 颗骰：若点数不高于你的智力，获得 3 金币；若高于你的智力，你被毒针扎到，失去 1 条生命。随后箱子碎裂，置入弃牌堆。'),
+  object('oaths_of_vengeance', '复仇誓约', 'Oaths of Vengeance', 1, '在地下城中战斗时，复仇誓约使你的力量 +2；在地下城中灵能战斗时，复仇誓约使你的智力 +2。'),
   object('three_bags_of_gold', '三袋金币', 'Three Bags of Gold', 1, '立即兑换为 3 金币，然后将此牌置入弃牌堆。'),
   object('torch', '火把', 'Torch', 2, '在地下城中，你可以为移动掷 2 颗骰，选择其中一个点数。'),
   object('two_bags_of_gold_d', '两袋金币', 'Two Bags of Gold', 3, '立即兑换为 2 金币，然后将此牌置入弃牌堆。'),
@@ -154,10 +154,10 @@ const DUNGEON: CardDef[] = [
   magic('amulet_of_speed', '迅捷护符', 'Amulet of Speed', '每当你的移动骰掷出 1，可以重掷。若你的移动骰掷出 6，可以弃掉迅捷护符，传送到同一区域内任意其他格。'),
   magic('anointed_robe', '圣油长袍', 'Anointed Robe', '邪恶角色不能持有圣油长袍。每当你使用盔甲掷骰防止失去生命时，可以将点数 +1。祈祷掷骰后，你可以将点数 +1。', { mods: { forbid: 'evil' } }),
   magic('blood_stone', '血石', 'Blood Stone', '若你有 2 条或以上的生命，可以在你的回合中失去 1 条生命，然后掷 1 颗骰：（1）血石碎裂，置入弃牌堆（2）失去 1 条生命（3）恢复 1 条生命（4）获得 1 点命运（5–6）获得 1 个法术。每回合只能使用一次血石。'),
-  magic('book_of_diablerie', '魔道之书', 'Book of Diablerie', '善良角色不能持有魔道之书。魔道之书使你的技巧 +2。在你的回合中，你可以弃掉 1 名随从，获得 1 个法术（若技巧允许）；每回合只能这样做一次。', { mods: { forbid: 'good', craft: 2 } }),
-  magic('crystal_of_power', '力量水晶', 'Crystal of Power', '灵能战斗中，力量水晶使你的技巧 +2。', { mods: { psychic: 2 } }),
+  magic('book_of_diablerie', '魔道之书', 'Book of Diablerie', '善良角色不能持有魔道之书。魔道之书使你的智力 +2。在你的回合中，你可以弃掉 1 名随从，获得 1 个法术（若智力允许）；每回合只能这样做一次。', { mods: { forbid: 'good', craft: 2 } }),
+  magic('crystal_of_power', '力量水晶', 'Crystal of Power', '灵能战斗中，力量水晶使你的智力 +2。', { mods: { psychic: 2 } }),
   magic('elixir_of_rage', '狂怒药剂', 'Elixir of Rage', ELIXIR3('力量')),
-  magic('elixir_of_wrath', '盛怒药剂', 'Elixir of Wrath', ELIXIR3('技巧')),
+  magic('elixir_of_wrath', '盛怒药剂', 'Elixir of Wrath', ELIXIR3('智力')),
   magic('gauntlet_of_might', '力量护手', 'Gauntlet of Might', '战斗中，力量护手使你的力量 +2。', { mods: { battle: 2 } }),
   magic('goblin_slayer', '屠哥布林者', 'Goblin Slayer', '战斗中你的力量 +1。与标题含“哥布林”或“大地精”的敌人战斗时，力量改为 +3。', { sub: 'weapon', mods: { battle: 1 } }),
   magic('gold_seeker', '寻金器', 'Gold Seeker', '每当你兑换任何金币袋牌，额外获得 2 金币。你可以在废墟弃掉寻金器，获得 3 金币。'),
@@ -172,7 +172,7 @@ const DUNGEON: CardDef[] = [
   place('rune_gate_d', '符文门', 'Rune Gate', RUNE_GATE),
   place('secret_passage', '密道', 'Secret Passage', '密道将留在这里直到游戏结束。你可以选择穿过密道，掷 1 颗骰决定你从哪里出来：（1）地牢入口（2）守卫室（3）图书馆（4）牢房（5）厨房（6）宝藏室。'),
   place('snake_pit', '蛇坑', 'Snake Pit', '蛇坑将留在这里直到游戏结束。掷 1 颗骰：若点数高于你的力量，你掉进蛇坑，弃掉 1 名随从或失去 1 条生命；若不高于你的力量，你安然越过蛇坑。'),
-  place('tinker_forge', '匠人熔炉', 'Tinker Forge', '匠人熔炉将留在这里直到游戏结束。获得 3 金币；但若你的技巧低于 5，失去下一回合。'),
+  place('tinker_forge', '匠人熔炉', 'Tinker Forge', '匠人熔炉将留在这里直到游戏结束。获得 3 金币；但若你的智力低于 5，失去下一回合。'),
 ];
 
 // ======================= 冒险牌（10 张，带地牢图标） =======================
@@ -193,14 +193,14 @@ function treasure(id: string, name: string, en: string, text: string, opt: Opt =
 const TREASURES: CardDef[] = [
   treasure('aegis', '神盾', 'Aegis', '若你的攻击点数低于对手，可以使用神盾：掷 1 颗骰，（1–3）你照常输掉这次攻击（4–6）你没有输掉，此次攻击改为平局。', { sub: 'armour' }),
   treasure('bag_of_holding', '次元袋', 'Bag of Holding', '次元袋可以为你额外携带 8 件物品。若你在攻击中落败，胜者不能拿走次元袋或其中的物品；任何角色的特殊能力或法术也都不能拿走它们。若你失去次元袋，其中的物品也一并失去。', { mods: { capacity: 8 } }),
-  treasure('book_of_lore', '学识之书', 'Book of Lore', '你的技巧 +1。在你的回合开始时，你可以获得 1 个法术（若技巧允许）。', { mods: { craft: 1 } }),
+  treasure('book_of_lore', '学识之书', 'Book of Lore', '你的智力 +1。在你的回合开始时，你可以获得 1 个法术（若智力允许）。', { mods: { craft: 1 } }),
   treasure('cloak_of_feathers', '羽衣', 'Cloak of Feathers', '每当你花费 1 点命运重掷移动骰，可以补回 1 点命运。你可以不进行正常移动，改为弃掉羽衣，传送到同一区域内任意一格。'),
   treasure('clockwork_owl', '发条猫头鹰', 'Clockwork Owl', '移动时，你可以移动不超过骰子点数的任意格数，而不必走满点数。'),
   treasure('elixir_of_life', '生命药剂', 'Elixir of Life', '每当你失去 1 条生命，可以饮用生命药剂：掷 1 颗骰，（1）药剂流尽，置入弃牌堆（2）失去 1 条生命（3）无事发生（4–5）恢复 1 条生命（6）恢复 2 条生命。'),
   treasure('orb_of_prophecy', '预言宝珠', 'Orb of Prophecy', '每当你抽取冒险牌时，可以比要求多抽 1 张，然后必须弃掉其中一张你不想遭遇的牌。'),
   treasure('talisman_t', '护符', 'Talisman', TALISMAN),
-  treasure('totem_staff', '图腾杖', 'Totem Staff', '你可以比技巧允许的数量多持有 1 个法术。在你的回合中，你可以弃掉 1 张战利品，恢复至多 2 条生命；每回合只能这样做一次。'),
-  treasure('wand_of_dragonfire', '龙焰魔杖', 'Wand of Dragonfire', '当你即将与角色或生物战斗时，可以使用龙焰魔杖：掷 1 颗骰并加上你的技巧。若总值高于对方角色的力量，他失去 1 条生命；若总值高于对方生物的力量，它被杀死。以此方式杀死的敌人不能作为战利品保留。'),
+  treasure('totem_staff', '图腾杖', 'Totem Staff', '你可以比智力允许的数量多持有 1 个法术。在你的回合中，你可以弃掉 1 张战利品，恢复至多 2 条生命；每回合只能这样做一次。'),
+  treasure('wand_of_dragonfire', '龙焰魔杖', 'Wand of Dragonfire', '当你即将与角色或生物战斗时，可以使用龙焰魔杖：掷 1 颗骰并加上你的智力。若总值高于对方角色的力量，他失去 1 条生命；若总值高于对方生物的力量，它被杀死。以此方式杀死的敌人不能作为战利品保留。'),
 ];
 
 // ======================= 法术牌（12 种 / 20 张） =======================
@@ -212,7 +212,7 @@ const START = '在你的回合开始、移动之前施放';
 const SELF_START = '在你的回合开始时对自己施放';
 
 const SPELLS: CardDef[] = [
-  spell('spell_craft', '技巧', 'Craft', 2, SELF_START, '获得 1 点技巧。'),
+  spell('spell_craft', '智力', 'Craft', 2, SELF_START, '获得 1 点智力。'),
   spell('spell_strength', '力量', 'Strength', 2, SELF_START, '获得 1 点力量。'),
   spell('divine_intervention', '神助', 'Divine Intervention', 2, '在你于战斗或灵能战斗中落败时施放', '此次攻击改为平局。'),
   spell('finger_of_death', '死亡之指', 'Finger of Death', 1, '对你即将与之战斗的角色或生物施放', '若目标是角色，他失去 2 条生命；若目标是生物，它被杀死。被杀死的敌人可以作为战利品保留。'),

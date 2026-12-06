@@ -64,7 +64,7 @@ describe('龙：逐张核对', () => {
     p.spells.push({ uid: 9003, id: 'healing' });
     p.tokens = { scale_varthrax: 3, scale_cadorus: 3, scale_grilipus: 3 };
     fixDice(g, [5, 1, 6]); // 龙王表 5、攻击骰 1、龙王 6
-    const r = drive(g, REG.ending.end_dragon_king.crownTurn!(g, p), (d) => (d.prompt.includes('力量还是技巧') ? 'str' : roll(d)));
+    const r = drive(g, REG.ending.end_dragon_king.crownTurn!(g, p), (d) => (d.prompt.includes('力量还是智力') ? 'str' : roll(d)));
     expect((r.thrown as Error)?.constructor?.name).toBe('EndTurn');
     expect(p.lives).toBe(4);
     expect([p.followers.length, p.objects.length, p.spells.length]).toEqual([1, 1, 1]);
@@ -78,7 +78,7 @@ describe('龙：逐张核对', () => {
     p.space = 'crown';
     p.str = 12 - strength(g.s, p, { battle: true }) - 4; // 攻击基数 8
     fixDice(g, [6, 6, 1, 1, 6]); // 5–6：赢一次（6 对 1），再战落败（1 对 6）
-    drive(g, REG.ending.end_dragon_king.crownTurn!(g, p), (d) => (d.prompt.includes('力量还是技巧') ? 'str' : roll(d)));
+    drive(g, REG.ending.end_dragon_king.crownTurn!(g, p), (d) => (d.prompt.includes('力量还是智力') ? 'str' : roll(d)));
     expect(g.s.ext.endKingLives).toBe(4);
     p.space = 'o1';
     drive(g, REG.ending.end_dragon_king.turnStart!(g, p));
@@ -114,7 +114,7 @@ describe('龙：逐张核对', () => {
     reset(g);
     const p = g.s.players[0];
     p.char = 'fire_wizard';
-    fixDice(g, [1, 2]); // 炎爆 1 + 技巧 4 = 5 ≤ 8；青铜龙掷 2
+    fixDice(g, [1, 2]); // 炎爆 1 + 智力 4 = 5 ≤ 8；青铜龙掷 2
     fightHere(g, 'bronze_dragon_g', false, (d) => (d.tag === 'fight' ? (d.options.some((o) => o.v === 'dg:blast') ? 'dg:blast' : 'roll') : undefined));
     const f = lastFight(g);
     expect((f.a.roll ?? []).filter((x) => x > 0)).toEqual([]);
@@ -227,7 +227,7 @@ describe('龙：逐张核对', () => {
     expect(g.s.ext.dscales).toEqual({ o2: 'varthrax' });
   });
 
-  it('飞龙法杖只能奴役有力量的龙，支配王冠只能奴役有技巧的龙', () => {
+  it('飞龙法杖只能奴役有力量的龙，支配王冠只能奴役有智力的龙', () => {
     const g = ready();
     reset(g);
     const p = g.s.players[0];

@@ -278,11 +278,11 @@ export function* relocate(g: Game, p: Player, c: CardInst): Gen<boolean> {
   return true;
 }
 
-/** 许愿：法术、金币、力量、技巧、生命、命运各 1，或传送到本区域任意一格 */
+/** 许愿：法术、金币、力量、智力、生命、命运各 1，或传送到本区域任意一格 */
 export function* wish(g: Game, p: Player, who: string): Gen {
   const opts: Option[] = [
     { v: 'str', label: '获得 1 点力量', rate: 0.7 },
-    { v: 'craft', label: '获得 1 点技巧', rate: 0.65 },
+    { v: 'craft', label: '获得 1 点智力', rate: 0.65 },
     { v: 'life', label: '获得 1 条生命', rate: p.lives <= 2 ? 0.8 : 0.5 },
     { v: 'fate', label: '获得 1 点命运', rate: 0.3 },
     { v: 'gold', label: '获得 1 金币', rate: 0.3 },
@@ -440,7 +440,7 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
     case 'maze':
       if (isChar(p, 'dwarf')) return;
       if (craft(s, p) < 5) {
-        g.log(`${p.name} 技巧不到 5，在迷宫里迷了路`);
+        g.log(`${p.name} 智力不到 5，在迷宫里迷了路`);
         yield* missTurn(g, p, s.spaces[p.space].cards.some((x) => x !== c && CARD[x.id].type === 'place'));
       }
       return;

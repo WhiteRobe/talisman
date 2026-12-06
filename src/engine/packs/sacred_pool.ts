@@ -220,15 +220,15 @@ function* mendicant(g: Game, p: Player, sum: number, where: string): Gen<number>
   return sum + v;
 }
 
-/** 心智衰弱：直到回合结束技巧 -3（角色不低于技巧值） */
+/** 心智衰弱：直到回合结束智力 -3（角色不低于智力值） */
 const feebleAmount = (g: Game, t: Player) => Math.min(3, Math.max(0, craft(g.s, t) - craftValue(t)));
 function feeble(g: Game, t: Player) {
   const k = feebleAmount(g, t);
-  if (k <= 0) return void g.log(`${t.name} 的技巧已经不能再降低了`, { seat: t.seat });
+  if (k <= 0) return void g.log(`${t.name} 的智力已经不能再降低了`, { seat: t.seat });
   t.boostCraft = (t.boostCraft ?? 0) - k;
   const map = (g.s.ext.feeble ??= {}) as Record<number, number>;
   map[t.seat] = (map[t.seat] ?? 0) + k;
-  g.log(`${t.name} 心智衰弱，本回合技巧 -${k}`, { kind: 'warn', seat: t.seat });
+  g.log(`${t.name} 心智衰弱，本回合智力 -${k}`, { kind: 'warn', seat: t.seat });
 }
 
 /** 小漩涡：这一格能扫掉多少（别人的法术为正，自己的为负） */
@@ -306,7 +306,7 @@ function* wish(g: Game, p: Player, who: string): Gen {
   const v = yield* g.ask(p.seat, 'choice', `${who}：许什么愿？`, [
     { v: 'spell', label: '1 个法术', rate: p.spells.length < spellLimit(g.s, p) ? 0.5 : -1 },
     { v: 'str', label: '1 点力量', rate: 0.7 },
-    { v: 'craft', label: '1 点技巧', rate: 0.65 },
+    { v: 'craft', label: '1 点智力', rate: 0.65 },
     { v: 'gold', label: '1 金币', rate: 0.1 },
     { v: 'life', label: '1 条生命', rate: 0.4 },
     { v: 'fate', label: '1 点命运', rate: 0.3 },
@@ -333,7 +333,7 @@ const COLLECTORS: Record<string, { payers: Alignment[]; receiver: Alignment; wha
 };
 const WHAT_ZH = { fate: '点命运', gold: '金币', life: '条生命' };
 
-/** 恶魔领主结局：王冠上的连战（技巧 12、4 条命） */
+/** 恶魔领主结局：王冠上的连战（智力 12、4 条命） */
 function* demonLord(g: Game, p: Player): Gen {
   let lives = (g.s.ext.demonLives as number | undefined) ?? 4;
   while (lives > 0 && alive(p)) {
@@ -387,7 +387,7 @@ register({
   ending: {
     end_demon_lord: {
       id: 'end_demon_lord', pack: 'sacred_pool', name: '恶魔领主',
-      text: '王冠上的角色必须用技巧攻击恶魔领主（技巧 12、4 条生命），每赢一次夺走他 1 条生命，然后接着打；落败或平手就结束回合，下回合继续。夺走他最后一条生命的角色获胜。王冠上没人时他回满生命；有人在王冠上时，其他人不能穿过威能之门。',
+      text: '王冠上的角色必须用智力攻击恶魔领主（智力 12、4 条生命），每赢一次夺走他 1 条生命，然后接着打；落败或平手就结束回合，下回合继续。夺走他最后一条生命的角色获胜。王冠上没人时他回满生命；有人在王冠上时，其他人不能穿过威能之门。',
       *turnStart(g) {
         if (!g.living().some((q) => q.space === 'crown') && ((g.s.ext.demonLives as number | undefined) ?? 4) < 4) {
           g.s.ext.demonLives = 4;
@@ -780,7 +780,7 @@ register({
       },
       *battle(g, p, c, foe) {
         if ('seat' in foe) return void feeble(g, foe as Player);
-        g.log(`${(foe as Foe).name} 心智衰弱，技巧 -3`, { seat: p.seat });
+        g.log(`${(foe as Foe).name} 心智衰弱，智力 -3`, { seat: p.seat });
         return { extra: 3 };
       },
     },
@@ -1015,7 +1015,7 @@ register({
         const sword = mu && !banned(foeRule(roll.vs), 'weapon');
         if (roll.psychic && mu && hasObj(p, 'wrathborn_wand') && top() < craftValue(p)) {
           const d = g.d6();
-          g.log(`【怒生魔杖】：${p.name} 的攻击骰 ${top()} 低于技巧，再掷 ${d} 加上`, { kind: 'roll', dice: [d], seat: p.seat });
+          g.log(`【怒生魔杖】：${p.name} 的攻击骰 ${top()} 低于智力，再掷 ${d} 加上`, { kind: 'roll', dice: [d], seat: p.seat });
           roll.mine[roll.mine.indexOf(top())] += d;
         }
         if (!roll.psychic && sword && hasObj(p, 'sword_of_truth') && roll.theirs.length && top() < Math.max(...roll.theirs)) {

@@ -66,7 +66,7 @@ describe('冰霜之地：事件', () => {
 });
 
 describe('冰霜之地：敌人', () => {
-  it('巫妖：牌上的生命标记不加技巧', () => {
+  it('巫妖：牌上的生命标记不加智力', () => {
     const g = newGame();
     const c = g.inst('lich');
     c.n = 2;
@@ -76,7 +76,7 @@ describe('冰霜之地：敌人', () => {
   it('寒颤仙子：只在翻开时逃走，之后照常战斗', () => {
     const g = newGame();
     const p = g.s.players[0];
-    p.craft = 3; // 精灵技巧 4+3
+    p.craft = 3; // 精灵智力 4+3
     const c = g.inst('shiver_nymph');
     g.s.spaces.o1.cards.push(c);
     const first = drive(g, REG.enemy.shiver_nymph.before!(g, p, c, { name: '', value: 2, psychic: true }));
@@ -131,7 +131,7 @@ describe('冰霜之地：物品与地点', () => {
       p.str = 3;
       p.craft = 0;
       p.toad = 0;
-      const r = drive(g, REG.place.transmutor(g, p, c), (d) => (d.prompt.includes('嬗变炉：要不要') ? optWith(d, '把 2 点获得的力量换成技巧') : undefined));
+      const r = drive(g, REG.place.transmutor(g, p, c), (d) => (d.prompt.includes('嬗变炉：要不要') ? optWith(d, '把 2 点获得的力量换成智力') : undefined));
       if (r.asked.some((d) => d.prompt.includes('嬗变炉：要不要'))) {
         expect(p.str).toBe(1);
         expect(p.craft).toBe(2);

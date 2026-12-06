@@ -241,10 +241,10 @@ export function* randomEffect(g: Game, q: Player): Gen {
     else q.str = 0;
     g.log(`${q.name} 失去了所有获得的力量`, { kind: 'loss', seat: q.seat });
   } else if (d === 3) {
-    if (yield* g.fetchSave(q, '失去所有获得的技巧', (q.toad ? q.tCraft : q.craft) * 2)) return;
+    if (yield* g.fetchSave(q, '失去所有获得的智力', (q.toad ? q.tCraft : q.craft) * 2)) return;
     if (q.toad) q.tCraft = 0;
     else q.craft = 0;
-    g.log(`${q.name} 失去了所有获得的技巧`, { kind: 'loss', seat: q.seat });
+    g.log(`${q.name} 失去了所有获得的智力`, { kind: 'loss', seat: q.seat });
     yield* g.fixSpells(q);
   } else if (d === 4) g.loseGold(q, q.gold);
   else if (d === 5) g.gainStr(q, 1);

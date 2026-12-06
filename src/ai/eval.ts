@@ -4,7 +4,7 @@ import { CARDS } from '../data';
 import type { Dist3, GameState, Player } from '../engine/types';
 import { craft, fateValue, hasTalisman, lifeValue, strength } from '../engine/stats';
 
-/** 一点力量 / 技巧值多少（估值的基本单位） */
+/** 一点力量 / 智力值多少（估值的基本单位） */
 export const STAT = 1;
 
 /**
@@ -82,7 +82,7 @@ export function diceOdds(diff: number, myDice = 1, foeRoll = true): Dist3 {
 /** 战斗攻击骰的颗数（战士 2 颗取大） */
 export const attackDice = (p: Player, psychic: boolean) => (!psychic && p.char === 'warrior' ? 2 : 1);
 
-/** 战胜一个力量（技巧）为 v 的生物值多少：战利品攒点数换属性，再加一点清掉威胁的好处 */
+/** 战胜一个力量（智力）为 v 的生物值多少：战利品攒点数换属性，再加一点清掉威胁的好处 */
 export function trophyValue(s: GameState, v: number): number {
   const need = s.options.trophy || 7;
   return 0.12 + (Math.max(0, v) / need) * STAT;

@@ -449,7 +449,7 @@ register({
     *nefarious_vizier(g, p, c) {
       if (p.align === 'good') yield* g.forceCraft(p, 1);
       else if (p.align === 'neutral') {
-        if (yield* g.yesNo(p.seat, '奸邪维齐尔：变成邪恶，还是失去 1 点技巧？', '变成邪恶', '失去 1 点技巧', [0.2, 0])) {
+        if (yield* g.yesNo(p.seat, '奸邪维齐尔：变成邪恶，还是失去 1 点智力？', '变成邪恶', '失去 1 点智力', [0.2, 0])) {
           p.alignTurn = -1;
           g.setAlign(p, 'evil');
         } else yield* g.forceCraft(p, 1);
@@ -552,7 +552,7 @@ register({
       const [d] = yield* g.roll(p, 1, '献祭祈祷', {});
       // “至多”加上战利品的点数：每档结果各给一个选项（加到哪一档由你定）
       const tier = (x: number) => (x <= 3 ? 0 : x <= 5 ? 1 : x <= 7 ? 2 : x <= 9 ? 3 : x <= 11 ? 4 : 5);
-      const TIER = ['无事发生', '获得 1 点命运或 1 条生命', '获得 1 点命运和 1 条生命', '获得 2 点命运和 2 条生命', '获得 3 点命运和 3 条生命', '获得 1 点力量和 1 点技巧'];
+      const TIER = ['无事发生', '获得 1 点命运或 1 条生命', '获得 1 点命运和 1 条生命', '获得 2 点命运和 2 条生命', '获得 3 点命运和 3 条生命', '获得 1 点力量和 1 点智力'];
       const TRATE = [0, 0.3, 0.6, 1, 1.4, 1.2];
       const reach = new Map<number, number>();
       for (let x = d; x <= d + enemyValue(t); x++) if (!reach.has(tier(x))) reach.set(tier(x), x);
@@ -623,7 +623,7 @@ register({
     *house_of_wisdom(g, p) {
       const opts: Option[] = [{ v: 'none', label: '不进去', rate: 0 }];
       if (p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'spell', label: '失去下一回合，抽 1 个法术', rate: 0.2 });
-      if (p.spells.length) opts.push({ v: 'craft', label: '失去下一回合，弃掉 1 个法术换 1 点技巧', rate: 0.3 });
+      if (p.spells.length) opts.push({ v: 'craft', label: '失去下一回合，弃掉 1 个法术换 1 点智力', rate: 0.3 });
       const v = yield* g.ask(p.seat, 'choice', '智慧宫：要不要进去？', opts);
       if (v === 'none') return;
       p.miss++;
@@ -806,13 +806,13 @@ register({
         // 海老人：每回合压掉 1 点属性
         const old = p.followers.find((f) => f.id === 'old_man_of_the_sea');
         if (old) {
-          // 失去 1 点力量还是 1 点技巧由持有者选（都没有标记时改为失去 1 条生命）
+          // 失去 1 点力量还是 1 点智力由持有者选（都没有标记时改为失去 1 条生命）
           const opts: Option[] = [];
           if (p.str > 0) opts.push({ v: 'str', label: '失去 1 点力量', rate: p.spells.length >= spellLimit(g.s, p) ? 0.1 : -0.1 });
-          if (p.craft > 0) opts.push({ v: 'craft', label: '失去 1 点技巧', rate: p.spells.length >= spellLimit(g.s, p) ? -0.3 : 0 });
+          if (p.craft > 0) opts.push({ v: 'craft', label: '失去 1 点智力', rate: p.spells.length >= spellLimit(g.s, p) ? -0.3 : 0 });
           // 生魂替身：海老人每回合的压迫算一次效果（没有标记时改为失去生命，在失去生命里问）
-          const v = opts.length && (yield* g.fetchSave(p, '被海老人压掉 1 点力量或技巧', 2)) ? 'none'
-            : opts.length > 1 ? yield* g.ask(p.seat, 'choice', '海老人压在你背上：失去 1 点力量还是 1 点技巧？（放在他身上）', opts) : opts[0]?.v;
+          const v = opts.length && (yield* g.fetchSave(p, '被海老人压掉 1 点力量或智力', 2)) ? 'none'
+            : opts.length > 1 ? yield* g.ask(p.seat, 'choice', '海老人压在你背上：失去 1 点力量还是 1 点智力？（放在他身上）', opts) : opts[0]?.v;
           if (v === 'none') g.log('海老人这回合没压到你', { seat: p.seat });
           else if (v === 'str') {
             g.loseStr(p, 1);
@@ -1366,8 +1366,8 @@ register({
           g.log(`一名被征召的随从替 ${p.name} 挡下了伤害`, { seat: p.seat });
           return true;
         }
-        // 忠诚维齐尔：即将失去最后 1 条生命时，可以改为失去 1 点技巧（技巧不会低于印刷值，没有技巧标记就不行）
-        if (p.lives === 1 && p.craft > 0 && p.toad === 0 && hasFol(p, 'loyal_vizier') && (yield* g.yesNo(p.seat, '忠诚维齐尔：要不要改成失去 1 点技巧，保住最后 1 条生命？', '失去 1 点技巧', '不用', [1, 0], { resp: { src: 'loyal_vizier', stakes: 'high' } }))) {
+        // 忠诚维齐尔：即将失去最后 1 条生命时，可以改为失去 1 点智力（智力不会低于印刷值，没有智力标记就不行）
+        if (p.lives === 1 && p.craft > 0 && p.toad === 0 && hasFol(p, 'loyal_vizier') && (yield* g.yesNo(p.seat, '忠诚维齐尔：要不要改成失去 1 点智力，保住最后 1 条生命？', '失去 1 点智力', '不用', [1, 0], { resp: { src: 'loyal_vizier', stakes: 'high' } }))) {
           yield* g.loseCraft(p, 1);
           return true;
         }

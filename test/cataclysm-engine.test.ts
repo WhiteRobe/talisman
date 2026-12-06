@@ -93,7 +93,7 @@ describe('大灾变：角色能力', () => {
     expect(b.spells).toHaveLength(0);
     expect(a.spells.map((c) => c.id)).toContain('counterspell');
   });
-  it('奥术后裔：任何角色获得技巧时可以获得 1 个法术；掷骰后弃 1 个法术把点数 ±1', () => {
+  it('奥术后裔：任何角色获得智力时可以获得 1 个法术；掷骰后弃 1 个法术把点数 ±1', () => {
     const g = start(newGame());
     const [a, b] = cast(g);
     a.char = 'arcane_scion';
@@ -133,7 +133,7 @@ describe('大灾变：角色能力', () => {
 });
 
 describe('大灾变：法术', () => {
-  it('死亡契约：让另一名角色代你失去生命，然后失去 1 点力量和 1 点技巧', () => {
+  it('死亡契约：让另一名角色代你失去生命，然后失去 1 点力量和 1 点智力', () => {
     const g = start(newGame());
     const [, b, c] = cast(g);
     b.spells = [g.inst('death_pact')];

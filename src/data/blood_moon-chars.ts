@@ -8,7 +8,7 @@ export const BLOOD_MOON_CHARACTERS: CharacterDef[] = [
     str: 3, craft: 4, life: 4, fate: 3, align: 'neutral', start: 'o12', spells: 0,
     abilities: [
       '每当任意角色抽到敌人，你可以恢复 1 点命运。',
-      '每当任意角色抽到事件，你可以获得 1 个法术（若技巧允许）。',
+      '每当任意角色抽到事件，你可以获得 1 个法术（若智力允许）。',
       '每当你抽到不是敌人也不是事件的冒险牌，你可以额外抽 1 张牌。每回合只能这样做一次。',
     ],
   },

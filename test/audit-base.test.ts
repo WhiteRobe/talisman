@@ -96,7 +96,7 @@ describe('武僧 / 牧师祈祷 +1', () => {
     g.d6 = () => 5;
     const { asked } = drive(g, pray(g, p, 'chapel'));
     expect(asked.some((d) => d.prompt.includes('要不要 +1'))).toBe(true);
-    // 武僧技巧 3、法术已满：AI 保留 5，获得 1 条生命
+    // 武僧智力 3、法术已满：AI 保留 5，获得 1 条生命
     expect(p.lives).toBe(4);
   });
   it('掷出 4 时自动 +1', () => {

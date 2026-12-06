@@ -1,5 +1,5 @@
 // 按扩展跑的通用逐张测试：冒险类牌逐张遭遇、法术逐张施放、物品 / 随从逐张拿到手并找机会使用、带固定加成的牌核对数值、
-// 普通敌人按卡面力量 / 技巧核对胜负。各扩展的测试文件调用 packSuite(pack)，再补上按文字规则的定向断言。
+// 普通敌人按卡面力量 / 智力核对胜负。各扩展的测试文件调用 packSuite(pack)，再补上按文字规则的定向断言。
 import { describe, expect, it } from 'vitest';
 import type { CardDef } from '../../src/data';
 import { craft, strength } from '../../src/engine/stats';
@@ -18,14 +18,14 @@ export const encounterCards = (pack: string) => CARDS.filter((c) => c.pack === p
 export const spellCards = (pack: string) => CARDS.filter((c) => c.pack === pack && c.deck === 'spell');
 /** 拿到手的牌：商店 / 购买类牌堆的全部，加上冒险类牌堆里的物品、魔法物品、随从 */
 export const itemCards = (pack: string) => CARDS.filter((c) => c.pack === pack && (ITEM_DECKS.includes(c.deck) || (ENCOUNTER_DECKS.includes(c.deck) && ['object', 'magic', 'follower'].includes(c.type))));
-/** 只有力量或技巧、没有特殊规则的敌人：可以按卡面数值核对胜负 */
+/** 只有力量或智力、没有特殊规则的敌人：可以按卡面数值核对胜负 */
 export const plainEnemies = (pack: string) => encounterCards(pack).filter((c) => c.type === 'enemy' && !REG.enemy[c.id] && (c.str === undefined) !== (c.craft === undefined) && !c.either && PLAIN_TEXT.test(c.text) && !/若|如果|掷|必须|可以|支付|不能|只能|翻开|抽到|弃|☀|☾|☼/.test(c.text));
 const PLAIN_TEXT = /^([^。]{0,60}。)?(它|他|她|它们|他们)会留在这里，直到被(杀死|击败)。$/;
 
 /** 被击败的敌人不进战利品的理由（卡面文字里得有） */
 const NOT_TROPHY = /不能(作为|当作|留作)战利品|而不是(把|将)?(它|她|他|此牌)?(作为|当作)战利品|不把(它|她|他)作为战利品，而是|不能保留/;
 /** 必胜的角色遭遇后敌人没进战利品时，卡面上得有能解释的规则 */
-const STAY_REASON = /平局|再生|回避|逃|支付|金币|不能遭遇|自动落败|战利品|随从|放到|移到|出现在|作祟|翻开时|除非|技巧值|相同|而不是/;
+const STAY_REASON = /平局|再生|回避|逃|支付|金币|不能遭遇|自动落败|战利品|随从|放到|移到|出现在|作祟|翻开时|除非|智力值|相同|而不是/;
 /** 物品 / 随从没被拿走（或拿到手又没了）时，卡面上得有能解释的规则 */
 const KEEP_REASON = /金币|只有|不能持有|才(会|能)|必须|不能拿/;
 
@@ -100,7 +100,7 @@ export function packSuite(pack: string, opts: PackSuiteOpts = {}) {
 
   const plain = plainEnemies(pack);
   if (plain.length) describe('普通敌人：按卡面数值定胜负（双方骰子相同）', () => {
-    for (const def of plain) it(`${def.name}（${def.id}）${def.str !== undefined ? `力量 ${def.str}` : `技巧 ${def.craft}`}`, () => {
+    for (const def of plain) it(`${def.name}（${def.id}）${def.str !== undefined ? `力量 ${def.str}` : `智力 ${def.craft}`}`, () => {
       const psychic = def.str === undefined;
       const val = (def.str ?? def.craft)!;
       // 攻击点数 = 敌人数值 + 1：赢，成为战利品
@@ -168,9 +168,9 @@ export function packSuite(pack: string, opts: PackSuiteOpts = {}) {
       else p.objects.push(c);
       const now = stat();
       expect(now.str - was.str, '力量').toBe(m.str ?? 0);
-      expect(now.craft - was.craft, '技巧').toBe(m.craft ?? 0);
+      expect(now.craft - was.craft, '智力').toBe(m.craft ?? 0);
       expect(now.battle - was.battle, '战斗力量').toBe((m.str ?? 0) + (m.battle ?? 0));
-      expect(now.psychic - was.psychic, '灵能战斗技巧').toBe((m.craft ?? 0) + (m.psychic ?? 0));
+      expect(now.psychic - was.psychic, '灵能战斗智力').toBe((m.craft ?? 0) + (m.psychic ?? 0));
     });
   });
 }

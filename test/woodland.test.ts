@@ -80,7 +80,7 @@ describe('woodland expansion', () => {
     // 敌人子类型
     const s = (sub: string) => copies('woodland', (c) => c.type === 'enemy' && c.sub === sub);
     expect([s('animal'), s('dragon'), s('monster'), s('elemental'), s('fae'), s('spirit'), s('cultist'), s('norn')]).toEqual([10, 2, 2, 1, 19, 1, 1, 1]);
-    // 力量敌人 19、技巧敌人 18（宿命异种两者都有，按力量计）
+    // 力量敌人 19、智力敌人 18（宿命异种两者都有，按力量计）
     expect(copies('woodland', (c) => c.type === 'enemy' && c.enc === 2)).toBe(19);
     expect(copies('woodland', (c) => c.type === 'enemy' && c.enc === 3)).toBe(18);
   });

@@ -16,8 +16,8 @@
 //
 // 约定：
 //   - 诅咒（Cursed）关键字：文字前加【受诅咒】（CURSED）。受诅咒的物品 / 随从必须拿取（即使已达携带上限）且不能抛弃。
-//   - 力量 / 技巧敌人（四骑士、末日之兽）：either: true，str 与 craft 都有值；作为战利品可换力量或技巧。
-//   - 恶魔（Demon）、亡灵（Undead）两种敌人子类型直接写在 sub 里（力量 / 技巧敌人四骑士、末日之兽是恶魔）。
+//   - 力量 / 智力敌人（四骑士、末日之兽）：either: true，str 与 craft 都有值；作为战利品可换力量或智力。
+//   - 恶魔（Demon）、亡灵（Undead）两种敌人子类型直接写在 sub 里（力量 / 智力敌人四骑士、末日之兽是恶魔）。
 //   - “先驱者表”见 HARBINGER_CHART；“顶部预兆”= 预兆牌堆最上面那张。
 //   - 先驱者卡（Harbinger sheet，放人偶、印有先驱者表）没有自己的 DeckId，和预兆牌一起放在 'omen'（id HARBINGER_SHEET_ID），
 //     组预兆牌堆时按 HARBINGER_OMEN_SETS 取，不包括它。
@@ -51,8 +51,8 @@ const THEY_REMAIN = '它们会留在这里，直到被杀死。';
 const TOP_OMEN = '顶部预兆';
 const SIGN_END = `然后弃掉${TOP_OMEN}和此牌。`;
 const CHART = '在先驱者表上掷 1 颗骰';
-const FULL_SPELLS = '按当前技巧将法术补满至上限';
-const SPELL_IF = '获得 1 个法术（若技巧允许）';
+const FULL_SPELLS = '按当前智力将法术补满至上限';
+const SPELL_IF = '获得 1 个法术（若智力允许）';
 const UNDEAD_PLUS = (n: number) => `灵体和亡灵的攻击点数 +${n}。`;
 /** 掷骰最低者事件（Rain of Toads 等）：所有角色掷骰，点数最低的每名角色承受效果，然后在其中一人所在格放指定地形牌 */
 const LOWEST = (effect: string, terrain: string, outro: string) =>
@@ -68,7 +68,7 @@ function sign(id: string, name: string, en: string, text: string): CardDef {
 function enemy(id: string, name: string, en: string, sub: CardSub | undefined, copies: number, stat: 'str' | 'craft', val: number, text: string): CardDef {
   return c(HB, id, 'enemy', name, en, copies, text, { ...(sub ? { sub } : {}), [stat]: val, enc: stat === 'str' ? 2 : 3 });
 }
-/** 力量 / 技巧敌人：遭遇编号 1，可选战斗或灵能战斗 */
+/** 力量 / 智力敌人：遭遇编号 1，可选战斗或灵能战斗 */
 function either(id: string, name: string, en: string, val: number, text: string): CardDef {
   return c(HB, id, 'enemy', name, en, 1, text, { sub: 'demon', str: val, craft: val, either: true, enc: 1 });
 }
@@ -123,7 +123,7 @@ const TERRAIN_DECK: CardDef[] = [
   terrain(T_BARRENS, '不毛之地', 'Barrens', '失去 1 条生命。'),
   terrain(T_BOG, '泥沼', 'Bog', DRAW1_ALWAYS + '你在此格时，你的每次掷骰结果 -1（最低为 1）。'),
   terrain('terrain_chasm', '深渊', 'Chasm', '为你自己和你的每名随从各掷 1 颗骰。为你掷出 1 或 2，失去 1 条生命；为随从掷出 1 或 2，该随从被杀死。'),
-  terrain(T_CRATER, '陨坑', 'Crater', '掷 1 颗骰：（1）徒劳搜寻，失去一回合（2–3）余温未散，失去 1 条生命（4–5）珍贵矿石，获得 1 金币（6）奇异能量，获得 1 点力量或 1 点技巧。'),
+  terrain(T_CRATER, '陨坑', 'Crater', '掷 1 颗骰：（1）徒劳搜寻，失去一回合（2–3）余温未散，失去 1 条生命（4–5）珍贵矿石，获得 1 金币（6）奇异能量，获得 1 点力量或 1 点智力。'),
   terrain(T_FLOODLAND, '泽国', 'Floodland', DRAW1_ALWAYS + '然后抛弃你的 1 件物品或 1 名随从。'),
   terrain(T_HELLPITS, '地狱深坑', 'Hellpits', '抽 2 张先驱者牌，即使此格已有牌也要抽。'),
   terrain(T_NECROPOLIS, '亡者之城', 'Necropolis', '把弃牌堆洗混，从中抽 3 张牌。若此格已有牌，只抽到总数为 3 张。'),
@@ -147,7 +147,7 @@ const HARBINGER_DECK: CardDef[] = [
   sign('third_sign', '第三征兆', 'The Third Sign', '江河与泉水将变得污浊苦涩，饮用之人都会染病。每名角色失去 1 条生命。'),
   sign('fourth_sign', '第四征兆', 'The Fourth Sign', '日月将会晦暗，一切魔法随之湮灭。每名角色弃掉他的全部法术。'),
   sign('fifth_sign', '第五征兆', 'The Fifth Sign', '深渊之门将被打开，一切灾祸倾泻于世。每名角色失去他的全部命运。'),
-  sign('sixth_sign', '第六征兆', 'The Sixth Sign', '恶魔将被释放，带来一切疾病与瘟疫。每名角色失去 1 点力量或 1 点技巧。'),
+  sign('sixth_sign', '第六征兆', 'The Sixth Sign', '恶魔将被释放，带来一切疾病与瘟疫。每名角色失去 1 点力量或 1 点智力。'),
   sign('seventh_sign', '第七征兆', 'The Seventh Sign', '雷霆与闪电将使群山崩塌、城市沦为废墟。每名角色在自己所在的格子放 1 张随机地形牌。'),
   event('rain_of_toads', '蟾蜍雨', 'Rain of Toads', 1, '蟾蜍从天而降，带来可怕的诅咒。' + LOWEST('变成蟾蜍 3 回合。', '泥沼', '随后蟾蜍跳进弃牌堆。')),
   event('plague_of_locusts', '蝗灾', 'Plague of Locusts', 1, '蝗虫席卷整个王国，吞噬眼前的一切。' + LOWEST('必须弃掉 1 件物品或 1 名随从。', '不毛之地', '随后蝗虫飞进弃牌堆。')),
@@ -158,9 +158,9 @@ const HARBINGER_DECK: CardDef[] = [
   // talismanwiki
   event('stars_align', '星辰连珠', 'The Stars Align', 2, `天空中出现异象，智者们仰望星空，寻找答案。${CHART}，然后弃掉此牌。`),
 
-  // ---- 敌人：力量 / 技巧（遭遇编号 1） ----
+  // ---- 敌人：力量 / 智力（遭遇编号 1） ----
   either('horseman_of_war', '战争骑士', 'Horseman of War', 9, `若你没有击败战争骑士，每名没有护符的角色必须把他的 1 张战利品放到这一格。${HE_REMAINS}`),
-  either('horseman_of_disease', '疫病骑士', 'Horseman of Disease', 9, `若你没有击败疫病骑士，每名没有护符的角色必须失去 1 点力量或 1 点技巧。${HE_REMAINS}`),
+  either('horseman_of_disease', '疫病骑士', 'Horseman of Disease', 9, `若你没有击败疫病骑士，每名没有护符的角色必须失去 1 点力量或 1 点智力。${HE_REMAINS}`),
   either('horseman_of_famine', '饥荒骑士', 'Horseman of Famine', 9, `若你没有击败饥荒骑士，每名没有护符的角色必须杀死他的 1 名随从。${SHE_REMAINS}`),
   either('horseman_of_death', '死亡骑士', 'Horseman of Death', 9, `若你没有击败死亡骑士，每名没有护符的角色必须失去 1 条生命。${REMAIN}`),
   either('the_beast', '末日之兽', 'The Beast', 18, `启示录之兽已经崛起。角色必须支付 2 条生命才能进入谕令王冠。${REMAIN}`),
@@ -174,17 +174,17 @@ const HARBINGER_DECK: CardDef[] = [
   enemy('possessed_cultist', '附身邪教徒', 'Possessed Cultist', 'cultist', 1, 'str', 3, `这名邪教徒被一股巨大的邪恶附身。预兆弃牌堆中每有 1 张预兆，他的攻击点数 +1。${HE_REMAINS}`),
   enemy('putrid_zombie', '腐烂僵尸', 'Putrid Zombie', 'undead', 1, 'str', 3, '即使最坚忍的英雄也受不了这只丑恶生物的恶臭。只要你拥有此牌作为战利品，你就不能拥有随从。'),
   enemy('herald_of_war', '战争使者', 'Herald of War', 'demon', 1, 'str', 4, `与战争使者战斗时，若你的任意一颗骰掷出 4、5 或 6，他的攻击点数 +2。${HE_REMAINS}`),
-  enemy('nephilim', '拿非利人', 'Nephilim', 'monster', 1, 'str', 5, `当你击败拿非利人，选择另一名角色，他获得 1 点力量和 1 点技巧。拿非利人会留在这里，直到被杀死。`),
+  enemy('nephilim', '拿非利人', 'Nephilim', 'monster', 1, 'str', 5, `当你击败拿非利人，选择另一名角色，他获得 1 点力量和 1 点智力。拿非利人会留在这里，直到被杀死。`),
   enemy('bone_giant', '骸骨巨人', 'Bone Giant', 'undead', 1, 'str', 5, `若你击败骸骨巨人，掷 1 颗骰。若掷出 4、5 或 6，此次攻击视为平局。${REMAIN}`),
-  enemy('demon_of_pride', '傲慢恶魔', 'Demon of Pride', 'demon', 1, 'str', 6, `当你击败傲慢恶魔，把你的全部技巧点数换成力量点数。${REMAIN}`),
+  enemy('demon_of_pride', '傲慢恶魔', 'Demon of Pride', 'demon', 1, 'str', 6, `当你击败傲慢恶魔，把你的全部智力点数换成力量点数。${REMAIN}`),
 
-  // ---- 敌人：技巧（遭遇编号 3） ----
+  // ---- 敌人：智力（遭遇编号 3） ----
   enemy('herald_of_death', '死亡使者', 'Herald of Death', 'demon', 1, 'craft', 2, `与死亡使者灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 条生命。${REMAIN}`),
   enemy('demon_of_sloth', '懒惰恶魔', 'Demon of Sloth', 'demon', 1, 'craft', 2, '只要你拥有此牌作为战利品，若你的移动骰掷出 1，你的回合立即结束。'),
-  // 俄语页写“力量 3”，英文、波兰语页都是技巧 3、遭遇编号 3
+  // 俄语页写“力量 3”，英文、波兰语页都是智力 3、遭遇编号 3
   enemy('doomsday_prophet', '末日先知', 'Doomsday Prophet', 'cultist', 3, 'craft', 3, `小心骗子和假先知。当你击败这个敌人，掷 1 颗骰。若掷出 1 或 2，弃掉${TOP_OMEN}。${SHE_REMAINS}`),
   enemy('vengeful_ghosts', '复仇幽魂', 'Vengeful Ghosts', 'spirit', 2, 'craft', 3, '它们的死亡哀嚎永不停息。只要你拥有此牌作为战利品，你每张战利品的点数 -1。'),
-  enemy('herald_of_disease', '疫病使者', 'Herald of Disease', 'demon', 1, 'craft', 3, `与疫病使者灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 点力量或 1 点技巧。${REMAIN}`),
+  enemy('herald_of_disease', '疫病使者', 'Herald of Disease', 'demon', 1, 'craft', 3, `与疫病使者灵能战斗时，若你的任意一颗骰掷出 1、2 或 3，失去 1 点力量或 1 点智力。${REMAIN}`),
   enemy('herald_of_famine', '饥荒使者', 'Herald of Famine', 'demon', 1, 'craft', 4, `与饥荒使者灵能战斗时，若你的任意一颗骰掷出 4、5 或 6，你必须杀死你的 1 名随从。${SHE_REMAINS}`),
   enemy('infernal_corruptor', '地狱腐化者', 'Infernal Corruptor', 'demon', 1, 'craft', 4, `若你击败地狱腐化者，选择另一名角色，然后把你的 1 名随机随从交给该角色。${HE_REMAINS}`),
   enemy('crypt_horror', '墓穴恐魔', 'Crypt Horror', 'spirit', 1, 'craft', 4, `它承载着千年的厄运与绝望。当你击败墓穴恐魔，失去你的全部命运，并弃掉你的全部法术。${REMAIN}`),
@@ -193,12 +193,12 @@ const HARBINGER_DECK: CardDef[] = [
   enemy('demon_of_gluttony', '暴食恶魔', 'Demon of Gluttony', 'demon', 1, 'craft', 6, `当你击败暴食恶魔，杀死你的全部随从，每杀死 1 名获得 1 条生命。${REMAIN}`),
 
   // ---- 怪客（3） ----
-  stranger('crossroads_devil', '十字路口恶魔', 'Crossroads Devil', `这个恶魔想做一笔交易。第一个拜访他并选择弃掉${TOP_OMEN}的角色，可以从以下愿望中实现两个，随后恶魔消失，前往弃牌堆：获得 1 个法术、1 金币、1 点力量、1 点技巧、1 条生命或 1 点命运；或传送到本区域内任意另一格。`),
+  stranger('crossroads_devil', '十字路口恶魔', 'Crossroads Devil', `这个恶魔想做一笔交易。第一个拜访他并选择弃掉${TOP_OMEN}的角色，可以从以下愿望中实现两个，随后恶魔消失，前往弃牌堆：获得 1 个法术、1 金币、1 点力量、1 点智力、1 条生命或 1 点命运；或传送到本区域内任意另一格。`),
   stranger('heretic_angel', '异端天使', 'Heretic Angel', `一位来自天堂的叛离者企图干涉命运。掷 1 颗骰：（1）弃掉${TOP_OMEN}（2）失去 1 条生命或 1 点命运（3）变为邪恶阵营（4）变为善良阵营（5）获得 1 条生命和 1 点命运（6）把预兆弃牌堆顶的预兆放回预兆牌堆顶，然后弃掉此牌。`),
   stranger('angelic_messenger', '天使信使', 'Angelic Messenger', '一位天堂的仆从前来助你。你可以选择恢复 2 条生命，或从预兆弃牌堆中选择 1 张预兆放到预兆牌堆顶。若你选择把预兆放到预兆牌堆顶，天使随后升入弃牌堆。'),
 
   // ---- 物品（1，受诅咒） ----
-  object('the_apocrypha', '伪经', 'The Apocrypha', `当${TOP_OMEN}被弃掉时，失去 1 条生命，以及 1 点力量或 1 点技巧。若最后一张预兆被弃掉，你赢得游戏（而不是输掉）。`),
+  object('the_apocrypha', '伪经', 'The Apocrypha', `当${TOP_OMEN}被弃掉时，失去 1 条生命，以及 1 点力量或 1 点智力。若最后一张预兆被弃掉，你赢得游戏（而不是输掉）。`),
 
   // ---- 魔法物品（8，全部受诅咒） ----
   // 规则单卡图有“（最低为 1）”，talismanwiki 页面漏了
@@ -212,7 +212,7 @@ const HARBINGER_DECK: CardDef[] = [
   magic('ancient_calendar', '古历', 'Ancient Calendar', `每当你抽到事件，你可以把先驱者移到任意一处有角色的格子，代替正常移动先驱者。每当${TOP_OMEN}被弃掉，你必须失去一回合。`),
 
   // ---- 随从（4，全部受诅咒） ----
-  follower('white_maiden', '白衣少女', 'White Maiden', '你的技巧 +2。每当你收下 1 名随从（白衣少女除外），失去 1 条生命。', { mods: { craft: 2 } }),
+  follower('white_maiden', '白衣少女', 'White Maiden', '你的智力 +2。每当你收下 1 名随从（白衣少女除外），失去 1 条生命。', { mods: { craft: 2 } }),
   follower('black_squire', '黑衣侍从', 'Black Squire', '你的力量 +2。你必须支付 1 点命运才能拿取物品。', { mods: { str: 2 } }),
   follower('witch_cat', '女巫之猫', 'Witch Cat', '在你的回合开始时，你可以恢复 1 点命运。若你花费命运重掷骰子且掷出 1，你变成一只黏糊糊的小蟾蜍 3 回合。'),
   follower('anathema_priest', '被逐教士', 'Anathema Priest', '祈祷掷骰后，你可以把点数加至多 2。每当你拜访礼拜堂，失去 1 点命运。每当你拜访墓地，失去 1 条生命。'),
@@ -222,7 +222,7 @@ const HARBINGER_DECK: CardDef[] = [
   place('altar_of_greed', '贪婪祭坛', 'Altar of Greed', `当你拜访祭坛，你可以失去 1 条生命，从另一名角色处拿走 1 件物品或他的全部金币。若你这样做，弃掉${TOP_OMEN}和贪婪祭坛。`),
   place('altar_of_desire', '欲望祭坛', 'Altar of Desire', `当你拜访祭坛，你可以失去 1 条生命，从另一名角色处拿走 1 名随从。若你这样做，弃掉${TOP_OMEN}和欲望祭坛。`),
   place('altar_of_wrath', '愤怒祭坛', 'Altar of Wrath', `当你拜访祭坛，你可以失去 1 条生命，迫使另一名角色失去 2 条生命。若你这样做，弃掉${TOP_OMEN}和愤怒祭坛。`),
-  place('altar_of_envy', '嫉妒祭坛', 'Altar of Envy', `当你拜访祭坛，你可以失去 1 条生命，迫使另一名角色失去 1 点力量或 1 点技巧。若你这样做，获得 1 点力量或 1 点技巧，并弃掉${TOP_OMEN}和祭坛。`),
+  place('altar_of_envy', '嫉妒祭坛', 'Altar of Envy', `当你拜访祭坛，你可以失去 1 条生命，迫使另一名角色失去 1 点力量或 1 点智力。若你这样做，获得 1 点力量或 1 点智力，并弃掉${TOP_OMEN}和祭坛。`),
 ];
 
 // ======================= 法术（10 张） =======================
@@ -272,7 +272,7 @@ const OMEN_DECK: CardDef[] = [
   omen('omen_doom', '厄运', 'Doom', '第一印被揭开，震耳欲聋的雷声驱散了希望。与先驱者在同一区域的每名角色必须失去 1 点命运。每当有角色击败另一名角色，他可以恢复 1 点命运。'),
   omen('omen_plague', '瘟疫', 'Plague', '第二印被揭开，一个生物骑着白马出现，世间所有的瘟疫都交给了他。与先驱者在同一区域的每名角色必须失去 1 条生命。每当有角色击败另一名角色，他可以恢复 1 条生命。'),
   omen('omen_war', '战争', 'War', '第三印被揭开，一个骑着红马的生物从深渊中出现，带来了战争与杀戮。弃掉与先驱者在同一区域的所有正面朝上的冒险牌，每弃掉 1 张就抽 1 张先驱者牌补上。每当有角色被另一名角色击败，他必须失去 1 条生命。'),
-  omen('omen_famine', '饥荒', 'Famine', '看哪，第四印被揭开，一位骑士骑着黑马而来。她一手拿着天平，给世界带来饥荒。与先驱者在同一区域的每名角色必须失去 1 点力量或 1 点技巧。每当有角色击败另一名角色，他可以获得 1 点力量或 1 点技巧。'),
+  omen('omen_famine', '饥荒', 'Famine', '看哪，第四印被揭开，一位骑士骑着黑马而来。她一手拿着天平，给世界带来饥荒。与先驱者在同一区域的每名角色必须失去 1 点力量或 1 点智力。每当有角色击败另一名角色，他可以获得 1 点力量或 1 点智力。'),
   omen('omen_death', '死亡', 'Death', '第五印被揭开，一个裹着寿衣的身影骑着灰白马出现，给世界带来死亡与苦难。与先驱者在同一区域的每名角色必须随机杀死他的 1 名随从。每当有角色被另一名角色击败，他必须杀死他的 1 名随从。'),
   omen('omen_destruction', '毁灭', 'Destruction', '第六印被揭开，世间的财富消融殆尽，人们珍视的一切都化为尘土。与先驱者在同一区域的每名角色必须随机弃掉他的 1 件物品。每当有角色被另一名角色击败，他必须弃掉他的 1 件物品。'),
   omen('omen_armageddon', '末日审判', 'Armageddon', '第七印被揭开，天空像书卷一样卷起，群星从天而降。世界的末日已经来临，无人能够逃脱。每当有角色被要求抽冒险牌，他必须改抽先驱者牌。'),
@@ -356,7 +356,7 @@ export const HARBINGER_OMEN_STACK_SIZE = 8;
 // ======================= 其他规则常量 =======================
 /** 卡面印有【受诅咒】关键字的物品 / 随从 */
 export const HARBINGER_CURSED: string[] = HARBINGER_CARDS.filter((x) => x.text.startsWith(CURSED)).map((x) => x.id);
-/** 力量 / 技巧敌人 */
+/** 力量 / 智力敌人 */
 export const HARBINGER_STR_CRAFT: string[] = HARBINGER_CARDS.filter((x) => x.either).map((x) => x.id);
 /** 地形牌 id */
 export const HARBINGER_TERRAIN: string[] = TERRAIN_DECK.map((x) => x.id);
@@ -391,7 +391,7 @@ export const END_OF_DAYS_SPACES: string[] = ['o12', 'o0', 'o2', 'o6', 'm8', 'm12
 /** 末日之兽：进入谕令王冠要支付的生命 */
 export const BEAST_CROWN_COST = 2;
 export { ASCENDANT_DIVINE_GIFTS } from './harbinger-chars';
-/** 属性随资源变化的角色（卡面印“*”）：天界使者技巧 = 当前命运；附身者力量 = 当前生命 */
+/** 属性随资源变化的角色（卡面印“*”）：天界使者智力 = 当前命运；附身者力量 = 当前生命 */
 export const HARBINGER_STAT_FROM: Record<string, { str?: 'life'; craft?: 'fate' }> = {
   celestial: { craft: 'fate' },
   possessed: { str: 'life' },

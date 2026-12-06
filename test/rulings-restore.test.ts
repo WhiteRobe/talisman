@@ -156,7 +156,7 @@ describe('神谕者：按任意顺序放回地下城牌堆顶 5 张（D5）', ()
 });
 
 describe('奇迹之地：遭遇之后掷骰收牌（X6）', () => {
-  it('事件结算完后可以按技巧收走（从弃牌堆取回），不在抽到时问', () => {
+  it('事件结算完后可以按智力收走（从弃牌堆取回），不在抽到时问', () => {
     const g = ready(['base', 'cataclysm'], 'end_lands_of_wonder');
     const [p] = g.s.players;
     p.craft = 6;
@@ -171,7 +171,7 @@ describe('奇迹之地：遭遇之后掷骰收牌（X6）', () => {
     expect(g.s.advDiscard.length).toBe(before);
     expect(g.s.spaces[p.space].cards).not.toContain(ev);
   });
-  it('拿起物品后可以按力量收走；力量类、技巧类每回合各一次', () => {
+  it('拿起物品后可以按力量收走；力量类、智力类每回合各一次', () => {
     const g = ready(['base', 'cataclysm'], 'end_lands_of_wonder');
     const [p] = g.s.players;
     p.str = 6;
@@ -185,7 +185,7 @@ describe('奇迹之地：遭遇之后掷骰收牌（X6）', () => {
     expect(r.asked.filter((d) => d.prompt.startsWith('奇迹之地'))).toHaveLength(1);
     expect(p.tokens?.wonder).toBe(1);
     expect(p.objects).toHaveLength(1);
-    // 同一回合再遇到事件：技巧类还能用一次
+    // 同一回合再遇到事件：智力类还能用一次
     const ev = card('angel');
     g.s.spaces[p.space].cards.push(ev);
     fixDice(g, [1, 1]);

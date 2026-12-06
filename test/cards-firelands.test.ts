@@ -29,7 +29,7 @@ describe('火焰之地', () => {
       expect(e.p.lives).toBe(e.was.lives - 1);
       expect(e.p.gold).toBe(e.was.gold + 1);
     });
-    it('森林地形（terrain_forest）：掷 6 获得 1 点技巧；掷 2 迷路失去下一回合', () => {
+    it('森林地形（terrain_forest）：掷 6 获得 1 点智力；掷 2 迷路失去下一回合', () => {
       const six = terrainRun('terrain_forest', PACKS, { dice: [6] });
       expect(six.p.craft).toBe(six.was.craft + 1);
       const two = terrainRun('terrain_forest', PACKS, { dice: [2] });

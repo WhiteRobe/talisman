@@ -90,11 +90,11 @@ export function soundsFor(entries: LogEntry[], me: number | null): [Sfx, SfxOpts
     else if (c?.type === 'enemy') add(cryOf(e.card));
     else if (c?.type === 'event' || /回避|躲开|逃离/.test(t)) add('whoosh');
     else if (e.kind === 'loss' && t.includes('生命')) add('hit');
-    else if (e.kind === 'loss' && /力量|技巧|命运/.test(t)) add('curse');
+    else if (e.kind === 'loss' && /力量|智力|命运/.test(t)) add('curse');
     else if (e.kind === 'gain' && t.includes('金币')) add('coin', { n: Number(/(\d+)\s*金币/.exec(t)?.[1] ?? 1) });
     else if (e.kind === 'gain' && (t.includes('生命') || t.includes('治疗'))) add('heal');
     // 自己的属性提升配短乐句（stingsFor），别人的只是一声钟片
-    else if (e.kind === 'gain' && /力量|技巧/.test(t)) { if (me !== null && e.seat !== me) add('chime'); }
+    else if (e.kind === 'gain' && /力量|智力/.test(t)) { if (me !== null && e.seat !== me) add('chime'); }
     else if (e.kind === 'gain') add('gain');
     else if (e.kind === 'card') add('card');
     else if (e.kind === 'move') add('step');
@@ -114,6 +114,6 @@ export function stingsFor(entries: LogEntry[], me: number | null, herald: boolea
       if (k) return k;
     }
   }
-  if (entries.some((e) => e.kind === 'gain' && /力量|技巧/.test(e.t) && e.seat !== undefined && (e.seat === me || me === null))) return 'levelup';
+  if (entries.some((e) => e.kind === 'gain' && /力量|智力/.test(e.t) && e.seat !== undefined && (e.seat === me || me === null))) return 'levelup';
   return null;
 }

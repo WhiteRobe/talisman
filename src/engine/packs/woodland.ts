@@ -184,9 +184,9 @@ function* royalFight(g: Game, p: Player, name: string, value: number, psychic: b
   if (psychic === 'choose') {
     const st = strength(g.s, p, { battle: true });
     const cr = craft(g.s, p, { psychic: true });
-    ps = (yield* g.ask(p.seat, 'choice', `和${name}交战：用力量还是技巧？（数值 ${value}）`, [
+    ps = (yield* g.ask(p.seat, 'choice', `和${name}交战：用力量还是智力？（数值 ${value}）`, [
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - value) / 6 },
-      { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - value) / 6 },
+      { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - value) / 6 },
     ])) === 'craft';
   }
   const r = yield* fightCreature(g, p, { name, value, psychic: ps, inner: true }, { noEvade: true, noProxy: true });
@@ -202,7 +202,7 @@ function* meetDestiny(g: Game, p: Player): Gen {
     const ti = 10 + ws.light;
     const v = yield* g.ask(p.seat, 'choice', '四季之战：挑战奥伯龙还是提泰妮娅？', [
       { v: 'ob', label: `在战斗中挑战奥伯龙（力量 ${ob}）`, rate: (strength(g.s, p, { battle: true }) - ob) / 6 },
-      { v: 'ti', label: `在灵能战斗中挑战提泰妮娅（技巧 ${ti}）`, rate: (craft(g.s, p, { psychic: true }) - ti) / 6 },
+      { v: 'ti', label: `在灵能战斗中挑战提泰妮娅（智力 ${ti}）`, rate: (craft(g.s, p, { psychic: true }) - ti) / 6 },
     ]);
     const win = v === 'ob' ? yield* royalFight(g, p, '奥伯龙', ob, false) : yield* royalFight(g, p, '提泰妮娅', ti, true);
     if (win) throw new GameOver(p.seat, `在四季之战中击败了${v === 'ob' ? '奥伯龙' : '提泰妮娅'}`);
@@ -320,7 +320,7 @@ function* pathDestiny(g: Game, p: Player, id: string): Gen<string | null> {
       yield* gainDestiny(g, p);
       return spacesOfKind('tavern')[0] ?? null;
     case 'path_of_wisdom': {
-      const v = yield* g.ask(p.seat, 'choice', '智慧之途：获得 1 点力量还是技巧？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '技巧', rate: 0.5 }]);
+      const v = yield* g.ask(p.seat, 'choice', '智慧之途：获得 1 点力量还是智力？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '智力', rate: 0.5 }]);
       if (v === 'str') g.gainStr(p, 1);
       else yield* g.gainCraft(p, 1);
       return null;
@@ -579,7 +579,7 @@ register({
       id: 'end_war_of_seasons', pack: 'woodland', name: '四季之战', requires: ['woodland'],
       // 四季之战开打后，王冠上什么也不会发生，要去天命之约挑战奥伯龙 / 提泰妮娅
       crownReady: (g) => !g.s.ext.seasons,
-      text: '第一个登上王冠的角色在结局牌上放 1 点命运（光明或黑暗），所有人的命运都收到这张牌上，所有人都移到森林；他获得 1 点命运，再行动一回合。之后抵达天命之约的角色改为挑战奥伯龙（力量 10 + 牌上黑暗命运）或提泰妮娅（技巧 10 + 牌上光明命运），第一个击败他们的角色获胜。',
+      text: '第一个登上王冠的角色在结局牌上放 1 点命运（光明或黑暗），所有人的命运都收到这张牌上，所有人都移到森林；他获得 1 点命运，再行动一回合。之后抵达天命之约的角色改为挑战奥伯龙（力量 10 + 牌上黑暗命运）或提泰妮娅（智力 10 + 牌上光明命运），第一个击败他们的角色获胜。',
       *crownArrive(g, p) {
         if (g.s.ext.seasons) return;
         const side = yield* fateSideChoice(g, p, p, '四季之战：在结局牌上放哪种命运？');
@@ -684,9 +684,9 @@ register({
       const n = destiniesOf(p).length;
       const st = strength(g.s, p, { battle: true });
       const cr = craft(g.s, p, { psychic: true });
-      const psychic = (yield* g.ask(p.seat, 'choice', `玛布的巢穴：与玛布女王交战（力量 ${QUEEN_MAB.str}、技巧 ${QUEEN_MAB.craft}；你每有 1 张天命她的攻击 +${QUEEN_MAB.perDestiny}）`, [
+      const psychic = (yield* g.ask(p.seat, 'choice', `玛布的巢穴：与玛布女王交战（力量 ${QUEEN_MAB.str}、智力 ${QUEEN_MAB.craft}；你每有 1 张天命她的攻击 +${QUEEN_MAB.perDestiny}）`, [
         { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - QUEEN_MAB.str - n * 3) / 6 },
-        { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - QUEEN_MAB.craft - n * 3) / 6 },
+        { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - QUEEN_MAB.craft - n * 3) / 6 },
       ])) === 'craft';
       const r = yield* fightCreature(g, p, { name: '玛布女王', value: (psychic ? QUEEN_MAB.craft : QUEEN_MAB.str) + n * QUEEN_MAB.perDestiny, psychic, inner: true }, { noEvade: true, noProxy: true });
       if (r === 'win') yield* gainDestiny(g, p);
@@ -1102,7 +1102,7 @@ register({
       const v = yield* g.ask(p.seat, 'choice', '大德鲁伊：许什么愿？', [
         { v: 'spell', label: '1 个法术', rate: p.spells.length < spellLimit(g.s, p) ? 0.5 : -1 },
         { v: 'str', label: '1 点力量', rate: 0.7 },
-        { v: 'craft', label: '1 点技巧', rate: 0.65 },
+        { v: 'craft', label: '1 点智力', rate: 0.65 },
         { v: 'gold', label: '1 金币', rate: 0.1 },
         { v: 'life', label: '1 条生命', rate: 0.4 },
         { v: 'fate', label: '1 点命运', rate: 0.3 },
@@ -1244,7 +1244,7 @@ register({
         p.tStr = 0;
         p.tCraft = 0;
         g.log(`${p.name} 恢复了原形`, { seat: p.seat });
-        const v = yield* g.ask(p.seat, 'choice', '蟾蜍王：获得 1 点力量还是技巧？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '技巧', rate: 0.5 }]);
+        const v = yield* g.ask(p.seat, 'choice', '蟾蜍王：获得 1 点力量还是智力？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '智力', rate: 0.5 }]);
         if (v === 'str') g.gainStr(p, 1);
         else yield* g.gainCraft(p, 1);
         return;
@@ -1475,7 +1475,7 @@ register({
         }
         p.tokens = {};
         if (isChar(p, 'ancient_oak')) {
-          const v = yield* g.ask(p.seat, 'choice', '古橡：第一个生长标记朝哪一面？', [{ v: 'growthRed', label: '红面（力量 +1）', rate: 0.5 }, { v: 'growthBlue', label: '蓝面（技巧 +1）', rate: 0.4 }]);
+          const v = yield* g.ask(p.seat, 'choice', '古橡：第一个生长标记朝哪一面？', [{ v: 'growthRed', label: '红面（力量 +1）', rate: 0.5 }, { v: 'growthBlue', label: '蓝面（智力 +1）', rate: 0.4 }]);
           p.tokens[v] = 1;
           p.lives++;
         }
@@ -1700,7 +1700,7 @@ register({
           }
           case 'flip': {
             const n = (p.tokens!.growthRed ?? 0) + (p.tokens!.growthBlue ?? 0);
-            const red = Number(yield* g.ask(p.seat, 'choice', '古橡：几个红面（力量）朝上？其余为蓝面（技巧）', Array.from({ length: n + 1 }, (_, k) => ({ v: String(k), label: `红 ${k} / 蓝 ${n - k}` }))));
+            const red = Number(yield* g.ask(p.seat, 'choice', '古橡：几个红面（力量）朝上？其余为蓝面（智力）', Array.from({ length: n + 1 }, (_, k) => ({ v: String(k), label: `红 ${k} / 蓝 ${n - k}` }))));
             p.tokens!.growthRed = red;
             p.tokens!.growthBlue = n - red;
             yield* g.fixSpells(p);
@@ -1753,8 +1753,8 @@ register({
             g.s.ext[`scales${p.seat}`] = g.s.turn;
             const opts: Option[] = [{ v: 'none', label: '不用', rate: 0 }];
             if (!p.spells.length && spellLimit(g.s, p) > 0) opts.push({ v: 'spell', label: '获得 1 个法术', rate: 0.5 });
-            if (p.str > 0) opts.push({ v: 'str2craft', label: '1 点力量换成 1 点技巧', rate: -0.2 });
-            if (p.craft > 0) opts.push({ v: 'craft2str', label: '1 点技巧换成 1 点力量', rate: -0.2 });
+            if (p.str > 0) opts.push({ v: 'str2craft', label: '1 点力量换成 1 点智力', rate: -0.2 });
+            if (p.craft > 0) opts.push({ v: 'craft2str', label: '1 点智力换成 1 点力量', rate: -0.2 });
             if (p.fate > 0 && p.lives < lifeValue(p)) opts.push({ v: 'fate2life', label: '1 点命运换成 1 条生命', rate: p.lives <= 2 ? 0.5 : -0.1 });
             if (p.lives > 1) opts.push({ v: 'life2fate', label: '1 条生命换成 1 点命运', rate: -0.5 });
             const w = yield* g.ask(p.seat, 'choice', '平衡天秤：换哪一项？', opts);
@@ -1825,7 +1825,7 @@ register({
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         if (hasDestiny(g, p, 'the_champion') && spendLight(p) > 0 && !tags.includes('champion')) opts.push({ v: 'wl:champion', label: '勇者：花 1 点光明命运，多掷 1 颗骰加到攻击上', rate: 0.3 });
         if (vs && 'seat' in vs && hasDestiny(g, p, 'the_dreaded') && spendDark(p) > 0 && !darkBlocked(g, p) && !tags.includes('dreaded')) opts.push({ v: 'wl:dreaded', label: `骇人者：花 1 点黑暗命运，让 ${(vs as Player).name} 先失去 1 条生命`, rate: 0.4 });
-        if (!psychic && isChar(p, 'leywalker') && p.spells.length && !tags.includes('ley')) opts.push({ v: 'wl:ley', label: '弃掉 1 个法术，这场战斗用技巧代替力量', rate: craft(g.s, p) > strength(g.s, p, { battle: true }) ? 0.5 : -0.5 });
+        if (!psychic && isChar(p, 'leywalker') && p.spells.length && !tags.includes('ley')) opts.push({ v: 'wl:ley', label: '弃掉 1 个法术，这场战斗用智力代替力量', rate: craft(g.s, p) > strength(g.s, p, { battle: true }) ? 0.5 : -0.5 });
         if (isChar(p, 'totem_warrior') && (p.tokens?.totem ?? 0) > 0 && !tags.includes('totem')) opts.push({ v: 'wl:totem', label: `弃掉 1 个图腾之灵，攻击 +1（剩 ${p.tokens!.totem}）`, rate: 0.2 });
         if (foe && !foe.inner && p.path === 'secret_path' && foe.value >= 5) opts.push({ v: 'wl:secret', label: '隐秘之途：回避它', rate: 0.2 });
         return opts;
@@ -2175,7 +2175,7 @@ register({
         return baseDeck(g, p) === from ? `own:${skuldKey(p)}:${from}` : null;
       },
     },
-    // 丽安南：获得力量或技巧时（单独一组钩子，不和上面的 adjustRoll 混在同一个对象里）
+    // 丽安南：获得力量或智力时（单独一组钩子，不和上面的 adjustRoll 混在同一个对象里）
     {
       afterGainStr(g, p) {
         leanan(g, p);
@@ -2209,8 +2209,8 @@ function* royalGate(g: Game, p: Player, id: string): Gen {
 }
 
 /**
- * 丽安南：获得力量或技巧时获得 1 点命运并失去 1 条生命。命运当场获得；失去生命在当前回合结束时结算
- * （获得力量 / 技巧常发生在同步代码或回合末的战利品兑换里，那里阵亡会打断流程，rulings W23）
+ * 丽安南：获得力量或智力时获得 1 点命运并失去 1 条生命。命运当场获得；失去生命在当前回合结束时结算
+ * （获得力量 / 智力常发生在同步代码或回合末的战利品兑换里，那里阵亡会打断流程，rulings W23）
  */
 function leanan(g: Game, p: Player) {
   if (!on(g) || !hasFol(p, 'leanan')) return;

@@ -108,7 +108,7 @@ export interface Prefs {
   uiScale?: number;
   /** 高对比配色 */
   contrast?: boolean;
-  /** 色弱友好：座位颜色换一组，阵营 / 力量 / 技巧 / 增减加形状提示 */
+  /** 色弱友好：座位颜色换一组，阵营 / 力量 / 智力 / 增减加形状提示 */
   cbSafe?: boolean;
   /** 推荐选项（新手辅助）：缺省时没走完教学关第一章就开、走完就关（见 recommendOn） */
   recommend?: boolean;

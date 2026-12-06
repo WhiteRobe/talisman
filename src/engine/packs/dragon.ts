@@ -328,7 +328,7 @@ function* claimScale(g: Game, p: Player) {
   addScale(p, l);
   g.log(`${p.name} 收取了${LORD[l].name}的龙鳞`, { kind: 'gain', seat: p.seat });
 }
-/** 群龙领域：抽到有力量的敌人 / 物品 / 有技巧的敌人时，把对应龙牌堆的顶牌放到该角色所在区域的冒险牌堆顶 */
+/** 群龙领域：抽到有力量的敌人 / 物品 / 有智力的敌人时，把对应龙牌堆的顶牌放到该角色所在区域的冒险牌堆顶 */
 function domainDrew(g: Game, p: Player, c: CardInst) {
   if (g.s.ending !== 'end_domain_of_dragons') return;
   const d = CARD[c.id];
@@ -370,9 +370,9 @@ const breath = (stat: 'str' | 'craft', fx: (g: Game, p: Player, c: CardInst, d: 
 function* fightLord(g: Game, p: Player, l: LordId, stats?: { str: number; craft: number }): Gen<'win' | 'lose' | 'tie' | 'evade'> {
   const L = LORD[l];
   const sv = stats ?? { str: L.str, craft: L.craft };
-  const ps = (yield* g.ask(p.seat, 'choice', `与${L.name}对决：用力量还是技巧？`, [
+  const ps = (yield* g.ask(p.seat, 'choice', `与${L.name}对决：用力量还是智力？`, [
     { v: 'str', label: `比力量（你 ${strength(g.s, p, { battle: true }) + myScales(p, l)}，它 ${sv.str}）`, rate: (strength(g.s, p, { battle: true }) - sv.str) / 10 },
-    { v: 'craft', label: `比技巧（你 ${craft(g.s, p, { psychic: true }) + myScales(p, l)}，它 ${sv.craft}）`, rate: (craft(g.s, p, { psychic: true }) - sv.craft) / 10 },
+    { v: 'craft', label: `比智力（你 ${craft(g.s, p, { psychic: true }) + myScales(p, l)}，它 ${sv.craft}）`, rate: (craft(g.s, p, { psychic: true }) - sv.craft) / 10 },
   ])) === 'craft';
   const lc: CardInst = { uid: -1 - LORDS.indexOf(l), id: `lord_${l}` };
   const foe: Foe = { name: L.name, value: ps ? sv.craft : sv.str, psychic: ps, cards: [lc], inner: true, rule: { noEvade: true, noTrophy: true } };
@@ -381,9 +381,9 @@ function* fightLord(g: Game, p: Player, l: LordId, stats?: { str: number; craft:
 /** 龙王结局卡上的龙王：不是龙主，龙鳞不算匹配，也没有龙怒 */
 function* fightEndingKing(g: Game, p: Player): Gen<'win' | 'lose' | 'tie' | 'evade'> {
   const K = DRAGON_KING_ENDING_STATS;
-  const ps = (yield* g.ask(p.seat, 'choice', '与龙王对决：用力量还是技巧？', [
+  const ps = (yield* g.ask(p.seat, 'choice', '与龙王对决：用力量还是智力？', [
     { v: 'str', label: `比力量（你 ${strength(g.s, p, { battle: true })}，它 ${K.str}）`, rate: (strength(g.s, p, { battle: true }) - K.str) / 10 },
-    { v: 'craft', label: `比技巧（你 ${craft(g.s, p, { psychic: true })}，它 ${K.craft}）`, rate: (craft(g.s, p, { psychic: true }) - K.craft) / 10 },
+    { v: 'craft', label: `比智力（你 ${craft(g.s, p, { psychic: true })}，它 ${K.craft}）`, rate: (craft(g.s, p, { psychic: true }) - K.craft) / 10 },
   ])) === 'craft';
   const foe: Foe = { name: '龙王', value: ps ? K.craft : K.str, psychic: ps, inner: true, rule: { noEvade: true, noTrophy: true } };
   return yield* fightCreature(g, p, foe, { noEvade: true });
@@ -474,7 +474,7 @@ register({
     },
     end_dragon_king: {
       id: 'end_dragon_king', pack: 'dragon', name: '龙王', crownShared: true,
-      text: '谕令王冠上的角色每回合为龙王（力量 12、技巧 12、5 条生命）掷骰：1–2 弃掉护符（没有护符就被杀死）；3–4 所有角色依次攻击龙王；5–6 攻击龙王，每赢一次就再打一次。移除龙王最后一条生命的角色获胜；王冠上没人时龙王恢复生命。',
+      text: '谕令王冠上的角色每回合为龙王（力量 12、智力 12、5 条生命）掷骰：1–2 弃掉护符（没有护符就被杀死）；3–4 所有角色依次攻击龙王；5–6 攻击龙王，每赢一次就再打一次。移除龙王最后一条生命的角色获胜；王冠上没人时龙王恢复生命。',
       *crownTurn(g, p) {
         const [d] = yield* g.roll(p, 1, '龙王', { rate: (x) => (x[0] <= 2 ? -1 : 0.5) });
         if (d <= 2) {
@@ -506,7 +506,7 @@ register({
     },
     end_domain_of_dragons: {
       id: 'end_domain_of_dragons', pack: 'dragon', name: '群龙领域', revealedOnly: true, crownShared: true,
-      text: '开局随机一位龙主成为本局的龙王。抽到有力量的敌人 / 物品 / 有技巧的敌人时，分别把瓦斯拉克斯 / 卡多鲁斯 / 格里利普斯牌堆顶牌放到冒险牌堆顶；杀死龙牌敌人收取匹配龙鳞；抽龙标记改为遭受龙怒。谕令王冠上的角色必须和龙王对决，移除他最后一条生命的角色获胜。',
+      text: '开局随机一位龙主成为本局的龙王。抽到有力量的敌人 / 物品 / 有智力的敌人时，分别把瓦斯拉克斯 / 卡多鲁斯 / 格里利普斯牌堆顶牌放到冒险牌堆顶；杀死龙牌敌人收取匹配龙鳞；抽龙标记改为遭受龙怒。谕令王冠上的角色必须和龙王对决，移除他最后一条生命的角色获胜。',
       crownReady: kingReady,
       crownSoft: true,
       *setup(g) {
@@ -940,9 +940,9 @@ register({
       yield* arrangeTop(g, p, (g.s.decks[king(g)] ??= []), 5, `龙语者（${LORD[king(g)].name}牌堆）`, cardAppeal);
     },
     *martial_artist(g, p) {
-      for (const l of LORDS) while (myScales(p, l) > 0 && (yield* g.yesNo(p.seat, `武术大师：要不要弃掉 1 枚${LORD[l].name}的龙鳞，换 1 点力量或技巧？`, '换', '不换', [myScales(p, l) > 1 ? 0.3 : -0.2, 0]))) {
+      for (const l of LORDS) while (myScales(p, l) > 0 && (yield* g.yesNo(p.seat, `武术大师：要不要弃掉 1 枚${LORD[l].name}的龙鳞，换 1 点力量或智力？`, '换', '不换', [myScales(p, l) > 1 ? 0.3 : -0.2, 0]))) {
         takeScale(g, p, l);
-        if (yield* g.yesNo(p.seat, '获得力量还是技巧？', '力量', '技巧', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, 1);
+        if (yield* g.yesNo(p.seat, '获得力量还是智力？', '力量', '智力', [strength(g.s, p) >= craft(g.s, p) ? 0.6 : 0.4, 0.5])) g.gainStr(p, 1);
         else yield* g.gainCraft(p, 1);
       }
     },
@@ -1057,7 +1057,7 @@ register({
     *great_portal(g, p) {
       const [d] = yield* g.roll(p, 1, '巨门', { rate: (x) => x[0] / 6 });
       const r = d + strength(g.s, p) + craft(g.s, p) + totalMine(p);
-      g.log(`巨门：${d} + 力量 + 技巧 + 龙鳞 = ${r}`, { seat: p.seat });
+      g.log(`巨门：${d} + 力量 + 智力 + 龙鳞 = ${r}`, { seat: p.seat });
       yield* portalTable(g, p, r, function* () {
         yield* g.loseLife(p, 1, '巨门');
         p.miss++;
@@ -1172,7 +1172,7 @@ register({
       const [d] = yield* g.roll(p, 1, '龙巢', { rate: (x) => -x[0] / 6 });
       const val = DRAGON_HATCHLING_CRAFT + totalLordScales(g);
       for (let i = 0; i < d; i++) {
-        g.log(`第 ${i + 1} / ${d} 只幼龙（技巧 ${val}）`, { seat: p.seat });
+        g.log(`第 ${i + 1} / ${d} 只幼龙（智力 ${val}）`, { seat: p.seat });
         const r = yield* fightCreature(g, p, { name: '幼龙', value: val, psychic: true, inner: true, rule: { noEvade: true } }, { noEvade: true });
         if (r !== 'win') throw new EndTurn('龙巢');
       }
@@ -1317,7 +1317,7 @@ register({
         for (const c of foe.cards) {
           const l = lordOfCard(c.id);
           if (l) n += (hasObj(p, 'dragon_amulet') && !noObj ? totalMine(p) : myScales(p, l)) * per;
-          // 沉睡：力量和技巧 -3（最低 1）
+          // 沉睡：力量和智力 -3（最低 1）
           if (sleeping(g).includes(c.uid)) n += Math.min(SLEEP_PENALTY, Math.max(0, enemyValue(c) - 1));
           // 邪教徒：对应龙主是龙王时攻击骰 +3
           if (DRAGON_CULTIST_LORD[c.id] && DRAGON_CULTIST_LORD[c.id] === king(g)) n -= 3;
@@ -1460,7 +1460,7 @@ register({
         const opts: Option[] = [];
         const foe = vs && !('seat' in vs) ? (vs as Foe) : null;
         if (!psychic && isChar(p, 'dragon_hunter') && foe && !tags.includes('deadly')) opts.push({ v: 'dg:deadly', label: '致命一击（掷 2 颗骰相加，对子自动落败）', rate: 0.1 });
-        if (!psychic && isChar(p, 'fire_wizard') && foe && !foe.inner && !tags.includes('blast')) opts.push({ v: 'dg:blast', label: `炎爆（掷骰 + 技巧 ${craft(g.s, p)} 超过 ${foe.value} 就直接杀死它，否则这次不能掷攻击骰）`, rate: (craft(g.s, p) + 3.5 - foe.value) / 6 });
+        if (!psychic && isChar(p, 'fire_wizard') && foe && !foe.inner && !tags.includes('blast')) opts.push({ v: 'dg:blast', label: `炎爆（掷骰 + 智力 ${craft(g.s, p)} 超过 ${foe.value} 就直接杀死它，否则这次不能掷攻击骰）`, rate: (craft(g.s, p) + 3.5 - foe.value) / 6 });
         // 龙形挂饰：弃 1 枚龙鳞，本回合内回避任何龙（弃过之后本回合再遇到龙直接回避）
         const ctxNoEvade = !!ctx?.noEvade;
         if (foe?.dragon && !foe.inner && !foe.rule?.noEvade && !ctxNoEvade && !hasFol(p, 'wyrm_slayer') && hasObj(p, 'dragon_charm') && magicUsable(g.s, {}, p) && regionOf(p.space) !== 'inner' && !tags.includes('charm')) {
@@ -1473,7 +1473,7 @@ register({
         // 炎爆也能对角色用：超过他的力量，他失去 1 条生命（这次战斗就此结束）
         if (!psychic && isChar(p, 'fire_wizard') && vs && 'seat' in vs && !tags.includes('blast')) {
           const sv = strength(g.s, vs);
-          opts.push({ v: 'dg:blast', label: `炎爆（掷骰 + 技巧 ${craft(g.s, p)} 超过 ${vs.name} 的力量 ${sv}，他失去 1 条生命；否则这次不能掷攻击骰）`, rate: (craft(g.s, p) + 3.5 - sv) / 6 - 0.1 });
+          opts.push({ v: 'dg:blast', label: `炎爆（掷骰 + 智力 ${craft(g.s, p)} 超过 ${vs.name} 的力量 ${sv}，他失去 1 条生命；否则这次不能掷攻击骰）`, rate: (craft(g.s, p) + 3.5 - sv) / 6 - 0.1 });
         }
         return opts;
       },
@@ -1556,7 +1556,7 @@ register({
         // 飞龙法杖 / 支配王冠：奴役 1 条龙
         for (const id of ['wyvern_staff', 'crown_of_domination']) {
           const o = p.objects.find((x) => x.id === id && !x.on?.length);
-          // 法杖代替“战斗”（有力量的龙），王冠代替“灵能战斗”（有技巧的龙）
+          // 法杖代替“战斗”（有力量的龙），王冠代替“灵能战斗”（有智力的龙）
           const fits = id === 'wyvern_staff' ? CARD[c.id]?.str !== undefined : CARD[c.id]?.craft !== undefined;
           if (o && fits && isDragon(c.id) && magicUsable(g.s, {}, p) && (yield* g.yesNo(p.seat, `要不要用【${cardName(id)}】奴役【${cardName(c.id)}】？`, '奴役', '战斗', [0.5, 0], { resp: { src: id } }))) {
             removeAt(g, p.space, c);
@@ -1602,7 +1602,7 @@ register({
         if (hasFol(p, 'luck_dragon') && p.fate < fateValue(p) - 1) opts.push({ v: 'dg:luck', label: '弃掉【幸运龙】，补满命运', rate: -0.2 });
         if (hasObj(p, 'hand_of_midas') && p.objects.length > 1) opts.push({ v: 'dg:midas', label: '迈达斯之手：把物品 / 随从变成金币', rate: -0.6 });
         if (hasObj(p, 'dragonskull_wand') && totalMine(p) && p.spells.length < spellLimit(g.s, p)) opts.push({ v: 'dg:skull', label: '龙颅魔杖：弃 1 枚龙鳞补满法术', rate: 0.1 });
-        for (const o of p.objects) if ((o.id === 'wyvern_staff' || o.id === 'crown_of_domination') && o.on?.length) opts.push({ v: 'dg:slave:' + o.uid, label: `弃掉【${cardName(o.id)}】和被奴役的龙：本回合${o.id === 'wyvern_staff' ? '力量' : '技巧'} +${enemyValue(o.on[0])}`, rate: -0.3 });
+        for (const o of p.objects) if ((o.id === 'wyvern_staff' || o.id === 'crown_of_domination') && o.on?.length) opts.push({ v: 'dg:slave:' + o.uid, label: `弃掉【${cardName(o.id)}】和被奴役的龙：本回合${o.id === 'wyvern_staff' ? '力量' : '智力'} +${enemyValue(o.on[0])}`, rate: -0.3 });
         return opts;
       },
       *turnAction(g, p, v) {
@@ -1850,7 +1850,7 @@ function* slayerTurn(g: Game, p: Player): Gen {
   for (let guard = 0; guard < 20 && alive(p); guard++) {
     const ls = LORDS.filter((l) => left[l] > 0);
     if (!ls.length) break;
-    const l = (yield* g.ask(p.seat, 'choice', '屠龙者：攻击哪位龙主？', [...ls.map((x) => ({ v: x, label: `${LORD[x].name}（力量 ${LORD[x].str} / 技巧 ${LORD[x].craft}，还剩 ${left[x]} 枚龙鳞）`, rate: Math.max(strength(g.s, p) - LORD[x].str, craft(g.s, p) - LORD[x].craft) / 10 })), ...(guard ? [{ v: 'portal', label: '回到威能之门', rate: p.lives <= 2 ? 0.6 : -0.2 }] : [])])) as LordId | 'portal';
+    const l = (yield* g.ask(p.seat, 'choice', '屠龙者：攻击哪位龙主？', [...ls.map((x) => ({ v: x, label: `${LORD[x].name}（力量 ${LORD[x].str} / 智力 ${LORD[x].craft}，还剩 ${left[x]} 枚龙鳞）`, rate: Math.max(strength(g.s, p) - LORD[x].str, craft(g.s, p) - LORD[x].craft) / 10 })), ...(guard ? [{ v: 'portal', label: '回到威能之门', rate: p.lives <= 2 ? 0.6 : -0.2 }] : [])])) as LordId | 'portal';
     if (l === 'portal') {
       g.moveTo(p, PORTAL, '离开王冠，回');
       p.inner = null;

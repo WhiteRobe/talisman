@@ -266,7 +266,7 @@ describe('林地核对：物品 / 随从', () => {
     expect(drive(g, W().fightResult!(g, a, 'lose', false, undefined))).toBe('lose');
   });
 
-  it('丽安南：获得力量或技巧时当场 +1 命运，每次 -1 生命在回合结束时结算', () => {
+  it('丽安南：获得力量或智力时当场 +1 命运，每次 -1 生命在回合结束时结算', () => {
     const { g, a } = ready();
     give(g, a, 'leanan');
     a.fate = 0;

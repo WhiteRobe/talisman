@@ -1,4 +1,4 @@
-// 生魂替身（林地随从 fetch，W22）：被要求失去生命 / 命运 / 力量 / 技巧，或弃掉物品 / 随从 / 法术时，可以弃掉替身忽略这次效果。
+// 生魂替身（林地随从 fetch，W22）：被要求失去生命 / 命运 / 力量 / 智力，或弃掉物品 / 随从 / 法术时，可以弃掉替身忽略这次效果。
 // 每一类挑一个代表点；另测自愿花费不触发、没有替身时不多出任何询问、同一效果只问一次、AI 按损失大小决定。
 import { describe, expect, it } from 'vitest';
 import { REG, drive, fixDice, packsFor, pull, table } from './helpers/cardkit';
@@ -96,8 +96,8 @@ describe('生魂替身', () => {
     });
   });
 
-  describe('技巧', () => {
-    it('奸邪维齐尔（善良角色失去 1 点技巧）：弃替身免掉', () => {
+  describe('智力', () => {
+    it('奸邪维齐尔（善良角色失去 1 点智力）：弃替身免掉', () => {
       const g = table(packsFor('firelands'));
       const p = g.s.players[0];
       p.align = 'good';
@@ -106,7 +106,7 @@ describe('生魂替身', () => {
       const r = drive(g, REG.stranger.nefarious_vizier(g, p, pull(g, 'nefarious_vizier')), fetchYes);
       expect(r.thrown).toBeUndefined();
       expect(fetchAsks(r.asked)).toHaveLength(1);
-      expect(fetchAsks(r.asked)[0].prompt).toBe('弃掉【生魂替身】，免掉这次失去 1 点技巧？');
+      expect(fetchAsks(r.asked)[0].prompt).toBe('弃掉【生魂替身】，免掉这次失去 1 点智力？');
       expect(p.craft).toBe(1);
     });
   });

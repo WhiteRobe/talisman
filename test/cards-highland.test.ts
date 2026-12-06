@@ -41,7 +41,7 @@ describe('高地', () => {
       expect(e.g.s.adventure.slice(-3)).toEqual(['x1', 'x2', 'x3']);
       e.g.s.adventure.splice(-3);
     });
-    it('魔法门户（magic_gateway）：2 颗骰高于技巧，被传送到失落之城', () => {
+    it('魔法门户（magic_gateway）：2 颗骰高于智力，被传送到失落之城', () => {
       const e = encounterCard('magic_gateway', { dice: [6, 6] });
       expect(CARD[e.c.id].pack).toBe('highland');
       expect(e.p.space).not.toBe(e.space);

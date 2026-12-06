@@ -62,7 +62,7 @@ describe('先驱者逐张核对', () => {
     expect([p.lives, p.fate]).toEqual([4, 1]);
   });
 
-  it('力量满溢：施放法术后立即补 1 个法术（技巧允许时）；神赐不触发', () => {
+  it('力量满溢：施放法术后立即补 1 个法术（智力允许时）；神赐不触发', () => {
     const g = ready();
     const p = g.s.players[0];
     g.s.ext.omens = ['omen_power_overwhelming'];

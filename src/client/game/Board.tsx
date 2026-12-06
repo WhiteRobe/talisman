@@ -978,7 +978,7 @@ function StatePanel({ view, onCard }: { view: GameView; onCard: (id: string) => 
         <section>
           <h4>三条巨龙</h4>
           {DRACONIC_LORDS.map((l) => (
-            <div class={`lord ${l.id === king ? 'king' : ''}`} onClick={() => onCard(l.card)} title={`力量 ${l.str} · 技巧 ${l.craft} · 龙怒：${l.rage}`}>
+            <div class={`lord ${l.id === king ? 'king' : ''}`} onClick={() => onCard(l.card)} title={`力量 ${l.str} · 智力 ${l.craft} · 龙怒：${l.rage}`}>
               <span class="lord-name">{l.id === king ? '👑 ' : ''}{l.name}</span>
               <span class="lord-scales">{[0, 1, 2].map((i) => <i class={i < (ls[l.id] ?? 0) ? 'on' : ''} />)}</span>
               {!!view.ext.dragonOverlay && <span class="lord-life">♥ {lives[l.id] ?? 5}</span>}

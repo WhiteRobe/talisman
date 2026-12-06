@@ -117,7 +117,7 @@ describe('deep realms', () => {
     expect([queen.en, queen.space, queen.stat, queen.base, queen.perCard]).toEqual(['Rat Queen', 'x3', 'str', 3, 'object']);
     expect([lord.en, lord.space, lord.stat, lord.base, lord.perCard]).toEqual(['Wraith Lord', 'x6', 'craft', 4, 'treasure']);
     expect(sp('x3').text).toContain('力量为 3');
-    expect(sp('x6').text).toContain('技巧为 4');
+    expect(sp('x6').text).toContain('智力为 4');
     // 平局 / 落败的去处：城市老鼠路、地下城黑暗大厅
     const city = new Map(CITY_SPACES.map((s) => [s.id, s]));
     const dungeon = new Map(DUNGEON_SPACES.map((s) => [s.id, s]));

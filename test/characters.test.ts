@@ -35,11 +35,11 @@ describe('角色开局：生命、命运、金币、阵营、出发地、法术�
     if (!skip.includes('space')) expect(p.space, '出发地').toBe(startSpace(g, c.start));
     if (!skip.includes('spells')) expect(p.spells.length, '开局法术数').toBe(c.spells);
     for (const it of c.items ?? []) expect([...p.objects, ...p.followers].some((o) => kindOf(o.id) === kindOf(it)), `起始物品 ${it}`).toBe(true);
-    // 印刷的力量 / 技巧（不含物品加成；附身者的力量 = 生命，天界使者的技巧 = 命运，元素使开局 +4，古橡的生长标记另算）
+    // 印刷的力量 / 智力（不含物品加成；附身者的力量 = 生命，天界使者的智力 = 命运，元素使开局 +4，古橡的生长标记另算）
     const bonus = (stat: 'str' | 'craft') => (c.id === 'elementalist' && g.s.ext[`elem${p.seat}`] === stat ? 4 : 0) + (c.id === 'ancient_oak' ? (p.tokens?.[stat === 'str' ? 'growthRed' : 'growthBlue'] ?? 0) : 0);
     const mods = (stat: 'str' | 'craft') => [...p.objects, ...p.followers].reduce((a, o) => a + (CARD[o.id].type === 'magic' || CARD[o.id].type === 'object' || CARD[o.id].type === 'follower' ? CARD[o.id].mods?.[stat] ?? 0 : 0), 0);
     if (c.id !== 'possessed' && c.id !== 'mutant') expect(strength(g.s, p) - mods('str') - bonus('str'), '力量').toBe(c.str);
-    if (c.id !== 'celestial' && c.id !== 'mutant') expect(craft(g.s, p) - mods('craft') - bonus('craft'), '技巧').toBe(c.craft);
+    if (c.id !== 'celestial' && c.id !== 'mutant') expect(craft(g.s, p) - mods('craft') - bonus('craft'), '智力').toBe(c.craft);
   });
 
   it('所有角色 id 唯一、能力条目非空', () => {
@@ -93,7 +93,7 @@ describe('角色特殊能力', () => {
       expect(p.followers.map((f) => f.id)).toEqual(['wolf']);
       expect(p.lives).toBe(4);
     });
-    it('武僧（monk）：战斗中把技巧加到力量上；不能用武器', () => {
+    it('武僧（monk）：战斗中把智力加到力量上；不能用武器', () => {
       const { g, p } = hero('monk');
       expect(strength(g.s, p, { battle: true }) - strength(g.s, p)).toBe(craft(g.s, p));
       p.objects = [pull(g, 'p_sword')];
@@ -244,7 +244,7 @@ describe('角色特殊能力', () => {
       drive(g, encounterSpace(g, p), (d) => (d.resp?.src === 'char:leprechaun' || d.prompt.includes('矮妖') ? d.options.find((o) => o.v === 'yes')?.v : undefined));
       expect(p.gold).toBe(4);
     });
-    it('死灵法师（necromancer）：灵体不会攻击他，技巧更高时可以奴役它', () => {
+    it('死灵法师（necromancer）：灵体不会攻击他，智力更高时可以奴役它', () => {
       const { g, p } = hero('necromancer');
       g.s.spaces[p.space].cards = [pull(g, 'spectre')];
       drive(g, resolveCards(g, p, { blocked: false }), (d) => d.options.find((o) => o.v === 'enthral')?.v);
@@ -286,7 +286,7 @@ describe('角色特殊能力', () => {
       expect(r.thrown).toBeUndefined();
       expect(r.asked.some((d) => d.prompt.includes('顺序') || d.prompt.includes('先遭遇') || d.resp?.src === 'char:cat_burglar')).toBe(true);
     });
-    it('元素使（elementalist）：开局选择力量或技巧 +4', () => {
+    it('元素使（elementalist）：开局选择力量或智力 +4', () => {
       const { g, p, c } = hero('elementalist', { pick: (d) => d.options.find((o) => o.v === 'str' || o.label.includes('力量'))?.v });
       expect(strength(g.s, p)).toBe(c.str + 4);
     });
@@ -487,7 +487,7 @@ describe('角色特殊能力', () => {
       expect(gifts && (gifts[1] as unknown[]).length).toBe(4);
       expect(p.spells).toHaveLength(0);
     });
-    it('天界使者（celestial）：技巧等于当前命运；始终善良', () => {
+    it('天界使者（celestial）：智力等于当前命运；始终善良', () => {
       const { g, p } = hero('celestial');
       p.fate = 2;
       expect(craft(g.s, p)).toBe(2);
@@ -551,7 +551,7 @@ describe('角色特殊能力', () => {
   });
 
   describe('大灾变', () => {
-    it('奥术后裔（arcane_scion）：任何角色获得技巧时可以获得 1 个法术', () => {
+    it('奥术后裔（arcane_scion）：任何角色获得智力时可以获得 1 个法术', () => {
       const { g, p, q } = hero('arcane_scion');
       p.spells = [];
       drive(g, g.gainCraft(q, 1), (d) => (d.resp?.src === 'char:arcane_scion' ? 'yes' : undefined));
@@ -569,7 +569,7 @@ describe('角色特殊能力', () => {
       drive(g, REG.space.cx_castle(g, p, 'cx_castle'), (d) => (d.resp?.src === 'char:black_knight' ? 'yes' : undefined));
       expect(p.lives).toBe(lifeValue(p));
     });
-    it('变异者（mutant）：开局掷 1 获得 1 点力量、1 点技巧、1 条生命、1 点命运', () => {
+    it('变异者（mutant）：开局掷 1 获得 1 点力量、1 点智力、1 条生命、1 点命运', () => {
       const { g, p, c } = hero('mutant', { dice: [1] });
       expect(strength(g.s, p)).toBe(c.str + 1);
       expect(craft(g.s, p)).toBe(c.craft + 1);

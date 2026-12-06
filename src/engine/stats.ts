@@ -1,4 +1,4 @@
-// 属性计算：力量、技巧、携带上限、法术上限。只读，不改状态。
+// 属性计算：力量、智力、携带上限、法术上限。只读，不改状态。
 import { CARD, CATACLYSM_SPACES, CHARACTER, CURSED, DRAGON_REALM_SPACES, FIRELANDS_TERRAIN_KIND, HARBINGER_TERRAIN_KIND, SPACE, SPACES } from '../data';
 
 const REALM: Record<string, SpaceDef> = Object.fromEntries(DRAGON_REALM_SPACES.map((x) => [x.id, x]));
@@ -114,7 +114,7 @@ export function weaponPicks(s: GameState, p: Player, ctx: StatCtx): { id: string
   return vals.slice(0, n);
 }
 
-/** 血月屠狼者：白天力量 +2、夜晚技巧 +2（常驻属性） */
+/** 血月屠狼者：白天力量 +2、夜晚智力 +2（常驻属性） */
 const wolfSlayer = (s: GameState, p: Player, ctx: StatCtx, stat: 'str' | 'craft') =>
   hasFol(p, 'wolf_slayer') && !ctx.noFollowers && s.options.packs.includes('blood_moon') && !!s.ext.night === (stat === 'craft') ? 2 : 0;
 
@@ -148,7 +148,7 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
   if (!c) return 0;
   if (p.toad > 0) return 1 + p.tCraft + (ctx.extra ?? 0);
   const mods = activeMods(s, p, ctx, false);
-  // 天界使者：技巧 = 当前命运
+  // 天界使者：智力 = 当前命运
   let n = (isChar(p, 'celestial') ? p.fate : c.craft) + p.craft + sum(mods, (m) => m.craft) + (p.boostCraft ?? 0) + (isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0)
     + (isChar(p, 'ancient_oak') ? p.tokens?.growthBlue ?? 0 : 0) + (hasFol(p, 'leanan') && bound(p) === 'light' && !ctx.noFollowers ? 2 : 0)
     + cxTalismanParts(s, p, ctx, 'craft').reduce((a, x) => a + x.n, 0) + wolfSlayer(s, p, ctx, 'craft');
@@ -159,8 +159,8 @@ export function craft(s: GameState, p: Player, ctx: StatCtx = {}): number {
 }
 
 /**
- * 大灾变的护符给的属性（卡面写的是“力量 / 技巧 +N”，不只是战斗加成）：力量 / 智慧护符在中域、内域 +2，
- * 不朽护符在有角色站在谕令王冠上时力量、技巧各 +5，唯一护符结局里的唯一护符各 +2。魔法物品不能用时（毁灭魔法、诅咒林地、魔法凋零）不算。
+ * 大灾变的护符给的属性（卡面写的是“力量 / 智力 +N”，不只是战斗加成）：力量 / 智慧护符在中域、内域 +2，
+ * 不朽护符在有角色站在谕令王冠上时力量、智力各 +5，唯一护符结局里的唯一护符各 +2。魔法物品不能用时（毁灭魔法、诅咒林地、魔法凋零）不算。
  */
 function cxTalismanParts(s: GameState, p: Player, ctx: StatCtx, kind: 'str' | 'craft'): StatPart[] {
   const one = s.ext.oneTalisman as string | undefined;
@@ -222,7 +222,7 @@ export function strengthParts(s: GameState, p: Player, ctx: StatCtx = {}): StatP
   if (ctx.battle) {
     out.push(...weaponPicks(s, p, ctx).map((w) => ({ src: cardLabel(w.id), n: w.n, card: w.id })));
     out.push(...modParts(mods, (m) => m.battle));
-    if (isChar(p, 'monk')) out.push({ src: '武僧（加上技巧）', n: c.craft });
+    if (isChar(p, 'monk')) out.push({ src: '武僧（加上智力）', n: c.craft });
     if (hasFol(p, 'warhorse') && !ctx.noFollowers) out.push({ src: cardLabel('warhorse'), n: c.craft, card: 'warhorse' });
     if (hasFol(p, 'tunnel_fighter') && p.space.startsWith('d') && !ctx.noFollowers) out.push({ src: cardLabel('tunnel_fighter'), n: 2, card: 'tunnel_fighter' });
     if (hasObj(p, 'oaths_of_vengeance') && p.space.startsWith('d') && !ctx.glade && !ctx.noObjects) out.push({ src: cardLabel('oaths_of_vengeance'), n: 2, card: 'oaths_of_vengeance' });
@@ -237,11 +237,11 @@ export function craftParts(s: GameState, p: Player, ctx: StatCtx = {}): StatPart
   const c = charDef(p);
   if (!c) return [];
   const extra: StatPart = { src: '本场加成', n: ctx.extra ?? 0 };
-  if (p.toad > 0) return tidy([{ src: '蟾蜍', n: 1 }, { src: '技巧标记', n: p.tCraft }, extra]);
+  if (p.toad > 0) return tidy([{ src: '蟾蜍', n: 1 }, { src: '智力标记', n: p.tCraft }, extra]);
   const mods = activeModsSrc(s, p, ctx, false);
   const out: StatPart[] = [
-    isChar(p, 'celestial') ? { src: '天界使者（技巧 = 命运）', n: p.fate } : { src: '基础', n: c.craft },
-    { src: '技巧标记', n: p.craft },
+    isChar(p, 'celestial') ? { src: '天界使者（智力 = 命运）', n: p.fate } : { src: '基础', n: c.craft },
+    { src: '智力标记', n: p.craft },
     ...modParts(mods, (m) => m.craft),
     { src: '盛怒药剂', n: p.boostCraft ?? 0 },
     { src: '元素之力', n: isChar(p, 'elementalist') && s.ext[`elem${p.seat}`] === 'craft' ? 4 : 0 },
@@ -259,7 +259,7 @@ export function craftParts(s: GameState, p: Player, ctx: StatCtx = {}): StatPart
   return tidy(out);
 }
 
-/** 印刷的技巧值（武僧、心灵冲击用） */
+/** 印刷的智力值（武僧、心灵冲击用） */
 export const craftValue = (p: Player) => charDef(p)?.craft ?? 0;
 /** 林地：天命（含利亚法尔之石、宿命之途上的）、生长标记、缚灵之书、翠绿护符对生命值 / 命运值的加成 */
 export const destiniesOf = (p: Player): string[] => [

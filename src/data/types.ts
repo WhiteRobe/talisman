@@ -35,12 +35,12 @@ export type CardSub = 'animal' | 'dragon' | 'monster' | 'spirit' | 'cultist' | '
 
 /** 物品 / 随从提供的固定加成（引擎据此统一计算属性，不用逐张写代码） */
 export interface CardMods {
-  /** 常驻力量 / 技巧 */
+  /** 常驻力量 / 智力 */
   str?: number;
   craft?: number;
   /** 只在战斗中加的力量（武器、雇佣兵类随从之外的常驻加成） */
   battle?: number;
-  /** 只在灵能战斗中加的技巧 */
+  /** 只在灵能战斗中加的智力 */
   psychic?: number;
   /** 对灵体的灵能战斗额外加成 */
   vsSpirit?: number;
@@ -65,7 +65,7 @@ export interface CardDef {
   enc?: number;
   /** 该牌堆内的张数 */
   copies: number;
-  /** 敌人力量 / 技巧 */
+  /** 敌人力量 / 智力 */
   str?: number;
   craft?: number;
   /** 中文卡面文字（忠实翻译原文） */
@@ -74,7 +74,7 @@ export interface CardDef {
   when?: string;
   /** 物品 / 随从的固定加成 */
   mods?: CardMods;
-  /** 可选力量或技巧作战的敌人（刻耳柏洛斯、深渊领主）：str 与 craft 都有值 */
+  /** 可选力量或智力作战的敌人（刻耳柏洛斯、深渊领主）：str 与 craft 都有值 */
   either?: boolean;
   /** 需要某块扩展版图才能用（地牢图标 / 高地限定图标）：没有启用该版图时抽到要弃掉重抽 */
   needsBoard?: 'dungeon' | 'highland' | 'woodland';

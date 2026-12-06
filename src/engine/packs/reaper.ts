@@ -10,7 +10,7 @@ import { missTurn } from '../effects';
 import { pickSpace } from '../turn';
 import { castFromMenu, spellUsable } from '../spells';
 
-// 黑独角兽当随从时力量、技巧各 +1（敌人牌本身没有加成）
+// 黑独角兽当随从时力量、智力各 +1（敌人牌本身没有加成）
 CARD['black_unicorn'].mods = { str: 1, craft: 1 };
 
 const ring = (space: string) => (space.startsWith('o') ? OUTER : space.startsWith('m') ? MIDDLE : null);
@@ -29,11 +29,11 @@ const removeCard = (g: Game, space: string, c: CardInst) => {
 };
 const sameRegion = (g: Game, p: Player) => g.living().filter((q) => regionOf(q.space) === regionOf(p.space));
 
-/** 许愿：力量、技巧、生命、金币、法术、命运各 1，或下次移动传送 */
+/** 许愿：力量、智力、生命、金币、法术、命运各 1，或下次移动传送 */
 function* gift(g: Game, p: Player, who: string, teleport = true): Gen {
   const opts: Option[] = [
     { v: 'str', label: '获得 1 点力量', rate: 0.7 },
-    { v: 'craft', label: '获得 1 点技巧', rate: 0.65 },
+    { v: 'craft', label: '获得 1 点智力', rate: 0.65 },
     { v: 'life', label: '获得 1 条生命', rate: p.lives <= 2 ? 0.8 : 0.5 },
     { v: 'gold', label: '获得 1 金币', rate: 0.3 },
     { v: 'fate', label: '获得 1 点命运', rate: 0.3 },
@@ -352,11 +352,11 @@ register({
     *magician(g, p, c) {
       g.s.spaces[p.space].cards = g.s.spaces[p.space].cards.filter((x) => x !== c);
       g.discard(c);
-      // 任意点或全部：获得的力量换成技巧，或反过来（印刷值和物品、随从的加成不能换）
+      // 任意点或全部：获得的力量换成智力，或反过来（印刷值和物品、随从的加成不能换）
       const opts: Option[] = [{ v: 'none', label: '不换', rate: 0 }];
-      for (let k = 1; k <= p.str; k++) opts.push({ v: `toCraft:${k}`, label: `把 ${k} 点获得的力量换成技巧`, rate: (craftValue(p) > (p.char ? 3 : 0) ? 0.2 : -0.2) - (k - 1) * 0.01 });
-      for (let k = 1; k <= p.craft; k++) opts.push({ v: `toStr:${k}`, label: `把 ${k} 点获得的技巧换成力量`, rate: 0.1 - (k - 1) * 0.01 });
-      const v = yield* g.ask(p.seat, 'choice', '魔术师：要不要把获得的力量和技巧互换？', opts);
+      for (let k = 1; k <= p.str; k++) opts.push({ v: `toCraft:${k}`, label: `把 ${k} 点获得的力量换成智力`, rate: (craftValue(p) > (p.char ? 3 : 0) ? 0.2 : -0.2) - (k - 1) * 0.01 });
+      for (let k = 1; k <= p.craft; k++) opts.push({ v: `toStr:${k}`, label: `把 ${k} 点获得的智力换成力量`, rate: 0.1 - (k - 1) * 0.01 });
+      const v = yield* g.ask(p.seat, 'choice', '魔术师：要不要把获得的力量和智力互换？', opts);
       const [how, n] = v.split(':');
       const k = Number(n) || 0;
       if (how === 'toCraft') {
@@ -387,10 +387,10 @@ register({
       if (!max) return;
       const opts: Option[] = [{ v: '0', label: '不学', rate: 0 }];
       for (let k = 1; k <= max; k++) opts.push({ v: `${k}`, label: `付 ${k * 3} 金币学 ${k} 点（失去 ${k} 回合）`, rate: 0.3 - k * 0.15 });
-      const k = Number(yield* g.ask(p.seat, 'buy', '学院：每花 3 金币学 1 点力量或技巧，每学 1 点失去一回合', opts));
+      const k = Number(yield* g.ask(p.seat, 'buy', '学院：每花 3 金币学 1 点力量或智力，每学 1 点失去一回合', opts));
       for (let i = 0; i < k; i++) {
         p.gold -= 3;
-        const v = yield* g.ask(p.seat, 'choice', '学哪一项？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '技巧', rate: 0.5 }]);
+        const v = yield* g.ask(p.seat, 'choice', '学哪一项？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '智力', rate: 0.5 }]);
         if (v === 'str') g.gainStr(p, 1);
         else yield* g.gainCraft(p, 1);
         p.miss++;
@@ -508,7 +508,7 @@ register({
       },
     },
     trapper: {
-      // 掷骰点数高于技巧：必须战斗，且不能掷攻击骰；不高于技巧：可以回避（选择战斗就照常掷骰）
+      // 掷骰点数高于智力：必须战斗，且不能掷攻击骰；不高于智力：可以回避（选择战斗就照常掷骰）
       noRollIf: (g, p) => g.s.ext.trapped === p.seat,
       *before(g, p) {
         const cr = craft(g.s, p);
@@ -533,7 +533,7 @@ register({
     black_unicorn: {
       *onKill(g, p, c) {
         p.trophies.push(c);
-        if (yield* g.yesNo(p.seat, '击败了黑独角兽：收为随从（力量、技巧各 +1），还是留作战利品？', '收为随从', '留作战利品', [0.6, 0.1])) {
+        if (yield* g.yesNo(p.seat, '击败了黑独角兽：收为随从（力量、智力各 +1），还是留作战利品？', '收为随从', '留作战利品', [0.6, 0.1])) {
           p.trophies = p.trophies.filter((x) => x !== c);
           p.followers.push(c);
           g.log(`黑独角兽成了 ${p.name} 的随从`, { seat: p.seat });
@@ -592,10 +592,10 @@ register({
     },
     succubus: {
       *onDefeat(g, p, c) {
-        if (yield* g.fetchSave(p, '被魅魔吸走 1 点技巧', craftLoss(p) * 2)) return;
+        if (yield* g.fetchSave(p, '被魅魔吸走 1 点智力', craftLoss(p) * 2)) return;
         if (p.craft > 0) yield* g.loseCraft(p, 1);
         c.n = (c.n ?? 0) + 1;
-        g.log(`魅魔吸走了 ${p.name} 的技巧，变得更强了`, { seat: p.seat });
+        g.log(`魅魔吸走了 ${p.name} 的智力，变得更强了`, { seat: p.seat });
       },
     },
   },
@@ -951,7 +951,7 @@ const REG_START = new Set(['acquisition', 'alchemy', 'destroy_magic', 'divinatio
 const CHAR_START = (p: Player) => (p.char ? CHARACTER[p.char].start : p.space);
 
 const ELIXIRS = ['elixir_of_destiny', 'elixir_of_might', 'elixir_of_wisdom'];
-/** 毁灭之杖能选的目标：有力量 / 技巧标记的其他角色（魔法护壳里的角色不受魔法物品影响） */
+/** 毁灭之杖能选的目标：有力量 / 智力标记的其他角色（魔法护壳里的角色不受魔法物品影响） */
 const rodTargets = (g: Game, p: Player) => g.others(p).filter((q) => (q.str || q.craft) && !q.shell);
 /** 领先程度：在王冠上、内域里的角色最值得削弱 */
 const leadOf = (q: Player) => (q.space === 'crown' ? 1 : regionOf(q.space) === 'inner' ? 0.5 : -0.4);
@@ -1020,16 +1020,16 @@ function* useReaper(g: Game, p: Player, v: string, a: AnyAt): Gen<boolean> {
     if (!qs.length) return true;
     // 战斗前优先对手，别人回合开始时优先当前角色
     const focus = a.at === 'battle' && a.vs && 'seat' in a.vs ? a.vs : a.at === 'other' ? a.active : null;
-    const t = g.p(Number(yield* g.ask(p.seat, 'target', '毁灭之杖：选一个目标', qs.map((q) => ({ v: String(q.seat), label: `${q.name}（获得的力量 ${q.str}、技巧 ${q.craft}）`, rate: (q.str + q.craft) / 4 + (q === focus ? 1 : 0) })))));
+    const t = g.p(Number(yield* g.ask(p.seat, 'target', '毁灭之杖：选一个目标', qs.map((q) => ({ v: String(q.seat), label: `${q.name}（获得的力量 ${q.str}、智力 ${q.craft}）`, rate: (q.str + q.craft) / 4 + (q === focus ? 1 : 0) })))));
     const psy = a.at === 'battle' ? a.psychic : t.craft > t.str;
     const how = yield* g.ask(p.seat, 'choice', `让 ${t.name} 失去什么？`, [
       { v: 'str', label: '2 点力量', rate: Math.min(t.str, 2) / 2 + (a.at === 'battle' && !psy ? 0.5 : 0) },
-      { v: 'craft', label: '2 点技巧', rate: Math.min(t.craft, 2) / 2 + (a.at === 'battle' && psy ? 0.5 : 0) },
-      { v: 'both', label: '力量、技巧各 1 点', rate: Math.min(t.str, 1) * 0.5 + Math.min(t.craft, 1) * 0.5 },
+      { v: 'craft', label: '2 点智力', rate: Math.min(t.craft, 2) / 2 + (a.at === 'battle' && psy ? 0.5 : 0) },
+      { v: 'both', label: '力量、智力各 1 点', rate: Math.min(t.str, 1) * 0.5 + Math.min(t.craft, 1) * 0.5 },
     ]);
     drop();
     const lossW = how === 'str' ? strLoss(g, t, 2) * 2 : how === 'craft' ? craftLoss(t, 2) * 2 : (strLoss(g, t) + craftLoss(t)) * 2;
-    if (yield* g.fetchSave(t, how === 'str' ? '失去 2 点力量' : how === 'craft' ? '失去 2 点技巧' : '失去 1 点力量和 1 点技巧', lossW)) return true;
+    if (yield* g.fetchSave(t, how === 'str' ? '失去 2 点力量' : how === 'craft' ? '失去 2 点智力' : '失去 1 点力量和 1 点智力', lossW)) return true;
     if (how === 'str') g.loseStr(t, 2);
     else if (how === 'craft') yield* g.loseCraft(t, 2);
     else {

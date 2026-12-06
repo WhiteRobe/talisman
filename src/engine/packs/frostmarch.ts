@@ -55,12 +55,12 @@ function toad(g: Game, p: Player, n: number) {
   g.toadify(p);
   p.toad = n;
 }
-/** 力量 / 技巧标记互换：可以换任意点（来自物品、随从的加成不算） */
+/** 力量 / 智力标记互换：可以换任意点（来自物品、随从的加成不算） */
 function* swapStats(g: Game, p: Player, who: string): Gen {
   const opts: Option[] = [{ v: 'none', label: '不换', rate: 0 }];
-  for (let n = 1; n <= p.str; n++) opts.push({ v: `toCraft:${n}`, label: `把 ${n} 点获得的力量换成技巧`, rate: -0.1 * n });
-  for (let n = 1; n <= p.craft; n++) opts.push({ v: `toStr:${n}`, label: `把 ${n} 点获得的技巧换成力量`, rate: 0.1 * n });
-  const v = yield* g.ask(p.seat, 'choice', `${who}：要不要把获得的力量和技巧互换？`, opts);
+  for (let n = 1; n <= p.str; n++) opts.push({ v: `toCraft:${n}`, label: `把 ${n} 点获得的力量换成智力`, rate: -0.1 * n });
+  for (let n = 1; n <= p.craft; n++) opts.push({ v: `toStr:${n}`, label: `把 ${n} 点获得的智力换成力量`, rate: 0.1 * n });
+  const v = yield* g.ask(p.seat, 'choice', `${who}：要不要把获得的力量和智力互换？`, opts);
   const [dir, k] = v.split(':');
   const n = Number(k) || 0;
   if (dir === 'toCraft') {
@@ -103,7 +103,7 @@ register({
     },
     end_ice_queen: {
       id: 'end_ice_queen', pack: 'frostmarch', name: '冰雪女王',
-      text: '王冠上的角色必须和冰雪女王（力量 12、技巧 12、4 条生命）战斗：每赢一次，她失去 1 条生命，你接着再打；输了就失去 1 条生命并掷 1 颗骰（1–2 失去 2 回合，3–4 失去一回合，5–6 逃回危难平原）。打掉她最后 1 条生命的角色获胜。王冠上没人时，她会回满生命。',
+      text: '王冠上的角色必须和冰雪女王（力量 12、智力 12、4 条生命）战斗：每赢一次，她失去 1 条生命，你接着再打；输了就失去 1 条生命并掷 1 颗骰（1–2 失去 2 回合，3–4 失去一回合，5–6 逃回危难平原）。打掉她最后 1 条生命的角色获胜。王冠上没人时，她会回满生命。',
       deathIsFinal: true,
       *turnStart(g) {
         if (!g.living().some((q) => q.space === 'crown') && iceQueenLives(g) < 4) {
@@ -221,7 +221,7 @@ register({
       },
     },
     lich: {
-      // 牌上的生命标记只用来抵挡死亡，不加技巧（通用规则会把 c.n 加到敌人数值上）
+      // 牌上的生命标记只用来抵挡死亡，不加智力（通用规则会把 c.n 加到敌人数值上）
       value: () => CARD['lich'].craft!,
       *onDefeat(g, p, c) {
         c.n = (c.n ?? 0) + 1;
@@ -348,7 +348,7 @@ register({
       } else if (d === 3) {
         if (p.toad) p.tCraft = 0;
         else p.craft = 0;
-        g.log(`${p.name} 失去了所有获得的技巧`, { kind: 'loss', seat: p.seat });
+        g.log(`${p.name} 失去了所有获得的智力`, { kind: 'loss', seat: p.seat });
         yield* g.fixSpells(p);
       } else if (d === 4) g.gainStr(p, 1);
       else if (d === 5) yield* g.gainCraft(p, 1);
@@ -424,7 +424,7 @@ register({
       }
     },
     *mystic_portal(g, p) {
-      if (!(yield* g.yesNo(p.seat, '秘法传送门：要不要穿过去？（掷 1 颗骰加技巧，决定去哪）', '穿过', '不穿', [0.1, 0]))) return;
+      if (!(yield* g.yesNo(p.seat, '秘法传送门：要不要穿过去？（掷 1 颗骰加智力，决定去哪）', '穿过', '不穿', [0.1, 0]))) return;
       const [d] = yield* g.roll(p, 1, '秘法传送门', {});
       const n = d + craft(g.s, p);
       const table: Record<number, string> = { 3: 'o8', 4: 'o12', 5: 'o0', 6: 'm15', 7: 'm12' };
@@ -471,8 +471,8 @@ register({
       when: ['start', 'battle'],
       usable: (g, p, f) => !f || (!('seat' in f) && !!(f as { psychic?: boolean }).psychic),
       rate: 0.1,
-      *cast(g, p) { p.boostCraft = (p.boostCraft ?? 0) + craft(g.s, p); g.log(`${p.name} 本回合技巧翻倍`, { seat: p.seat }); },
-      *battle(g, p) { const n = craft(g.s, p); p.boostCraft = (p.boostCraft ?? 0) + n; g.log(`${p.name} 本回合技巧翻倍`, { seat: p.seat }); },
+      *cast(g, p) { p.boostCraft = (p.boostCraft ?? 0) + craft(g.s, p); g.log(`${p.name} 本回合智力翻倍`, { seat: p.seat }); },
+      *battle(g, p) { const n = craft(g.s, p); p.boostCraft = (p.boostCraft ?? 0) + n; g.log(`${p.name} 本回合智力翻倍`, { seat: p.seat }); },
     },
     energise: {
       when: ['start', 'battle'],
@@ -596,7 +596,7 @@ register({
             const cr = craft(g.s, p, { psychic: true }) - craft(g.s, q, { psychic: true });
             const psychic = (yield* g.ask(p.seat, 'choice', `王冠与权杖：用战斗还是灵能战斗攻击 ${q.name}？`, [
               { v: 'battle', label: `战斗（力量 ${strength(g.s, p, { battle: true })} 对 ${strength(g.s, q, { battle: true })}）`, rate: st / 6 },
-              { v: 'psychic', label: `灵能战斗（技巧 ${craft(g.s, p, { psychic: true })} 对 ${craft(g.s, q, { psychic: true })}）`, rate: cr / 6 },
+              { v: 'psychic', label: `灵能战斗（智力 ${craft(g.s, p, { psychic: true })} 对 ${craft(g.s, q, { psychic: true })}）`, rate: cr / 6 },
             ])) === 'psychic';
             yield* characterBattle(g, p, q, psychic);
             throw new EndTurn('王冠与权杖');
@@ -788,9 +788,9 @@ function* iceQueenBattle(g: Game, p: Player): Gen {
     const lives = iceQueenLives(g);
     const st = strength(g.s, p, { battle: true });
     const cr = craft(g.s, p, { psychic: true });
-    const psychic = (yield* g.ask(p.seat, 'choice', `冰雪女王（还剩 ${lives} 条生命）：用力量还是技巧和她战斗？`, [
+    const psychic = (yield* g.ask(p.seat, 'choice', `冰雪女王（还剩 ${lives} 条生命）：用力量还是智力和她战斗？`, [
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 12) / 6 },
-      { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 12) / 6 },
+      { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - 12) / 6 },
     ])) === 'craft';
     const r = yield* fightCreature(g, p, { name: '冰雪女王', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
     if (!alive(p)) return;

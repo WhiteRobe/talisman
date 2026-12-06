@@ -8,7 +8,7 @@ export type AchCategory = 'intro' | 'combat' | 'skill' | 'character' | 'expansio
 export type Rarity = 'bronze' | 'silver' | 'gold';
 
 export const CATEGORY_ZH: Record<AchCategory, string> = {
-  intro: '入门', combat: '战斗', skill: '技巧', character: '角色', expansion: '扩展', collect: '收集', fun: '趣味', long: '长期',
+  intro: '入门', combat: '战斗', skill: '智力', character: '角色', expansion: '扩展', collect: '收集', fun: '趣味', long: '长期',
 };
 
 export const RARITY: Record<Rarity, { name: string; points: number }> = {
@@ -219,7 +219,7 @@ const ACH_LIST: AchievementDef[] = [
   once('collect', 'objects_10', '满载而归', '同时带着 10 件物品', '🎒', 'silver'),
   once('collect', 'followers_5', '众星捧月', '同时带着 5 个随从', '👥', 'silver'),
   once('collect', 'str_12', '力大无穷', '力量达到 12', '💪', 'silver'),
-  once('collect', 'craft_12', '博学通神', '技巧达到 12', '🔮', 'silver'),
+  once('collect', 'craft_12', '博学通神', '智力达到 12', '🔮', 'silver'),
 
   // ---------- 趣味 ----------
   once('fun', 'toad_win', '呱呱凯旋', '这局变过蟾蜍，最后还赢了', '🐸', 'gold', true),
@@ -245,7 +245,7 @@ const ACH_LIST: AchievementDef[] = [
   once('combat', 'big_hit_20', '雷霆一击', '一场战斗的攻击点数达到 20', '⚡', 'silver'),
   once('combat', 'psy_win_5', '心灵之刃', '一局里赢下 5 场灵能战斗', '🧠', 'silver'),
 
-  // ---------- 技巧 ----------
+  // ---------- 智力 ----------
   once('skill', 'no_hurt_crown', '毫发无伤', '一条生命都没失去过，就登上了谕令王冠', '🛡', 'gold'),
   once('skill', 'quick_crown', '疾风登顶', '在自己的前 15 个回合里登上谕令王冠', '💨', 'gold'),
   once('skill', 'psy_only_win', '以心御力', '赢下一局，这局赢下的战斗至少 3 场、而且全是灵能战斗', '🔮', 'gold'),
@@ -253,7 +253,7 @@ const ACH_LIST: AchievementDef[] = [
   once('skill', 'casts_10', '法术狂潮', '一局里施放 10 个法术', '✨', 'silver'),
   once('skill', 'fate_10', '逆天改命', '一局里花掉 10 点命运', '🔁', 'silver'),
   once('skill', 'spells_4', '法术满怀', '同时握着 4 个法术', '📚', 'silver'),
-  once('skill', 'str_craft_10', '文武双全', '一局里力量和技巧都练到 10', '☯️', 'silver'),
+  once('skill', 'str_craft_10', '文武双全', '一局里力量和智力都练到 10', '☯️', 'silver'),
   once('skill', 'shop_5', '老主顾', '一局里在商店买下 5 样东西', '💰', 'bronze'),
   once('collect', 'gold_15', '富可敌国', '同时带着 15 金币', '🪙', 'silver'),
 

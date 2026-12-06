@@ -74,19 +74,19 @@ function* discardObject(g: Game, q: Player, why: string, random = false, followe
 function* loseStrOrCraft(g: Game, q: Player, why: string): Gen {
   const s = q.toad > 0 ? q.tStr : q.str;
   const c = q.toad > 0 ? q.tCraft : q.craft;
-  if (s <= 0 && c <= 0) return void g.log(`${q.name} 没有可失去的力量或技巧（${why}）`, { seat: q.seat });
-  if (yield* g.fetchSave(q, `失去 1 点力量或技巧（${why}）`, Math.max(strLoss(g, q), craftLoss(q)) * 2)) return;
-  const v = s <= 0 ? 'craft' : c <= 0 ? 'str' : yield* g.ask(q.seat, 'choice', `${why}：失去 1 点力量还是技巧？`, [
+  if (s <= 0 && c <= 0) return void g.log(`${q.name} 没有可失去的力量或智力（${why}）`, { seat: q.seat });
+  if (yield* g.fetchSave(q, `失去 1 点力量或智力（${why}）`, Math.max(strLoss(g, q), craftLoss(q)) * 2)) return;
+  const v = s <= 0 ? 'craft' : c <= 0 ? 'str' : yield* g.ask(q.seat, 'choice', `${why}：失去 1 点力量还是智力？`, [
     { v: 'str', label: '失去 1 点力量', rate: strength(g.s, q) < craft(g.s, q) ? -0.6 : -0.4 },
-    { v: 'craft', label: '失去 1 点技巧', rate: craft(g.s, q) < strength(g.s, q) ? -0.6 : -0.4 },
+    { v: 'craft', label: '失去 1 点智力', rate: craft(g.s, q) < strength(g.s, q) ? -0.6 : -0.4 },
   ]);
   if (v === 'str') g.loseStr(q, 1);
   else yield* g.loseCraft(q, 1);
 }
 function* gainStrOrCraft(g: Game, q: Player, why: string): Gen {
-  const v = yield* g.ask(q.seat, 'choice', `${why}：获得 1 点力量还是技巧？`, [
+  const v = yield* g.ask(q.seat, 'choice', `${why}：获得 1 点力量还是智力？`, [
     { v: 'str', label: '获得 1 点力量', rate: strength(g.s, q) >= craft(g.s, q) ? 0.6 : 0.4 },
-    { v: 'craft', label: '获得 1 点技巧', rate: craft(g.s, q) > strength(g.s, q) ? 0.6 : 0.4 },
+    { v: 'craft', label: '获得 1 点智力', rate: craft(g.s, q) > strength(g.s, q) ? 0.6 : 0.4 },
   ]);
   if (v === 'str') g.gainStr(q, 1);
   else yield* g.gainCraft(q, 1);
@@ -446,7 +446,7 @@ function addGift(g: Game, p: Player) {
   gifts(g, p).push(c);
   g.log(`${p.name} 获得了 1 份神赐`, { kind: 'gain', seat: p.seat });
 }
-/** 获得力量 / 技巧之后补神赐（按力量 + 技巧标记的增量结算） */
+/** 获得力量 / 智力之后补神赐（按力量 + 智力标记的增量结算） */
 function syncAscendant(g: Game) {
   for (const q of g.living()) {
     if (!isChar(q, 'ascendant_divine')) continue;
@@ -465,9 +465,9 @@ function* fightBeast(g: Game, p: Player): Gen {
   const beast = st.cards.find((c) => c.id === END_OF_DAYS_BEAST);
   if (!beast) return;
   const d = CARD[beast.id];
-  const ps = (yield* g.ask(p.seat, 'choice', '末日之兽：用力量还是技巧和它战斗？', [
+  const ps = (yield* g.ask(p.seat, 'choice', '末日之兽：用力量还是智力和它战斗？', [
     { v: 'str', label: `比力量（你 ${strength(g.s, p, { battle: true })}，它 ${d.str}）`, rate: strength(g.s, p, { battle: true }) / 20 },
-    { v: 'craft', label: `比技巧（你 ${craft(g.s, p, { psychic: true })}，它 ${d.craft}）`, rate: craft(g.s, p, { psychic: true }) / 20 },
+    { v: 'craft', label: `比智力（你 ${craft(g.s, p, { psychic: true })}，它 ${d.craft}）`, rate: craft(g.s, p, { psychic: true }) / 20 },
   ], { card: beast.id })) === 'craft';
   const foe: Foe = { name: d.name, value: ps ? d.craft! : d.str!, psychic: ps, cards: [beast], rule: {} };
   const r = yield* fightCreature(g, p, foe, { blocked: false, noEvade: true } as never);
@@ -497,7 +497,7 @@ register({
     },
     end_of_days: {
       id: 'end_of_days', pack: 'harbinger', name: '末日', revealedOnly: true, requires: ['harbinger'],
-      text: '末日之兽（力量 / 技巧 18）盘踞在谕令王冠上，四骑士与四使者散布在城市、村庄、墓地、礼拜堂、术士洞穴、神殿、城堡和威能之门。谕令王冠上的角色必须与末日之兽交战；被它击败时改为弃掉顶部预兆。杀死末日之兽的角色获胜。',
+      text: '末日之兽（力量 / 智力 18）盘踞在谕令王冠上，四骑士与四使者散布在城市、村庄、墓地、礼拜堂、术士洞穴、神殿、城堡和威能之门。谕令王冠上的角色必须与末日之兽交战；被它击败时改为弃掉顶部预兆。杀死末日之兽的角色获胜。',
       crownReady: (g, p) => Math.max(strength(g.s, p, { battle: true }), craft(g.s, p, { psychic: true })) >= 14,
       *setup(g) {
         const deck = (g.s.decks.harbinger ??= []);
@@ -683,7 +683,7 @@ register({
     nephilim: {
       *onKill(g, p, c) {
         p.trophies.push(c);
-        const q = yield* pickOther(g, p, '拿非利人：让哪位角色获得 1 点力量和 1 点技巧？', () => true, (x) => -(strength(g.s, x) + craft(g.s, x)) / 20);
+        const q = yield* pickOther(g, p, '拿非利人：让哪位角色获得 1 点力量和 1 点智力？', () => true, (x) => -(strength(g.s, x) + craft(g.s, x)) / 20);
         if (q) {
           g.gainStr(q, 1);
           yield* g.gainCraft(q, 1);
@@ -694,7 +694,7 @@ register({
       *onKill(g, p, c) {
         p.trophies.push(c);
         if (p.toad === 0 && p.craft > 0) {
-          g.log(`${p.name} 的 ${p.craft} 点技巧变成了力量`, { kind: 'warn', seat: p.seat });
+          g.log(`${p.name} 的 ${p.craft} 点智力变成了力量`, { kind: 'warn', seat: p.seat });
           p.str += p.craft;
           p.craft = 0;
           yield* g.fixSpells(p);
@@ -782,7 +782,7 @@ register({
       for (let i = 0; i < 2; i++) {
         const all: Option[] = [
           { v: 'str', label: '获得 1 点力量', rate: 0.7 },
-          { v: 'craft', label: '获得 1 点技巧', rate: 0.65 },
+          { v: 'craft', label: '获得 1 点智力', rate: 0.65 },
           { v: 'life', label: '获得 1 条生命', rate: p.lives <= 2 ? 0.8 : 0.5 },
           { v: 'fate', label: '获得 1 点命运', rate: 0.3 },
           { v: 'gold', label: '获得 1 金币', rate: 0.3 },
@@ -897,8 +897,8 @@ register({
     },
     *altar_of_envy(g, p, c) {
       if (p.lives <= 1) return;
-      const q = yield* pickOther(g, p, '嫉妒祭坛：让谁失去 1 点力量或技巧？', (x) => x.str + x.craft > 0, (x) => (strength(g.s, x) + craft(g.s, x)) / 20);
-      if (!q || !(yield* g.yesNo(p.seat, `嫉妒祭坛：要不要失去 1 条生命，夺走 ${q.name} 的 1 点力量或技巧？（会弃掉最上面那张预兆）`, '献祭', '算了', [omenDiscardRate(g, p, 0.3), 0]))) return;
+      const q = yield* pickOther(g, p, '嫉妒祭坛：让谁失去 1 点力量或智力？', (x) => x.str + x.craft > 0, (x) => (strength(g.s, x) + craft(g.s, x)) / 20);
+      if (!q || !(yield* g.yesNo(p.seat, `嫉妒祭坛：要不要失去 1 条生命，夺走 ${q.name} 的 1 点力量或智力？（会弃掉最上面那张预兆）`, '献祭', '算了', [omenDiscardRate(g, p, 0.3), 0]))) return;
       yield* g.loseLife(p, 1, '嫉妒祭坛');
       if (!alive(p)) return;
       yield* loseStrOrCraft(g, q, '嫉妒祭坛');
@@ -1344,7 +1344,7 @@ register({
             g.log(`${p.name} 失去 1 点命运（奥术反噬）`, { kind: 'loss', seat: p.seat });
           } else yield* g.loseLife(p, 1, '奥术反噬', { fetchAsked: true });
         }
-        // 力量满溢：施放法术后立即获得 1 个法术（技巧允许时）
+        // 力量满溢：施放法术后立即获得 1 个法术（智力允许时）
         if (om === 'omen_power_overwhelming' && alive(p) && p.spells.length < spellLimit(g.s, p)) yield* g.gainSpell(p, 1);
       },
       *prayRoll(g, p, sum) {

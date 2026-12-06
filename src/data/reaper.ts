@@ -50,7 +50,7 @@ function follower(id: string, name: string, en: string, copies: number, text: st
 }
 
 const REMAIN = '它会留在这里，直到被杀死。';
-const WISH6 = '获得 1 点力量、1 点技巧、1 条生命、1 金币、1 个法术或 1 点命运（任选其一），或者在下一次移动时传送到本区域内任意其他格';
+const WISH6 = '获得 1 点力量、1 点智力、1 条生命、1 金币、1 个法术或 1 点命运（任选其一），或者在下一次移动时传送到本区域内任意其他格';
 const ELIXIR = (what: string) =>
   `你可以随时喝下此药剂。喝下时掷 1 颗骰：（1）有毒，失去 1 条生命（2–5）获得 1 点${what}（6）获得 2 点${what}。随后空瓶置入弃牌堆。`;
 const SUMMON = (beast: string, stat: string, val: number) =>
@@ -59,7 +59,7 @@ const SUMMON = (beast: string, stat: string, val: number) =>
 // ======================= 冒险牌（86 种 / 90 张） =======================
 const ADVENTURE: CardDef[] = [
   // ---- 事件（12） ----
-  event('astral_conjunction', '星象合', 'Astral Conjunction', '群星连珠，魔力在大地上奔涌。从你开始，每名角色都可以获得 1 个法术（若技巧允许）。随后星象合置入弃牌堆。'),
+  event('astral_conjunction', '星象合', 'Astral Conjunction', '群星连珠，魔力在大地上奔涌。从你开始，每名角色都可以获得 1 个法术（若智力允许）。随后星象合置入弃牌堆。'),
   event('the_boatman', '船夫', 'The Boatman', '船夫提出：若你支付 1 金币，他将在你的下一回合载你渡过风暴河，效果与木筏完全相同。随后船夫漂然离去，置入弃牌堆。'),
   event('closed_shop', '歇业', 'Closed Shop', '生意惨淡。版图上所有正面朝上的地点都关门歇业，置入弃牌堆。'),
   event('curfew', '宵禁', 'Curfew', '军队在全境实施宵禁。版图上所有正面朝上的怪客都离开，置入弃牌堆。'),
@@ -82,35 +82,35 @@ const ADVENTURE: CardDef[] = [
   enemy('miser_dragon', '守财龙', 'Miser Dragon', 'dragon', 8, `你闯进守财龙的巢穴，惊醒了这头巨兽！若你杀死它，就能洗劫它的宝藏：掷 1 颗骰，获得等量的金币。${REMAIN}`),
   // ---- 敌人：怪物（11） ----
   enemy('cave_troll', '洞穴巨魔', 'Cave Troll', 'monster', 6, `一头可怕的洞穴巨魔正在这一带肆虐。若你击败洞穴巨魔，掷 1 颗骰：掷出 1 或 2，这个丑恶的东西再生了，此次攻击视为平局。${REMAIN}`),
-  c(A, 'cerberus', 'enemy', '刻耳柏洛斯', 'Cerberus', 1, '将刻耳柏洛斯放在威能之门上。只要刻耳柏洛斯在威能之门上，任何角色都不能进入危难平原。刻耳柏洛斯不能被回避。你要选择用力量还是技巧攻击刻耳柏洛斯。', { enc: 1, sub: 'monster', str: 7, craft: 7, either: true }),
+  c(A, 'cerberus', 'enemy', '刻耳柏洛斯', 'Cerberus', 1, '将刻耳柏洛斯放在威能之门上。只要刻耳柏洛斯在威能之门上，任何角色都不能进入危难平原。刻耳柏洛斯不能被回避。你要选择用力量还是智力攻击刻耳柏洛斯。', { enc: 1, sub: 'monster', str: 7, craft: 7, either: true }),
   enemy('chimera', '奇美拉', 'Chimera', 'monster', 3, `一头可怕的奇美拉正在这一带劫掠。${REMAIN}`),
   enemy('ekor', '埃科尔', 'Ekor', 'monster', 2, '这只胆小的生物见到比它强的人就会逃跑。若你的力量高于 2，埃科尔不会与你战斗，而是顺时针逃走 1 格；否则它会留在这里，直到被杀死。'),
   enemy('gargoyle', '石像鬼', 'Gargoyle', 'monster', 5, `一只石像鬼正在捕食这一带的所有人。${REMAIN}`),
   enemy('goblin_trapsmith', '哥布林陷阱匠', 'Goblin Trapsmith', 'monster', 1, `哥布林陷阱匠用网罗缠住猎物。你的攻击要多掷 1 颗骰，取较低的点数。${REMAIN}`),
   enemy('hippogriff', '骏鹰', 'Hippogriff', 'monster', 2, `一只饥饿的骏鹰正在这一带觅食。${REMAIN}`),
   enemy('hydra', '九头蛇', 'Hydra', 'monster', 4, `一条贪婪的九头蛇正在吞噬这一带的一切。若你击败九头蛇，掷 1 颗骰：掷出 1 或 2，它再生了，此次攻击视为平局。${REMAIN}`),
-  c(A, 'lord_of_the_pit', 'enemy', '深渊领主', 'Lord of the Pit', 1, '深坑魔族的统治者从内域现身，占据了这一带。若你杀死深渊领主，可以传送到危难平原。你要选择用力量还是技巧攻击深渊领主。', { enc: 1, sub: 'monster', str: 8, craft: 8, either: true }),
+  c(A, 'lord_of_the_pit', 'enemy', '深渊领主', 'Lord of the Pit', 1, '深坑魔族的统治者从内域现身，占据了这一带。若你杀死深渊领主，可以传送到危难平原。你要选择用力量还是智力攻击深渊领主。', { enc: 1, sub: 'monster', str: 8, craft: 8, either: true }),
   enemy('stone_golem', '石魔像', 'Stone Golem', 'monster', 6, `战斗中你不能使用任何武器，魔法物品除外。${REMAIN}`),
-  enemy('trapper', '捕猎者', 'Trapper', 'monster', 2, '掷 2 颗骰：若点数不高于你的技巧，你可以回避捕猎者；若高于你的技巧，你必须与他战斗，且不能为你的攻击掷骰。他会留在这里，直到被杀死。'),
+  enemy('trapper', '捕猎者', 'Trapper', 'monster', 2, '掷 2 颗骰：若点数不高于你的智力，你可以回避捕猎者；若高于你的智力，你必须与他战斗，且不能为你的攻击掷骰。他会留在这里，直到被杀死。'),
   // ---- 敌人：邪教徒（1） ----
   enemy('storm_caller', '唤雷者', 'Storm Caller', 'cultist', 2, '若你持有任何盔甲，与唤雷者战斗前失去 1 条生命。他会留在这里，直到被杀死。'),
   // ---- 敌人：灵体（10） ----
   enemy('banshee', '报丧女妖', 'Banshee', 'spirit', 3, `一个报丧女妖正在这一带游荡。${REMAIN}`),
-  enemy('black_unicorn', '黑独角兽', 'Black Unicorn', 'spirit', 7, `若你在灵能战斗中击败黑独角兽，可以把它作为随从而非战利品保留。黑独角兽作为你的随从时，你的力量 +1，技巧 +1。${REMAIN}`),
+  enemy('black_unicorn', '黑独角兽', 'Black Unicorn', 'spirit', 7, `若你在灵能战斗中击败黑独角兽，可以把它作为随从而非战利品保留。黑独角兽作为你的随从时，你的力量 +1，智力 +1。${REMAIN}`),
   enemy('crone', '老巫婆', 'Crone', 'spirit', 1, '一个邪恶的老巫婆蛊惑着这一带。若你在灵能战斗中落败，不失去 1 条生命，而是变成一只黏糊糊的小蟾蜍 1 回合。她会留在这里，直到被杀死。'),
   enemy('crypt_keeper', '守墓人', 'Crypt Keeper', 'spirit', 5, `若你杀死守墓人，可以搜寻他的墓穴：抽取冒险牌堆顶的 5 张牌，从中拿走 1 件你选择的物品，弃掉其余的牌。${REMAIN}`),
   enemy('haunt', '缠魂', 'Haunt', 'spirit', 2, '若你没有击败缠魂，必须收它为随从。缠魂作为你的随从时，你的攻击骰点数 -1（最低为 1）。拜访礼拜堂或墓地时弃掉缠魂。'),
   enemy('lesser_demon', '次级恶魔', 'Lesser Demon', 'spirit', 7, `一名邪恶的爪牙被派来在这一带潜行。${REMAIN}`),
   enemy('mummy', '木乃伊', 'Mummy', 'spirit', 2, `一具腐烂的木乃伊在这一带游荡，寻找自己的墓穴。若你落败并失去 1 条生命，伤口会感染，你额外失去 1 条生命。${REMAIN}`),
-  c(A, 'nightmare', 'enemy', '梦魇', 'Nightmare', 1, `梦魇的技巧总值始终与对手相同（包括所有加成）。若你杀死它，获得 1 点技巧，但必须把它弃掉，不能作为战利品保留。${REMAIN}`, { enc: 3, sub: 'spirit', craft: 0 }),
-  enemy('succubus', '魅魔', 'Succubus', 'spirit', 3, `若魅魔在灵能战斗中击败你，你除了失去 1 条生命，还要失去 1 点技巧（若可能）。然后在此牌上放 1 个技巧标记，此牌上每有 1 个标记，魅魔的技巧 +1。${REMAIN}`),
+  c(A, 'nightmare', 'enemy', '梦魇', 'Nightmare', 1, `梦魇的智力总值始终与对手相同（包括所有加成）。若你杀死它，获得 1 点智力，但必须把它弃掉，不能作为战利品保留。${REMAIN}`, { enc: 3, sub: 'spirit', craft: 0 }),
+  enemy('succubus', '魅魔', 'Succubus', 'spirit', 3, `若魅魔在灵能战斗中击败你，你除了失去 1 条生命，还要失去 1 点智力（若可能）。然后在此牌上放 1 个智力标记，此牌上每有 1 个标记，魅魔的智力 +1。${REMAIN}`),
   enemy('wight', '尸妖', 'Wight', 'spirit', 4, `你闯入一座古老的坟冢，惊扰了这个生物的长眠。${REMAIN}`),
 
   // ---- 怪客（6） ----
-  stranger('demigod', '半神', 'Demigod', '半神赐予你一个你选择的法术（若技巧允许）：翻看法术牌堆，从中拿走一张你选择的牌，然后将法术牌堆与法术弃牌堆混合洗匀。随后半神消失，置入弃牌堆。'),
-  stranger('dryad', '树精', 'Dryad', '树精想诱你穿过一道魔法之门。掷 2 颗骰：若点数不高于你的技巧，弃掉树精并获得 1 点技巧；若高于你的技巧，你被传送到森林。'),
+  stranger('demigod', '半神', 'Demigod', '半神赐予你一个你选择的法术（若智力允许）：翻看法术牌堆，从中拿走一张你选择的牌，然后将法术牌堆与法术弃牌堆混合洗匀。随后半神消失，置入弃牌堆。'),
+  stranger('dryad', '树精', 'Dryad', '树精想诱你穿过一道魔法之门。掷 2 颗骰：若点数不高于你的智力，弃掉树精并获得 1 点智力；若高于你的智力，你被传送到森林。'),
   stranger('leper', '麻风病人', 'Leper', '停在麻风病人所在格的角色，以及麻风病人移入的格子上的角色，都要掷 1 颗骰：掷出 1 或 2，失去 1 名随从或 1 条生命。随后麻风病人蹒跚前行：掷 1 颗骰，将他顺时针移动相应格数。'),
-  stranger('magician', '魔术师', 'Magician', '你可以将你的任意点力量（来自物品或随从的除外）转换为技巧，或反之。无论你是否借助他的力量，魔术师随后都在一阵烟雾中消失，置入弃牌堆。'),
+  stranger('magician', '魔术师', 'Magician', '你可以将你的任意点力量（来自物品或随从的除外）转换为智力，或反之。无论你是否借助他的力量，魔术师随后都在一阵烟雾中消失，置入弃牌堆。'),
   stranger('outlaw', '侠盗', 'Outlaw', '这名侠盗劫富济贫。若你有金币，他拿走 1 金币；若你没有金币，他给你 1 金币。随后他逃之夭夭，置入弃牌堆。'),
   stranger('pathfinder', '探路者', 'Pathfinder', '探路者将留在这里直到游戏结束。在你的下一回合，你可以不进行正常移动，改为传送到本区域内任意其他格。'),
 
@@ -125,41 +125,41 @@ const ADVENTURE: CardDef[] = [
   object('two_bags_of_gold_r', '两袋金币', 'Two Bags of Gold', 3, '立即兑换为 2 金币，然后将此牌置入弃牌堆。'),
 
   // ---- 魔法物品（15） ----
-  magic('bane_sword', '灭灵剑', 'Bane Sword', '与灵体灵能战斗时，你的技巧 +2。', { sub: 'weapon', mods: { vsSpirit: 2 } }),
+  magic('bane_sword', '灭灵剑', 'Bane Sword', '与灵体灵能战斗时，你的智力 +2。', { sub: 'weapon', mods: { vsSpirit: 2 } }),
   magic('druid_staff', '德鲁伊法杖', 'Druid Staff', '你可以随意改变阵营，但同一时间只能属于一个阵营。'),
   magic('elixir_of_destiny', '命运药剂', 'Elixir of Destiny', ELIXIR('命运')),
   magic('elixir_of_might', '力量药剂', 'Elixir of Might', ELIXIR('力量')),
-  magic('elixir_of_wisdom', '智慧药剂', 'Elixir of Wisdom', ELIXIR('技巧')),
+  magic('elixir_of_wisdom', '智慧药剂', 'Elixir of Wisdom', ELIXIR('智力')),
   magic('fate_stealer', '窃命刃', 'Fate Stealer', '战斗中你的力量 +1。当你在战斗中用窃命刃杀死敌人，或击败另一名角色并让他失去 1 条生命时，你获得 1 点命运。', { sub: 'weapon', mods: { battle: 1 } }),
   magic('flying_carpet', '飞毯', 'Flying Carpet', '若你的移动骰掷出 6，可以不进行正常移动，改为传送到本区域内任意其他格。'),
   magic('hearth_rune', '归乡符文', 'Hearth Rune', '你可以不进行正常移动，改为传送到你的起始格。之后必须把归乡符文留在你出发的那一格上。'),
   magic('orb_of_destiny', '命运宝珠', 'Orb of Destiny', '当你花费 1 点命运重掷骰子时，可以掷 2 颗骰并选择采用哪个点数。若掷出对子，立即弃掉你的全部命运和此牌。'),
-  magic('psychic_crystal', '灵能水晶', 'Psychic Crystal', '灵能战斗中你的技巧 +1。', { mods: { psychic: 1 } }),
-  magic('rod_of_ruin', '毁灭之杖', 'Rod of Ruin', '这件强大的神器能让任意一名你选择的角色失去 2 点力量或 2 点技巧，或各失去 1 点（均不能低于其力量值或技巧值）。随后弃掉毁灭之杖。'),
-  magic('runeskull_wand', '符骨魔杖', 'Runeskull Wand', '善良角色不能持有符骨魔杖。战斗中你的力量 +1，灵能战斗中你的技巧 +2。', { sub: 'weapon', mods: { battle: 1, psychic: 2, forbid: 'good' } }),
+  magic('psychic_crystal', '灵能水晶', 'Psychic Crystal', '灵能战斗中你的智力 +1。', { mods: { psychic: 1 } }),
+  magic('rod_of_ruin', '毁灭之杖', 'Rod of Ruin', '这件强大的神器能让任意一名你选择的角色失去 2 点力量或 2 点智力，或各失去 1 点（均不能低于其力量值或智力值）。随后弃掉毁灭之杖。'),
+  magic('runeskull_wand', '符骨魔杖', 'Runeskull Wand', '善良角色不能持有符骨魔杖。战斗中你的力量 +1，灵能战斗中你的智力 +2。', { sub: 'weapon', mods: { battle: 1, psychic: 2, forbid: 'good' } }),
   magic('staff_of_mastery', '支配之杖', 'Staff of Mastery', '善良角色不能持有支配之杖。你可以奴役一个你遭遇的敌人而不攻击它。该敌人在一场战斗中（由你选择时机）把它的力量加到你的力量上，随后支配之杖与该敌人一同化为尘土，置入弃牌堆。', { mods: { forbid: 'good' } }),
-  magic('sword_of_light', '光明之剑', 'Sword of Light', '邪恶角色不能持有光明之剑。战斗中你的力量 +2，灵能战斗中你的技巧 +1。', { sub: 'weapon', mods: { battle: 2, psychic: 1, forbid: 'evil' } }),
+  magic('sword_of_light', '光明之剑', 'Sword of Light', '邪恶角色不能持有光明之剑。战斗中你的力量 +2，灵能战斗中你的智力 +1。', { sub: 'weapon', mods: { battle: 2, psychic: 1, forbid: 'evil' } }),
   magic('talisman_r', '护符', 'Talisman', '只有持有传说中的护符，你才能进入烈焰谷。'),
 
   // ---- 随从（10 种 / 12 张；弄臣遭遇编号为 1） ----
   follower('colossus', '巨像', 'Colossus', 1, '战斗中你的力量 +2。在你的回合开始时，你可以把你所在格上的任意地点牌碾碎，置入弃牌堆。', { mods: { battle: 2 } }),
-  follower('familiar', '魔宠', 'Familiar', 1, '若你失去 1 条生命，魔宠就会成为你的随从。你的技巧 +2。每当你抽到不想保留的法术时，可以弃掉它并补抽一张替换，补抽的法术必须保留。', { mods: { craft: 2 } }),
+  follower('familiar', '魔宠', 'Familiar', 1, '若你失去 1 条生命，魔宠就会成为你的随从。你的智力 +2。每当你抽到不想保留的法术时，可以弃掉它并补抽一张替换，补抽的法术必须保留。', { mods: { craft: 2 } }),
   follower('fiend_slayer', '屠魔者', 'Fiend Slayer', 1, '当你遭遇指示抽取 1 张或多张冒险牌的格子时，要比要求多抽 1 张。若你在战斗或灵能战斗中落败，屠魔者离你而去，置入弃牌堆。'),
   follower('genie', '灯神', 'Genie', 1, '灯神拥有 3 个法术（从法术牌堆抽取，查看后放在此牌上）。灯神会在你希望的任何时候施放这些法术（视为由你施放）。最后一个法术施放后，灯神消失，置入弃牌堆。'),
-  follower('homunculus', '人造侏儒', 'Homunculus', 1, '善良角色不能拥有人造侏儒。你的力量 +1，技巧 +1。', { mods: { str: 1, craft: 1, forbid: 'good' } }),
+  follower('homunculus', '人造侏儒', 'Homunculus', 1, '善良角色不能拥有人造侏儒。你的力量 +1，智力 +1。', { mods: { str: 1, craft: 1, forbid: 'good' } }),
   follower('horse_and_cart', '马车', 'Horse and Cart', 2, '马车可以为你额外携带 8 件物品。若你失去马车，必须把多出的物品（由你选择）留在你所在的格子上。', { mods: { capacity: 8 } }),
   follower('jester', '弄臣', 'Jester', 1, '你必须收弄臣为随从。你的攻击骰点数 -1（最低为 1）。拜访城堡或酒馆时，你可以弃掉弄臣。若你在攻击中战胜另一名角色，可以强迫他收下弄臣，代替你通常的奖励。', { enc: 1 }),
   follower('riding_horse', '坐骑', 'Riding Horse', 2, '你可以掷 2 颗骰，以两者之和作为移动步数。'),
   follower('st_josephine', '圣约瑟芬', 'St. Josephine', 1, '你可以随时将生命恢复至你的生命值。随后圣约瑟芬升天而去，置入弃牌堆。'),
-  follower('warhorse', '战马', 'Warhorse', 1, '战斗中把你的技巧值加到力量上。若你在任何战斗或灵能战斗中失去生命，必须弃掉战马。'),
+  follower('warhorse', '战马', 'Warhorse', 1, '战斗中把你的智力值加到力量上。若你在任何战斗或灵能战斗中失去生命，必须弃掉战马。'),
 
   // ---- 地点（7） ----
-  place('academy', '学院', 'Academy', '学院将留在这里直到游戏结束。你可以向武术大师或哲人付费求学：每支付 3 金币，你失去一回合，但获得 1 点力量或 1 点技巧。'),
+  place('academy', '学院', 'Academy', '学院将留在这里直到游戏结束。你可以向武术大师或哲人付费求学：每支付 3 金币，你失去一回合，但获得 1 点力量或 1 点智力。'),
   place('arena', '竞技场', 'Arena', '你可以召唤本区域内的 1 名角色前来决斗：将该角色放到此格，如同遭遇他一般攻击他（战斗，或在允许时灵能战斗）。竞技场使用一次后坍塌，置入弃牌堆。'),
   place('carnival', '嘉年华', 'Carnival', '掷 1 颗骰，结果与酒馆相同，但船夫一项改为让你如同使用木筏一样渡过风暴河。随后嘉年华继续巡游：掷 1 颗骰，将嘉年华顺时针移动相应格数。'),
   place('idol', '神像', 'Idol', '神像将留在这里直到游戏结束。掷 2 颗骰在此祈祷，结果与神殿相同。'),
   place('pool_of_fortune', '幸运之池', 'Pool of Fortune', '翻开时在此放置共 4 点命运。每次来访你可以在池中沐浴一次，从池中取 1 点命运。4 点全部被取走后，幸运之池干涸，置入弃牌堆。'),
-  place('tomb', '古墓', 'Tomb', '古墓将留在这里直到游戏结束。掷 1 颗骰：（1）遭到技巧 10 的恶魔攻击（2）遭到技巧 4 的尸妖攻击（3）遭到技巧 2 的暗影攻击（4）古墓空无一物（5）获得 3 金币（6）获得 1 张护符。'),
+  place('tomb', '古墓', 'Tomb', '古墓将留在这里直到游戏结束。掷 1 颗骰：（1）遭到智力 10 的恶魔攻击（2）遭到智力 4 的尸妖攻击（3）遭到智力 2 的暗影攻击（4）古墓空无一物（5）获得 3 金币（6）获得 1 张护符。'),
   place('wheel_of_fate', '命运之轮', 'Wheel of Fate', '命运之轮将留在这里直到游戏结束。掷 1 颗骰转动命运之轮：（1）失去全部命运（2–3）失去 1 点命运（4–5）获得 1 点命运（6）将命运补满至你的命运值。'),
 ];
 
@@ -185,7 +185,7 @@ const SPELLS: CardDef[] = [
   spell('dominate', '支配', 'Dominate', 1, '在你即将与敌人战斗时施放', '你可以奴役一个你即将遭遇的敌人而不攻击它。被奴役的敌人成为你的随从，在你的下一场战斗中把它的力量加到你的力量上，之后它退入弃牌堆。'),
   spell('enchant_blade', '附魔兵刃', 'Enchant Blade', 1, '在你的回合开始时施放', '将此牌放在你的一件武器上。该武器从此视为魔法物品，并在战斗中使你的力量额外 +1。'),
   spell('enrich', '致富', 'Enrich', 1, SELF_ANY, '掷 1 颗骰，获得等量的金币。'),
-  spell('fireball', '火球', 'Fireball', 1, BATTLE, '掷 1 颗骰并加上你的技巧。若总值高于对方生物的力量，它被杀死；若总值高于对方角色的力量，他失去 1 条生命。否则火球无效。'),
+  spell('fireball', '火球', 'Fireball', 1, BATTLE, '掷 1 颗骰并加上你的智力。若总值高于对方生物的力量，它被杀死；若总值高于对方角色的力量，他失去 1 条生命。否则火球无效。'),
   spell('gust_of_wind', '狂风', 'Gust of Wind', 1, ON_OTHER, '该角色为他的每件物品各掷 1 颗骰：掷出 1 或 2，该物品被顺时针吹出 6 格。'),
   spell('misdirection', '误导', 'Misdirection', 1, '在其他角色的回合开始时对其施放', '该角色照常移动，但移动方向由你决定。'),
   spell('reflection', '反射', 'Reflection', 1, ANY, '将刚刚施放的任何法术反弹给施法者（原目标不受影响，改由施法者承受其效果）。'),
@@ -197,7 +197,7 @@ const SPELLS: CardDef[] = [
   spell('summon_bear', '召唤熊', 'Summon Bear', 1, BATTLE, SUMMON('熊', '力量', 3)),
   spell('summon_phoenix', '召唤凤凰', 'Summon Phoenix', 1, BATTLE, SUMMON('凤凰', '力量', 5)),
   spell('summon_serpent', '召唤巨蛇', 'Summon Serpent', 1, BATTLE, SUMMON('巨蛇', '力量', 4)),
-  spell('summon_stormcrow', '召唤风暴鸦', 'Summon Stormcrow', 1, '在你即将灵能战斗时施放', SUMMON('风暴鸦', '技巧', 3)),
+  spell('summon_stormcrow', '召唤风暴鸦', 'Summon Stormcrow', 1, '在你即将灵能战斗时施放', SUMMON('风暴鸦', '智力', 3)),
   spell('transference', '换位', 'Transference', 1, '代替正常移动，对自己施放', '与你所在区域内任意一名其他角色交换位置。'),
   spell('transmute', '化木', 'Transmute', 1, ON_OTHER, '该角色的所有武器和盔甲（魔法物品除外）都变成木头，全部弃掉。'),
   spell('water_walking', '水上行走', 'Water Walking', 1, START, '你可以如同使用木筏一样渡过风暴河。'),
@@ -218,7 +218,7 @@ const QUESTS: CardDef[] = [
   quest('q_spell', '交出 1 个法术', 'Deliver (Discard) One Spell', '“……与我分享你的学识……”', '弃掉 1 个法术。'),
   quest('q_fate', '交出 1 点命运', 'Deliver (Discard) One Fate', '“……你必须献上你灵魂的一部分……”', '弃掉 1 点命运。'),
   quest('q_trophy_str', '交出 5 点力量战利品', 'Deliver (Discard) Five Points of Strength Trophies', '“……让鲜血浸透你的全身……”', '弃掉力量合计至少 5 点的战利品。'),
-  quest('q_trophy_craft', '交出 5 点技巧战利品', 'Deliver (Discard) Five Points of Craft Trophies', '“……走遍大地，搜寻那些神秘之物……”', '弃掉技巧合计至少 5 点的战利品。'),
+  quest('q_trophy_craft', '交出 5 点智力战利品', 'Deliver (Discard) Five Points of Craft Trophies', '“……走遍大地，搜寻那些神秘之物……”', '弃掉智力合计至少 5 点的战利品。'),
   quest('q_city', '前往城市', 'Travel to the City', '“拿上这个匣子……”', '停在城市（不用遭遇该格）。'),
   quest('q_glade', '前往诅咒林地', 'Travel to the Cursed Glade', '“拿上这块蜡……”', '停在诅咒林地。'),
 ];

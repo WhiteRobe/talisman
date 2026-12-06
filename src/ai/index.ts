@@ -275,7 +275,7 @@ function rerollYesNo(p: Player, d: Decision): number[] {
 // 长期目标
 // =====================================================================
 
-/** 角色强度：用于决定何时冲内域（开威能之门用不带武器的力量或技巧） */
+/** 角色强度：用于决定何时冲内域（开威能之门用不带武器的力量或智力） */
 const power = (g: Game, p: Player) => Math.max(strength(g.s, p), craft(g.s, p));
 /** 闯内域的门槛：开门（2 骰 ≤ 属性）和矿坑 / 地穴（3 骰 − 属性 ≤ 0）都要属性够高，太早进去只会被送回来 */
 const GO_INNER_DEF = 9;
@@ -529,7 +529,7 @@ function sentinelOddsOf(g: Game, p: Player) {
 /** 带着水（沙漠伤不到） */
 const desertSafe = (p: Player) => hasObj(p, 'water_bottle') || p.followers.some((f) => f.id === 'camel') || hasObj(p, 'magic_tankard') || hasObj(p, 'holy_grail') || hasObj(p, 'brew_stein');
 
-/** 和哨兵（力量 9；大灾变 8，可选力量或技巧）打一场的期望：输了停在桥头、失去 1 条生命 */
+/** 和哨兵（力量 9；大灾变 8，可选力量或智力）打一场的期望：输了停在桥头、失去 1 条生命 */
 function sentinelEV(g: Game, p: Player): number {
   const o = sentinelOdds(g, p);
   if (!o) return -0.5;
@@ -540,7 +540,7 @@ function sentinelEV(g: Game, p: Player): number {
 // 内域
 // =====================================================================
 
-/** 矿坑（技巧）/ 地穴（力量）：3 颗骰（矮人、侏儒在矿坑掷 2 颗）之和 ≤ 属性才能留下，地图 / 铲子 −2 */
+/** 矿坑（智力）/ 地穴（力量）：3 颗骰（矮人、侏儒在矿坑掷 2 颗）之和 ≤ 属性才能留下，地图 / 铲子 −2 */
 function innerGatePass(g: Game, p: Player, mines: boolean): number {
   const n = mines && (p.char === 'dwarf' || p.followers.some((f) => kindOf(f.id) === 'gnome')) ? 2 : 3;
   const attr = (mines ? craft(g.s, p) : strength(g.s, p)) + ((mines ? hasObj(p, 'map') : hasObj(p, 'shovel')) ? 2 : 0) - (hasObj(p, 'cursed_talisman') ? 3 : 0);

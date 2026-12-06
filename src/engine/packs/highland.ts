@@ -113,13 +113,13 @@ function* rollingHazard(g: Game, p: Player, n: number, name: string, hit: (q: Pl
   if (sp !== p.space) g.log(`${name}一路冲到了${spaceName(sp)}`, { kind: 'warn', space: sp });
 }
 
-/** 鹰王：力量 8 / 技巧 8，自选战斗方式，不能回避、不能代打 */
+/** 鹰王：力量 8 / 智力 8，自选战斗方式，不能回避、不能代打 */
 function* eagleKing(g: Game, p: Player): Gen {
   const st = strength(g.s, p, { battle: true });
   const cr = craft(g.s, p, { psychic: true });
-  const psychic = (yield* g.ask(p.seat, 'choice', '鹰王之巢：和鹰王战斗（力量 8、技巧 8）', [
+  const psychic = (yield* g.ask(p.seat, 'choice', '鹰王之巢：和鹰王战斗（力量 8、智力 8）', [
     { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 8) / 6 },
-    { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 8) / 6 },
+    { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - 8) / 6 },
   ])) === 'craft';
   const r = yield* fightCreature(g, p, { name: '鹰王', value: 8, psychic, inner: true }, { noEvade: true, noProxy: true });
   if (!alive(p)) return;
@@ -182,7 +182,7 @@ function* pool(g: Game, p: Player, c: CardInst, what: 'str' | 'craft' | 'fate'):
     g.s.ext[lifeKey] = 2;
   }
   const life = (g.s.ext[lifeKey] as number) ?? 0;
-  const zh = what === 'str' ? '力量' : what === 'craft' ? '技巧' : '命运';
+  const zh = what === 'str' ? '力量' : what === 'craft' ? '智力' : '命运';
   const opts: Option[] = [{ v: 'none', label: '不喝', rate: 0 }];
   if (c.n > 0) opts.push({ v: 'stat', label: `获得 1 点${zh}（还剩 ${c.n}）`, rate: what === 'fate' ? 0.4 : 0.8 });
   // 原文是“获得”生命（不是治疗），生命已满也可以喝
@@ -218,7 +218,7 @@ register({
   ending: {
     end_eagle_king: {
       id: 'end_eagle_king', pack: 'highland', name: '鹰王',
-      text: '王冠上的角色必须和鹰王（力量 12、技巧 12、4 条生命）战斗：每赢一次，鹰王失去 1 条生命，你接着再打；平手或输了，回合结束，你被移到峭壁。打掉鹰王最后 1 条生命的角色获胜。王冠上没人时，鹰王会回满生命。',
+      text: '王冠上的角色必须和鹰王（力量 12、智力 12、4 条生命）战斗：每赢一次，鹰王失去 1 条生命，你接着再打；平手或输了，回合结束，你被移到峭壁。打掉鹰王最后 1 条生命的角色获胜。王冠上没人时，鹰王会回满生命。',
       *turnStart(g) {
         if (!g.living().some((q) => q.space === 'crown') && ((g.s.ext.eagleLives as number | undefined) ?? 4) < 4) {
           g.s.ext.eagleLives = 4;
@@ -374,7 +374,7 @@ register({
         if (d >= cr) yield* g.loseLife(p, 1, '巨石');
       },
     },
-    // 寒颤仙子（高地重印）：技巧高于 2 时顺时针逃走 1 格；在高地里顺时针 = 顺箭头（冰霜之地版只认外域 / 中域的环）
+    // 寒颤仙子（高地重印）：智力高于 2 时顺时针逃走 1 格；在高地里顺时针 = 顺箭头（冰霜之地版只认外域 / 中域的环）
     shiver_nymph_h: {
       *before(g, p, c) {
         if (craft(g.s, p) <= 2) return;
@@ -1154,7 +1154,7 @@ register({
         if (!psychic && isChar(p, 'rogue') && foe && (foe.cards?.length ?? 0) > 1 && !tags.includes('rogue')) opts.push({ v: 'hl:rogue', label: '以寡敌众：掷 1 颗骰加到攻击点数上', rate: 0.6 });
         if (!psychic && hasObj(p, 'dragons_teeth') && !tags.includes('teeth')) opts.push({ v: 'hl:teeth', label: '弃掉【龙牙】，掷 1 颗骰加到攻击点数上', rate: 0.2, uses: 'object' });
         const giant = p.followers.find((f) => f.id === 'friendly_giant');
-        if (giant && !tags.includes('giant') && !(foe?.inner)) opts.push({ v: 'hl:giant', label: `让友善巨人替你战斗（${psychic ? '技巧 3' : '力量 6'}）`, rate: psychic ? -0.3 : 0.1, uses: 'follower' });
+        if (giant && !tags.includes('giant') && !(foe?.inner)) opts.push({ v: 'hl:giant', label: `让友善巨人替你战斗（${psychic ? '智力 3' : '力量 6'}）`, rate: psychic ? -0.3 : 0.1, uses: 'follower' });
         return opts;
       },
       *fightAction(g, p, v, psychic, vs, tags) {
@@ -1358,9 +1358,9 @@ function* crownEagle(g: Game, p: Player): Gen {
   while (lives > 0 && alive(p)) {
     const st = strength(g.s, p, { battle: true });
     const cr = craft(g.s, p, { psychic: true });
-    const psychic = (yield* g.ask(p.seat, 'choice', `鹰王（力量 12、技巧 12，还剩 ${lives} 条生命）：用力量还是技巧和它战斗？`, [
+    const psychic = (yield* g.ask(p.seat, 'choice', `鹰王（力量 12、智力 12，还剩 ${lives} 条生命）：用力量还是智力和它战斗？`, [
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: st / 12 },
-      { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: cr / 12 },
+      { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: cr / 12 },
     ])) === 'craft';
     const r = yield* fightCreature(g, p, { name: '鹰王', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
     if (!alive(p)) return;

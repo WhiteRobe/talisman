@@ -299,7 +299,7 @@ export interface EncounterRun {
 
 /**
  * 让 0 号座位在合适区域的抽牌格遭遇一张牌：模拟抽到（会把自己放到别处的牌先处理），再按遭遇编号结算格上的牌。
- * strong：力量 / 技巧标记各 +30（必胜）；否则保持矮人的原始数值
+ * strong：力量 / 智力标记各 +30（必胜）；否则保持矮人的原始数值
  */
 export function encounterCard(id: string, opts: { strong?: boolean; packs?: string[]; ending?: string; setup?: (g: Game, p: Player) => void; pick?: (d: Decision) => string | undefined; dice?: number[] } = {}): EncounterRun {
   const def = CARD[id];

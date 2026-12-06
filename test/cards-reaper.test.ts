@@ -48,7 +48,7 @@ describe('收割者', () => {
       const r = questRun('q_trophy_str', (g, p) => { p.trophies = [pull(g, 'ogre'), pull(g, 'goblin')]; }, { packs: PACKS, pre: (g, p) => { p.trophies = [pull(g, 'wolf')]; } });
       expect(r.p.trophies.map((t) => t.id).sort()).toEqual(['goblin']);
     });
-    it('交出 5 点技巧战利品（q_trophy_craft）', () => {
+    it('交出 5 点智力战利品（q_trophy_craft）', () => {
       const r = questRun('q_trophy_craft', (g, p) => { p.trophies = [pull(g, 'spectre'), pull(g, 'shadow')]; }, { packs: PACKS });
       expect(r.p.trophies).toHaveLength(0);
     });
@@ -130,9 +130,9 @@ describe('收割者', () => {
       expect(e.p.followers).toHaveLength(0);
       expect(e.g.s.purchase.p_mule).toBeGreaterThan(0);
     });
-    it('星象合（astral_conjunction）：每名角色可以获得 1 个法术（若技巧允许）', () => {
+    it('星象合（astral_conjunction）：每名角色可以获得 1 个法术（若智力允许）', () => {
       const e = encounterCard('astral_conjunction');
-      // 矮人技巧 3：上限 1 个
+      // 矮人智力 3：上限 1 个
       for (const q of e.g.s.players) expect(q.spells).toHaveLength(1);
     });
   });

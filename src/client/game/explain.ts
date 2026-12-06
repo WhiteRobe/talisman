@@ -32,7 +32,7 @@ export function partsText(parts: FightPart[]): string {
 
 /** 一方的两行说明：基础值怎么来的、总点数怎么来的 */
 export function sideLines(s: FightSideInfo, psychic: boolean): string[] {
-  const stat = psychic ? '技巧' : '力量';
+  const stat = psychic ? '智力' : '力量';
   const out: string[] = [];
   if (s.parts?.length) out.push(`${stat} ${s.base} = ${partsText(s.parts)}`);
   else out.push(`${stat} ${s.base}`);
@@ -140,7 +140,7 @@ export function heraldFor(e: LogEntry, names: string[]): Herald | null {
     return { icon: '☠', title: t.replace(/（.+）$/, ''), sub: m ? `死因：${m[1]}` : undefined, tone: 'red', seat: e.seat, kind: 'death' };
   }
   if (e.kind === 'warn' && /出局$/.test(t)) return { icon: '⚰', title: t, sub: '有人登上了王冠，阵亡就不能再换角色', tone: 'dark', seat: e.seat, kind: 'out' };
-  if (e.kind === 'warn' && t.includes('变成了蟾蜍')) return { icon: '🐸', title: t.replace(/（.+）$/, ''), sub: '力量、技巧都变成 1，不能用物品和法术', tone: 'green', seat: e.seat, kind: 'toad' };
+  if (e.kind === 'warn' && t.includes('变成了蟾蜍')) return { icon: '🐸', title: t.replace(/（.+）$/, ''), sub: '力量、智力都变成 1，不能用物品和法术', tone: 'green', seat: e.seat, kind: 'toad' };
   if (e.kind === 'warn' && t.startsWith('结局揭晓')) {
     const m = t.match(/【(.+?)】——?(.*)$/);
     return { icon: '📜', title: `结局揭晓：${m?.[1] ?? ''}`, sub: m?.[2]?.slice(0, 60), tone: 'gold', kind: 'reveal' };

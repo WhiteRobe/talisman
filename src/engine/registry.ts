@@ -45,7 +45,7 @@ export interface EnemyRule {
   regen?: number;
   /** 击杀后 */
   onKill?: (g: Game, p: Player, c: CardInst) => Gen;
-  /** 角色战败失去生命后（木乃伊多失去 1 条、魅魔吸技巧） */
+  /** 角色战败失去生命后（木乃伊多失去 1 条、魅魔吸智力） */
   onDefeat?: (g: Game, p: Player, c: CardInst) => Gen;
   /** 战败时不失去生命，改为别的惩罚（老巫婆：变蟾蜍 1 回合）。返回 true 表示已处理 */
   replaceLoss?: (g: Game, p: Player, c: CardInst) => Gen<boolean>;
@@ -190,7 +190,7 @@ export interface Hooks {
   /** 战斗落败或平手之后、结算之前（报复术）：返回 true 表示无视结果重打一次（沿用本场的加成） */
   refight?: (g: Game, p: Player, result: FightResult, psychic: boolean, vs: Foe | Player) => Gen<boolean>;
   /**
-   * 即将失去 1 条生命（牧师弃命运、自画像的替身生命、军阀弃征召随从、忠诚维齐尔改失技巧）：返回 true 表示这条生命不失去。
+   * 即将失去 1 条生命（牧师弃命运、自画像的替身生命、军阀弃征召随从、忠诚维齐尔改失智力）：返回 true 表示这条生命不失去。
    * opts 是失去生命的场合：战斗落败时带着对手的规则（布卡 / 克雷尔 / 波尔杜禁止用随从 / 物品 / 法术保命）
    */
   saveLife?: (g: Game, p: Player, why: string, opts?: LoseOpts) => Gen<boolean>;
@@ -295,7 +295,7 @@ export interface Hooks {
   fateRerolled?: (g: Game, p: Player, before: number, after: number) => Gen;
   /** 此刻这名角色能否恢复或获得生命（冥河护符） */
   noHealing?: (g: Game, p: Player) => boolean;
-  /** 获得技巧之后（奥术后裔） */
+  /** 获得智力之后（奥术后裔） */
   afterGainCraft?: (g: Game, p: Player, n: number) => Gen;
   /** 获得力量之后（丽安南）。gainStr 是同步的，这里不能提问 */
   afterGainStr?: (g: Game, p: Player, n: number) => void;

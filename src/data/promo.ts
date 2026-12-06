@@ -24,7 +24,7 @@ const STAR = '★';
 
 export const PROMO_CARDS: CardDef[] = [
   c(A, 'instructor', 'stranger', '教官', 'Instructor',
-    '教官将留在这里直到游戏结束。他乐意教你，但要收费。你每支付 3 金币，必须失去一回合，并获得 1 点力量或 1 点技巧（任选）。', { enc: 4 }),
+    '教官将留在这里直到游戏结束。他乐意教你，但要收费。你每支付 3 金币，必须失去一回合，并获得 1 点力量或 1 点智力（任选）。', { enc: 4 }),
   // 力量“?”：始终与对手相同（同地下城拟形怪），数据写 0
   c(A, 'doppelganger', 'enemy', '二重身', 'Doppelganger',
     '二重身的力量总值始终与对手相同（包括所有加成）。若你杀死它，获得 1 点力量，但必须把它弃掉，不能作为战利品保留。它会留在这里，直到被杀死。',
@@ -51,5 +51,5 @@ export const DANSE_MACABRE_REAPER_MOD = -1;
 export const CROWN_OF_COMMAND_HIT_ON = [4, 5, 6];
 /** 数值等于对手总值的敌人 */
 export const PROMO_VARIABLE_STAT: Record<string, 'match'> = { doppelganger: 'match' };
-/** 教官：每 3 金币换 1 点力量 / 技巧并失去一回合；留在格上直到游戏结束 */
+/** 教官：每 3 金币换 1 点力量 / 智力并失去一回合；留在格上直到游戏结束 */
 export const INSTRUCTOR_PRICE = 3;

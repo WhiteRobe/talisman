@@ -45,7 +45,7 @@ function Count({ from, to, at, k }: { from: number; to: number; at: number; k: n
 /** 攻击点数的组成：基础值的每一项来源 + 攻击骰（减值）+ 骰后加成；旧存档没有明细时只显示基础值 */
 function Calc({ s, psychic }: { s: FightSideInfo; psychic: boolean }) {
   const r = rollUsed(s);
-  const parts = s.parts?.length ? s.parts : [{ src: psychic ? '技巧' : '力量', n: s.base }];
+  const parts = s.parts?.length ? s.parts : [{ src: psychic ? '智力' : '力量', n: s.base }];
   const rest = s.total - s.base - r - (s.post ?? []).reduce((a, x) => a + x.n, 0);
   return (
     <div class="ff-calc">

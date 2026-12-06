@@ -50,7 +50,7 @@ describe('第二批成就：定义', () => {
       if (a.counter) expect(COUNTERS[a.counter], a.id).toBeTruthy();
       for (const r of a.reward ?? []) expect(REWARD[r], `${a.id} → ${r}`).toBeTruthy();
     }
-    // 技巧是新分类；扩展包都有自己的成就
+    // 智力是新分类；扩展包都有自己的成就
     expect(ACHIEVEMENTS.filter((a) => a.cat === 'skill').length).toBeGreaterThanOrEqual(8);
     // 每件奖励只挂在一个地方（一个成就或一个档位）
     const seen = new Map<string, string>();

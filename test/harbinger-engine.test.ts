@@ -60,7 +60,7 @@ describe('先驱者规则', () => {
     expect(spellLimit(g.s, p)).toBe(base);
   });
 
-  it('天界使者技巧 = 命运，附身者力量 = 生命', () => {
+  it('天界使者智力 = 命运，附身者力量 = 生命', () => {
     const g = newGame(14);
     runUntil(g, () => g.s.phase === 'play');
     const p = g.s.players[0];

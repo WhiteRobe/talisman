@@ -361,7 +361,7 @@ describe('火焰之地：随从', () => {
     expect(g.s.advDiscard).toEqual(['orb_of_flames']);
   });
 
-  it('忠诚维齐尔：即将失去最后 1 条生命时改为失去 1 点技巧', () => {
+  it('忠诚维齐尔：即将失去最后 1 条生命时改为失去 1 点智力', () => {
     const g = setup();
     const p = prep(g, 0, 'warrior', 'o1');
     p.followers = [g.inst('loyal_vizier')];

@@ -13,7 +13,7 @@ import { brief, fightOddsIn, oddsInfo, rerollOddsIn, rerollPvpOdds, type PrepSta
 
 export interface Foe {
   name: string;
-  /** 生物的力量（战斗）或技巧（灵能战斗） */
+  /** 生物的力量（战斗）或智力（灵能战斗） */
   value: number;
   psychic: boolean;
   /** 来自冒险牌的敌人（可作战利品；吟游诗人 / 食尸鬼能力用） */
@@ -147,7 +147,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     // 幸运符：攻击骰直接取 6
     if (!prep.fixedRoll && p.objects.some((o) => kindOf(o.id) === 'lucky_charm') && !noObj) opts.push({ v: 'charm', label: '弃掉幸运符，攻击骰直接取 6', rate: 0.1 });
     // 龙焰魔杖：只在战斗（不是灵能战斗）前用，和对方的力量比
-    if (vs && !psychic && hasObj(p, 'wand_of_dragonfire') && magicUsable(s, ctx, p) && !prep.wand && !noObj) opts.push({ v: 'wand', label: `使用龙焰魔杖（1 骰 + 技巧 ${craft(s, p)}）`, rate: 0.4 });
+    if (vs && !psychic && hasObj(p, 'wand_of_dragonfire') && magicUsable(s, ctx, p) && !prep.wand && !noObj) opts.push({ v: 'wand', label: `使用龙焰魔杖（1 骰 + 智力 ${craft(s, p)}）`, rate: 0.4 });
     // 灯神寄存的战斗法术
     if (vs && prep.proxy === undefined && !ctx.glade && s.destroyMagic === null && !noFol && !rr?.noSpells) for (const f of p.followers.filter((x) => x.id === 'genie' && x.held?.length)) {
       for (const id of new Set(f.held)) {
@@ -197,7 +197,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
     if (v === 'evade' || v.startsWith('evade:')) {
       if (v === 'evade:invis' || v === 'evade:immob' || v === 'evade:cloak') {
         const id = v === 'evade:invis' ? 'invisibility' : v === 'evade:cloak' ? 'cloak_of_shadows' : 'immobility';
-        // 法术可能已经被战前别的行动弃掉了（地脉行者弃法术改用技巧）：选项作废
+        // 法术可能已经被战前别的行动弃掉了（地脉行者弃法术改用智力）：选项作废
         const c = g.castable(p, id);
         if (!c || !(yield* castSpell(g, p, c))) {
           options.splice(options.findIndex((o) => o.v === v), 1);

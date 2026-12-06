@@ -19,7 +19,7 @@ import { termify } from '../ui/Terms';
 import { recommend, recommendOn } from './recommend';
 import { landingOn, landingPreview, oddsText, pct } from './landing';
 
-/** 只用视图数据估算力量 / 技巧（不含战斗时的武器加成） */
+/** 只用视图数据估算力量 / 智力（不含战斗时的武器加成） */
 function stats(p: PlayerView, view: GameView) {
   const c = p.char ? CHARACTER[p.char] : null;
   if (!c) return { str: 0, craft: 0 };
@@ -142,7 +142,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
         <>
           <div class="pc-stats2">
             <div class="stat s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从的加成。\n普通战斗时掷骰加上力量。`)}><i><Icon name="str" /></i><b>{st.str}</b><small>力量</small></div>
-            <div class="stat s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比技巧；技巧越高能带的法术越多。`)}><i><Icon name="craft" /></i><b>{st.craft}</b><small>技巧</small></div>
+            <div class="stat s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 智力 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比智力；智力越高能带的法术越多。`)}><i><Icon name="craft" /></i><b>{st.craft}</b><small>智力</small></div>
             <div class="stat s-fate" data-stat="fate" data-seat={p.seat} {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate}\n花 1 点可以重掷一次自己的骰子。开局 ${c.fate} 点。${view.options.packs.includes('woodland') ? '\n林地扩展：☀ 光明命运和 ☾ 黑暗命运分开计，有的效果只能花其中一种。' : ''}`)}>
               <i><Icon name="fate" /></i>
               {view.options.packs.includes('woodland')
@@ -173,7 +173,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {p.tokens && Object.entries(p.tokens).filter(([, n]) => n > 0).map(([k, n]) => <span class="flag">{TOKEN_ZH[k] ?? k} {n}</span>)}
             {p.next === 'wharf' && <span class="flag">码头坐船</span>}
             {!!view.ext[`bounty${p.seat}`] && <span class="flag">已领赏通缉令 {String(view.ext[`bounty${p.seat}`])}</span>}
-            {p.char === 'elementalist' && !!view.ext[`elem${p.seat}`] && <span class="flag">元素之力：{view.ext[`elem${p.seat}`] === 'str' ? '力量' : '技巧'} +4</span>}
+            {p.char === 'elementalist' && !!view.ext[`elem${p.seat}`] && <span class="flag">元素之力：{view.ext[`elem${p.seat}`] === 'str' ? '力量' : '智力'} +4</span>}
             {!!view.ext[`sage${p.seat}`] && <span class="flag" title={view.ext[`sage${p.seat}`] !== '?' ? CARD[view.ext[`sage${p.seat}`] as string]?.name : undefined}>扣着一张城市牌</span>}
             {Array.isArray(view.ext[`gifts${p.seat}`]) && (view.ext[`gifts${p.seat}`] as { id: string }[]).length > 0 && <span class="flag" title={(view.ext[`gifts${p.seat}`] as { id: string }[]).map((c) => CARD[c.id]?.name ?? '？').join('、')}>神赐 {(view.ext[`gifts${p.seat}`] as unknown[]).length}</span>}
             {view.ext.harbinger === p.space && <span class="flag bad">和先驱者在同一格</span>}
@@ -184,7 +184,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             return (
               <div class="pc-carry">
                 <span data-stat="objects" data-seat={p.seat} {...hoverTipProps(`cap${p.seat}`, `🎒 携带物品 ${lim.load} / ${lim.cap}\n随从不占携带上限。超出上限时必须弃掉物品。`)}>🎒 物品 <Pips n={lim.load} max={lim.cap > 12 ? lim.load : lim.cap} kind="bag" /><b class={lim.load > lim.cap ? 'over' : ''}>{lim.load}/{lim.cap > 12 ? '∞' : lim.cap}</b></span>
-                <span data-stat="spells" data-seat={p.seat} {...hoverTipProps(`spl${p.seat}`, `📜 法术 ${p.spellCount} / ${lim.spells}\n技巧越高能带的法术越多。`)}>📜 法术 <Pips n={p.spellCount} max={lim.spells} kind="spell" /><b>{p.spellCount}/{lim.spells}</b></span>
+                <span data-stat="spells" data-seat={p.seat} {...hoverTipProps(`spl${p.seat}`, `📜 法术 ${p.spellCount} / ${lim.spells}\n智力越高能带的法术越多。`)}>📜 法术 <Pips n={p.spellCount} max={lim.spells} kind="spell" /><b>{p.spellCount}/{lim.spells}</b></span>
               </div>
             );
           })()}
@@ -225,7 +225,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
     ...(p.destinies ?? []).map((d) => `✧ 天命：${CARD[d]?.name}`),
     ...(p.rewards ?? []).map((r) => `🎁 奖励：${CARD[r]?.name}`),
     ...(p.tokens ? Object.entries(p.tokens).filter(([, n]) => n > 0).map(([k, n]) => `◆ ${TOKEN_ZH[k] ?? k} ×${n}`) : []),
-    (trophyStr > 0 || trophyCraft > 0) && `🏆 战利品：力量 ${trophyStr}、技巧 ${trophyCraft}`,
+    (trophyStr > 0 || trophyCraft > 0) && `🏆 战利品：力量 ${trophyStr}、智力 ${trophyCraft}`,
     view.ext.harbinger === p.space && '👁 和先驱者在同一格',
   ].filter(Boolean) as string[];
   const bad = p.toad > 0 || p.miss > 0 || p.enslaved || !!view.ext[`lycan${p.seat}`];
@@ -253,7 +253,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
           <>
             <div class="pm-stats">
               <span class="pm-s s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从。\n普通战斗时掷骰加上力量。`)}>{st.str}</span>
-              <span class="pm-s s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 技巧 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从。\n灵能战斗比技巧；技巧越高能带的法术越多。`)}>{st.craft}</span>
+              <span class="pm-s s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 智力 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从。\n灵能战斗比智力；智力越高能带的法术越多。`)}>{st.craft}</span>
               <span class={`pm-s s-fate ${woods && dark ? 'has-dark' : ''}`} data-stat="fate" data-seat={p.seat} {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate} / ${lim.fate}${woods ? `\n☀ 光明 ${p.fate - dark} · ☾ 黑暗 ${dark}` : ''}\n花 1 点可以重掷一次自己的骰子。`)}>
                 {p.fate}<small>/{lim.fate}</small>
                 <Pips n={p.fate} max={lim.fate} kind="fate" dark={dark} />
@@ -537,7 +537,7 @@ function FightDetail({ f, onCard }: { f: FightInfo; onCard: (id: string) => void
       <div class="fd-side">
         <b>{s.name}</b>
         <div class="fd-parts">
-          {(s.parts ?? [{ src: f.psychic ? '技巧' : '力量', n: s.base }]).map((x) => (
+          {(s.parts ?? [{ src: f.psychic ? '智力' : '力量', n: s.base }]).map((x) => (
             <span class={`fd-part ${x.n < 0 ? 'neg' : ''} ${x.card ? 'link' : ''}`} {...(x.card ? hoverCardProps(x.card) : {})} onClick={() => x.card && onCard(x.card)}>{x.src}<i>{x.n > 0 ? '+' : '−'}{Math.abs(x.n)}</i></span>
           ))}
         </div>

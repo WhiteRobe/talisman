@@ -19,13 +19,13 @@ export function dungeonStep(space: string, n: number): string {
   return j < 0 ? 'o20' : DUNGEON[j];
 }
 
-/** 黑暗领主：力量 12、技巧 12，自选战斗或灵能战斗，不能回避、不能代打 */
+/** 黑暗领主：力量 12、智力 12，自选战斗或灵能战斗，不能回避、不能代打 */
 function* lordOfDarkness(g: Game, p: Player): Gen {
   const st = strength(g.s, p, { battle: true });
   const cr = craft(g.s, p, { psychic: true });
-  const psychic = (yield* g.ask(p.seat, 'choice', '宝藏室：和黑暗领主战斗（力量 12、技巧 12）', [
+  const psychic = (yield* g.ask(p.seat, 'choice', '宝藏室：和黑暗领主战斗（力量 12、智力 12）', [
     { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 12) / 6 },
-    { v: 'craft', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 12) / 6 },
+    { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - 12) / 6 },
   ])) === 'craft';
   // 上一场战斗的点数不能带进来（不经攻击就分出结果时按 0 查表）
   delete g.s.ext.lastFight;
@@ -167,8 +167,8 @@ register({
       const opts: Option[] = [];
       if (p.gold >= 1) opts.push({ v: 'gold', label: '付 1 金币', rate: 0.2 });
       opts.push({ v: 'str', label: '失去 1 点力量', rate: p.str ? -0.4 : 0.1 });
-      opts.push({ v: 'craft', label: '失去 1 点技巧', rate: p.craft ? -0.4 : 0.1 });
-      const v = yield* g.ask(p.seat, 'choice', '刑讯室：付 1 金币，或失去 1 点力量或技巧', opts);
+      opts.push({ v: 'craft', label: '失去 1 点智力', rate: p.craft ? -0.4 : 0.1 });
+      const v = yield* g.ask(p.seat, 'choice', '刑讯室：付 1 金币，或失去 1 点力量或智力', opts);
       if (v === 'gold') g.loseGold(p, 1);
       else if (v === 'str') yield* g.forceStr(p, 1);
       else yield* g.forceCraft(p, 1);
@@ -305,7 +305,7 @@ function* meltWeapons(g: Game, p: Player): Gen {
   }
   yield* g.fixSpells(p);
 }
-/** 喝下狂怒 / 盛怒药剂（瓶子已经弃掉）：1–2 有毒失去 1 条生命，3–6 本回合力量 / 技巧 +3 */
+/** 喝下狂怒 / 盛怒药剂（瓶子已经弃掉）：1–2 有毒失去 1 条生命，3–6 本回合力量 / 智力 +3 */
 function* drinkRage(g: Game, p: Player, o: CardInst): Gen {
   const [d] = yield* g.roll(p, 1, cardName(o.id), { rate: (x) => (x[0] <= 2 ? -1 : 1) });
   if (d <= 2) yield* g.loseLife(p, 1, '药剂有毒');
@@ -314,7 +314,7 @@ function* drinkRage(g: Game, p: Player, o: CardInst): Gen {
     g.log(`${p.name} 本回合力量 +3`, { seat: p.seat });
   } else {
     p.boostCraft = (p.boostCraft ?? 0) + 3;
-    g.log(`${p.name} 本回合技巧 +3`, { seat: p.seat });
+    g.log(`${p.name} 本回合智力 +3`, { seat: p.seat });
   }
 }
 /** 法术指环：封存的法术跟着指环走；指环里的法术没了，指环也就没了 */
@@ -504,7 +504,7 @@ register({
     *tinker_forge(g, p) {
       g.gainGold(p, 3);
       if (craft(g.s, p) < 5) {
-        g.log(`${p.name} 技巧不到 5，要在熔炉边耽误一回合`, { seat: p.seat });
+        g.log(`${p.name} 智力不到 5，要在熔炉边耽误一回合`, { seat: p.seat });
         p.miss++;
       }
     },
@@ -828,12 +828,12 @@ register({
         }
         return steps;
       },
-      // 狂怒 / 盛怒药剂（随时）：战斗前喝下，本回合力量 / 技巧 +3 正好用上
+      // 狂怒 / 盛怒药剂（随时）：战斗前喝下，本回合力量 / 智力 +3 正好用上
       anyTime(g, p, a) {
         if (a.at !== 'battle' || !magicUsable(g.s, {}, p)) return [];
         const want = a.psychic ? 'elixir_of_wrath' : 'elixir_of_rage';
         const o = p.objects.find((x) => kindOf2(x.id) === want);
-        return o ? [{ v: `any:${o.id}:rage:${o.uid}`, label: `喝下【${cardName(o.id)}】（${a.psychic ? '技巧' : '力量'} +3）`, rate: 0.3, uses: 'object' }] : [];
+        return o ? [{ v: `any:${o.id}:rage:${o.uid}`, label: `喝下【${cardName(o.id)}】（${a.psychic ? '智力' : '力量'} +3）`, rate: 0.3, uses: 'object' }] : [];
       },
       *anyTimeAction(g, p, v) {
         const [, , act, x] = v.split(':');
@@ -852,7 +852,7 @@ register({
         if (g.s.ext[`tunnel${p.seat}`]) opts.push({ v: 'dg:tunnel', label: '走哥布林的地道，移到任意一个隧道格', rate: 0 });
         const magic = magicUsable(g.s, {}, p);
         for (const o of p.objects) {
-          if (o.id === 'chest') opts.push({ v: 'dg:use:' + o.uid, label: '打开箱子', hint: `掷骰不超过技巧 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
+          if (o.id === 'chest') opts.push({ v: 'dg:use:' + o.uid, label: '打开箱子', hint: `掷骰不超过智力 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
           if (o.id === 'blood_stone' && magic && p.lives >= 2 && g.s.ext[`bstone${p.seat}`] !== g.s.turn) opts.push({ v: 'dg:use:' + o.uid, label: '用血石：失去 1 条生命，掷骰看结果', rate: -0.3 });
           if ((kindOf2(o.id) === 'elixir_of_rage' || kindOf2(o.id) === 'elixir_of_wrath') && magic) opts.push({ v: 'dg:use:' + o.uid, label: `喝下【${cardName(o.id)}】`, rate: -0.3 });
           if (o.id === 'cloak_of_feathers' && magic) opts.push({ v: 'dg:use:' + o.uid, label: '弃掉【羽衣】，传送到本区域任意一格（代替移动）', rate: -0.3 });

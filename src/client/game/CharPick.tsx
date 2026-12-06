@@ -29,7 +29,7 @@ function CharFace({ id }: { id: string }) {
       </div>
       <div class="cpk-stats">
         <Stat ic="⚔" k="力量" v={c.str} cls="s-str" />
-        <Stat ic="✦" k="技巧" v={c.craft} cls="s-craft" />
+        <Stat ic="✦" k="智力" v={c.craft} cls="s-craft" />
         <Stat ic="♥" k="生命" v={c.life} cls="s-life" />
         <Stat ic="★" k="命运" v={c.fate} cls="s-fate" />
       </div>
@@ -80,9 +80,9 @@ export function CharPick({ view, d, choose, top }: { view: GameView; d: Decision
       <div class="cpk-head">
         <small class="cpk-who"><i />{p?.name}{view.phase !== 'setup' ? ' · 换一个新角色继续冒险' : ''}</small>
         <h2>{single ? '命运为你选定了' : d.prompt}</h2>
-        <p>{single ? '随机分配角色：翻开的就是你的角色' : '翻开的牌里挑一位：看力量、技巧、能力，还有他从哪里出发、属于哪个阵营'}</p>
+        <p>{single ? '随机分配角色：翻开的就是你的角色' : '翻开的牌里挑一位：看力量、智力、能力，还有他从哪里出发、属于哪个阵营'}</p>
         {/* 新手引导开着、第一次选角色时多一句建议（引导卡会被这个界面盖住，所以写在这里） */}
-        {!single && view.phase === 'setup' && prefs.value.tutorial !== false && <p class="cpk-tip">💡 第一次玩，挑力量或技巧高一点、本领看得懂的就行</p>}
+        {!single && view.phase === 'setup' && prefs.value.tutorial !== false && <p class="cpk-tip">💡 第一次玩，挑力量或智力高一点、本领看得懂的就行</p>}
       </div>
       <div class="cpk-row">
         {ids.map((id, i) => (

@@ -179,7 +179,7 @@ register({
     *geminax(g, p) {
       const d = yield* g.roll(p, 2, '双子魔', { rate: (x) => (x[0] === x[1] ? 1 : (x[0] + x[1]) % 2 === 0 ? 0.5 : -1) });
       if (d[0] === d[1]) {
-        if (yield* g.yesNo(p.seat, '击败了双子魔：获得力量还是技巧？', '力量', '技巧', [0.5, 0.5])) g.gainStr(p, 1);
+        if (yield* g.yesNo(p.seat, '击败了双子魔：获得力量还是智力？', '力量', '智力', [0.5, 0.5])) g.gainStr(p, 1);
         else yield* g.gainCraft(p, 1);
       } else if ((d[0] + d[1]) % 2 === 1) {
         yield* g.loseLife(p, 1, '双子魔');
@@ -198,7 +198,7 @@ register({
 
   enemy: {
     rat_pack: { *before(g, p, c) { c.n = g.d6() + g.d6(); g.log(`鼠群的力量：${c.n}`); }, *onKill(g, p, c) { g.discard(c); g.gainStr(p, 1); } },
-    will_o_the_wisps: { *before(g, p, c) { c.n = g.d6() + g.d6(); g.log(`鬼火的技巧：${c.n}`); }, *onKill(g, p, c) { g.discard(c); yield* g.gainCraft(p, 1); } },
+    will_o_the_wisps: { *before(g, p, c) { c.n = g.d6() + g.d6(); g.log(`鬼火的智力：${c.n}`); }, *onKill(g, p, c) { g.discard(c); yield* g.gainCraft(p, 1); } },
     plague_rat: { *onDefeat(g, p) { yield* g.loseLife(p, 1, '瘟疫鼠的伤口化脓'); } },
     void_minotaur: {
       *onDefeat(g, p, c) {
@@ -369,7 +369,7 @@ register({
       // 箱子（桥牌重印）：地下城的箱子按 id 'chest' 结算，这里给 '_e' 补上同样的“打开箱子”
       turnMenu(g, p) {
         const opts: Option[] = [];
-        for (const o of p.objects) if (o.id === 'chest_e') opts.push({ v: 'dr:chest:' + o.uid, label: '打开箱子', hint: `掷骰不超过技巧 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
+        for (const o of p.objects) if (o.id === 'chest_e') opts.push({ v: 'dr:chest:' + o.uid, label: '打开箱子', hint: `掷骰不超过智力 ${craft(g.s, p)} 就得 3 金币，否则失去 1 条生命`, rate: (Math.min(6, craft(g.s, p)) - 3.5) / 3 });
         return opts;
       },
       *turnAction(g, p, v) {

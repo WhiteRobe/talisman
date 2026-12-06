@@ -113,7 +113,7 @@ function* takeFromAnyShop(g: Game, p: Player, why: string, pay: boolean): Gen<Ca
   return deck === 'purchase' ? g.takePurchase(id) : g.takeShop(deck, id || undefined);
 }
 
-/** 飞贼行窃：骰点 + 价格 ≤ 技巧则免费拿走，否则失去下一回合并弃掉该物品 */
+/** 飞贼行窃：骰点 + 价格 ≤ 智力则免费拿走，否则失去下一回合并弃掉该物品 */
 function* burgle(g: Game, p: Player, id: string, cost: number, take: () => CardInst | null): Gen {
   const cr = craft(g.s, p);
   const [d] = yield* g.roll(p, 1, `行窃【${cardName(id)}】（价格 ${cost}）`, { rate: (x) => (x[0] + cost <= cr ? 1 : -1) });
@@ -138,7 +138,7 @@ function* buyAny(g: Game, p: Player, deck: string): Gen {
     for (const id of uniq(g.s.decks[deck] ?? [])) {
       const pr = price(g, p, CITY_PRICES[id] ?? 1);
       if (p.gold >= pr && canOwn(p, id)) opts.push({ v: 'buy:' + id, label: `买【${cardName(id)}】（${pr} 金币）`, rate: itemValue(g, p, { uid: 0, id }) - pr * 0.12 });
-      if (isChar(p, 'cat_burglar') && !burgled) opts.push({ v: 'steal:' + id, label: `行窃【${cardName(id)}】（骰 + ${CITY_PRICES[id] ?? 1} ≤ 技巧 ${craft(g.s, p)}）`, rate: (craft(g.s, p) - (CITY_PRICES[id] ?? 1) - 3.5) / 3 });
+      if (isChar(p, 'cat_burglar') && !burgled) opts.push({ v: 'steal:' + id, label: `行窃【${cardName(id)}】（骰 + ${CITY_PRICES[id] ?? 1} ≤ 智力 ${craft(g.s, p)}）`, rate: (craft(g.s, p) - (CITY_PRICES[id] ?? 1) - 3.5) / 3 });
     }
     // 断剑 / 破甲：在军械库补钱换新
     if (deck === 'armoury') {
@@ -228,7 +228,7 @@ function* templePrayer(g: Game, p: Player, n: number): Gen {
     if (p.quest) g.log(`${p.name} 已经有任务在身，神谕没有新的指示`, { seat: p.seat });
     else yield* acceptQuest(g, p, 'q_fm_roll');
   } else if (sum <= 12) {
-    const v = yield* g.ask(p.seat, 'choice', '获得 1 点力量还是技巧？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '技巧', rate: 0.5 }]);
+    const v = yield* g.ask(p.seat, 'choice', '获得 1 点力量还是智力？', [{ v: 'str', label: '力量', rate: 0.5 }, { v: 'craft', label: '智力', rate: 0.5 }]);
     if (v === 'str') g.gainStr(p, 1);
     else yield* g.gainCraft(p, 1);
   } else if (sum <= 15) {
@@ -520,7 +520,7 @@ register({
     *menagerie(g, p) {
       const cost = price(g, p, 2 + p.followers.filter(isPet).length);
       if (!g.s.decks.pet?.length) return void g.log('珍兽馆里已经没有宠物了');
-      if (isChar(p, 'cat_burglar') && (yield* g.yesNo(p.seat, `珍兽馆：要不要偷一只宠物？（骰 + ${cost} ≤ 技巧 ${craft(g.s, p)}）`, '行窃', '不偷', [(craft(g.s, p) - cost - 3.5) / 3, 0]))) {
+      if (isChar(p, 'cat_burglar') && (yield* g.yesNo(p.seat, `珍兽馆：要不要偷一只宠物？（骰 + ${cost} ≤ 智力 ${craft(g.s, p)}）`, '行窃', '不偷', [(craft(g.s, p) - cost - 3.5) / 3, 0]))) {
         yield* burgle(g, p, 'pet', cost, () => g.takeShop('pet'));
         return;
       }
@@ -586,10 +586,10 @@ register({
     *academy(g, p) {
       const total = p.trophies.reduce((a, t) => a + enemyValue(t), 0);
       if (total < 7) return void g.log(`学院：${p.name} 的战利品不到 7 点（只有 ${total} 点）`, { seat: p.seat });
-      const v = yield* g.ask(p.seat, 'choice', '学院：弃掉 7 点战利品，获得 1 点力量或技巧', [
+      const v = yield* g.ask(p.seat, 'choice', '学院：弃掉 7 点战利品，获得 1 点力量或智力', [
         { v: 'none', label: '不训练', rate: 0 },
         { v: 'str', label: '力量 +1', rate: 0.6 },
-        { v: 'craft', label: '技巧 +1', rate: 0.6 },
+        { v: 'craft', label: '智力 +1', rate: 0.6 },
       ]);
       if (v === 'none') return;
       // 挑一组总和 ≥ 7、浪费最少的战利品
@@ -957,7 +957,7 @@ register({
       }
     },
     *philosopher_c(g, p, c) {
-      if (p.gold < 1 || !(yield* g.yesNo(p.seat, '哲学家：要不要付 1 金币、失去一回合，换 1 点技巧？', '求教', '算了', [0.4, 0]))) return;
+      if (p.gold < 1 || !(yield* g.yesNo(p.seat, '哲学家：要不要付 1 金币、失去一回合，换 1 点智力？', '求教', '算了', [0.4, 0]))) return;
       discardHere(g, p, c);
       g.loseGold(p, 1);
       yield* g.gainCraft(p, 1);
@@ -1139,7 +1139,7 @@ register({
       const ids = Object.keys(g.s.purchase).filter((id) => g.s.purchase[id] > 0 && canOwn(p, id));
       const pr = price(g, p, 1);
       if (!ids.length || p.gold < pr) return;
-      if (isChar(p, 'cat_burglar') && (yield* g.yesNo(p.seat, `商人区：要不要偷一件购买牌？（骰 + 1 ≤ 技巧 ${craft(g.s, p)}）`, '行窃', '照常购买', [(craft(g.s, p) - 4.5) / 3, 0]))) {
+      if (isChar(p, 'cat_burglar') && (yield* g.yesNo(p.seat, `商人区：要不要偷一件购买牌？（骰 + 1 ≤ 智力 ${craft(g.s, p)}）`, '行窃', '照常购买', [(craft(g.s, p) - 4.5) / 3, 0]))) {
         const id = yield* g.ask(p.seat, 'take', '偷哪件？', ids.map((x) => ({ v: x, label: cardName(x), rate: itemValue(g, p, { uid: 0, id: x }) })));
         discardHere(g, p, c);
         yield* burgle(g, p, id, 1, () => g.takePurchase(id));
@@ -1246,7 +1246,7 @@ register({
       // 任意区域：王冠上的不能召（王冠上的角色不能移动），监狱里的不能召（不能用效果离开监狱）
       const qs = g.others(p).filter((q) => q.space !== 'crown' && q.space !== CITY_JAIL && !!SPACE[q.space]);
       if (!qs.length) return;
-      const v = yield* g.ask(p.seat, 'target', '巫师棋：要不要召来一名角色下一盘？（灵能战斗，赢的人技巧 +1）', [{ v: 'none', label: '不下', rate: 0 }, ...qs.map((q) => ({ v: String(q.seat), label: `${q.name}（技巧 ${craft(g.s, q)}）`, rate: (craft(g.s, p) - craft(g.s, q)) / 4 }))]);
+      const v = yield* g.ask(p.seat, 'target', '巫师棋：要不要召来一名角色下一盘？（灵能战斗，赢的人智力 +1）', [{ v: 'none', label: '不下', rate: 0 }, ...qs.map((q) => ({ v: String(q.seat), label: `${q.name}（智力 ${craft(g.s, q)}）`, rate: (craft(g.s, p) - craft(g.s, q)) / 4 }))]);
       if (v === 'none') return;
       const q = g.p(Number(v));
       discardHere(g, p, c);
@@ -1282,7 +1282,7 @@ register({
           if (it) yield* g.give(p, it);
         }
         if (isChar(p, 'elementalist')) {
-          const v = yield* g.ask(p.seat, 'choice', '元素使：把 +4 加在力量还是技巧上？（每回合可以换一次）', [{ v: 'str', label: '力量 +4', rate: 0.5 }, { v: 'craft', label: '技巧 +4', rate: 0.4 }]);
+          const v = yield* g.ask(p.seat, 'choice', '元素使：把 +4 加在力量还是智力上？（每回合可以换一次）', [{ v: 'str', label: '力量 +4', rate: 0.5 }, { v: 'craft', label: '智力 +4', rate: 0.4 }]);
           g.s.ext[`elem${p.seat}`] = v;
         }
         if (isChar(p, 'spy')) {
@@ -1400,7 +1400,7 @@ register({
         }
         if (isChar(p, 'elementalist') && g.s.ext[`elemTurn${p.seat}`] !== g.s.turn) {
           const now = g.s.ext[`elem${p.seat}`];
-          opts.push({ v: 'ct:elem', label: `元素使：把 +4 换到${now === 'str' ? '技巧' : '力量'}上`, rate: -0.4 });
+          opts.push({ v: 'ct:elem', label: `元素使：把 +4 换到${now === 'str' ? '智力' : '力量'}上`, rate: -0.4 });
         }
         if (isChar(p, 'spy')) {
           if (g.s.ext[`spyPeek${p.seat}`] !== g.s.turn) opts.push({ v: 'ct:peek', label: '偷看一个牌堆顶上的牌', rate: -0.6 });
@@ -1857,7 +1857,7 @@ function* burglarOrder(g: Game, p: Player, ctx: EncCtx): Gen<boolean> {
         v: 'e' + n, label: `和${group.map((c) => `【${cardName(c.id)}】`).join(' + ')}战斗`, rate: 0,
         run: function* () {
           g.s.focus = group[0].id;
-          // 同 resolveCards：只有技巧值的敌人单独进行灵能战斗
+          // 同 resolveCards：只有智力值的敌人单独进行灵能战斗
           const mind = group.filter((x) => CARD[x.id].craft !== undefined && CARD[x.id].str === undefined && !CARD[x.id].either);
           const body = group.filter((x) => !mind.includes(x));
           if (n === 2) {

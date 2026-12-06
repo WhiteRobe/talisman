@@ -46,7 +46,7 @@ const UNTIL_DEFEATED = '它会留在这里，直到被击败。';
 const STAYS = (who: string) => `${who}会留在这里，直到游戏结束。`;
 import { SPELL_IF } from './sacred_pool-chars';
 /** 怒生（Wrathborn）敌人的共同能力 */
-const WRATH = (stat: '力量' | '技巧') => `若它的攻击骰点数低于它的${stat}，再掷 1 颗骰，将点数加到它的攻击点数上。${REMAIN}`;
+const WRATH = (stat: '力量' | '智力') => `若它的攻击骰点数低于它的${stat}，再掷 1 颗骰，将点数加到它的攻击点数上。${REMAIN}`;
 /** 哨兵：不能回避，指定阵营的角色进入时必须停下 */
 const SENTINEL = (who: string) => `不能回避哨兵。任何${who}角色在移动中进入此格时，必须结束移动并遭遇此格。${REMAIN}`;
 /** 救赎者 / 叛离者 / 仪式大师：按阵营收取，交给第一个来访的另一阵营角色 */
@@ -111,13 +111,13 @@ const ADVENTURE_DECK: CardDef[] = [
   event('fallen_angel', '堕落天使', 'Fallen Angel', 1, '你必须弃掉你的全部命运；若你没有命运，改为失去 2 条生命。随后堕落天使坠入弃牌堆。'),
   event('fortunes_fool', '命运弄人', "Fortune's Fool", 1, '在 2 轮内（包括本回合），所有角色都不能恢复命运、获得命运，也不能花费命运重掷骰子。之后弃掉此牌。'),
   event('glorious_hymn', '荣耀圣歌', 'Glorious Hymn', 1, '一首天堂之歌响彻大地。除善良阵营的角色外，所有角色都必须失去一回合。随后圣歌渐渐消散，置入弃牌堆。'),
-  event('hate_monger', '仇恨煽动者', 'Hate Monger', 1, '为你的每名随从各掷 1 颗骰。点数最高的那名随从（点数相同就重掷）立即以技巧 3 攻击你。无论你是否赢得这场灵能战斗，随后都要把那名随从连同此牌一起弃掉。'),
+  event('hate_monger', '仇恨煽动者', 'Hate Monger', 1, '为你的每名随从各掷 1 颗骰。点数最高的那名随从（点数相同就重掷）立即以智力 3 攻击你。无论你是否赢得这场灵能战斗，随后都要把那名随从连同此牌一起弃掉。'),
   reprint('horse_thief', ADV, 1),
   event('portent', '预兆', 'Portent', 2, '所有角色无论身在哪个区域，都可以接受 1 个术士任务。随后预兆消失，置入弃牌堆。'),
   event('rumour_of_riches_pool', '财富传闻', 'Rumour of Riches', 2, '翻开时掷 1 颗骰，在此牌上放等量的金币。每当本区域内有角色移动时掷出 1，他可以从此牌上拿走 1 金币。此牌上的金币被拿光后，传闻平息，置入弃牌堆。'),
   event('spiteful_imp', '怀恨小鬼', 'Spiteful Imp', 1, '选择任意区域中的另一名角色，传送到他所在的格子。你必须遭遇该角色，不能选择改为遭遇该格。随后小鬼把自己传送进弃牌堆。'),
 
-  // ---- 敌人（16 张）：力量 7、技巧 7、哨兵 2（遭遇编号 1） ----
+  // ---- 敌人（16 张）：力量 7、智力 7、哨兵 2（遭遇编号 1） ----
   enemy('firemane', '火鬃马', 'Firemane', 'animal', 'str', 5, `若你在战斗中击败火鬃马，可以从马厩牌堆拿 1 匹坐骑，而不是把它作为战利品。${UNTIL_DEFEATED}`),
   enemy('infernal_legion', '地狱军团', 'Infernal Legion', 'monster', 'str', 10, `邪恶角色可以自动回避地狱军团，而不攻击它。善良角色不能回避地狱军团。${REMAIN}`),
   enemy('pit_fiend', '深渊恶魔', 'Pit Fiend', 'monster', 'str', 4, `一只深渊恶魔从内域冒了出来，正在劫掠这一带。${REMAIN}`),
@@ -131,8 +131,8 @@ const ADVENTURE_DECK: CardDef[] = [
   enemy('heavenly_host', '天军', 'Heavenly Host', 'spirit', 'craft', 10, `善良角色可以自动回避天军，而不攻击它。邪恶角色不能回避天军。${REMAIN}`),
   enemy('shadowsoul', '影魂', 'Shadowsoul', 'spirit', 'craft', 1, `与影魂灵能战斗时，你不能花费命运重掷骰子。${REMAIN}`),
   enemy('swamp_siren', '沼泽塞壬', 'Swamp Siren', 'spirit', 'craft', 3, `若你落败，除失去 1 条生命外，下一回合你不能正常移动，而是必须再次遭遇此格。${SHE_REMAINS}`),
-  enemy('wrathborn_acolyte', '怒生侍僧', 'Wrathborn Acolyte', 'cultist', 'craft', 2, WRATH('技巧')),
-  enemy('wrathborn_witch', '怒生女巫', 'Wrathborn Witch', 'cultist', 'craft', 4, WRATH('技巧')),
+  enemy('wrathborn_acolyte', '怒生侍僧', 'Wrathborn Acolyte', 'cultist', 'craft', 2, WRATH('智力')),
+  enemy('wrathborn_witch', '怒生女巫', 'Wrathborn Witch', 'cultist', 'craft', 4, WRATH('智力')),
   // 遭遇编号 1（[EN]/[PL] 一致）：进入即停下的敌人
   enemy('ebony_sentinel', '乌木哨兵', 'Ebony Sentinel', 'construct', 'craft', 6, SENTINEL('善良或中立'), { enc: 1 }),
   enemy('ivory_sentinel', '象牙哨兵', 'Ivory Sentinel', 'construct', 'str', 6, SENTINEL('邪恶或中立'), { enc: 1 }),
@@ -140,7 +140,7 @@ const ADVENTURE_DECK: CardDef[] = [
   // ---- 怪客（10 张，8 种） ----
   stranger('augur', '占卜师', 'Augur', 1, '抽 6 张冒险牌。把其中的事件按你希望的顺序面朝下放回牌堆顶，弃掉其余的牌。若没有抽到事件，弃掉此牌。'),
   stranger('grace_hearted', '仁心者', 'Grace Hearted', 1, `${STAYS('仁心者')}每次拜访时，你可以免费恢复 1 点命运或恢复 1 条生命。`),
-  stranger('lawbringer', '律法使者', 'Lawbringer', 1, '律法使者会为第一个拜访他的中立角色实现以下愿望中的一项（由该角色选择），随后消失，置入弃牌堆：获得 1 个法术、1 金币、1 点力量、1 点技巧、1 条生命或 1 点命运；或传送到本区域内任意一格。'),
+  stranger('lawbringer', '律法使者', 'Lawbringer', 1, '律法使者会为第一个拜访他的中立角色实现以下愿望中的一项（由该角色选择），随后消失，置入弃牌堆：获得 1 个法术、1 金币、1 点力量、1 点智力、1 条生命或 1 点命运；或传送到本区域内任意一格。'),
   reprint('madcap', ADV, 2),
   stranger('redeemer', '救赎者', 'Redeemer', 1, COLLECTOR('邪恶和中立', '点命运', '善良', '救赎者')),
   stranger('renegade', '叛离者', 'Renegade', 1, COLLECTOR('善良和邪恶', '金币', '中立', '叛离者')),
@@ -153,7 +153,7 @@ const ADVENTURE_DECK: CardDef[] = [
   follower('defender_of_justice', '正义捍卫者', 'Defender of Justice', '战斗中你的力量 +1。若另一名角色遭遇你，正义捍卫者会离开你、加入那名角色，除非你回避了那名角色。', { mods: { battle: 1 } }),
   follower('false_prophet', '伪先知', 'False Prophet', '你必须收伪先知为随从。你不能花费命运重掷骰子。在城市拜访女魔法师后，你可以弃掉他。', { enc: 1 }),
   follower('guardian_angel', '守护天使', 'Guardian Angel', '邪恶角色不能拥有守护天使。战斗或灵能战斗中，若你的攻击点数低于对手，你可以弃掉守护天使。若你这样做，你不会输掉这次攻击，而是视为平局。', { mods: { forbid: 'evil' } }),
-  follower('kraven', '克拉文', 'Kraven', '当你遭遇指示抽取 1 张或多张冒险牌的格子时，可以比要求多抽 1 张。若你遭遇力量或技巧为 6 或以上的敌人，克拉文会逃进弃牌堆。'),
+  follower('kraven', '克拉文', 'Kraven', '当你遭遇指示抽取 1 张或多张冒险牌的格子时，可以比要求多抽 1 张。若你遭遇力量或智力为 6 或以上的敌人，克拉文会逃进弃牌堆。'),
   follower('mendicant', '托钵僧', 'Mendicant', '若你想收托钵僧为随从，支付 1 金币；否则他会留在这里，等待愿意付钱的角色。你掷骰祈祷之后，可以付给他任意数量的金币，每付 1 金币，点数 +1。'),
   follower('oathsworn_guide', '誓约向导', 'Oathsworn Guide', `${OATHSWORN('向导')}移动时，你可以移动不超过骰点的任意格数，而不必走满骰点。`),
   follower('oathsworn_oracle', '誓约神谕者', 'Oathsworn Oracle', `${OATHSWORN('神谕者')}每当你抽冒险牌时，可以弃掉其中 1 张你不想遭遇的牌，再抽 1 张替换，替换的牌必须遭遇。`),
@@ -169,11 +169,11 @@ const ADVENTURE_DECK: CardDef[] = [
   magic('baleful_eye', '邪眼', 'Baleful Eye', '善良角色不能持有邪眼。当你与敌人战斗时，可以在掷出攻击骰后弃掉邪眼，无论攻击点数如何都自动赢得这场战斗。', { mods: { forbid: 'good' } }),
   magic('holy_relic', '神圣遗物', 'Holy Relic', '邪恶角色不能持有神圣遗物。每当你拜访礼拜堂，可以将命运补满至你的命运值。', { mods: { forbid: 'evil' } }),
   magic('profane_relic', '亵渎遗物', 'Profane Relic', '善良角色不能持有亵渎遗物。每当你拜访墓地，可以将生命恢复至你的生命值。', { mods: { forbid: 'good' } }),
-  magic('shield_of_defiance', '不屈之盾', 'Shield of Defiance', '当另一名角色攻击你时（你攻击别人时不行），你可以使用此盾。若你的力量或技巧低于对手，视为你的力量或技巧总值（含所有加成）与对手相同。', { sub: 'armour' }),
+  magic('shield_of_defiance', '不屈之盾', 'Shield of Defiance', '当另一名角色攻击你时（你攻击别人时不行），你可以使用此盾。若你的力量或智力低于对手，视为你的力量或智力总值（含所有加成）与对手相同。', { sub: 'armour' }),
   // 善良、邪恶角色都不能持有（CardMods.forbid 只能填一个阵营，引擎需单独处理）
-  magic('staff_of_balance', '平衡之杖', 'Staff of Balance', '善良或邪恶角色不能持有平衡之杖。你的力量 +1，技巧 +1。', { mods: { str: 1, craft: 1 } }),
+  magic('staff_of_balance', '平衡之杖', 'Staff of Balance', '善良或邪恶角色不能持有平衡之杖。你的力量 +1，智力 +1。', { mods: { str: 1, craft: 1 } }),
   magic('sword_of_truth', '真理之剑', 'Sword of Truth', '邪恶角色不能持有真理之剑。战斗中你的力量 +1。若你的攻击骰点数低于对手的攻击骰点数，可以把你的攻击骰改为 6。', { sub: 'weapon', mods: { battle: 1, forbid: 'evil' } }),
-  magic('wrathborn_wand', '怒生魔杖', 'Wrathborn Wand', '善良角色不能持有怒生魔杖。灵能战斗中你的技巧 +1。若你的攻击骰点数低于你的技巧值，再掷 1 颗骰，将点数加到你的攻击点数上。', { sub: 'weapon', mods: { psychic: 1, forbid: 'good' } }),
+  magic('wrathborn_wand', '怒生魔杖', 'Wrathborn Wand', '善良角色不能持有怒生魔杖。灵能战斗中你的智力 +1。若你的攻击骰点数低于你的智力值，再掷 1 颗骰，将点数加到你的攻击点数上。', { sub: 'weapon', mods: { psychic: 1, forbid: 'good' } }),
 
   // ---- 地点（10 张，6 种） ----
   place('cathedral', '大教堂', 'Cathedral', 1, `${STAYS('大教堂')}拜访大教堂时，视为你在拜访礼拜堂。`),
@@ -190,7 +190,7 @@ const ADVENTURE_DECK: CardDef[] = [
 // ======================= 法术（16 张，12 种） =======================
 const SPELL_DECK: CardDef[] = [
   spell('cheat_fate', '欺命术', 'Cheat Fate', 1, '在任意至少有 1 点命运的角色回合开始时对其施放', '该角色失去全部命运，你获得等量的命运。'),
-  spell('feeble_mind', '心智衰弱', 'Feeble Mind', 1, '随时对任意角色或生物施放', '直到回合结束，目标的技巧 -3。角色的技巧不会因此低于他的技巧值。'),
+  spell('feeble_mind', '心智衰弱', 'Feeble Mind', 1, '随时对任意角色或生物施放', '直到回合结束，目标的智力 -3。角色的智力不会因此低于他的智力值。'),
   spell('generosity', '慷慨术', 'Generosity', 1, ON_ANOTHER, '该角色必须把他的全部金币交给你。'),
   spell('invoke_favour', '祈恩术', 'Invoke Favour', 2, ON_OTHER, '该角色必须掷 2 颗骰祈祷，结果与神殿相同。若他被奴役，必须留在原格，直到他的移动骰掷出 4、5 或 6。'),
   spell('life_tap', '汲命术', 'Life Tap', 1, ON_ANOTHER, '该角色失去 1 条生命，你获得 1 条生命。'),
@@ -211,8 +211,8 @@ const REWARD_DECK: CardDef[] = [
   reward('a_favour_owed', '人情债', 'A Favour Owed', DRAW_UNTIL('随从')),
   reward('ancient_names', '远古之名', 'Ancient Names', `${KEEP}每个灵体各有 1 个法术（从法术牌堆拿 4 个法术，查看后放在此牌上）。灵体会在你希望的任何时候施放这些法术（视为由你施放）。最后一个法术施放后，弃掉此牌。`),
   reward('auspice', '吉兆', 'Auspice', `${KEEP}你抽到 1 张冒险牌后，可以弃掉此牌，额外抽 1 张冒险牌。然后从中选 1 张你不想遭遇的冒险牌弃掉。`),
-  reward('book_of_magic', '魔法之书', 'Book of Magic', `${KEEP}你可以随时弃掉此牌，按你的技巧将法术补满至上限。`),
-  reward('chant_of_wisdom', '智慧颂歌', 'Chant of Wisdom', `${KEEP}你的技巧值 +1。`, { mods: { craft: 1 } }),
+  reward('book_of_magic', '魔法之书', 'Book of Magic', `${KEEP}你可以随时弃掉此牌，按你的智力将法术补满至上限。`),
+  reward('chant_of_wisdom', '智慧颂歌', 'Chant of Wisdom', `${KEEP}你的智力值 +1。`, { mods: { craft: 1 } }),
   reward('dream_prize', '梦中奖赏', 'Dream Prize', DRAW_UNTIL('魔法物品')),
   reward('gift_of_the_wild', '荒野之赐', 'Gift of the Wild', `${KEEP}你掷骰之后，可以弃掉此牌，把点数至多 +3。`),
   reward('glass_guardians', '琉璃守卫', 'Glass Guardians', `${KEEP.slice(0, -1)}，并在此牌上放 4 条生命。每当你失去 1 条生命，可以改为弃掉此牌上的 1 条生命。此牌上的生命全部弃掉后，弃掉此牌。`),
@@ -224,7 +224,7 @@ const REWARD_DECK: CardDef[] = [
   reward('moon_charm', '月之咒', 'Moon Charm', `${KEEP}你掷骰之后，可以弃掉此牌，把那颗骰改为 6。`),
   reward('pastoral_tune', '牧歌', 'Pastoral Tune', `${NOW}免费拿走马厩牌堆中的任意 1 张牌。`),
   reward('prolific_pockets', '丰盈口袋', 'Prolific Pockets', `${KEEP}若你在回合开始时没有金币，可以获得 1 金币。`),
-  reward('rite_of_passage', '成年礼', 'Rite of Passage', `${NOW}获得 1 条生命、1 点命运、1 金币和 1 个法术（若技巧允许）。`),
+  reward('rite_of_passage', '成年礼', 'Rite of Passage', `${NOW}获得 1 条生命、1 点命运、1 金币和 1 个法术（若智力允许）。`),
   reward('self_portrait', '自画像', 'Self-Portrait', `${KEEP}你可以随时弃掉此牌，将生命恢复至你的生命值。`),
   reward('the_magic_door', '魔法之门', 'The Magic Door', `${NOW}传送到任意区域中除内域以外的任意一格。`),
   reward('the_whispers', '低语', 'The Whispers', `${NOW}把任意一名角色的阵营改为你选择的阵营。`),
@@ -249,7 +249,7 @@ const ALIGNMENT_DECK: CardDef[] = [reprint('neutral_alignment', ALIGNMENT, 4)];
 const ENDINGS: CardDef[] = [
   // 标准（Standard）
   c(ENDING, 'end_demon_lord', 'event', '恶魔领主', 'Demon Lord', 1,
-    '恶魔领主的技巧为 12，拥有 4 条生命。在谕令王冠上的角色必须用技巧攻击恶魔领主。每当他击败恶魔领主，就移除恶魔领主的 1 条生命，并立即再次攻击他。' +
+    '恶魔领主的智力为 12，拥有 4 条生命。在谕令王冠上的角色必须用智力攻击恶魔领主。每当他击败恶魔领主，就移除恶魔领主的 1 条生命，并立即再次攻击他。' +
     '若该角色落败或打成平局，他的回合结束，并要在下一回合开始时再次攻击恶魔领主。' +
     '移除恶魔领主最后 1 条生命的角色获胜！' +
     `${STAR}若谕令王冠上没有角色，恶魔领主恢复全部生命。` +

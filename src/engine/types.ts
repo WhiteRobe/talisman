@@ -11,7 +11,7 @@ export interface GameOptions {
   raceToCrown: boolean;
   /** 角色分配：随机 1 个 / 3 选 1 */
   charPick: CharPick;
-  /** 开局每人额外 1 点力量或技巧（自选） */
+  /** 开局每人额外 1 点力量或智力（自选） */
   bonusStat: boolean;
   /** 启用的内容包 */
   packs: string[];
@@ -62,7 +62,7 @@ export interface GameScript {
 export interface ScriptStart {
   /** 起始格子；落在内域时视为已经站稳（下回合可以继续走） */
   space?: string;
-  /** 力量 / 技巧：不含物品加成的总值（角色卡底值 + 力量 / 技巧标记） */
+  /** 力量 / 智力：不含物品加成的总值（角色卡底值 + 力量 / 智力标记） */
   str?: number;
   craft?: number;
   lives?: number;
@@ -219,7 +219,7 @@ export interface Quest {
   lifeTaken?: boolean;
   /** 接任务后杀死的敌人子类型 */
   killed?: string[];
-  /** 接任务时的力量 / 技巧标记（“获得 1 点”类任务） */
+  /** 接任务时的力量 / 智力标记（“获得 1 点”类任务） */
   base?: { str: number; craft: number };
   /** 接任务后拜访过的地方 / 做过的事 */
   visited?: string[];
@@ -243,7 +243,7 @@ export interface Player {
   /** 出局（不能再换角色） */
   out: boolean;
   space: string;
-  /** 游戏中获得的力量 / 技巧标记 */
+  /** 游戏中获得的力量 / 智力标记 */
   str: number;
   craft: number;
   lives: number;
@@ -269,7 +269,7 @@ export interface Player {
   alignTurn: number;
   /** 蟾蜍剩余回合数 */
   toad: number;
-  /** 做蟾蜍期间获得的力量 / 技巧（恢复后失去） */
+  /** 做蟾蜍期间获得的力量 / 智力（恢复后失去） */
   tStr: number;
   tCraft: number;
   /** 需要跳过的回合数 */
@@ -296,7 +296,7 @@ export interface Player {
   ditched: number[];
   /** 已经用过的角色 */
   used: string[];
-  /** 本回合内的临时技巧加成（盛怒药剂） */
+  /** 本回合内的临时智力加成（盛怒药剂） */
   boostCraft?: number;
   /** 魔法护壳：直到下回合开始不受法术和魔法物品影响，也不能施法 */
   shell?: boolean;

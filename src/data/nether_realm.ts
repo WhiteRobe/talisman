@@ -117,8 +117,8 @@ const NETHER_DECK: CardDef[] = [
     `这个亡灵易受命运之力影响。你每有 1 个命运标记，可以为攻击骰 +1。${REMAIN}`),
   // ⚠ [PL] / [RU]：三种形态的名字没有英文原文
   enemy('changeling', '换生灵', 'Changeling', 'spirit', 'craft', 0,
-    '掷 1 颗骰，看换生灵化作什么形态：（1–2）巫魔（技巧 11）（3–4）沼泽怨鬼（技巧 9）（5–6）附身幽影（技巧 7）。' +
-    `若你杀死它，获得 1 点技巧，但必须弃掉它，不能作为战利品保留。${REMAIN}`),
+    '掷 1 颗骰，看换生灵化作什么形态：（1–2）巫魔（智力 11）（3–4）沼泽怨鬼（智力 9）（5–6）附身幽影（智力 7）。' +
+    `若你杀死它，获得 1 点智力，但必须弃掉它，不能作为战利品保留。${REMAIN}`),
   R(BLOOD_MOON_CARDS, 'sepulchre_spectre'),
   R(REAPER_CARDS, 'nightmare'),
   R(SACRED_POOL_CARDS, 'dark_fey'),
@@ -148,7 +148,7 @@ const NETHER_DECK: CardDef[] = [
   enemy('poldhu', '波尔杜', 'Poldhu', 'construct', 'str', 9, `与古老的波尔杜交战时，你不能使用任何法术。${HE_REMAINS}`),
   // ⚠ [PL] / [RU]
   enemy('nether_golem', '冥界魔像', 'Nether Golem', 'construct', 'craft', 1,
-    `魔像的技巧等于所有角色拥有的命运标记总数（至少为 1）。若你杀死魔像，将你的命运恢复至初始值，但必须弃掉他，不能作为战利品。${HE_REMAINS}`),
+    `魔像的智力等于所有角色拥有的命运标记总数（至少为 1）。若你杀死魔像，将你的命运恢复至初始值，但必须弃掉他，不能作为战利品。${HE_REMAINS}`),
   R(BLOOD_MOON_CARDS, 'flesh_golem'),
 
   // ---- 邪教徒（1） ----

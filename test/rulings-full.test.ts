@@ -287,7 +287,7 @@ describe('原文“可以”改成询问（H10 / S10 / X12）', () => {
     p.craft = 2;
     fixDice(g, [2, 6, 1]);
     const r = drive(g, rollMove(g, p), (d) => (d.tag === 'move' ? d.options.find((o) => o.hint?.includes('经哨兵桥'))?.v : choose('哨兵', '灵能战斗')(d)));
-    expect(r.asked.some((d) => d.prompt.includes('哨兵（力量 8 或技巧 8）'))).toBe(true);
+    expect(r.asked.some((d) => d.prompt.includes('哨兵（力量 8 或智力 8）'))).toBe(true);
     expect(g.s.log.some((e) => e.fight?.psychic && e.fight.b.name === '哨兵')).toBe(true);
     expect(p.space).not.toBe(BRIDGE.outer);
   });

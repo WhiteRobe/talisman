@@ -12,7 +12,7 @@ const LORDS = group('dragon.lords').map((id) => id.slice(5));
 describe('龙', () => {
   packSuite('dragon');
 
-  describe('龙主卡：在谕令王冠上与龙王对决（选力量或技巧），击败最后 1 条生命获胜；落败遭受龙怒', () => {
+  describe('龙主卡：在谕令王冠上与龙王对决（选力量或智力），击败最后 1 条生命获胜；落败遭受龙怒', () => {
     for (const l of LORDS) it(`${CARD[`lord_${l}`].name}（lord_${l}）`, () => {
       const win = table(PACKS);
       const p = win.s.players[0];
@@ -21,7 +21,7 @@ describe('龙', () => {
       p.space = 'crown';
       p.str = 30;
       p.fate = 0;
-      const r = drive(win, REG.ending.dragon_overlay.crownTurn!(win, p), (d) => (d.prompt.includes('用力量还是技巧') ? 'str' : undefined));
+      const r = drive(win, REG.ending.dragon_overlay.crownTurn!(win, p), (d) => (d.prompt.includes('用力量还是智力') ? 'str' : undefined));
       expect(r.stop?.constructor.name, '击败龙王获胜').toBe('GameOver');
       expect((r.stop as { winner: number }).winner).toBe(p.seat);
       // 打输：不出错、回合结束、失去生命

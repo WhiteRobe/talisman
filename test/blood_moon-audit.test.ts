@@ -134,7 +134,7 @@ describe('血月核对：怪客', () => {
     expect(g.s.spaces[p.space].cards).not.toContain(c);
   });
 
-  it('石冢守墓人：每张战利品换 1 点力量或技巧，由你选', () => {
+  it('石冢守墓人：每张战利品换 1 点力量或智力，由你选', () => {
     const g = newGame();
     const p = g.s.players[0];
     const t = g.inst('swamp_creature');
@@ -148,7 +148,7 @@ describe('血月核对：怪客', () => {
 });
 
 describe('血月核对：物品与随从', () => {
-  it('亡者之书：灵能战斗中杀死的敌人可以放在书上，之后弃掉它们为灵能战斗加技巧', () => {
+  it('亡者之书：灵能战斗中杀死的敌人可以放在书上，之后弃掉它们为灵能战斗加智力', () => {
     const g = newGame();
     const p = g.s.players[0];
     g.s.active = p.seat;
@@ -185,7 +185,7 @@ describe('血月核对：物品与随从', () => {
     expect(drive(g, bm.evadeAction(g, b, a, 'bm:shroud'))).toBe(true);
   });
 
-  it('汲能权杖：击败角色时由你选拿力量还是技巧', () => {
+  it('汲能权杖：击败角色时由你选拿力量还是智力', () => {
     const g = newGame();
     const [a, b] = g.s.players;
     a.objects.push(g.inst('syphoning_sceptre'));
@@ -213,7 +213,7 @@ describe('血月核对：物品与随从', () => {
     expect(p.fate).toBe(1);
   });
 
-  it('屠狼者：白天力量 +2、夜晚技巧 +2（常驻属性，不只在战斗中）', () => {
+  it('屠狼者：白天力量 +2、夜晚智力 +2（常驻属性，不只在战斗中）', () => {
     const g = newGame();
     const p = g.s.players[0];
     const s0 = strength(g.s, p);

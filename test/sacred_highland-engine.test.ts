@@ -203,7 +203,7 @@ describe('圣池：角色', () => {
 });
 
 describe('圣池：法术与物品', () => {
-  it('心智衰弱：技巧 -3 但不低于技巧值，回合结束恢复；对生物 +3', () => {
+  it('心智衰弱：智力 -3 但不低于智力值，回合结束恢复；对生物 +3', () => {
     const g = newGame();
     const [p, t] = g.s.players;
     setChar(p, 'cleric');
@@ -283,7 +283,7 @@ describe('圣池：法术与物品', () => {
     setChar(a, 'cleric', 'o1');
     setChar(b, 'magus', 'o1');
     b.followers = [g.inst('mendicant')];
-    // 牧师技巧 4 + 6 对 魔导师技巧 4 + 随从 1 + 1（魔导师自己选让随从参战，S5）
+    // 牧师智力 4 + 6 对 魔导师智力 4 + 随从 1 + 1（魔导师自己选让随从参战，S5）
     dice(g, [6, 1]);
     const send: Rule = (d) => (d.seat === b.seat && d.options.some((o) => o.v === 'sp:magus:all') ? 'sp:magus:all' : undefined);
     drive(g, characterBattle(g, a, b, true), [when('再杀死', 'yes'), send, when(/和.*灵能战斗/, 'roll'), when('选一项奖励', 'life')]);
@@ -343,12 +343,12 @@ describe('圣池：法术与物品', () => {
     expect(drive(g, fightCreature(g, p, foeOf(g, 'pit_fiend'), {}), [when('和', 'roll')])).toBe('win');
   });
 
-  it('怒生魔杖：攻击骰低于技巧值时再掷 1 骰加上', () => {
+  it('怒生魔杖：攻击骰低于智力值时再掷 1 骰加上', () => {
     const g = newGame();
     const p = g.s.players[0];
     setChar(p, 'dread_knight', 'o1');
     p.objects = [g.inst('wrathborn_wand')];
-    // 恐怖骑士技巧 3 + 魔杖 1 + 1（低于技巧值 3，再加 5）= 10 对 影魂 4 + 5
+    // 恐怖骑士智力 3 + 魔杖 1 + 1（低于智力值 3，再加 5）= 10 对 影魂 4 + 5
     dice(g, [1, 5, 5]);
     expect(drive(g, fightCreature(g, p, foeOf(g, 'shadowsoul', true), {}), [when('和', 'roll')])).toBe('win');
   });

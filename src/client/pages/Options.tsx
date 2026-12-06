@@ -56,7 +56,7 @@ const EXCLUSIVE: Record<string, string[]> = {
 
 const NAME = Object.fromEntries(PACKS.map((p) => [p.id, p.name]));
 
-/** 规则书建议王冠挑战配合的两条加速规则：起始奖励（开局 +1 力量或技巧）、力量与技巧（战利品 5 点换 1 点；已经更快就不动） */
+/** 规则书建议王冠挑战配合的两条加速规则：起始奖励（开局 +1 力量或智力）、力量与智力（战利品 5 点换 1 点；已经更快就不动） */
 const CHALLENGE_SPEEDUP = (o: GameOptions): Pick<GameOptions, 'bonusStat' | 'trophy'> => ({ bonusStat: true, trophy: o.trophy > 5 ? 5 : o.trophy });
 
 type Preset = 'base' | 'rec' | 'all' | 'custom';
@@ -92,7 +92,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
   const toggleVariant = (v: string) => {
     const on = o.variants.includes(v);
     const variants = on ? o.variants.filter((x) => x !== v) : [...o.variants.filter((x) => !(EXCLUSIVE[v] ?? []).includes(x)), v];
-    // 王冠挑战会让对局明显变长：按规则书建议顺手打开“起始奖励”“力量与技巧”两条加速规则（更多规则里可以再改回去）
+    // 王冠挑战会让对局明显变长：按规则书建议顺手打开“起始奖励”“力量与智力”两条加速规则（更多规则里可以再改回去）
     if (v === 'dragonChallenge' && !on) set({ ...o, variants, ...CHALLENGE_SPEEDUP(o) });
     else set({ ...o, variants });
   };
@@ -189,7 +189,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
               ))}
               {challengeOn && (
                 <div class="opt-note">
-                  🐉 王冠挑战要多爬一座龙之塔，对局会明显变长。规则书建议同时用“开局送 1 点力量或技巧”和“战利品 5 点换属性”{o.bonusStat && o.trophy <= 5 ? '，已经替你打开了（在“更多规则”里可以改）' : ''}。
+                  🐉 王冠挑战要多爬一座龙之塔，对局会明显变长。规则书建议同时用“开局送 1 点力量或智力”和“战利品 5 点换属性”{o.bonusStat && o.trophy <= 5 ? '，已经替你打开了（在“更多规则”里可以改）' : ''}。
                   {!(o.bonusStat && o.trophy <= 5) && <Chip small onClick={() => set({ ...o, ...CHALLENGE_SPEEDUP(o) })}>按建议打开</Chip>}
                 </div>
               )}
@@ -208,7 +208,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
           <fieldset class="opt-fs rule-grid" disabled={disabled}>
             <label>选角色</label>
             <Seg label="选角色" value={o.charPick} list={[['choose3', '三选一'], ['random', '随机']]} set={(v) => set({ ...o, charPick: v })} />
-            <label title="杀敌攒的战利品，几点换 1 点力量或技巧">战利品换属性</label>
+            <label title="杀敌攒的战利品，几点换 1 点力量或智力">战利品换属性</label>
             <Seg label="战利品换属性" value={o.trophy} list={([7, 6, 5, 3] as const).map((k) => [k, `${k} 点${k === 7 ? '（标准）' : ''}`])} set={(v) => set({ ...o, trophy: v })} />
             <label>结局</label>
             <RichSelect value={endingValueOf(o)} disabled={disabled} onChange={(x) => set({ ...o, ending: x.startsWith('random') ? 'random' : x, endingHidden: x === 'random-hidden' })} options={[
@@ -224,7 +224,7 @@ export function OptionsForm({ o, set, disabled }: { o: GameOptions; set: (o: Gam
             ]} />
             <label>加速</label>
             <div class="chips">
-              <Chip on={o.bonusStat} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或技巧</Chip>
+              <Chip on={o.bonusStat} onClick={() => set({ ...o, bonusStat: !o.bonusStat })}>开局送 1 点力量或智力</Chip>
               <Chip on={o.raceToCrown} onClick={() => set({ ...o, raceToCrown: !o.raceToCrown })}>快速局：谁先到王冠谁赢</Chip>
             </div>
           </fieldset>

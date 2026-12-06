@@ -193,7 +193,7 @@ describe('圣池核对：随从', () => {
     const seen: Decision[] = [];
     drive(g, sp().spaceVisit!(g, p, 'city'), [], seen);
     expect(seen.some((d) => d.prompt.includes('伪先知'))).toBe(false);
-    // 没东西卖、生命满：只能找女魔法师，掷 4 得 1 点技巧
+    // 没东西卖、生命满：只能找女魔法师，掷 4 得 1 点智力
     dice(g, [4]);
     drive(g, spaceEffect(g, p, 'city'));
     drive(g, sp().turnEnd!(g, p), [when('伪先知', 'yes')]);

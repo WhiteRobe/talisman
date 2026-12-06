@@ -23,7 +23,7 @@ describe('基础游戏', () => {
       expect(encounterCard('devil', { setup: (g, p) => { p.align = 'good'; } }).p.lives).toBe(4);
     });
 
-    it('梅菲斯托（mephistopheles）：邪恶获得 1 点技巧，善良 / 中立被转为邪恶', () => {
+    it('梅菲斯托（mephistopheles）：邪恶获得 1 点智力，善良 / 中立被转为邪恶', () => {
       const evil = encounterCard('mephistopheles', { setup: (g, p) => { p.align = 'evil'; } });
       expect(evil.p.craft).toBe(evil.was.craft + 1);
       const good = encounterCard('mephistopheles', { setup: (g, p) => { p.align = 'good'; } });
@@ -48,9 +48,9 @@ describe('基础游戏', () => {
       expect(e.g.s.players[2].miss).toBe(1);
     });
 
-    it('法术之书（book_of_spells）：按技巧补满法术', () => {
+    it('法术之书（book_of_spells）：按智力补满法术', () => {
       const e = encounterCard('book_of_spells', { setup: (g, p) => { p.craft = 2; } });
-      // 矮人技巧 3 + 2 = 5：上限 2 个法术
+      // 矮人智力 3 + 2 = 5：上限 2 个法术
       expect(e.p.spells.length).toBe(2);
     });
 
@@ -78,7 +78,7 @@ describe('基础游戏', () => {
       expect(e.p.lives).toBe(4);
     });
 
-    it('女巫（witch）：按骰子结果（1 变蟾蜍、2 失去生命、3 获得力量、4 获得技巧）', () => {
+    it('女巫（witch）：按骰子结果（1 变蟾蜍、2 失去生命、3 获得力量、4 获得智力）', () => {
       expect(encounterCard('witch', { dice: [1] }).p.toad).toBeGreaterThan(0);
       expect(encounterCard('witch', { dice: [2] }).p.lives).toBe(4);
       const s3 = encounterCard('witch', { dice: [3] });
@@ -104,7 +104,7 @@ describe('基础游戏', () => {
       expect(e.c.n).toBe(3);
     });
 
-    it('智慧之泉（fountain_of_wisdom）：获得 1 点技巧', () => {
+    it('智慧之泉（fountain_of_wisdom）：获得 1 点智力', () => {
       const e = encounterCard('fountain_of_wisdom');
       expect(e.p.craft).toBe(e.was.craft + 1);
     });

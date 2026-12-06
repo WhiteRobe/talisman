@@ -55,7 +55,7 @@ const KINDS: Record<string, { name: string; en: string; text: string; draw?: num
   },
   crossroads: {
     name: '十字路口', en: 'Crossroads',
-    text: '掷 2 颗骰：若点数小于你的力量与技巧之和，移到任意区域中的任意一处树林；否则弃掉你的路途牌，从路途牌堆顶拿 1 张新的。',
+    text: '掷 2 颗骰：若点数小于你的力量与智力之和，移到任意区域中的任意一处树林；否则弃掉你的路途牌，从路途牌堆顶拿 1 张新的。',
   },
   mystic_glen: {
     name: '秘境幽谷', en: 'Mystic Glen',
@@ -65,7 +65,7 @@ const KINDS: Record<string, { name: string; en: string; text: string; draw?: num
   },
   mabs_lair: {
     name: '玛布的巢穴', en: "Mab's Lair",
-    text: '直面玛布女王：玛布女王力量 10、技巧 10。你必须与她战斗或灵能战斗（自选）。你每有 1 张天命牌，她的攻击点数 +3。若你获胜，获得 1 张天命牌。',
+    text: '直面玛布女王：玛布女王力量 10、智力 10。你必须与她战斗或灵能战斗（自选）。你每有 1 张天命牌，她的攻击点数 +3。若你获胜，获得 1 张天命牌。',
   },
   meeting_with_destiny: {
     name: '天命之约', en: 'Meeting with Destiny',
@@ -149,5 +149,5 @@ export const WOODLAND_NO_FATE = ['blasted_heath'];
 /** 在此格时每次掷骰 -1（最低 1） */
 export const WOODLAND_ROLL_MINUS = ['bog'];
 
-/** 玛布女王（玛布的巢穴）：力量 10、技巧 10，自选战斗或灵能战斗；角色每有 1 张天命牌，她的攻击点数 +3 */
+/** 玛布女王（玛布的巢穴）：力量 10、智力 10，自选战斗或灵能战斗；角色每有 1 张天命牌，她的攻击点数 +3 */
 export const QUEEN_MAB = { str: 10, craft: 10, perDestiny: 3 };

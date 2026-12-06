@@ -44,7 +44,7 @@ function dice(g: Game, list: number[]) {
 }
 
 describe('火焰之地核对：随从与物品', () => {
-  it('海老人：失去力量还是技巧由持有者选', () => {
+  it('海老人：失去力量还是智力由持有者选', () => {
     const g = setup();
     const p = prep(g, 0, 'warrior', 'o1');
     Object.assign(p, { str: 2, craft: 2 });

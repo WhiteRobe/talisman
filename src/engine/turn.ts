@@ -121,7 +121,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
     // 私人日志、智慧之途：所需点数 -1
     const need = Math.max(1, s.options.trophy - (hasObj(p, 'personal_journal') ? 1 : 0) - (p.path === 'path_of_wisdom' ? 1 : 0));
     while (total >= need) {
-      const ok = yield* g.yesNo(p.seat, `${kind === 'str' ? '力量' : '技巧'}战利品攒够了 ${total} 点，要不要换 1 点${kind === 'str' ? '力量' : '技巧'}？`, '换', '先不换', [0.8, 0]);
+      const ok = yield* g.yesNo(p.seat, `${kind === 'str' ? '力量' : '智力'}战利品攒够了 ${total} 点，要不要换 1 点${kind === 'str' ? '力量' : '智力'}？`, '换', '先不换', [0.8, 0]);
       if (!ok) break;
       const pick = minimalSubset(cards.filter((c) => p.trophies.includes(c)).map((c) => ({ c, v: val(c) })), need);
       for (const { c } of pick) {
@@ -130,7 +130,7 @@ function* endOfTurn(g: Game, p: Player): Gen {
       }
       // 古橡：可以改为放 1 个生长标记（至多 5 个）
       const grown = (p.tokens?.growthRed ?? 0) + (p.tokens?.growthBlue ?? 0);
-      if (isChar(p, 'ancient_oak') && grown < 5 && (yield* g.yesNo(p.seat, '古橡：要不要改放 1 个生长标记？（生命 +1，再按朝向让力量或技巧 +1）', '长出新枝', `获得 1 点${kind === 'str' ? '力量' : '技巧'}`, [0.6, 0.3]))) {
+      if (isChar(p, 'ancient_oak') && grown < 5 && (yield* g.yesNo(p.seat, '古橡：要不要改放 1 个生长标记？（生命 +1，再按朝向让力量或智力 +1）', '长出新枝', `获得 1 点${kind === 'str' ? '力量' : '智力'}`, [0.6, 0.3]))) {
         p.tokens ??= {};
         const side = kind === 'str' ? 'growthRed' : 'growthBlue';
         p.tokens[side] = (p.tokens[side] ?? 0) + 1;
@@ -632,14 +632,14 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
     yield* afterCross(g, p);
   } else if (dest.via === 'out') {
     g.moveTo(p, BRIDGE.outer, '走');
-    // 大灾变的哨兵（X12）：力量 8 或技巧 8，由角色选战斗还是灵能战斗
+    // 大灾变的哨兵（X12）：力量 8 或智力 8，由角色选战斗还是灵能战斗
     let cxPsy = false;
     if (g.s.options.packs.includes('cataclysm')) {
       const st = strength(g.s, p, { battle: true });
       const cr = craft(g.s, p, { psychic: true });
-      cxPsy = (yield* g.ask(p.seat, 'choice', '哨兵（力量 8 或技巧 8）：和它战斗还是灵能战斗？', [
+      cxPsy = (yield* g.ask(p.seat, 'choice', '哨兵（力量 8 或智力 8）：和它战斗还是灵能战斗？', [
         { v: 'battle', label: `战斗（你的力量 ${st}）`, rate: (st - 8) / 4 },
-        { v: 'psychic', label: `灵能战斗（你的技巧 ${cr}）`, rate: (cr - 8) / 4 },
+        { v: 'psychic', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - 8) / 4 },
       ], { spaces: [BRIDGE.outer] })) === 'psychic';
     }
     const r = yield* fightCreature(g, p, { name: '哨兵', value: g.s.options.packs.includes('cataclysm') ? 8 : 9, psychic: cxPsy }, {});
@@ -738,12 +738,12 @@ function* openPortal(g: Game, p: Player): Gen<boolean> {
     }
     return dist.reduce((a, w, s) => a + (s <= attr ? w : 0), 0);
   };
-  const v = yield* g.ask(p.seat, 'choice', '威能之门：用力量破门，还是用技巧撬锁？（掷出的点数之和不超过这项属性就成功，失败这项属性 −1）', [
+  const v = yield* g.ask(p.seat, 'choice', '威能之门：用力量破门，还是用智力撬锁？（掷出的点数之和不超过这项属性就成功，失败这项属性 −1）', [
     { v: 'str', label: `力量破门（${st}，${2 + more} 颗骰）`, rate: prob(st, 2 + more) },
-    { v: 'craft', label: `技巧撬锁（${cr}，${(oneDie ? 1 : 2) + more} 颗骰）`, rate: prob(cr, (oneDie ? 1 : 2) + more) },
+    { v: 'craft', label: `智力撬锁（${cr}，${(oneDie ? 1 : 2) + more} 颗骰）`, rate: prob(cr, (oneDie ? 1 : 2) + more) },
   ], { spaces: [PORTAL] });
   const attr = v === 'str' ? st : cr;
-  // 骨钥匙（深渊国度）：不论力量还是技巧都只掷 1 颗
+  // 骨钥匙（深渊国度）：不论力量还是智力都只掷 1 颗
   const n = ((v === 'craft' && oneDie) || hasObj(p, 'skeleton_key') ? 1 : 2) + more;
   const dice = yield* g.roll(p, n, '威能之门', { rate: (d) => (d.reduce((a, b) => a + b, 0) <= attr ? 1 : -1) });
   // 大灾变：有未完成的术士任务时点数 +2

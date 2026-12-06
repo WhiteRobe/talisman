@@ -116,7 +116,7 @@ describe('战斗胜率：与引擎穷举一致', () => {
     expect(o!.tie).toBeCloseTo(5 / 36, 9);
   });
 
-  it('灵能战斗用技巧：精灵（技巧 4）对 幽灵（技巧 4）', () => {
+  it('灵能战斗用智力：精灵（智力 4）对 幽灵（智力 4）', () => {
     const g = newGame();
     const foe = foeOf(g, 'ghost');
     const o = fightOdds(g.s, 0, foe, true);

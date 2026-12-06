@@ -269,7 +269,7 @@ export function* resolveCards(g: Game, p: Player, ctx: EncCtx): Gen {
   for (const n of [2, 3]) {
     const group = vis().filter((x) => type(x) === 'enemy' && enc(x) === n);
     if (!group.length) continue;
-    // 只有技巧值的敌人（黑暗精灵等）用灵能战斗，单独结算
+    // 只有智力值的敌人（黑暗精灵等）用灵能战斗，单独结算
     const mind = group.filter((x) => CARD[x.id].craft !== undefined && CARD[x.id].str === undefined && !CARD[x.id].either);
     const body = group.filter((x) => !mind.includes(x));
     if (n === 2) {
@@ -439,7 +439,7 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   // 东方龙之类：强制用较弱的属性
   const force = fighters.length === 1 ? REG.enemy[fighters[0].id]?.forceStat?.(g, p) : undefined;
   if (force) psychic = force === 'craft';
-  // 可选力量或技巧作战的敌人
+  // 可选力量或智力作战的敌人
   if (fighters.length === 1 && CARD[fighters[0].id].either && !force) {
     const d = CARD[fighters[0].id];
     // 两种打法各自的胜率（只给界面看）
@@ -448,9 +448,9 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
       const o = fightOddsIn(g, p.seat, { name: d.name, value: ps ? d.craft! : d.str!, psychic: ps, cards: [c], dragon: d.sub === 'dragon', spirit: d.sub === 'spirit', rule: REG.enemy[c.id] }, ps, { ctx });
       return o ? { odds: brief(o) } : {};
     };
-    psychic = (yield* g.ask(p.seat, 'choice', `${d.name}：用力量还是技巧和它打？`, [
+    psychic = (yield* g.ask(p.seat, 'choice', `${d.name}：用力量还是智力和它打？`, [
       { v: 'str', label: `力量（你 ${strength(g.s, p, { battle: true })} 对 ${d.str}）`, rate: (strength(g.s, p, { battle: true }) - d.str!) / 5, ...od(false) },
-      { v: 'craft', label: `技巧（你 ${craft(g.s, p, { psychic: true })} 对 ${d.craft}）`, rate: (craft(g.s, p, { psychic: true }) - d.craft!) / 5, ...od(true) },
+      { v: 'craft', label: `智力（你 ${craft(g.s, p, { psychic: true })} 对 ${d.craft}）`, rate: (craft(g.s, p, { psychic: true }) - d.craft!) / 5, ...od(true) },
     ], { card: d.id })) === 'craft';
   }
   const name = fighters.map((c) => cardName(c.id)).join(' + ');
@@ -989,7 +989,7 @@ const ROLL_QUESTS = ['', 'q_life', 'q_enemy', 'q_follower', 'q_magic', 'q_gold3'
 const QUEST_TEXT: Record<string, string | undefined> = {
   q_life: '夺取另一名角色 1 条生命', q_enemy: '杀死 1 个敌人', q_follower: '交付 1 名随从', q_magic: '交付 1 件魔法物品',
   q_gold3: '交付 3 金币', q_gold2: '交付 2 金币', q_spell: '交付 1 个法术', q_fate: '交付 1 点命运',
-  q_trophy_str: '交付合计 5 点力量的战利品', q_trophy_craft: '交付合计 5 点技巧的战利品', q_city: '前往城市', q_glade: '前往诅咒林地',
+  q_trophy_str: '交付合计 5 点力量的战利品', q_trophy_craft: '交付合计 5 点智力的战利品', q_city: '前往城市', q_glade: '前往诅咒林地',
 };
 export const questText = (id: string) => QUEST_TEXT[id] ?? CARD[id]?.name ?? id;
 

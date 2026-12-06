@@ -111,7 +111,7 @@ const HIGHLAND_DECK: CardDef[] = [
   enemy(HL, 'amphiptere', '翼蛇', 'Amphiptere', 'dragon', 1, 'str', 4, `在你与翼蛇战斗之前，它先喷吐一次：若你持有任何盔甲，失去 1 条生命。${REMAIN}`),
   enemy(HL, 'cloud_dragon', '云龙', 'Cloud Dragon', 'dragon', 1, 'str', 8, `一头巨大的云龙正在这一带肆虐。${REMAIN}`),
   reprint('frost_drake', HL, 1),
-  enemy(HL, 'mountain_dragon', '山岳巨龙', 'Mountain Dragon', 'dragon', 1, 'str', 8, `在你与这条龙战斗之前，它先喷吐一次：掷 1 颗骰，若点数大于或等于你的技巧，失去 1 条生命。${REMAIN}`),
+  enemy(HL, 'mountain_dragon', '山岳巨龙', 'Mountain Dragon', 'dragon', 1, 'str', 8, `在你与这条龙战斗之前，它先喷吐一次：掷 1 颗骰，若点数大于或等于你的智力，失去 1 条生命。${REMAIN}`),
   enemy(HL, 'wyvern', '双足飞龙', 'Wyvern', 'dragon', 1, 'str', 5, `这头邪恶的生物在这里筑了巢穴。${REMAIN}`),
   // ---- 敌人：怪物（14） ----
   enemy(HL, 'eyrie_outrider', '鹰巢游骑', 'Eyrie Outrider', 'monster', 2, 'str', 3, `一名目光锐利的鹰巢游骑在这一带的云间翱翔。${REMAIN}`),
@@ -121,20 +121,20 @@ const HIGHLAND_DECK: CardDef[] = [
   enemy(HL, 'kobold', '狗头人', 'Kobold', 'monster', 2, 'str', 1, `一个卑劣的狗头人在这一带游荡。${REMAIN}`),
   enemy(HL, 'manticore', '蝎尾狮', 'Manticore', 'monster', 1, 'str', 4, `这头凶猛的蝎尾狮会捕食它在这一带发现的任何入侵者。${REMAIN}`),
   enemy(HL, 'rock_mauler', '碎岩兽', 'Rock Mauler', 'monster', 1, 'str', 6, `一头碎岩兽正在这一带横冲直撞，所过之处一片狼藉。${REMAIN}`),
-  enemy(HL, 'skyfall_sentry', '天坠哨兵', 'Skyfall Sentry', 'monster', 1, 'str', 3, `在你与天坠哨兵战斗之前，要先掷 1 颗骰：若点数小于你的技巧，你躲开了它投下的巨石；若大于或等于你的技巧，失去 1 条生命。${REMAIN}`),
+  enemy(HL, 'skyfall_sentry', '天坠哨兵', 'Skyfall Sentry', 'monster', 1, 'str', 3, `在你与天坠哨兵战斗之前，要先掷 1 颗骰：若点数小于你的智力，你躲开了它投下的巨石；若大于或等于你的智力，失去 1 条生命。${REMAIN}`),
   reprint('snow_goblin', HL, 1),
   enemy(HL, 'wind_rider', '御风骑手', 'Wind Rider', 'monster', 2, 'str', 2, `一名冷酷的御风骑手从高空监视着这一带。${REMAIN}`),
   // ---- 敌人：灵体（15） ----
   reprint('chill_wraith', HL, 1),
   enemy(HL, 'falconer', '驯鹰人', 'Falconer', 'spirit', 2, 'craft', 3, `你不能回避驯鹰人。${SHE_REMAINS}`),
-  // 力量 / 技巧都是 6；两种来源的遭遇编号都写 1（⚠ 与普通敌人的 2 / 3 不同，按原卡）
-  c(HL, 'felclaw', 'enemy', '魔爪', 'Felclaw', 1, `若你的技巧低于你的力量，必须与它灵能战斗；否则必须与它战斗。${REMAIN}`, { enc: 1, sub: 'spirit', str: 6, craft: 6, either: true }),
+  // 力量 / 智力都是 6；两种来源的遭遇编号都写 1（⚠ 与普通敌人的 2 / 3 不同，按原卡）
+  c(HL, 'felclaw', 'enemy', '魔爪', 'Felclaw', 1, `若你的智力低于你的力量，必须与它灵能战斗；否则必须与它战斗。${REMAIN}`, { enc: 1, sub: 'spirit', str: 6, craft: 6, either: true }),
   enemy(HL, 'night_gaunt', '夜魇', 'Night Gaunt', 'spirit', 1, 'craft', 6, `夜魇让踏入这一带的生灵充满彻骨的恐惧。${REMAIN}`),
   enemy(HL, 'phantasm', '幻魔', 'Phantasm', 'spirit', 1, 'craft', 1, `一个可怕的幻魔在此作祟。${REMAIN}`),
   enemy(HL, 'revenant', '亡魂', 'Revenant', 'spirit', 1, 'craft', 1, `一个阴森的亡魂注定要徘徊在这片受诅咒的地方。${REMAIN}`),
   // 原文没有“翻开时”：每次遭遇时判定；在高地里顺时针 = 顺箭头
   reprint('shiver_nymph', HL, 1, {
-    text: '一个淘气的寒颤仙子在这一带嬉戏。若你的技巧高于 2，寒颤仙子不会与你战斗，而是顺时针逃走 1 格；否则它会留在这里，直到被杀死。',
+    text: '一个淘气的寒颤仙子在这一带嬉戏。若你的智力高于 2，寒颤仙子不会与你战斗，而是顺时针逃走 1 格；否则它会留在这里，直到被杀死。',
   }),
   enemy(HL, 'sky_seeker', '天空搜寻者', 'Sky Seeker', 'spirit', 2, 'craft', 2, `一名警觉的天空搜寻者骑着有翼坐骑在这一带巡逻。${REMAIN}`),
   enemy(HL, 'stormwing', '风暴之翼', 'Stormwing', 'spirit', 1, 'craft', 4, `一只可怕的风暴之翼在这一带上空翱翔，随时准备出击。${REMAIN}`),
@@ -155,20 +155,20 @@ const HIGHLAND_DECK: CardDef[] = [
   stranger('astrologer', '占星师', 'Astrologer', `${STAYS('占星师')}抽 3 张冒险牌，把其中 1 张面朝下放在你面前，弃掉其余的牌。你可以在任意角色的回合开始时，把你面前这张冒险牌放回其牌堆顶。`),
   stranger('cauldron_crone', '坩埚老妪', 'Cauldron Crone', `${STAYS('坩埚老妪')}掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去 2 条生命（3）失去 1 条生命（4）恢复 1 条生命（5）恢复 2 条生命（6）将生命恢复至你的生命值。`),
   stranger('cyclops', '独眼巨人', 'Cyclops', '掷 1 颗骰，看看独眼巨人对你作何反应：（1–2）它随机杀死你的 1 名随从（3–4）它随机弃掉你的 1 件物品（5–6）它不理睬你，慢吞吞地走开，置入弃牌堆。'),
-  stranger('guru', '上师', 'Guru', '上师赐予你 1 个法术（若技巧允许）：翻看法术弃牌堆，从中任选 1 张拿走。然后把法术牌堆与法术弃牌堆混在一起洗匀。上师赐予法术后便消失，置入弃牌堆。'),
+  stranger('guru', '上师', 'Guru', '上师赐予你 1 个法术（若智力允许）：翻看法术弃牌堆，从中任选 1 张拿走。然后把法术牌堆与法术弃牌堆混在一起洗匀。上师赐予法术后便消失，置入弃牌堆。'),
   stranger('hermit_highland', '隐士', 'Hermit', '掷 1 颗骰，把隐士放到对应的格子：（1）诅咒林地（2）废弃矿井（3）山口（4）冰川（5）峭壁（6）瀑布。他会给第一个在那里拜访他的角色 1 张护符（若还有），随后消失，置入弃牌堆。'),
   stranger('leprechaun_stranger', '矮妖', 'Leprechaun', `${STAYS('矮妖')}掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去全部金币（3）失去 1 金币（4）获得 1 金币（5）获得 2 金币（6）掷 1 颗骰，获得等量的金币。`),
   stranger('luck_fairy', '幸运仙子', 'Luck Fairy', `${STAYS('幸运仙子')}掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去全部命运（3）失去 1 点命运（4）恢复 1 点命运（5）恢复 2 点命运（6）将命运恢复至你的命运值。`),
   stranger('prospector', '探矿者', 'Prospector', '你可以把宝石卖给探矿者：弃掉磁石、蛋白石、绿宝石、红宝石或钻石，如同你在城市一样获得牌上标明的金币。一旦有角色向他卖出宝石，探矿者便离开，置入弃牌堆。', 2),
   stranger('sage_owl', '智慧猫头鹰', 'Sage Owl', `${STAYS('智慧猫头鹰')}在你的下一回合移动时，你可以移动不超过掷骰点数的任意格数，而不必走满点数。`),
-  stranger('spellweaver', '织法者', 'Spellweaver', `${STAYS('织法者')}抽 3 张法术，若技巧允许，保留其中 1 张，弃掉其余的法术。`),
+  stranger('spellweaver', '织法者', 'Spellweaver', `${STAYS('织法者')}抽 3 张法术，若智力允许，保留其中 1 张，弃掉其余的法术。`),
   stranger('tracker', '追踪者', 'Tracker', `${STAYS('追踪者')}在你的下一回合，你可以不进行正常移动，改为移到本区域内任意一张正面朝上的敌人那里。`),
 
   // ---- 随从（12） ----
   follower(HL, 'beastmaster', '驯兽师', 'Beastmaster', 1, '你可以驯服 1 只你遭遇的动物，而不攻击它。在你的下一场战斗中，该动物把它的力量加到你的力量上，随后与此牌一起离去，置入弃牌堆。'),
   follower(HL, 'clansman', '族人', 'Clansman', 1, '战斗中你的力量 +2。灵能战斗中你的攻击点数 -2。', { mods: { battle: 2, psychic: -2 } }),
-  follower(HL, 'friendly_giant', '友善巨人', 'Friendly Giant', 1, '巨人可以以力量 6 或技巧 3 代替你作战。若巨人获胜，生物被杀死，或对方角色失去 1 条生命，然后你必须把巨人抛弃在你所在的格子上。若巨人落败或打成平局，他被杀死，你的回合立即结束。被杀死的敌人可以作为战利品保留。'),
-  follower(HL, 'horned_owl', '角鸮', 'Horned Owl', 1, '你的技巧 +1。若你被要求失去 1 个或更多回合，可以弃掉角鸮来取消此效果。', { mods: { craft: 1 } }),
+  follower(HL, 'friendly_giant', '友善巨人', 'Friendly Giant', 1, '巨人可以以力量 6 或智力 3 代替你作战。若巨人获胜，生物被杀死，或对方角色失去 1 条生命，然后你必须把巨人抛弃在你所在的格子上。若巨人落败或打成平局，他被杀死，你的回合立即结束。被杀死的敌人可以作为战利品保留。'),
+  follower(HL, 'horned_owl', '角鸮', 'Horned Owl', 1, '你的智力 +1。若你被要求失去 1 个或更多回合，可以弃掉角鸮来取消此效果。', { mods: { craft: 1 } }),
   follower(HL, 'magpie', '喜鹊', 'Magpie', 1, '每当你遭遇一个格子，该格上的物品的遭遇编号视为 1，而不是 5。'),
   reprint('miner', HL, 1),
   follower(HL, 'trailblazer', '开路者', 'Trailblazer', 2, '你在高地移动时，可以掷 2 颗骰，从中选择一个点数作为移动步数。'),
@@ -192,7 +192,7 @@ const HIGHLAND_DECK: CardDef[] = [
   object(HL, 'walking_stick', '手杖', 'Walking Stick', 1, '你掷完移动骰后，可以把点数 +1。'),
 
   // ---- 魔法物品（23） ----
-  magic(HL, 'crystal_shard', '水晶碎片', 'Crystal Shard', 1, `${TRINKET}你的技巧 +1。`, { mods: { craft: 1 } }),
+  magic(HL, 'crystal_shard', '水晶碎片', 'Crystal Shard', 1, `${TRINKET}你的智力 +1。`, { mods: { craft: 1 } }),
   magic(HL, 'dawnstone', '晨曦石', 'Dawnstone', 1, `${TRINKET}在此牌上放 2 条生命。每当你要失去 1 条生命时，可以改为从晨曦石上弃掉 1 条生命。两条生命都被弃掉后，晨曦石碎裂，置入弃牌堆。`),
   reprint('dragons_blood', HL, 1),
   magic(HL, 'dragons_eye', '龙之眼', "Dragon's Eye", 1, `${TRINKET}你可以奴役 1 条你遭遇的龙类敌人，而不攻击它。在你的下一场战斗中，这条龙把它的力量加到你的力量上，随后与此牌一起飞走，置入弃牌堆。`),
@@ -200,7 +200,7 @@ const HIGHLAND_DECK: CardDef[] = [
   magic(HL, 'eagle_talon', '鹰爪', 'Eagle Talon', 1, `${TRINKET}你的力量 +1。`, { mods: { str: 1 } }),
   reprint('flight_potion', HL, 1),
   reprint('healing_potion', HL, 2),
-  magic(HL, 'horns_of_power', '力量之角', 'Horns of Power', 1, '你的力量 +1，技巧 +1。', { mods: { str: 1, craft: 1 } }),
+  magic(HL, 'horns_of_power', '力量之角', 'Horns of Power', 1, '你的力量 +1，智力 +1。', { mods: { str: 1, craft: 1 } }),
   magic(HL, 'ice_sceptre', '寒冰权杖', 'Ice Sceptre', 1, `${TRINKET}若你在战斗或灵能战斗中击败一名角色并选择让他失去 1 条生命，该角色还要失去下一回合。`),
   reprint('invisibility_potion', HL, 1),
   magic(HL, 'lightning_hammer', '雷霆战锤', 'Lightning Hammer', 1, '战斗中你的力量 +1。每当你同时与一个以上的敌人战斗，可以改为力量 +3。', { sub: 'weapon', mods: { battle: 1 } }),
@@ -212,10 +212,10 @@ const HIGHLAND_DECK: CardDef[] = [
   magic(HL, 'ring_of_protection', '守护之戒', 'Ring of Protection', 1, `${TRINKET}若你在战斗或灵能战斗中落败，可以弃掉此戒指，代替失去 1 条生命。`),
   reprint('spellbound_potion', HL, 1),
   magic(HL, 'spellstone', '法术石', 'Spellstone', 1, `${TRINKET}法术石载有 2 个法术（从法术牌堆抽 2 张，查看后放在此牌上）。它会在你希望时施放这些法术（视为由你施放）。最后一个法术施放后，法术石碎裂，置入弃牌堆。`),
-  magic(HL, 'spellsword', '法术剑', 'Spellsword', 1, '灵能战斗中你的技巧 +1。若你在灵能战斗中使用法术剑击败敌人或另一名角色，并让他失去 1 条生命，你获得 1 个法术（若技巧允许）。', { sub: 'weapon', mods: { psychic: 1 } }),
+  magic(HL, 'spellsword', '法术剑', 'Spellsword', 1, '灵能战斗中你的智力 +1。若你在灵能战斗中使用法术剑击败敌人或另一名角色，并让他失去 1 条生命，你获得 1 个法术（若智力允许）。', { sub: 'weapon', mods: { psychic: 1 } }),
   // 城市版（取自 5 版）写的是“变成蟾蜍 1 回合”，高地 R4 卡页是 3 回合
   reprint('unstable_potion', HL, 1, {
-    text: `${TRINKET}你可以随时弃掉这瓶药水并掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去 1 点力量（3）失去 1 点技巧（4）获得 1 条生命（5）获得 1 点技巧（6）获得 1 点力量。`,
+    text: `${TRINKET}你可以随时弃掉这瓶药水并掷 1 颗骰：（1）变成蟾蜍 3 回合（2）失去 1 点力量（3）失去 1 点智力（4）获得 1 条生命（5）获得 1 点智力（6）获得 1 点力量。`,
   }),
 
   // ---- 地点（12） ----
@@ -225,10 +225,10 @@ const HIGHLAND_DECK: CardDef[] = [
   place(HL, 'icy_path', '冰封小径', 'Icy Path', 1, `${STAYS('冰封小径')}掷 1 颗骰：（1）失去下一回合（2–3）逆时针移动 3 格（4–5）顺时针移动 3 格（6）立即再行动一个回合。`),
   place(HL, 'narrow_path', '狭窄小径', 'Narrow Path', 1, `${STAYS('狭窄小径')}为你自己掷 1 颗骰，并为你的每名随从各掷 1 颗骰。若为你自己掷出 1 或 2，失去 1 条生命；若为某名随从掷出 1 或 2，该随从被杀死。`),
   place(HL, 'pool_of_fortitude', '坚毅之池', 'Pool of Fortitude', 1, DRINK('力量', '点力量', '坚毅之池')),
-  place(HL, 'rock_face', '岩壁', 'Rock Face', 1, `${STAYS('岩壁')}掷 2 颗骰：若点数小于你的力量与技巧之和，你成功攀上岩壁；若大于或等于该和，你要失去 1 条生命或弃掉 1 名随从。`),
+  place(HL, 'rock_face', '岩壁', 'Rock Face', 1, `${STAYS('岩壁')}掷 2 颗骰：若点数小于你的力量与智力之和，你成功攀上岩壁；若大于或等于该和，你要失去 1 条生命或弃掉 1 名随从。`),
   reprint('rune_gate', HL, 2),
   place(HL, 'sky_haven', '云端憩所', 'Sky Haven', 1, `${STAYS('云端憩所')}你可以每支付 1 金币恢复 1 条生命或 1 点命运，至多恢复至你的生命值和命运值。`),
-  place(HL, 'stream_of_knowledge', '知识之泉', 'Stream of Knowledge', 1, DRINK('技巧', '点技巧', '知识之泉')),
+  place(HL, 'stream_of_knowledge', '知识之泉', 'Stream of Knowledge', 1, DRINK('智力', '点智力', '知识之泉')),
   place(HL, 'well_of_life', '生命之井', 'Well of Life', 1, DRINK('命运', '点命运', '生命之井')),
 ];
 
@@ -236,7 +236,7 @@ const HIGHLAND_DECK: CardDef[] = [
 const ADVENTURE_DECK: CardDef[] = [
   event(ADV, 'eyrie_vanguard_adv', '鹰巢先锋', 'Eyrie Vanguard', 2, '从高地牌堆顶拿 3 张牌，不看也不改变顺序，放到冒险牌堆顶。随后弃掉此牌。', NEEDS),
   event(ADV, 'landslide', '山崩', 'Landslide', 2, '把你的角色移到高地入口，或任意一张正面朝上的山路。随后山崩滚落，置入弃牌堆。', NEEDS),
-  event(ADV, 'magic_gateway', '魔法门户', 'Magic Gateway', 1, '你偶然撞见一道魔法传送门。掷 2 颗骰：若点数小于或等于你的技巧，你可以避开传送门；若高于你的技巧，你被传送到失落之城。随后魔法门户消失，置入弃牌堆。', NEEDS),
+  event(ADV, 'magic_gateway', '魔法门户', 'Magic Gateway', 1, '你偶然撞见一道魔法传送门。掷 2 颗骰：若点数小于或等于你的智力，你可以避开传送门；若高于你的智力，你被传送到失落之城。随后魔法门户消失，置入弃牌堆。', NEEDS),
   enemy(ADV, 'earth_elemental_adv', '土元素', 'Earth Elemental', 'elemental', 1, 'craft', 5, `${REMAIN}若你落败，除失去 1 条生命外，你还会被拖回高地入口。`, NEEDS),
   enemy(ADV, 'roc_adv', '大鹏', 'Roc', 'animal', 2, 'str', 5, `${REMAIN}若你落败，除失去 1 条生命外，大鹏还会把你丢到山口。`, NEEDS),
   place(ADV, 'mountain_trail', '山路', 'Mountain Trail', 2, `${STAYS('山路')}在你的下一回合，你可以不进行正常移动，改为移到高地入口。`, NEEDS),
@@ -258,15 +258,15 @@ const RELIC_DECK: CardDef[] = [
   follower(RELIC, 'dreadwing', '恐翼', 'Dreadwing', 1, '你可以掷 2 颗骰，以两者之和作为移动步数。若你移动时两颗骰点数相同，可以改为传送到同一区域内的任意一格。'),
   magic(RELIC, 'rage_talon', '狂怒之爪', 'Rage Talon', 1, '战斗中你的力量 +2。若你击败另一名角色并迫使他失去 1 条生命，他不能用盔甲防止失去这条生命。', { sub: 'weapon', mods: { battle: 2 } }),
   // 卡页子类型标的是 Weapon（⚠ 见文档）
-  magic(RELIC, 'windlord_amulet', '风王护符', 'Windlord Amulet', 1, '灵能战斗中你的技巧 +2。若你击败另一名角色并迫使他失去 1 条生命，他不能用盔甲防止失去这条生命。', { sub: 'weapon', mods: { psychic: 2 } }),
+  magic(RELIC, 'windlord_amulet', '风王护符', 'Windlord Amulet', 1, '灵能战斗中你的智力 +2。若你击败另一名角色并迫使他失去 1 条生命，他不能用盔甲防止失去这条生命。', { sub: 'weapon', mods: { psychic: 2 } }),
   magic(RELIC, 'arnkell', '阿恩凯尔', 'Arnkell', 1, '你可以不进行正常移动，改为弃掉阿恩凯尔，传送到同一区域内的任意一格。移动之前，你必须抛弃所有随从。'),
 ];
 
 // ======================= 替代结局（3 张） =======================
 const ENDINGS: CardDef[] = [
   c(ENDING, 'end_eagle_king', 'event', '鹰王', 'Eagle King', 1,
-    '鹰王：力量 12、技巧 12、生命 4。' +
-    '在谕令王冠上的角色要选择用力量还是技巧攻击鹰王。每击败鹰王一次，就移除鹰王的 1 条生命，并立即再次攻击他。若角色打成平局或落败，他的回合结束，并立即移到峭壁。' +
+    '鹰王：力量 12、智力 12、生命 4。' +
+    '在谕令王冠上的角色要选择用力量还是智力攻击鹰王。每击败鹰王一次，就移除鹰王的 1 条生命，并立即再次攻击他。若角色打成平局或落败，他的回合结束，并立即移到峭壁。' +
     '移除鹰王最后 1 条生命的角色获胜！' +
     '若谕令王冠上没有角色，鹰王恢复全部生命。',
     { str: 12, craft: 12 }),
