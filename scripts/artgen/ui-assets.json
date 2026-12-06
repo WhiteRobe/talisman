@@ -140,7 +140,7 @@
    "width": 768,
    "thumb": 0,
    "alpha": false,
-   "fit": "square",
+   "fit": "tile",
    "quality": 80,
    "style": "Seamless tileable top-down texture of a game table surface, photographed straight from above under soft even warm lamplight, realistic material detail with a subtle hand-painted quality in the mood of classic 1990s Games Workshop fantasy board games. The pattern must tile perfectly on all four edges with no visible seams, no vignette, no central focal object, no perspective, no shadows of objects, no text. Medium-dark overall tone so a colourful game board placed on top stands out. Surface:"
   }

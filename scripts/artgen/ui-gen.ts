@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { loadProv, saveProv } from './provenance';
 
 export interface UiKindSpec {
-  aspect: string; width: number; thumb: number; alpha: boolean; fit: 'square' | 'card' | 'standee'; quality: number; style: string;
+  aspect: string; width: number; thumb: number; alpha: boolean; fit: 'square' | 'card' | 'standee' | 'tile'; quality: number; style: string;
   /** 参考图路径模板（{id} 换成条目 id），按顺序取第一个存在的文件；条目自带 ref 时以条目为准 */
   ref?: string[];
   /** 参考图说明，{1} 换成附件编号（见 codex-artgen 的 refNote） */
@@ -99,7 +99,7 @@ if alpha:
     bb = im.getchannel('A').point(lambda v: 255 if v > 10 else 0).getbbox()
     if bb:
         im = im.crop(bb)
-else:
+elif fit != 'tile':
     # 不透明素材（卡背）：裁掉四周的白边 / 纯色边
     rgb = im.convert('RGB')
     bg = Image.new('RGB', rgb.size, rgb.getpixel((0, 0)))
@@ -119,6 +119,9 @@ elif fit == 'standee':
     c = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
     c.paste(im, ((cw - w) // 2, ch - h - 2), im)
     im = c
+elif fit == 'tile':
+    # 无缝平铺的材质（桌面）：原样整张用，不裁边、不留白，边缘才能接上
+    pass
 elif fit == 'card':
     # 居中裁成 5:7
     if w / h > 5 / 7:
