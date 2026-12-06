@@ -5,7 +5,7 @@ import { myCharArt } from '../cosmetics/store';
 import { AlignBadge, EffectLine } from './Glyphs';
 import { Icon, TYPE_ICON_NAME } from '../icons';
 import { isRare } from './lux/rare';
-import { termify } from '../ui/Terms';
+import { TermTip, termify } from '../ui/Terms';
 
 export const TYPE_ZH: Record<string, string> = {
   event: '事件', enemy: '敌人', stranger: '怪客', object: '物品', magic: '魔法物品', follower: '随从', place: '地点', spell: '法术',
@@ -30,7 +30,12 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
     <div class={`card card-${size} type-${d.type}${fixed ? ' card-fixed' : ''}${isRare(id) ? ' lux-rare' : ''}`} data-wm={TYPE_ICON[d.type] ?? '✦'}>
       <div class="card-head">
         <span class="card-name">{d.name}</span>
-        {stat && <span class={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} title={`${stat.k} ${stat.v}：和你战斗时它掷骰加上这个数`}><Icon name={d.str !== undefined ? 'str' : 'craft'} /><b>{stat.v}</b>{size !== 'sm' && <small>{stat.k}</small>}</span>}
+        {stat && (
+          <TermTip cls={`card-stat ${d.str !== undefined ? 'st-str' : 'st-craft'}`} term={{ term: `${stat.k} ${stat.v}`, manual: 'stats',
+            tip: d.str !== undefined ? '和它战斗时，它掷 1 颗骰子加上这个数，你掷 1 颗加上你的力量，大的赢。' : '它要用灵能战斗来打：它掷 1 颗骰子加上这个数，你掷 1 颗加上你的智力，大的赢。' }}>
+            <Icon name={d.str !== undefined ? 'str' : 'craft'} /><b>{stat.v}</b>{size !== 'sm' && <small>{stat.k}</small>}
+          </TermTip>
+        )}
       </div>
       <div class="card-art">
         {/* 占位：加载中或还没画插画时显示类型图标；插画加载完会盖在上面 */}
@@ -41,7 +46,11 @@ export function CardView({ id, size = 'md', extra, fixed }: { id: string; size?:
       <div class="card-type">
         <span class="card-type-ic"><Icon name={TYPE_ICON_NAME[d.type] ?? 'misc'} /></span>
         <span>{typeLine(id)}</span>
-        {d.enc !== undefined && <span class="card-enc" title={`结算顺序 ${d.enc}：同一格有几张牌时，数字小的先处理`}>{size !== 'sm' && <small>顺序</small>}<b>{d.enc}</b></span>}
+        {d.enc !== undefined && (
+          <TermTip cls="card-enc" term={{ term: `优先级 ${d.enc}`, manual: 'cards', tip: '同一格有几张牌时，优先级数字小的先处理：1 事件，2–3 敌人，4 怪客，5 物品和随从，6 地点。' }}>
+            {size !== 'sm' && <small>优先级</small>}<b>{d.enc}</b>
+          </TermTip>
+        )}
       </div>
       {size !== 'sm' && (
         <ClampText fixed={fixed}>

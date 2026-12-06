@@ -3068,8 +3068,10 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 .card-sm .card-stat { padding: 0 6px 0 4px; }
 .card-sm .card-stat .tl-ic { width: 12px; height: 12px; }
 .card-sm .card-stat b { font-size: 12px; }
-/* 结算顺序：蜡封拉长成小签，写上“顺序” */
+/* 优先级（遭遇编号）：蜡封拉长成小签，写上“优先级” */
 .card-enc { width: auto !important; min-width: 24px; padding: 0 8px; border-radius: 999px !important; display: inline-flex !important; align-items: center; gap: 3px; }
 .card-enc small { font-size: 9.5px; font-weight: 600; letter-spacing: 1px; opacity: .85; }
 .card-enc b { font-size: 12px; }
 .card-sm .card-enc { padding: 0 5px; }
+
+.card-stat, .card-enc { cursor: help; }

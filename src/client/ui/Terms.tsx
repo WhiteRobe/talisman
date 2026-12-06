@@ -59,6 +59,19 @@ function TermSpan({ w, term, inManual }: { w: string; term: Term; inManual?: boo
   );
 }
 
+/** 任意小部件套上术语浮层（卡面的力量 / 智力圆章、优先级小签）：悬停弹说明，点一下翻到手册 */
+export function TermTip({ term, cls, children }: { term: Term; cls?: string; children: ComponentChildren }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => () => { if (termHover.value?.el && termHover.value.el === ref.current) termHover.value = null; }, []);
+  const show = (e: MouseEvent) => (termHover.value = { term, x: e.clientX, y: e.clientY, el: ref.current ?? undefined });
+  return (
+    <span ref={ref} class={cls} role="button" tabIndex={0} aria-label={`${term.term}：${term.tip}`}
+      onMouseEnter={show} onMouseMove={(e) => { if (termHover.value?.el === ref.current) show(e); }}
+      onMouseLeave={() => { if (termHover.value?.el === ref.current) termHover.value = null; }}
+      onClick={(e) => { e.stopPropagation(); openManualAt(term.manual); }}>{children}</span>
+  );
+}
+
 /**
  * 把文字里的术语标出来。seen 记着这段文字里已经标过的术语（跨几段调用时传同一个，保证只标第一次）；skip 是不标的手册章节。
  * 关掉“术语解释”时原样返回文字
