@@ -3044,8 +3044,8 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 
 /* 龙王立牌：盘踞在王冠 / 塔顶，缓慢起伏；换龙王时从天而降 */
 .dk-std { animation: dk-land 0.9s cubic-bezier(.3,1.3,.5,1) both; }
-.dk-body { animation: dk-breathe 4s ease-in-out infinite; transform-origin: 0 0; filter: drop-shadow(0 10px 14px #000c) drop-shadow(0 0 18px #ff6a2066); }
-.dk-shadow { fill: #000; opacity: .45; }
+.dk-body { animation: dk-breathe 4s ease-in-out infinite; transform-origin: 0 0; filter: drop-shadow(0 0 2px #1a0802) drop-shadow(0 0 5px #1a0802e0) drop-shadow(0 10px 14px #000c) drop-shadow(0 0 22px #ff6a2088); }
+.dk-shadow { fill: #000; opacity: .6; }
 .dk-crown { font-size: 54px; fill: #ffd860; text-anchor: middle; filter: drop-shadow(0 0 8px #e8b830); animation: dk-crown 2.4s ease-in-out infinite alternate; }
 @keyframes dk-land { from { opacity: 0; transform: translateY(-260px) scale(1.2); } }
 @keyframes dk-breathe { 50% { transform: scale(1.025, 1.04); } }

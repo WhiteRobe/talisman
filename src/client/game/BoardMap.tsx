@@ -601,14 +601,14 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
           const k = view.ext.dragonKing as string | undefined;
           const r = k ? RECTS.crown ?? RECTS[TOWER_TOP] : undefined;
           if (!k || !r || !hasUi('monsters', `lord_${k}`)) return null;
-          const h = Math.min(340, (r[3] - r[1]) * 1.15), w = h * 0.75;
+          const h = Math.min(340, (r[3] - r[1]) * 1.02), w = h * 0.75;
           const cx = r[2] - w * 0.42, by = r[3] - 18;
           return (
             <g key={'dk' + k} transform={`translate(${cx},${by})`} pointer-events="none"><g class="dk-std">
               <title>龙王：{LORD_NAME[k]}</title>
               <ellipse cx="0" cy="0" rx={w * 0.42} ry={w * 0.12} class="dk-shadow" />
               <g class="dk-body"><image href={uiArt('monsters', `lord_${k}`)} x={-w / 2} y={-h} width={w} height={h} preserveAspectRatio="xMidYMax meet" /></g>
-              <text y={-h - 8} class="dk-crown">♛</text>
+              <text x={-w * 0.3} y={-h + 46} class="dk-crown">♛</text>
             </g></g>
           );
         })()}
