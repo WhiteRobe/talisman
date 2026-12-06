@@ -777,7 +777,7 @@
 .vault-lock { position: absolute; top: 6px; left: 8px; font-style: normal; font-size: 13px; filter: grayscale(.3); }
 .vault-cond.ok { color: #a8d88a; }
 
-/* 设置 → 装扮：小卡片，点一下换上 */
+/* 装扮：小卡片，点一下换上 */
 .look-groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
 .look-group { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px 5px 9px; border-radius: 999px; cursor: pointer; font: 600 13px var(--serif); color: var(--ink, #3a2a18);
   background: #0000000d; border: 1px solid #0000002a; transition: background .15s, transform .15s; }

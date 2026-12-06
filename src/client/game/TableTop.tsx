@@ -42,7 +42,7 @@ const TEX = 900;
 
 export function TableTop({ w, h, mat, boards = [], tex }: {
   w: number; h: number;
-  /** 桌面材质（设置 → 装扮 → 桌面）：无缝平铺的位图；缺省是手绘胡桃木板 */
+  /** 桌面材质（装扮 → 桌面）：无缝平铺的位图；缺省是手绘胡桃木板 */
   tex?: string;
   /** 全景：版图下垫一块皮革桌垫，盖住各块版图之间的缝 */
   mat?: boolean;

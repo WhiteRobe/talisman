@@ -146,7 +146,7 @@ function AchCard({ a, at, n, rate, totals }: { a: AchievementDef; at?: number; n
           </>
         )}
         {a.counter === 'wonchars_base' && <Stamps totals={totals} />}
-        {a.reward && !secret && <div class="ach-reward" title="解锁后得到的外观奖励（在 设置 → 装扮 里换上）">🎁 {a.reward.map((id) => <RewardChip id={id} />)}</div>}
+        {a.reward && !secret && <div class="ach-reward" title="解锁后得到的外观奖励（在首页「装扮」里换上）">🎁 {a.reward.map((id) => <RewardChip id={id} />)}</div>}
         <div class="ach-meta">
           <span class="ach-rar">{RARITY[a.rarity].name} · {RARITY[a.rarity].points} 点</span>
           {done && <span>{new Date(at).toLocaleDateString()} 解锁</span>}

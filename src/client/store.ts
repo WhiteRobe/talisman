@@ -18,6 +18,7 @@ export type Route =
   | { name: 'vault' }
   | { name: 'shop' }
   | { name: 'rank' }
+  | { name: 'look' }
   | { name: 'replay'; id: string }
   | { name: 'tutorial' };
 
@@ -34,6 +35,7 @@ function parse(h: string): Route {
   if (p[0] === 'vault') return { name: 'vault' };
   if (p[0] === 'shop') return { name: 'shop' };
   if (p[0] === 'rank') return { name: 'rank' };
+  if (p[0] === 'look') return { name: 'look' };
   if (p[0] === 'tutorial') return { name: 'tutorial' };
   if (p[0] === 'replay' && p[1]) return { name: 'replay', id: decodeURIComponent(p[1]) };
   return { name: 'home' };

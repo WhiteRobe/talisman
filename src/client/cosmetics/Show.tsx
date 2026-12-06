@@ -1,6 +1,6 @@
 import { uiArtIf } from '../ui-art';
 // 外观奖励的展示件：卡片上的小样（Show）、示范（掷骰 / 打一场 / 结局过场）、分组和“谁看得到”标签。
-// 宝库（收藏图鉴）、商店、设置 → 装扮共用
+// 宝库（收藏图鉴）、商店、装扮共用
 import { useEffect } from 'preact/hooks';
 import type { FightInfo } from '../../engine/types';
 import type { GameView } from '../../engine/view';
@@ -136,7 +136,7 @@ export function Show({ r, eq, name }: { r: RewardDef; eq: Equip; name: string })
   }
 }
 
-/** 外观分组：宝库分页、设置 → 装扮的分组都按这个（「形象」组另有账号头像） */
+/** 外观分组：宝库分页、装扮的分组都按这个（「形象」组另有账号头像） */
 export const LOOK_GROUPS: { id: string; name: string; icon: string; kinds: RewardKind[] }[] = [
   { id: 'portrait', name: '立绘', icon: '🖼', kinds: ['portrait'] },
   { id: 'look', name: '形象', icon: '👤', kinds: ['avframe', 'name', 'title', 'frame'] },

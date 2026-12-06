@@ -114,9 +114,12 @@ export function Home() {
           <p>Talisman · 修订第四版</p>
         </div>
 
-        {/* 右上工具区：账号、设置（静音在设置 → 声音里） */}
+        {/* 右上工具区：账号、装扮、设置（静音在设置 → 声音里） */}
         <div class="t-tools">
           <Account />
+          <button type="button" class="menu-btn t-set t-look" title="从拥有的外观里挑着换上" onClick={() => go('/look')}>
+            <span aria-hidden="true" class="t-gear">♛</span>装扮
+          </button>
           <button type="button" class="menu-btn t-set" title="游戏性、动画、特效、画面、声音（含静音）、界面" onClick={() => openSettings()}>
             <span aria-hidden="true" class="t-gear">⚙</span>设置
           </button>

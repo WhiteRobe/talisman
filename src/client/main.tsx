@@ -31,6 +31,7 @@ const Room = lazy(() => import('./pages/Room').then((m) => m.Room), Loading);
 const Cards = lazy(() => import('./pages/Cards').then((m) => m.Cards), Loading);
 const Replay = lazy(() => import('./pages/Replay').then((m) => m.Replay), Loading);
 const Stats = lazy(() => import('./pages/Stats').then((m) => m.Stats), Loading);
+const Look = lazy(() => import('./pages/Look').then((m) => m.Look), Loading);
 const TutorialGame = lazy(() => import('./tutorial-script/TutorialGame').then((m) => m.TutorialGame), Loading);
 const ManualModal = lazy(() => import('./game/Manual').then((m) => m.ManualModal));
 const Settings = lazy(() => import('./settings/Settings').then((m) => m.Settings));
@@ -79,6 +80,7 @@ function App() {
   else if (r.name === 'shop') page = <Stats tab="shop" />;
   // 排行榜：“我的”页的最后一个页签
   else if (r.name === 'rank') page = <Stats tab="rank" />;
+  else if (r.name === 'look') page = <Look />;
   else if (r.name === 'tutorial') page = <TutorialGame />;
   else if (r.name === 'replay') page = <Replay id={r.id} key={r.id} />;
   else page = <Home />;

@@ -14,14 +14,12 @@ import { TABS, closeSettings, openSettings, settingsTab, type SettingsTab } from
 import { UiTab, resetUi } from './UiTab';
 import { VfxTab, resetVfx } from './VfxTab';
 import { ViewTab, resetView } from './ViewTab';
-import { LookTab, resetLook } from './LookTab';
 
 const PAGES: Record<SettingsTab, { body: () => preact.JSX.Element; reset: () => void; brief: string }> = {
   play: { body: PlayTab, reset: resetPlay, brief: '节奏、询问、AI 与新手引导' },
   anim: { body: AnimTab, reset: resetAnim, brief: '每种动画有没有、多夸张' },
   vfx: { body: VfxTab, reset: resetVfx, brief: '版图上的粒子、光影与法术光效' },
   view: { body: ViewTab, reset: resetView, brief: '棋子、版图与镜头' },
-  look: { body: LookTab, reset: resetLook, brief: '从拥有的外观里挑着换上' },
   sound: { body: SoundTab, reset: resetSound, brief: '音量与音乐' },
   ui: { body: UiTab, reset: resetUi, brief: '文字、缩放、配色与快捷键' },
 };
