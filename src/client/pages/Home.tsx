@@ -153,7 +153,7 @@ export function Home() {
           ))}
         </nav>
 
-        <footer class="t-foot">非商业的爱好者复刻，仅供自娱。Talisman 的名称、规则与版图美术版权归 Games Workshop 及其授权方所有。</footer>
+        <footer class="t-foot">非商业爱好者复刻 · Talisman © Games Workshop</footer>
       </div>
 
       {drawer && <SavesDrawer saves={saves} refresh={refresh} io={io} setIo={setIo} onClose={() => setDrawer(false)} />}
