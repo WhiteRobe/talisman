@@ -87,6 +87,8 @@ export function TableTop({ w, h, mat, boards = [], tex }: {
       </defs>
       {tex && <pattern id="tt-tex" width={TEX} height={TEX} patternUnits="userSpaceOnUse"><image href={tex} width={TEX} height={TEX} preserveAspectRatio="none" /></pattern>}
       <rect x={-ext} y={-ext} width={w + 2 * ext} height={h + 2 * ext} fill={tex ? 'url(#tt-tex)' : 'url(#tt-wood)'} />
+      {/* 材质位图统一压暗一层：大理石、浅橡木这类亮色桌面不抢版图 */}
+      {tex && <rect x={-ext} y={-ext} width={w + 2 * ext} height={h + 2 * ext} fill="#120a04" opacity=".38" />}
       <rect x={-ext} y={-ext} width={w + 2 * ext} height={h + 2 * ext} fill="url(#tt-lamp)" />
       {mat && <>
         {/* 桌垫的投影：几层半透明的圆角框叠出软边（不用模糊滤镜，缩放时不用重算） */}

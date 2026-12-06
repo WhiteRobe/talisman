@@ -8787,6 +8787,10 @@
   "by": "codex",
   "at": "2026-12-05T12:16:31.956Z"
  },
+ "ui/standees/bounty_hunter_sand": {
+  "by": "codex",
+  "at": "2026-12-06T08:56:58.338Z"
+ },
  "ui/standees/cat_burglar": {
   "by": "codex",
   "at": "2026-12-02T16:40:46.679Z"
@@ -8794,6 +8798,10 @@
  "ui/standees/cat_burglar_gold": {
   "by": "codex",
   "at": "2026-12-05T12:16:38.920Z"
+ },
+ "ui/standees/cat_burglar_shadow": {
+  "by": "codex",
+  "at": "2026-12-06T08:57:02.844Z"
  },
  "ui/standees/cat_burglar_storm": {
   "by": "codex",
@@ -8978,6 +8986,10 @@
  "ui/standees/elementalist_storm": {
   "by": "codex",
   "at": "2026-12-05T12:16:47.787Z"
+ },
+ "ui/standees/elementalist_tide": {
+  "by": "codex",
+  "at": "2026-12-06T08:57:08.162Z"
  },
  "ui/standees/elf": {
   "by": "codex",
@@ -9431,6 +9443,10 @@
   "by": "codex",
   "at": "2026-12-02T16:40:52.784Z"
  },
+ "ui/standees/spy_gold": {
+  "by": "codex",
+  "at": "2026-12-06T08:57:11.724Z"
+ },
  "ui/standees/spy_night": {
   "by": "codex",
   "at": "2026-12-05T12:16:54.845Z"
@@ -9459,6 +9475,10 @@
   "by": "codex",
   "at": "2026-12-02T16:40:55.986Z"
  },
+ "ui/standees/tavern_maid_autumn": {
+  "by": "codex",
+  "at": "2026-12-06T08:57:15.728Z"
+ },
  "ui/standees/tavern_maid_night": {
   "by": "codex",
   "at": "2026-12-05T12:17:01.116Z"
@@ -9486,6 +9506,10 @@
  "ui/standees/tinkerer": {
   "by": "codex",
   "at": "2026-12-02T16:40:59.176Z"
+ },
+ "ui/standees/tinkerer_arcane": {
+  "by": "codex",
+  "at": "2026-12-06T08:57:19.786Z"
  },
  "ui/standees/tinkerer_gold": {
   "by": "codex",
@@ -9618,6 +9642,42 @@
  "ui/standees/wizard_night": {
   "by": "codex",
   "at": "2026-12-05T12:14:06.340Z"
+ },
+ "ui/tables/dragonhide": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:08.797Z"
+ },
+ "ui/tables/ebony": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:09.471Z"
+ },
+ "ui/tables/felt": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:08.108Z"
+ },
+ "ui/tables/map": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:08.565Z"
+ },
+ "ui/tables/marble": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:08.304Z"
+ },
+ "ui/tables/oak": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:07.890Z"
+ },
+ "ui/tables/slate": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:09.031Z"
+ },
+ "ui/tables/starry": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:09.718Z"
+ },
+ "ui/tables/velvet": {
+  "by": "codex",
+  "at": "2026-12-06T08:58:09.250Z"
  },
  "ui/textures/back_abyss": {
   "by": "codex",

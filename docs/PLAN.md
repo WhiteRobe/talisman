@@ -224,12 +224,12 @@ D1 表：`users`、`match_results(id, room, players_json, winner, reason, rounds
   - 新功能图标 12 个（每日任务三档、排行、悔棋、重连等）、应用图标 1 个
   - 第三批替换立绘：每个角色再加一套（69 套，用这个角色赢 6 局解锁）
 - [x] 桌面材质：新的装扮类别「桌面」（只有自己看得到），胡桃木默认；浅橡木、墨绿呢绒（成就点数）、大理石、古地图、龙皮（成就）、青石板、酒红天鹅绒、乌木镶金、星图丝绸（商店，画好才上架）
-- [ ] 桌面材质位图 9 张（`--only tables`）
+- [x] 桌面材质位图 9 张（2026-12-06 已画完上线）
 - [x] 全景里不规则版图（城市 / 地下城缺角）不再露出重绘图的深色底，投影按格子轮廓
 - [ ] 敌人立牌 362 个（同一插画的敌人共用；`--only monsters`）：战斗动画里立牌和圆形头像一起演出（扑上去、赢了跳起、输了击退、被杀倒下），没画好的敌人只有头像
 - [x] 重绘主版图四边外缘拉伸：外缘压缩改成按每个方向到外缘的实际距离，四边从约 2.9 倍降到 1.4–1.6 倍（三档风景已重新后处理）
 - [x] 重绘主版图修补 15 张（见 `docs/BOARD-REDRAW.md` 第 9 节）：四角角块 12 张（村庄 / 礼拜堂 / 城市 / 酒馆各带相邻三格，三档画风）+ 哨兵的桥 3 张（桥完整跨过风暴河）。画好自动贴，没画好照旧。（2026-12-06 已画完上线）
   命令：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json --board main --only overlay --spot corner,bridge`
-- [ ] 第三批替换立绘对应的立牌：已画 27 个，剩 42 个等 Codex 额度（`codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees`）；没画好的先用原版立牌
+- [ ] 第三批替换立绘对应的立牌：已画 33 个，剩 36 个等 Codex 额度（`codex-gen.ts --manifest scripts/artgen/ui-assets.json --only standees`）；没画好的先用原版立牌
 
 不做（用户已定）：手机适配、同屏隐私遮罩、单机云存档、快速匹配、赛季、第 5 版规则。
