@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data/chars';
 import { SEAT_COLORS, charArt, hasCharArt, hideOnError } from '../art';
+import { ART_CHARS } from '../art-manifest';
 
-const FEATURED = ['wizard', 'warrior', 'elf', 'troll', 'prophetess'];
-
-/** 首页标题画面的背景：一长条角色立绘压暗后缓慢平移，右边一张大立绘交叉淡入轮换（左侧压暗，保证菜单文字看得清） */
+/** 首页标题画面的背景：一长条角色立绘压暗后缓慢平移，右边一张大立绘交叉淡入轮换（左侧压暗，保证菜单文字看得清）。
+ *  从全部扩展的角色和替换立绘里随机挑，每次打开都不一样 */
 export function TitleBackdrop() {
   const all = useMemo(() => {
-    const ids = Object.keys(CHARACTER).filter(hasCharArt);
-    // 固定的几位放前面，其余打乱
-    const rest = ids.filter((x) => !FEATURED.includes(x)).sort(() => Math.random() - 0.5);
-    return [...FEATURED.filter((x) => ids.includes(x)), ...rest].slice(0, 18);
+    const ids = [...ART_CHARS];
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    return ids.slice(0, 24);
   }, []);
   const [k, setK] = useState(0);
   useEffect(() => {
@@ -18,7 +17,7 @@ export function TitleBackdrop() {
     const t = setInterval(() => setK((x) => (x + 1) % all.length), 7000);
     return () => clearInterval(t);
   }, [all.length]);
-  const strip = all.length ? [...all, ...all] : FEATURED;
+  const strip = [...all, ...all];
   const hero = all[k];
   const prev = all[(k + all.length - 1) % Math.max(1, all.length)];
   return (
@@ -30,7 +29,6 @@ export function TitleBackdrop() {
         <div class="tb-feature">
           {prev && prev !== hero && <img key={'p' + prev} class="hb-out" src={charArt(prev)} alt="" onError={hideOnError} />}
           <img key={hero} class="hb-in" src={charArt(hero)} alt="" onError={hideOnError} />
-          <span key={'n' + hero} class="tb-name">{CHARACTER[hero]?.name}</span>
         </div>
       )}
       <div class="tb-shade" />
