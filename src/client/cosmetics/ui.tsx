@@ -18,9 +18,14 @@ export function useFitText(dep: unknown, min = 7) {
       while (el.scrollWidth > el.clientWidth + 1 && fs > min) el.style.fontSize = `${(fs -= 0.5)}px`;
     };
     fit();
+    // 字体、徽章图片晚到会撑宽：都到了再算一次；容器尺寸变了也重算
+    const raf = requestAnimationFrame(fit);
+    void document.fonts?.ready.then(fit);
+    const imgs = [...el.querySelectorAll('img')];
+    imgs.forEach((i) => i.addEventListener('load', fit));
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
     if (el.parentElement) ro?.observe(el.parentElement);
-    return () => ro?.disconnect();
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); imgs.forEach((i) => i.removeEventListener('load', fit)); };
   }, [dep]);
   return ref;
 }
