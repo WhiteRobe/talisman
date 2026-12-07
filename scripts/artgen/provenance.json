@@ -8631,13 +8631,241 @@
   "by": "codex",
   "at": "2026-12-07T03:43:26.155Z"
  },
+ "ui/monsters/bandit": {
+  "by": "codex",
+  "at": "2026-12-07T06:14:59.247Z"
+ },
+ "ui/monsters/banshee": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:49.962Z"
+ },
+ "ui/monsters/basilisk": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:14.044Z"
+ },
+ "ui/monsters/battle_hulk": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:47.645Z"
+ },
  "ui/monsters/bear": {
   "by": "codex",
   "at": "2026-12-07T03:43:29.690Z"
  },
+ "ui/monsters/black_elf": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:00.894Z"
+ },
+ "ui/monsters/black_unicorn": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:54.892Z"
+ },
+ "ui/monsters/blight_haunt": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:03.349Z"
+ },
+ "ui/monsters/bloodroot": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:06.129Z"
+ },
+ "ui/monsters/bronze_dragon": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:44.330Z"
+ },
+ "ui/monsters/burrow_worm": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:49.242Z"
+ },
+ "ui/monsters/cave_goblin": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:09.508Z"
+ },
+ "ui/monsters/cave_troll": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:03.745Z"
+ },
+ "ui/monsters/cerberus": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:07.422Z"
+ },
+ "ui/monsters/chimera": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:11.167Z"
+ },
+ "ui/monsters/colossal_ogre": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:12.961Z"
+ },
+ "ui/monsters/crawling_slime": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:17.100Z"
+ },
+ "ui/monsters/crone": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:58.330Z"
+ },
+ "ui/monsters/crypt_keeper": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:01.656Z"
+ },
+ "ui/monsters/dark_acolyte": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:47.967Z"
+ },
+ "ui/monsters/death_knight": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:06.828Z"
+ },
+ "ui/monsters/demon": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:18.636Z"
+ },
+ "ui/monsters/dragon": {
+  "by": "codex",
+  "at": "2026-12-07T06:14:55.831Z"
+ },
+ "ui/monsters/dungeon_nightmare": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:14.587Z"
+ },
+ "ui/monsters/eastern_dragon": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:05.335Z"
+ },
+ "ui/monsters/ekor": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:15.137Z"
+ },
+ "ui/monsters/frost_drake": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:10.279Z"
+ },
+ "ui/monsters/frost_giant": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:18.203Z"
+ },
+ "ui/monsters/gargoyle": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:18.501Z"
+ },
+ "ui/monsters/gate_keeper": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:10.819Z"
+ },
+ "ui/monsters/gate_smasher": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:50.833Z"
+ },
+ "ui/monsters/ghost": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:22.953Z"
+ },
+ "ui/monsters/giant": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:03.875Z"
+ },
+ "ui/monsters/giant_beetle": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:29.453Z"
+ },
+ "ui/monsters/giant_rat": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:33.313Z"
+ },
+ "ui/monsters/giant_spider": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:42.719Z"
+ },
+ "ui/monsters/giant_worm": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:36.638Z"
+ },
+ "ui/monsters/glory_seeker": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:22.481Z"
+ },
+ "ui/monsters/gnoll": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:20.998Z"
+ },
+ "ui/monsters/goblin": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:07.878Z"
+ },
+ "ui/monsters/goblin_ambusher": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:24.600Z"
+ },
+ "ui/monsters/goblin_king": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:27.757Z"
+ },
+ "ui/monsters/goblin_marauders_5": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:31.200Z"
+ },
+ "ui/monsters/goblin_sniper": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:34.617Z"
+ },
+ "ui/monsters/goblin_trapsmith": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:22.098Z"
+ },
+ "ui/monsters/goblin_tunneler": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:38.142Z"
+ },
+ "ui/monsters/griffon": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:25.844Z"
+ },
+ "ui/monsters/grinder": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:53.746Z"
+ },
+ "ui/monsters/haunt": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:06.428Z"
+ },
+ "ui/monsters/hippogriff": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:26.111Z"
+ },
+ "ui/monsters/hobgoblin": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:11.315Z"
+ },
+ "ui/monsters/hydra": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:30.028Z"
+ },
+ "ui/monsters/ice_bear": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:52.712Z"
+ },
+ "ui/monsters/icecap_elk": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:57.200Z"
+ },
+ "ui/monsters/kobold_brute": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:41.686Z"
+ },
+ "ui/monsters/lemure": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:26.669Z"
+ },
+ "ui/monsters/lesser_demon": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:10.235Z"
+ },
  "ui/monsters/lion": {
   "by": "codex",
   "at": "2026-12-07T03:43:33.061Z"
+ },
+ "ui/monsters/living_statue": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:57.362Z"
  },
  "ui/monsters/lord_cadorus": {
   "by": "codex",
@@ -8647,9 +8875,153 @@
   "by": "codex",
   "at": "2026-12-06T04:51:11.398Z"
  },
+ "ui/monsters/lord_of_the_pit": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:34.479Z"
+ },
  "ui/monsters/lord_varthrax": {
   "by": "codex",
   "at": "2026-12-06T04:51:01.833Z"
+ },
+ "ui/monsters/mammoth": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:46.311Z"
+ },
+ "ui/monsters/mimic": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:44.711Z"
+ },
+ "ui/monsters/miser_dragon": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:00.191Z"
+ },
+ "ui/monsters/mummy": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:14.507Z"
+ },
+ "ui/monsters/nightmare": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:18.504Z"
+ },
+ "ui/monsters/ogre": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:14.630Z"
+ },
+ "ui/monsters/pack_of_wolves": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:49.588Z"
+ },
+ "ui/monsters/phantom_hound": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:18.668Z"
+ },
+ "ui/monsters/raging_bull": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:53.356Z"
+ },
+ "ui/monsters/rune_dancer": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:23.312Z"
+ },
+ "ui/monsters/sabertooth_tiger": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:56.741Z"
+ },
+ "ui/monsters/serpent": {
+  "by": "codex",
+  "at": "2026-12-07T06:14:44.746Z"
+ },
+ "ui/monsters/servant_of_darkness": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:51.568Z"
+ },
+ "ui/monsters/shadow": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:31.048Z"
+ },
+ "ui/monsters/shadow_stalker": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:27.065Z"
+ },
+ "ui/monsters/sky_screecher": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:29.999Z"
+ },
+ "ui/monsters/snow_goblin": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:33.846Z"
+ },
+ "ui/monsters/soulbinder": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:55.372Z"
+ },
+ "ui/monsters/spectre": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:34.739Z"
+ },
+ "ui/monsters/spirit_of_vengeance": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:32.253Z"
+ },
+ "ui/monsters/stone_golem": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:37.848Z"
+ },
+ "ui/monsters/storm_caller": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:44.915Z"
+ },
+ "ui/monsters/succubus": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:21.904Z"
+ },
+ "ui/monsters/tinker_imp": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:36.307Z"
+ },
+ "ui/monsters/tomb_warden": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:39.693Z"
+ },
+ "ui/monsters/trapper": {
+  "by": "codex",
+  "at": "2026-12-07T06:16:41.463Z"
+ },
+ "ui/monsters/umbra_spider": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:40.547Z"
+ },
+ "ui/monsters/vampire_bats": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:42.934Z"
+ },
+ "ui/monsters/vampire_prince": {
+  "by": "codex",
+  "at": "2026-12-07T06:19:45.893Z"
+ },
+ "ui/monsters/vassal_of_darkness": {
+  "by": "codex",
+  "at": "2026-12-07T06:18:58.840Z"
+ },
+ "ui/monsters/wight": {
+  "by": "codex",
+  "at": "2026-12-07T06:17:25.735Z"
+ },
+ "ui/monsters/wild_boar": {
+  "by": "codex",
+  "at": "2026-12-07T06:14:48.559Z"
+ },
+ "ui/monsters/winter_wolf": {
+  "by": "codex",
+  "at": "2026-12-07T06:20:00.839Z"
+ },
+ "ui/monsters/wolf": {
+  "by": "codex",
+  "at": "2026-12-07T06:14:52.172Z"
+ },
+ "ui/monsters/wraith": {
+  "by": "codex",
+  "at": "2026-12-07T06:15:38.708Z"
  },
  "ui/scenes/online": {
   "by": "codex",
