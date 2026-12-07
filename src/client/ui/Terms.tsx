@@ -5,6 +5,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { TERM_BY_WORD, TERM_RE, type Term } from '../terms';
 import { prefs } from '../store';
+import { cardHover, dropPin, pins, popPin, pushPin } from './pins';
 import { lazy } from '../lazy';
 
 // 手册按需加载（首页不带手册正文和图鉴数据）
@@ -12,8 +13,7 @@ const ManualModal = lazy(() => import('../game/Manual').then((m) => m.ManualModa
 
 /** 当前悬停的术语（TermHost 画浮层） */
 export const termHover = signal<{ term: Term; x: number; y: number; el?: Element } | null>(null);
-/** 钉住的术语说明（悬停时按 X）：留在原地，点里面的“翻到手册”或 ✕ / X / Esc 收起 */
-const termPinned = signal<{ term: Term; x: number; y: number } | null>(null);
+
 
 /** 设置 → 界面 → 术语解释（缺省开） */
 export const termsOn = () => prefs.value.terms !== false;
@@ -113,11 +113,12 @@ export function TermHost() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (e.key === 'Escape' && termPinned.value) { termPinned.value = null; return; }
+      if (e.key === 'Escape' && pins.value.length) { e.stopImmediatePropagation(); e.preventDefault(); popPin(); return; }
       if (e.key !== 'x' && e.key !== 'X') return;
       const h = termHover.value;
-      if (h) { e.preventDefault(); termPinned.value = { term: h.term, x: h.x, y: h.y }; termHover.value = null; }
-      else if (termPinned.value) { e.preventDefault(); termPinned.value = null; }
+      if (h) { e.preventDefault(); pushPin({ kind: 'term', term: h.term, x: h.x, y: h.y }); termHover.value = null; }
+      // 没有任何悬停：收起最上面一层（对局里悬停着卡牌时交给对局去钉）
+      else if (!cardHover.active() && pins.value.length) { e.preventDefault(); popPin(); }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -141,17 +142,14 @@ export function TermHost() {
           <small>点一下翻到手册 · 按 X 钉住</small>
         </div>
       )}
-      {termPinned.value && (() => {
-        const p = termPinned.value!;
-        return (
-          <div class="term-tip pinned" role="dialog" style={{ left: `${Math.min(p.x + 14, window.innerWidth - 300)}px`, top: `${Math.min(p.y + 16, window.innerHeight - 110)}px` }}>
-            <button type="button" class="term-pin-x" title="收起（X 或 Esc）" onClick={() => (termPinned.value = null)}>✕</button>
-            <b>📌 {p.term.term}</b>
-            <span>{termify(p.term.tip, new Set([p.term.term]))}</span>
-            <button type="button" class="term-pin-go" onClick={() => { termPinned.value = null; openManualAt(p.term.manual); }}>📖 翻到手册</button>
-          </div>
-        );
-      })()}
+      {pins.value.map((p, i) => p.kind === 'term' && (
+        <div key={p.seq} class="term-tip pinned" role="dialog" style={{ zIndex: 380 + i, left: `${Math.min(p.x + 14, window.innerWidth - 300)}px`, top: `${Math.min(p.y + 16, window.innerHeight - 110)}px` }}>
+          <button type="button" class="term-pin-x" title="收起（X 或 Esc）" onClick={() => dropPin(p.seq)}>✕</button>
+          <b>📌 {p.term.term}</b>
+          <span>{termify(p.term.tip, new Set([p.term.term]))}</span>
+          <button type="button" class="term-pin-go" onClick={() => { dropPin(p.seq); openManualAt(p.term.manual); }}>📖 翻到手册</button>
+        </div>
+      ))}
       {id && <ManualModal start={id} onClose={() => (loose.value = null)} />}
     </>
   );

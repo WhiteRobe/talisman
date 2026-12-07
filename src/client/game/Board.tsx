@@ -1,4 +1,5 @@
 import { LookModal, lookOpen } from '../pages/Look';
+import { cardHover, dropPin, pins, pushPin, type CardPin } from '../ui/pins';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CARD, CHARACTER, DRACONIC_LORDS } from '../../data';
 import { winnersOf, type LogEntry } from '../../engine/types';
@@ -11,7 +12,7 @@ import { prefetchGameArt } from './prefetch';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
 import { DeckShelf } from './DeckRail';
-import { DIE, DecisionPanel, DecisionWheel, FIGURES, LogPanel, PlayerCard, PlayerMini, hoverCard, hoverCardProps, pinnedHover } from './Panels';
+import { DIE, DecisionPanel, DecisionWheel, FIGURES, LogPanel, PlayerCard, PlayerMini, hoverCard, hoverCardProps } from './Panels';
 import { camFit, camFollow, camFrom, camLockOf, useAnimatedCam, type Cam, type CamLock } from './camera';
 import { FightFx } from './FightFx';
 import { DiceRoll } from './fx/Dice';
@@ -855,22 +856,21 @@ function FxLayer({ fx, names, onClick, from, held, leaving }: { fx: Fx; names: s
 function HoverCard({ view, onCard, onSpace }: { view: GameView; onCard: (id: string) => void; onSpace: (id: string) => void }) {
   const cur = hoverCard.value;
   useEffect(() => {
+    cardHover.active = () => !!hoverCard.value;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      if (e.key === 'Escape' && pinnedHover.value) { e.stopPropagation(); pinnedHover.value = null; return; }
-      if (e.key !== 'x' && e.key !== 'X') return;
+      if ((e.key !== 'x' && e.key !== 'X') || e.defaultPrevented) return;
       const h = hoverCard.value;
-      if (h || pinnedHover.value) e.preventDefault();
-      if (h) {
-        // 版图格子：直接摊开格子详情（能点格上的牌），其余钉在原地
-        if (h.space) onSpace(h.id);
-        else pinnedHover.value = h;
-        hoverCard.value = null;
-      } else if (pinnedHover.value) pinnedHover.value = null;
+      if (!h) return;
+      e.preventDefault();
+      // 版图格子：直接摊开格子详情（能点格上的牌），其余钉成新的一层
+      if (h.space) onSpace(h.id);
+      else pushPin({ kind: 'card', h });
+      hoverCard.value = null;
     };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    return () => { cardHover.active = () => false; window.removeEventListener('keydown', onKey, true); };
   }, []);
   // 移开时淡出：最后一张多留一会儿（纸张展开强度 0 时直接消失）
   const gone = useLinger(cur, 190);
@@ -881,7 +881,7 @@ function HoverCard({ view, onCard, onSpace }: { view: GameView; onCard: (id: str
 }
 
 /** 钉住浮层的收起按钮：贴在浮层右上角（和 hoverBody 里各种浮层的摆放算法一致） */
-function pinXAt(h: NonNullable<typeof hoverCard.value>) {
+function pinXAt(h: CardPin) {
   let left: number, top: number;
   if (h.list) {
     const lw = Math.min(4, Math.max(1, h.list.length)) * 104 + 24;
@@ -900,13 +900,17 @@ function pinXAt(h: NonNullable<typeof hoverCard.value>) {
 
 /** 钉住的悬浮：能把鼠标移上去，里面的牌照常悬停预览、点开看大图 */
 function PinnedHover({ view, onCard }: { view: GameView; onCard: (id: string) => void }) {
-  const h = pinnedHover.value;
-  if (!h) return null;
+  const list = pins.value;
+  if (!list.some((p) => p.kind === 'card')) return null;
   return (
-    <div class="hover-pin" onClick={(e) => e.stopPropagation()}>
-      {hoverBody(h, view, onCard)}
-      <button type="button" class="hover-pin-x" title="收起（X 或 Esc）" style={pinXAt(h)} onClick={() => (pinnedHover.value = null)}>📌✕</button>
-    </div>
+    <>
+      {list.map((p, i) => p.kind === 'card' && (
+        <div key={p.seq} class="hover-pin" style={{ '--pz': String(60 + i * 2) } as Record<string, string>} onClick={(e) => e.stopPropagation()}>
+          {hoverBody(p.h, view, onCard)}
+          <button type="button" class="hover-pin-x" title="收起（X 或 Esc）" style={pinXAt(p.h)} onClick={() => dropPin(p.seq)}>📌✕</button>
+        </div>
+      ))}
+    </>
   );
 }
 
