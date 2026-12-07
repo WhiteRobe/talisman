@@ -257,6 +257,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
           <b>{p.name}</b>
           <TitleTag k={look.title} />
           {c && <i class={`pm-al al-${p.align}`} title={{ good: '善良', neutral: '中立', evil: '邪恶' }[p.align as string]}><Icon name={ALIGN_ICON[p.align as string] ?? 'neutral'} /></i>}
+          {c && where && <span class="pm-at" title={`在 ${where}`}>{where}</span>}
         </div>
         {c ? (
           <>
@@ -278,7 +279,6 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
                 <Icon name="bag" />{lim.cap > 12 ? <b>{lim.load}</b> : <Pips n={lim.load} max={lim.cap} kind="bag" />}{p.followers.length > 0 && <b class="pm-fol">♞{p.followers.length}</b>}
               </span>
               <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} data-stat="spells" data-seat={p.seat} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术扣着放，看不到内容。' : '还没有法术。'}`))}><Icon name="spell" /><b>{p.spellCount}<small>/{lim.spells}</small></b></span>
-              <span class="pm-where" title={where}><Icon name="location" />{where}</span>
             </div>
           </>
         ) : <div class="pm-where">{p.out ? '已出局' : view.phase === 'setup' ? '正在选角色' : '阵亡，等待新角色'}</div>}

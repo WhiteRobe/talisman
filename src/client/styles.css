@@ -3119,3 +3119,5 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 @keyframes fh-breathe { 50% { box-shadow: 0 4px 18px #000a, 0 0 14px #e8b83099, inset 0 1px 0 #fff8; transform: translateY(-1px); } }
 .herald .fh-cta { padding: 3px 10px; font-size: 12px; }
 .herald .fh-cta kbd { display: none; }
+.fx-hold.anchored { position: fixed; bottom: auto; transform: translateX(-50%); z-index: 50; }
+.pm-at { margin-left: auto; min-width: 0; flex: 0 1 auto; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }

@@ -791,6 +791,20 @@ const HOLD_TITLE = '与你有关的结算：点击、空格、回车或 Esc 继�
 function HoldMark({ mode, session }: { mode: HoldMine; session: GameSession }) {
   const bar = useRef<HTMLElement>(null);
   const [now, setNow] = useState(Date.now());
+  // 停住时贴着正在看的东西放：抽到的牌正下方、木碗下方的结果条下面；找不到（战斗等）就留在底部正中
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = document.querySelector('.tfx-layer .tfx-draw') ?? document.querySelector('.fx .tdice-label') ?? document.querySelector('.fx .tfx-draw');
+      const r = el?.getBoundingClientRect();
+      if (!r || !r.width) return setAt(null);
+      setAt({ left: r.left + r.width / 2, top: Math.min(r.bottom + 14, window.innerHeight - 56) });
+    };
+    place();
+    const t = setTimeout(place, 120);
+    window.addEventListener('resize', place);
+    return () => { clearTimeout(t); window.removeEventListener('resize', place); };
+  }, []);
   useEffect(() => {
     if (mode === 'click' || !bar.current) return;
     const a = bar.current.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: mode * 1000, fill: 'forwards' });
@@ -805,7 +819,8 @@ function HoldMark({ mode, session }: { mode: HoldMine; session: GameSession }) {
   }, [!!dl]);
   const left = dl ? Math.max(0, Math.ceil((dl - now) / 1000)) : null;
   return (
-    <div class={`fx-hold ${mode === 'click' ? 'click' : 'auto'}`} title={HOLD_TITLE} aria-label="继续">
+    <div class={`fx-hold ${mode === 'click' ? 'click' : 'auto'} ${at ? 'anchored' : ''}`} title={HOLD_TITLE} aria-label="继续"
+      style={at ? { left: `${at.left}px`, top: `${at.top}px` } : undefined}>
       {mode === 'click'
         ? <span class="fh-cta"><i class="fh-arrow" aria-hidden="true">▶</i>点一下继续<kbd>空格</kbd></span>
         : <i class="fh-bar" ref={bar} />}
