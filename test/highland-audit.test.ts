@@ -62,7 +62,7 @@ function setChar(p: Player, id: string, space = 'o1') {
   Object.assign(p, { char: id, out: false, space, objects: [], followers: [], spells: [], trophies: [], str: 0, craft: 0, lives: 4, fate: 0, dark: 0, gold: 0, toad: 0, miss: 0, rewards: [], quest: null, enslaved: false, inner: null, cast: 0, castMax: 3 });
 }
 
-const hlHook = () => REG.hooks.find((h) => h.moreDests)!;
+const hlHook = () => REG.hooks.find((h) => h.moreDests && h.mayDrawMore)!;
 
 describe('高地核对：事件', () => {
   it('隐秘裂隙：坐骑按“被杀死”结算，女武神可以复活', () => {

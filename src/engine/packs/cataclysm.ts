@@ -2586,7 +2586,8 @@ function* scavengeFirst(g: Game, p: Player): Gen {
 function* scavengerHide(g: Game, p: Player): Gen {
   const hidden = p.objects.find((o) => o.pouched && String(o.uid) === String(g.s.ext[`hid${p.seat}`]));
   const best = (hidden ? itemValue(g, p, hidden) : 0);
-  const list = p.objects.filter((o) => !o.pouched && itemValue(g, p, o) > best);
+  // 哪件都可以藏（之前只列出比现在藏着的更值钱的，玩家想换成别的也换不了）；估值低的交给“有意义时询问”自动跳过
+  const list = p.objects.filter((o) => !o.pouched);
   if (!list.length) return;
   const v = yield* g.ask(p.seat, 'choice', `拾荒者：要不要把一件物品藏到角色卡上？${hidden ? `（换下【${cardName(hidden.id)}】）` : ''}`, [
     { v: 'no', label: '不换', rate: 0 },
