@@ -111,7 +111,7 @@ export function* turn(g: Game, p: Player): Gen {
 }
 
 
-function* endOfTurn(g: Game, p: Player): Gen {
+export function* endOfTurn(g: Game, p: Player): Gen {
   const s = g.s;
   // 战利品兑换
   for (const kind of ['str', 'craft'] as const) {

@@ -16,7 +16,7 @@ import { REG, register } from '../registry';
 import { banned, enemyValue, fightCreature, foeRule, type Foe } from '../combat';
 import { drawCards, itemValue, keepTrophy, resolveCards } from '../encounter';
 import { missTurn, relocate } from '../effects';
-import { afterCross, crossRiver, destinations, pickSpace, regionSpaces } from '../turn';
+import { afterCross, barriers, crossRiver, destinations, mustStop, pickSpace, regionSpaces, type Dest } from '../turn';
 import { castFromMenu } from '../spells';
 
 type Side = 'light' | 'dark';
@@ -1498,6 +1498,7 @@ register({
       },
       *turnStart(g, p) {
         if (!on(g)) return;
+        scoutReturn(g);
         // 离开区域后路途作废（漫游癖下所有角落版图都算）
         if (p.path && !inPathRegion(g, p.space)) {
           dropPath(g, p, '离开了区域');
@@ -1509,6 +1510,9 @@ register({
         if (hasObj(p, 'token_of_promise') && p.fate === 0) g.replenishFate(p, 1);
       },
       *afterMove(g, p) {
+        // 蛛网：有角色在上面结束移动就翻成爬蛛（之前要等回合结束才翻，这一回合在格上的掷骰蛛后改不了）
+        const webs0 = g.s.ext.webs as Record<string, string> | undefined;
+        if (on(g) && webs0?.[p.space] === 'web') webs0[p.space] = 'crawler';
         // 奥伯龙之弓（黑暗面）：移动之后可以花 1 点黑暗命运，让所在格或 4 格以内的一名角色失去 1 条生命
         if (!on(g) || !hasObj(p, 'oberons_bow') || ownSide(p) !== 'dark' || spendDark(p) <= 0 || !magicUsable(g.s, {}, p)) return;
         const qs = bowTargets(g, p);
@@ -1533,15 +1537,15 @@ register({
         // 蛛网：有角色在上面结束移动就翻成爬蛛
         const webs = g.s.ext.webs as Record<string, string> | undefined;
         if (webs?.[p.space] === 'web') webs[p.space] = 'crawler';
-        if (p.path && !inPathRegion(g, p.space)) {
-          dropPath(g, p, '离开了区域');
-          yield* g.fixObjects(p);
-        }
-        // 古橡：在树林或森林结束回合时恢复 1 条生命或 1 点命运
-        if (isChar(p, 'ancient_oak') && alive(p) && ['woods', 'forest'].includes(SPACE[p.space].kind) && (p.lives < lifeValue(p) || p.fate < fateValue(p))) {
+        // 古橡：在树林或森林结束回合时恢复 1 条生命或 1 点命运（之前误放在回合开始）
+        if (isChar(p, 'ancient_oak') && alive(p) && g.s.active === p.seat && ['woods', 'forest'].includes(SPACE[p.space].kind) && (p.lives < lifeValue(p) || p.fate < fateValue(p))) {
           const v = p.lives < lifeValue(p) && p.fate < fateValue(p) ? yield* g.ask(p.seat, 'choice', '古橡扎根林中：恢复哪一项？', [{ v: 'life', label: '1 条生命', rate: 0.6 }, { v: 'fate', label: '1 点命运', rate: 0.3 }]) : p.lives < lifeValue(p) ? 'life' : 'fate';
           if (v === 'life') g.heal(p, 1);
           else g.replenishFate(p, 1);
+        }
+        if (p.path && !inPathRegion(g, p.space)) {
+          dropPath(g, p, '离开了区域');
+          yield* g.fixObjects(p);
         }
       },
       *moveOverride(g, p) {
@@ -1826,7 +1830,6 @@ register({
         if (hasDestiny(g, p, 'the_champion') && spendLight(p) > 0 && !tags.includes('champion')) opts.push({ v: 'wl:champion', label: '勇者：花 1 点光明命运，多掷 1 颗骰加到攻击上', rate: 0.3 });
         if (vs && 'seat' in vs && hasDestiny(g, p, 'the_dreaded') && spendDark(p) > 0 && !darkBlocked(g, p) && !tags.includes('dreaded')) opts.push({ v: 'wl:dreaded', label: `骇人者：花 1 点黑暗命运，让 ${(vs as Player).name} 先失去 1 条生命`, rate: 0.4 });
         if (!psychic && isChar(p, 'leywalker') && p.spells.length && !tags.includes('ley')) opts.push({ v: 'wl:ley', label: '弃掉 1 个法术，这场战斗用智力代替力量', rate: craft(g.s, p) > strength(g.s, p, { battle: true }) ? 0.5 : -0.5 });
-        if (isChar(p, 'totem_warrior') && (p.tokens?.totem ?? 0) > 0 && !tags.includes('totem')) opts.push({ v: 'wl:totem', label: `弃掉 1 个图腾之灵，攻击 +1（剩 ${p.tokens!.totem}）`, rate: 0.2 });
         if (foe && !foe.inner && p.path === 'secret_path' && foe.value >= 5) opts.push({ v: 'wl:secret', label: '隐秘之途：回避它', rate: 0.2 });
         return opts;
       },
@@ -1850,14 +1853,19 @@ register({
             g.discard(s);
             return { extra: craft(g.s, p) - strength(g.s, p) };
           }
-          case 'wl:totem':
-            tags.push('totem');
-            p.tokens!.totem--;
-            return { extra: 1 };
           case 'wl:secret':
             return { evade: true };
         }
         return null;
+      },
+      // 图腾战士：战斗或灵能战斗掷骰之后，可以弃掉 1 个图腾之灵让攻击点数 +1（之前放在掷骰前的准备里）
+      *afterAttackRoll(g, p, mine, theirs) {
+        if (!isChar(p, 'totem_warrior') || (p.tokens?.totem ?? 0) <= 0 || mine > theirs) return 0;
+        const useful = mine + 1 >= theirs;
+        if (!(yield* g.yesNo(p.seat, `你 ${mine} 对 ${theirs}：要不要弃掉 1 个图腾之灵，攻击 +1？（剩 ${p.tokens!.totem} 个）`, '弃掉 +1', '不用', [useful ? 0.6 : -0.3, 0], { resp: { src: 'char:totem_warrior', stakes: useful ? 'key' : 'none' } }))) return 0;
+        p.tokens!.totem--;
+        g.log(`${p.name} 唤来图腾之灵：攻击 +1`, { seat: p.seat });
+        return 1;
       },
       fightBonus(g, p, psychic, vs) {
         if (!on(g) && !p.path) return 0;
@@ -1915,6 +1923,8 @@ register({
       },
       *afterDraw(g, p, drawn) {
         const st = g.s.spaces[p.space];
+        // 抽牌之前就在格上的牌（斥候只能标记这次抽到的牌）
+        const old = new Set(st.cards.filter((c) => !drawn.includes(c)).map((c) => c.uid));
         if (on(g)) {
           // 高贵者：有随从被抽出；智者：有事件被抽出 —— 恢复 1 点光明命运
           if (drawn.some((c) => CARD[c.id]?.type === 'follower')) for (const q of holders(g, 'the_noble')) topUp(g, q, 'light');
@@ -1950,14 +1960,16 @@ register({
           }
         }
         // 斥候：给抽到的敌人 / 怪客 / 地点放隐秘小径标记，再多抽 1 张
+        scoutReturn(g);
         if (!isChar(p, 'scout') || (p.tokens?.hidden ?? 0) <= 0) return;
-        const cands = st.cards.filter((c) => c.hiddenBy === undefined && ['enemy', 'stranger', 'place'].includes(CARD[c.id]?.type));
+        const cands = st.cards.filter((c) => !old.has(c.uid) && c.hiddenBy === undefined && ['enemy', 'stranger', 'place'].includes(CARD[c.id]?.type));
         if (!cands.length) return;
         const v = yield* g.ask(p.seat, 'choice', '斥候：要不要在一张牌上放隐秘小径标记？（不遭遇它，再多抽 1 张）', [{ v: 'none', label: '不放', rate: 0 }, ...cands.map((c) => ({ v: String(c.uid), label: `标记【${cardName(c.id)}】`, rate: CARD[c.id].type === 'enemy' ? 0.5 : -0.2 }))], { resp: { def: 'none', src: 'char:scout' } });
         const c = cands.find((x) => String(x.uid) === v);
         if (!c) return;
         c.hiddenBy = p.seat;
         p.tokens!.hidden--;
+        ((g.s.ext[`scoutHid${p.seat}`] ??= {}) as Record<string, string>)[String(c.uid)] = p.space;
         const extra = yield* g.drawCard(p);
         if (extra) {
           st.cards.push(extra);
@@ -2037,6 +2049,16 @@ register({
         } finally {
           p.followers = p.followers.filter((x) => x !== f);
         }
+      },
+      // 蛛后：进入有蛛网的格子时可以立即结束移动（别人是必须停下，见 mustStop）
+      moreDests(g, p, steps) {
+        const webs = (g.s.ext.webs ?? {}) as Record<string, string>;
+        if (!isChar(p, 'spider_queen') || steps <= 1 || !Object.values(webs).includes('web')) return [];
+        const out: Dest[] = [];
+        for (let k = 1; k < steps; k++) {
+          for (const d of destinations(p.space, k, false, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!d.portal && webs[d.space] === 'web') out.push(d);
+        }
+        return out;
       },
       mustStop(g, p) {
         // 别人的蛛网、织网蛛：进入就必须停下
@@ -2245,3 +2267,26 @@ const CHAR_START = (p: Player) => (p.char ? CHARACTER[p.char].start : p.space);
 const REG_ENDINGS = () => REG.ending;
 
 export { inWoodland, fbSide };
+
+/**
+ * 斥候的隐秘小径标记：放了标记的牌离开那一格（被弃掉、被移走、被拿走），标记回到斥候的角色卡；
+ * 斥候阵亡换了角色，他留下的标记全部撤掉（那些牌又能遭遇了）
+ */
+function scoutReturn(g: Game) {
+  for (const q of g.s.players) {
+    const key = `scoutHid${q.seat}`;
+    const map = g.s.ext[key] as Record<string, string> | undefined;
+    if (!map) continue;
+    const gone = !isChar(q, 'scout');
+    for (const [uid, sp] of Object.entries(map)) {
+      if (!gone && g.s.spaces[sp]?.cards.some((c) => String(c.uid) === uid && c.hiddenBy === q.seat)) continue;
+      delete map[uid];
+      for (const st of Object.values(g.s.spaces)) for (const c of st.cards) if (String(c.uid) === uid && c.hiddenBy === q.seat) delete c.hiddenBy;
+      for (const pl of g.s.players) for (const c of [...pl.objects, ...pl.followers, ...pl.trophies]) if (String(c.uid) === uid) delete c.hiddenBy;
+      if (gone) continue;
+      q.tokens = { ...q.tokens, hidden: (q.tokens?.hidden ?? 0) + 1 };
+      g.log(`隐秘小径标记回到了 ${q.name} 的角色卡上`, { seat: q.seat });
+    }
+    if (gone) delete g.s.ext[key];
+  }
+}
