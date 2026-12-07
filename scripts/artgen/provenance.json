@@ -9059,9 +9059,33 @@
   "by": "codex",
   "at": "2026-12-07T06:19:57.200Z"
  },
+ "ui/monsters/ifrit_emir": {
+  "by": "codex",
+  "at": "2026-12-07T13:08:25.372Z"
+ },
+ "ui/monsters/ifrit_envoy": {
+  "by": "codex",
+  "at": "2026-12-07T13:08:38.551Z"
+ },
+ "ui/monsters/ifrit_shapeshifter": {
+  "by": "codex",
+  "at": "2026-12-07T13:08:29.498Z"
+ },
+ "ui/monsters/ifrit_sheikh": {
+  "by": "codex",
+  "at": "2026-12-07T13:08:21.224Z"
+ },
+ "ui/monsters/ifrit_sorceress": {
+  "by": "codex",
+  "at": "2026-12-07T13:08:34.590Z"
+ },
  "ui/monsters/ifrit_sultan": {
   "by": "codex",
   "at": "2026-12-07T10:24:16.804Z"
+ },
+ "ui/monsters/ifrit_sultana": {
+  "by": "codex",
+  "at": "2026-12-07T13:08:17.274Z"
  },
  "ui/monsters/infernal_legion": {
   "by": "codex",
