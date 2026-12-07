@@ -71,7 +71,7 @@ const foeOf = (g: Game, id: string, psychic = false): Foe => {
   return { name: id, value: 4, psychic, cards: [c], rule: REG.enemy[id] };
 };
 const spHook = () => REG.hooks.find((h) => h.canAttack)!;
-const hlHook = () => REG.hooks.find((h) => h.moreDests)!;
+const hlHook = () => REG.hooks.find((h) => h.moreDests && h.mayDrawMore)!;
 
 describe('圣池：任务奖励与命运', () => {
   it('亡者之运：牌上 4 点命运可以代替支付，用完弃掉', () => {

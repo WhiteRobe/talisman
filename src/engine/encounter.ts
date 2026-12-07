@@ -488,8 +488,12 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
       g.discard(c, p);
       continue;
     }
-    if (er?.onKill) yield* er.onKill(g, p, c);
-    else if (er?.noTrophy) g.discard(c, p);
+    if (er?.onKill) {
+      // 扩展敌人自己结算击杀（很多是直接收进战利品）：收进战利品了就照样问食尸鬼 / 食人魔酋长要不要复活 / 收服
+      offered.delete(c);
+      yield* er.onKill(g, p, c);
+      if (!offered.has(c) && p.trophies.includes(c)) yield* raiseKill(g, p, c, psychic);
+    } else if (er?.noTrophy) g.discard(c, p);
     else yield* keepTrophy(g, p, c, psychic);
   }
   delete g.s.ext.wandKill;
@@ -502,25 +506,43 @@ export function* fightGroup(g: Game, p: Player, group: CardInst[], psychic: bool
   for (const h of REG.hooks) if (h.afterKill) yield* h.afterKill(g, p, fighters, psychic);
 }
 
+/** 本次击杀已经问过复活 / 收服的敌人（扩展 onKill 里自己调了 keepTrophy 的，不再重复问） */
+const offered = new WeakSet<CardInst>();
+
 /** 杀死敌人后：留作战利品，或（食尸鬼）复活成随从 */
 export function* keepTrophy(g: Game, p: Player, c: CardInst, psychic: boolean): Gen {
   p.trophies.push(c);
-  if (!psychic && isChar(p, 'ogre_chieftain') && CARD[c.id].sub === 'monster'
-    && (yield* g.yesNo(p.seat, `收服${cardName(c.id)}当随从（一次战斗中 +${enemyValue(c)}），还是留作战利品？`, '收服', '战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2], { resp: { src: 'char:ogre_chieftain' } }))) {
-    p.trophies = p.trophies.filter((x) => x !== c);
-    c.bound = 'str';
-    p.followers.push(c);
-    g.log(`${p.name} 收服了${cardName(c.id)}`, { seat: p.seat, card: c.id });
+  yield* raiseKill(g, p, c, psychic);
+}
+
+/**
+ * 刚收进战利品的敌人：食人魔酋长可以收服怪物、食尸鬼可以复活（都只限战斗，不含灵能战斗）。
+ * 估值：一次性助战 +力量，比 1/7 点力量的战利品值钱；身边已经攒了几名的，再要就没那么值了。
+ * 两边的估值不能差太多：响应询问在“有意义时询问”档会把明显不划算的一方自动跳过（之前复活的估值是 0、战利品 0.2，
+ * 力量 4 以下的敌人从来不问，直接收成战利品）
+ */
+function* raiseKill(g: Game, p: Player, c: CardInst, psychic: boolean): Gen {
+  offered.add(c);
+  if (psychic || !p.trophies.includes(c)) return;
+  const v = enemyValue(c);
+  const keepRate = 0.15 + 0.03 * v;
+  if (isChar(p, 'ogre_chieftain') && CARD[c.id].sub === 'monster') {
+    const held = p.followers.filter((f) => f.bound === 'str').length;
+    if (yield* g.yesNo(p.seat, `收服${cardName(c.id)}当随从（一次战斗中 +${v}），还是留作战利品？`, '收服', '战利品', [0.3 + 0.05 * v - 0.05 * held, keepRate], { resp: { src: 'char:ogre_chieftain' } })) {
+      p.trophies = p.trophies.filter((x) => x !== c);
+      c.bound = 'str';
+      p.followers.push(c);
+      g.log(`${p.name} 收服了${cardName(c.id)}`, { seat: p.seat, card: c.id });
+    }
     return;
   }
-  if (!psychic && isChar(p, 'ghoul')) {
-    const raise = yield* g.yesNo(p.seat, `把${cardName(c.id)}复活成随从（以后可以在一场战斗里 +${enemyValue(c)}），还是留作战利品？`, '复活为随从', '留作战利品', [enemyValue(c) >= 4 ? 0.4 : 0, 0.2], { resp: { src: 'char:ghoul' } });
-    if (raise) {
+  if (isChar(p, 'ghoul')) {
+    const held = p.followers.filter((f) => f.raised).length;
+    if (yield* g.yesNo(p.seat, `把${cardName(c.id)}复活成随从（以后可以在一场战斗里 +${v}），还是留作战利品？`, '复活为随从', '留作战利品', [0.3 + 0.05 * v - 0.1 * held, keepRate], { resp: { src: 'char:ghoul' } })) {
       c.raised = true;
       p.trophies = p.trophies.filter((x) => x !== c);
       p.followers.push(c);
       g.log(`${p.name} 复活了${cardName(c.id)}`, { seat: p.seat, card: c.id });
-      return;
     }
   }
 }
@@ -934,17 +956,38 @@ export function* thiefFreebie(g: Game, p: Player): Gen {
 export function* shop(g: Game, p: Player, list: [string, number][], who: string, thiefFree = true): Gen {
   const s = g.s;
   let freebie = thiefFree && isChar(p, 'thief');
+  // 飞贼：可以改为行窃（每次拜访一次）：骰 + 价格 ≤ 智力就免费拿走，否则失去下一回合并弃掉它
+  let burgle = isChar(p, 'cat_burglar');
   for (;;) {
     const opts: Option[] = [];
+    const cr = craft(s, p);
     for (const [id, price] of list) {
       if (!s.purchase[id]) continue;
       if (freebie) opts.push({ v: 'free:' + id, label: `免费拿【${cardName(id)}】（盗贼）`, rate: itemValue(g, p, { uid: 0, id }) });
       if (p.gold >= price) opts.push({ v: id, label: `买【${cardName(id)}】（${price} 金币）`, rate: itemValue(g, p, { uid: 0, id }) - price * 0.15 });
+      if (burgle && canOwn(p, id)) opts.push({ v: 'steal:' + id, label: `行窃【${cardName(id)}】（骰 + ${price} ≤ 智力 ${cr}）`, rate: (cr - price - 3.5) / 3 });
     }
     if (!opts.length) return;
     opts.push({ v: 'done', label: '不买了', rate: 0 });
     const v = yield* g.ask(p.seat, 'buy', `${who}`, opts);
     if (v === 'done') return;
+    if (v.startsWith('steal:')) {
+      burgle = false;
+      const id = v.slice(6);
+      const price = list.find((x) => x[0] === id)![1];
+      const [d] = yield* g.roll(p, 1, `行窃【${cardName(id)}】（价格 ${price}）`, { rate: (x) => (x[0] + price <= cr ? 1 : -1) });
+      const c = g.takePurchase(id);
+      if (!c) continue;
+      if (d + price <= cr) {
+        g.log(`${p.name} 神不知鬼不觉地偷走了【${cardName(id)}】`, { kind: 'gain', seat: p.seat });
+        yield* g.give(p, c);
+        continue;
+      }
+      g.log(`${p.name} 行窃失手，失去下一回合`, { kind: 'loss', seat: p.seat });
+      g.discard(c);
+      p.miss++;
+      throw new EndTurn('行窃失手');
+    }
     const free = v.startsWith('free:');
     const id = free ? v.slice(5) : v;
     const c = g.takePurchase(id);
@@ -1225,7 +1268,7 @@ export function* questCheck(g: Game, p: Player): Gen {
 // 内域
 // =====================================================================
 
-function* innerSpace(g: Game, p: Player, kind: string): Gen {
+export function* innerSpace(g: Game, p: Player, kind: string): Gen {
   const s = g.s;
   const st = p.inner ?? (p.inner = { done: false });
   const hermit = s.spaces[p.space].cards.find((c) => c.id === 'hermit');

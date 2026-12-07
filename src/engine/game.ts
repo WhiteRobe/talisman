@@ -3,7 +3,7 @@
 import { CARD, CARDS, CATACLYSM_FROM_BASE, CATACLYSM_SPACES, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, bound, canOwn, capacity, charDef, darkFate, fateBlocked, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, isTalismanId, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
+  alive, bound, canOwn, capacity, charDef, darkFate, fateBlocked, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, isTalismanId, kindOf, lifeValue, magicUsable, noArmourChar, spaceAt, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player, RespondIn } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -50,8 +50,16 @@ export function rerollStakes(p: Player, mine: number, theirs: number, base: numb
  * 7：生魂替身（W22）全部接入：被要求失去命运 / 力量 / 智力、弃掉（含被杀死、焚毁）物品 / 随从 / 法术时，持有替身的角色多一次
  *    “弃掉替身免掉这次”的询问；失去生命时弃替身改为免掉这次还没抵掉的全部生命（原来只免 1 条）。只有持有生魂替身的对局受影响：
  *    没有替身时不多出任何决策、不多动随机数，v6 存档照常回放；持有替身的 v6 存档回放到这些位置会错位。
+ * 8：69 名角色逐条核对能力（test/char-abilities-*.test.ts）后的修正，只影响用到这些角色的对局：
+ *    食尸鬼 / 食人魔酋长杀死“自己结算击杀”的扩展敌人后也问复活 / 收服（多一次询问）；飞贼在基础版商店（铁匠、集市、集市日、货郎……）
+ *    多出“行窃”选项；酒馆女侍掷骰移动可以停在途中有角色的格子、2 人以上时问先给谁倒酒；古橡的林中恢复从回合开始挪到回合结束；
+ *    斥候只能标记刚抽到的牌、标记的牌离开那一格后标记收回；蛛后可以自愿停在蛛网上，有人停下就翻成爬蛛（不等回合结束）；
+ *    图腾战士 +1 从战斗前的准备挪到掷攻击骰之后；盗墓贼在墓地弃掉的 7 张放到弃牌堆底（冒险弃牌堆顺序变了）；
+ *    武僧 / 牛头人 / 古橡不再掷信仰之盾、护法头盔、镜盾、全身板甲（少掷骰）；工匠的自动随从盔甲照常掷骰（多掷骰）；
+ *    拾荒者回合结束藏物品时列出全部物品（之前只列比藏着的更值钱的）。
+ *    同样没有按版本号分支：没有这些角色的 v7 存档照常回放，有的回放到这些位置会错位。
  */
-export const ENGINE_VERSION = 7;
+export const ENGINE_VERSION = 8;
 
 /** 结束当前角色的回合 */
 export class EndTurn {
@@ -843,7 +851,7 @@ export class Game {
     for (let i = 0; i < n && alive(p); i++) {
       // 每次失去生命只能用一件盔甲掷骰
       let armourTried = false;
-      if (opts.armour && n === 1 && !isChar(p, 'monk') && !isChar(p, 'minotaur')) {
+      if (opts.armour && n === 1 && !noArmourChar(p)) {
         const best = bestArmour(this, p);
         if (best) {
           armourTried = true;
@@ -859,7 +867,7 @@ export class Game {
         }
       }
       // 护法头盔（6）/ 镜盾（5–6）：灵能战斗失败时的“盔甲”
-      if (opts.psychic && n === 1) {
+      if (opts.psychic && n === 1 && !noArmourChar(p)) {
         const ps = p.objects.find((o) => kindOf(o.id) === 'mirror_shield') ?? p.objects.find((o) => o.id === 'helm_of_warding');
         if (ps) {
           armourTried = true;
@@ -881,7 +889,7 @@ export class Game {
       }
       // 信仰之盾（盔甲）：战斗或灵能战斗落败要失去生命时掷 5–6 免伤；这次已用别的盔甲掷过骰就不能再用
       const faith = p.objects.find((o) => o.id === 'shield_of_faith');
-      if (opts.fight && !armourTried && faith && magicUsable(this.s, {}, p) && !noObj && !opts.rule?.noArmour && REG.hooks.every((h) => h.armourOk?.(this, p, faith) ?? true)) {
+      if (opts.fight && !armourTried && faith && !noArmourChar(p) && magicUsable(this.s, {}, p) && !noObj && !opts.rule?.noArmour && REG.hooks.every((h) => h.armourOk?.(this, p, faith) ?? true)) {
         const plus = (isChar(p, 'gladiator') ? 1 : 0) + (p.objects.some((o) => o.id === 'anointed_robe') ? 1 : 0);
         const [d] = yield* this.roll(p, 1, `信仰之盾抵挡${plus ? `（+${plus}）` : ''}`, { rate: (x) => (x[0] + plus >= 5 ? 1 : -1) });
         if (d + plus >= 5) {
@@ -1387,8 +1395,9 @@ export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 
 function bestArmour(g: Game, p: Player): CardInst | null {
   let best: CardInst | null = null;
-  if (isChar(p, 'ancient_oak')) return null;
-  for (const o of p.objects) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))
+  if (noArmourChar(p)) return null;
+  // 工匠的自动随从：盔甲照常可用
+  for (const o of [...p.objects, ...p.followers.filter((f) => f.auto)]) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))
     // 扩展：这件盔甲此刻不能用（黑龙：只能用魔法盔甲）
     && REG.hooks.every((h) => h.armourOk?.(g, p, o) ?? true)) best = o;
   return best;

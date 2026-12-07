@@ -111,7 +111,7 @@ export function* turn(g: Game, p: Player): Gen {
 }
 
 
-function* endOfTurn(g: Game, p: Player): Gen {
+export function* endOfTurn(g: Game, p: Player): Gen {
   const s = g.s;
   // 战利品兑换
   for (const kind of ['str', 'craft'] as const) {
@@ -716,7 +716,7 @@ function spaceHint(g: Game, p: Player, id: string): string {
   return parts.join(' · ');
 }
 
-function* openPortal(g: Game, p: Player): Gen<boolean> {
+export function* openPortal(g: Game, p: Player): Gen<boolean> {
   // 火焰之地：威能之门盖了地形牌时可以自由进入
   if ((g.s.ext.terrain as Record<string, string> | undefined)?.[PORTAL]) {
     g.moveTo(p, PLAIN, '穿过（已被地形覆盖的）威能之门');

@@ -4,6 +4,7 @@
 //      但 reactiveSpells 里列出的法术（通用时机放不出去）不算，必须另有写明 id 的测试；
 //   2. 测试源码里用 group('键') 取过的分组（见 helpers/plan.ts）：组内的牌算覆盖；
 //   3. 测试名里写明了（id）。
+// 角色能力：test/char-abilities-*.test.ts 里用（角色 id#能力下标）点名，每名角色的每条能力（abilities 数组下标）都要有。
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CARDS, CHARACTERS, PACKS } from '../src/data';
@@ -16,6 +17,8 @@ const dir = new URL('./', import.meta.url);
 const files = readdirSync(dir).filter((f) => /^(cards-.*|characters|endings)\.test\.ts$/.test(f));
 const src = Object.fromEntries(files.map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]));
 const all = Object.values(src).join('\n');
+const abilityFiles = readdirSync(dir).filter((f) => /^char-abilities-[a-z_]+\.test\.ts$/.test(f));
+const abilitySrc = abilityFiles.map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
 
 function covered(): Set<string> {
   const out = new Set<string>();
@@ -53,6 +56,16 @@ describe('覆盖率检查', () => {
     const missing = CHARACTERS.filter((c) => !text.includes(`（${c.id}）`)).map((c) => c.id);
     expect(missing).toEqual([]);
     expect(CHARACTERS.length).toBe(69);
+  });
+
+  it('每名角色的每条能力都有行为测试（测试名写明（id#下标））', () => {
+    const named = new Set([...abilitySrc.matchAll(/（([a-z_]+)#(\d+)）/g)].map((m) => `${m[1]}#${m[2]}`));
+    const want = CHARACTERS.flatMap((c) => c.abilities.map((_, i) => `${c.id}#${i}`));
+    expect(want.filter((k) => !named.has(k))).toEqual([]);
+    // 点名了不存在的能力（下标越界、id 拼错）也算错
+    expect([...named].filter((k) => !want.includes(k))).toEqual([]);
+    // 每个扩展的角色各有一个测试文件
+    for (const pack of new Set(CHARACTERS.map((c) => c.pack))) expect(abilityFiles, pack).toContain(`char-abilities-${pack}.test.ts`);
   });
 
   it('每个结局都有测试（测试名写明 id）', () => {
