@@ -25,6 +25,9 @@ interface MainItem {
   side?: preact.ComponentChildren;
 }
 
+
+declare const __APP_VERSION__: { n: string; hash: string; built: string } | undefined;
+const APP_VER = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : { n: 'dev', hash: '', built: '' };
 export function Home() {
   setMusicTrack('menu');
   const [saves, setSaves] = useState(listSaves());
@@ -156,7 +159,7 @@ export function Home() {
           ))}
         </nav>
 
-        <footer class="t-foot">非商业爱好者复刻 · Talisman © Games Workshop</footer>
+        <footer class="t-foot">非商业爱好者复刻 · Talisman © Games Workshop<span class="t-ver" title={`${APP_VER.hash} · ${APP_VER.built} 构建`}>v{APP_VER.n}</span></footer>
       </div>
 
       {drawer && <SavesDrawer saves={saves} refresh={refresh} io={io} setIo={setIo} onClose={() => setDrawer(false)} />}
