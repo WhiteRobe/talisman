@@ -132,7 +132,7 @@ function* prepare(g: Game, p: Player, psychic: boolean, ctx: FightCtx, vsName: s
       }
       if (hasObj(p, 'potion_of_strength') && magicUsable(s, ctx, p) && p.potion === 0 && !noObj) opts.push({ v: 'potion', label: '喝下力量药水（本回合力量 +2）', rate: 0.1 });
       if (hasFol(p, 'mercenary') && p.gold >= 1 && p.mercTurn !== s.turn && !noFol) opts.push({ v: 'merc', label: '付 1 金币让雇佣兵参战（+3）', rate: 0.1 });
-      if (!prep.used.length && !noFol) for (const f of p.followers.filter((x) => x.raised)) opts.push({ v: 'raised:' + f.uid, label: `派出${cardName(f.id)}助战（+${CARD[f.id].str}，战后离去）`, rate: 0 });
+      if (!prep.used.some((x) => x.raised) && !noFol) for (const f of p.followers.filter((x) => x.raised)) opts.push({ v: 'raised:' + f.uid, label: `派出${cardName(f.id)}助战（+${CARD[f.id].str}，战后离去）`, rate: 0 });
     }
     // 奴役 / 收服的随从：同一场可以全部派上，战后离去
     const bound = noFol ? [] : p.followers.filter((x) => x.bound === (psychic ? 'craft' : 'str') && !prep.used.includes(x));
