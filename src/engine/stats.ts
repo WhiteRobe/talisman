@@ -414,3 +414,6 @@ export function mayNotRoll(p: Player, kind: string): boolean {
   if (kind === 'forest') return isChar(p, 'elf') || isChar(p, 'scout') || isChar(p, 'leprechaun') || hasFol(p, 'guide') || hasFol(p, 'pixie');
   return false;
 }
+
+/** 把牌收入囊中的说法：物品“拿走”，随从“带走” */
+export const takeWord = (id: string) => (CARD[id]?.type === 'follower' ? '带走' : '拿走');

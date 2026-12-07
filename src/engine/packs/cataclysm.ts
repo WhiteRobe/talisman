@@ -9,6 +9,7 @@ import {
 import { EndTurn, GameOver, Moved, type AdvDeck, type Game, type Gen, canCastNow, cardName, cardWorth, castSpell, craftLoss, lifeStakes, lossWorth, pickWorth, spaceName, strLoss, takeReflected } from '../game';
 import {
   alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spaceAt, spellImmune, spellLimit, strength, weaponBonus,
+  takeWord,
 } from '../stats';
 import type { CardInst, Option, Player, Respond } from '../types';
 import { REG, register } from '../registry';
@@ -2573,7 +2574,7 @@ function* scavengeFirst(g: Game, p: Player): Gen {
   for (;;) {
     const items = st.cards.filter((c) => c.hiddenBy === undefined && ['object', 'magic'].includes(CARD[c.id]?.type) && !p.ditched.includes(c.uid) && !c.jailed && canOwn(p, c.id));
     if (!items.length) return;
-    const v = yield* g.ask(p.seat, 'take', '拾荒者：物品当作编号 1 先处理，先拿哪件？', [...items.map((c) => ({ v: String(c.uid), label: `拿走【${cardName(c.id)}】`, rate: itemValue(g, p, c) })), { v: 'done', label: '先不拿', rate: 0 }], { spaces: [p.space], resp: { def: 'done', src: 'char:scavenger' } });
+    const v = yield* g.ask(p.seat, 'take', '拾荒者：物品当作编号 1 先处理，先拿哪件？', [...items.map((c) => ({ v: String(c.uid), label: `${takeWord(c.id)}【${cardName(c.id)}】`, rate: itemValue(g, p, c) })), { v: 'done', label: '先不拿', rate: 0 }], { spaces: [p.space], resp: { def: 'done', src: 'char:scavenger' } });
     const c = items.find((x) => String(x.uid) === v);
     if (!c) return;
     removeAt(g, p.space, c);

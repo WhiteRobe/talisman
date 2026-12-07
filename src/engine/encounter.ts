@@ -3,6 +3,7 @@ import { CARD, OUTER, MIDDLE, SPACE } from '../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, lifeStakes, cardWorth, pickWorth, castSpell, cardName, charName as charNameOf, spaceName } from './game';
 import {
   spaceAt, alive, canOwn, capacity, isCursed, objectLoad, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, mayNotRoll, regionOf, spellLimit, strength,
+  takeWord,
 } from './stats';
 import type { CardInst, Option, Player, Quest } from './types';
 import { encounterCharacter, enemyValue, fightCreature, type FightCtx } from './combat';
@@ -575,7 +576,7 @@ export function* pickup(g: Game, p: Player): Gen {
       if ((kindOf(c.id) === 'mercenary' || c.id === 'porter' || c.id === 'mendicant') && p.gold < 1) continue;
       if (CARD[c.id].type === 'follower' && hasFol(p, 'cursed_by_a_hag')) continue;
       if (c.id === 'familiar' && p.lives <= 1) continue;
-      const label = kindOf(c.id) === 'mercenary' || c.id === 'porter' || c.id === 'mendicant' ? `付 1 金币雇佣【${cardName(c.id)}】` : c.id === 'familiar' ? '失去 1 条生命收下【魔宠】' : `拿走【${cardName(c.id)}】`;
+      const label = kindOf(c.id) === 'mercenary' || c.id === 'porter' || c.id === 'mendicant' ? `付 1 金币雇佣【${cardName(c.id)}】` : c.id === 'familiar' ? '失去 1 条生命带走【魔宠】' : `${takeWord(c.id)}【${cardName(c.id)}】`;
       opts.push({ v: String(c.uid), label, rate: itemValue(g, p, c) });
     }
     // 扩展：军阀征召随从

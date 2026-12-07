@@ -785,7 +785,7 @@ const big = (h: Herald) => fxLevel('cinematic') > 0 && (h.icon === '☠' || h.ic
 const HOLD_TITLE = '与你有关的结算：点击、空格、回车或 Esc 继续（⚙ 设置 → 游戏性 里可以改成自动消失）';
 
 /**
- * 停住的标记：点击模式是一个轻轻呼吸的 ⏎ 键帽；自动模式是一条按秒数缩短的细线（不受倍速影响，用 WAAPI 免得被全局倍速改速）。
+ * 停住的标记：点击模式是一枚写着“点一下继续”的金签；自动模式是一条按秒数缩短的细线（不受倍速影响，用 WAAPI 免得被全局倍速改速）。
  * 在线限时：轮到你做选择时旁边亮出剩余秒数（不到 20 秒变红；不到 HOLD_DEADLINE_MS 时 Board 自动继续）
  */
 function HoldMark({ mode, session }: { mode: HoldMine; session: GameSession }) {
@@ -806,7 +806,9 @@ function HoldMark({ mode, session }: { mode: HoldMine; session: GameSession }) {
   const left = dl ? Math.max(0, Math.ceil((dl - now) / 1000)) : null;
   return (
     <div class={`fx-hold ${mode === 'click' ? 'click' : 'auto'}`} title={HOLD_TITLE} aria-label="继续">
-      {mode === 'click' ? <kbd class="fh-key">⏎</kbd> : <i class="fh-bar" ref={bar} />}
+      {mode === 'click'
+        ? <span class="fh-cta"><i class="fh-arrow" aria-hidden="true">▶</i>点一下继续<kbd>空格</kbd></span>
+        : <i class="fh-bar" ref={bar} />}
       {left !== null && <span class={`fh-dl ${left < 20 ? 'low' : ''}`} title="限时：剩余秒数">⏱{left}</span>}
     </div>
   );

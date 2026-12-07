@@ -3,6 +3,7 @@ import { CARD, SPACE } from '../data';
 import { EndTurn, type Game, type Gen, afterFateReroll, canCastNow, castSpell, cardName, cardWorth, counterWindow, fateRerollGate, lifeStakes, rerollStakes } from './game';
 import {
   alive, darkFate, lightFate, spendDark, canEvadeIn, canOwn, charDef, protectedObj, craft, craftParts, craftValue, hasFol, hasObj, isChar, kindOf, magicUsable, regionOf, spaceAt, spellImmune, strength, strengthParts, weaponBonus, type StatPart,
+  takeWord,
 } from './stats';
 import type { CardInst, FightInfo, FightPart, OddsInfo, Option, Player } from './types';
 import { REG, type EnemyRule } from './registry';
@@ -1266,7 +1267,7 @@ function* claimReward(g: Game, win: Player, lose: Player, psychic: boolean, assa
       const dropped = st.cards.slice(before);
       for (;;) {
         const left = dropped.filter((c) => st.cards.includes(c) && !win.ditched.includes(c.uid) && canOwn(win, c.id) && !(CARD[c.id].type === 'follower' && hasFol(win, 'cursed_by_a_hag')));
-        const o: Option[] = left.map((c) => ({ v: String(c.uid), label: `拿走【${cardName(c.id)}】`, rate: 0.4 }));
+        const o: Option[] = left.map((c) => ({ v: String(c.uid), label: `${takeWord(c.id)}【${cardName(c.id)}】`, rate: 0.4 }));
         if (st.gold > 0) o.push({ v: 'gold', label: `拿走 ${st.gold} 金币`, rate: 0.5 });
         if (!o.length) break;
         o.push({ v: 'done', label: '拿完了', rate: 0 });

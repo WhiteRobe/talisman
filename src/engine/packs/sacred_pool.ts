@@ -3,6 +3,7 @@ import { CARD, CHARACTER, SACRED_POOL_ALIGNMENT_STR, SACRED_POOL_LIVERY_PRICES, 
 import { EndTurn, GameOver, Moved, type Game, type Gen, canCastNow, cardName, cardWorth, castSpell, lifeStakes, spaceName, takeReflected } from '../game';
 import {
   alive, charDef, craft, craftValue, darkFate, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, lightFate, magicUsable, regionOf, spaceAt, spellImmune, spellLimit, spendLight, strength,
+  takeWord,
 } from '../stats';
 import type { Alignment, CardInst, Option, Player } from '../types';
 import { ALIGN_ZH } from '../types';
@@ -132,7 +133,7 @@ function* drawUntil(g: Game, p: Player, type: string): Gen {
     g.log(`${p.name} 翻出了【${cardName(c.id)}】`, { kind: 'card', card: c.id });
     // 可以拿走它（不拿就没有奖励）。询问期间它先摆在弃牌堆顶，拿走时再取出（不让牌悬空）
     g.s.advDiscard.push(c.id);
-    const take = yield* g.yesNo(p.seat, `要不要拿走【${cardName(c.id)}】？（不拿就没有奖励）`, '拿走', '不要', [itemValue(g, p, c), 0], { card: c.id });
+    const take = yield* g.yesNo(p.seat, `要不要${takeWord(c.id)}【${cardName(c.id)}】？（不要就没有奖励）`, takeWord(c.id), '不要', [itemValue(g, p, c), 0], { card: c.id });
     const i = g.s.advDiscard.lastIndexOf(c.id);
     if (i >= 0) g.s.advDiscard.splice(i, 1);
     if (take) yield* g.give(p, c);
