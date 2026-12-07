@@ -21,6 +21,8 @@ export const hasObj = (p: Player, id: string) => has(p.objects, id);
 export const hasFol = (p: Player, id: string) => has(p.followers, id);
 
 export const charDef = (p: Player) => (p.char ? CHARACTER[p.char] : null);
+/** 不能使用任何盔甲的角色（武僧、牛头人、古橡）：盔甲、灵能战斗的盔甲（护法头盔、镜盾）、信仰之盾、全身板甲都不能用 */
+export const noArmourChar = (p: Player) => isChar(p, 'monk') || isChar(p, 'minotaur') || isChar(p, 'ancient_oak');
 /** 先驱者：受诅咒的物品 / 随从（必须拿取、不能抛弃） */
 export const isCursed = (id: string) => !!CARD[id]?.text.startsWith(CURSED);
 /** 灵体或亡灵 */

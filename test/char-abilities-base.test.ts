@@ -305,6 +305,14 @@ describe('武僧', () => {
     ok(drive(g, g.loseLife(p, 1, '战斗', { armour: true, fight: true }), sayYes));
     expect(p.lives, '头盔掷 6 也挡不住').toBe(3);
   });
+  it('信仰之盾也是盔甲：武僧同样不能用（monk#2）', () => {
+    const { g, p } = hero('monk', { packs: ['base', 'dungeon'] });
+    p.objects = [pull(g, 'shield_of_faith')];
+    p.fate = 0;
+    fixDice(g, [6]);
+    ok(drive(g, g.loseLife(p, 1, '战斗', { armour: true, fight: true }), sayYes));
+    expect(p.lives).toBe(3);
+  });
 });
 
 describe('牧师', () => {

@@ -5,7 +5,7 @@ import {
 } from '../../data';
 import { EndTurn, GameOver, Moved, type Game, type Gen, cardName, cardWorth, spaceName } from '../game';
 import {
-  alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, protectedObj, regionOf, spellLimit, strength,
+  alive, canOwn, craft, fateValue, hasFol, hasObj, isChar, kindOf, lifeValue, magicUsable, noArmourChar, protectedObj, regionOf, spellLimit, strength,
 } from '../stats';
 import type { Alignment, CardInst, Option, Player } from '../types';
 import { ALIGN_ZH } from '../types';
@@ -1576,7 +1576,7 @@ register({
         }
         // 全身板甲是盔甲：对手禁止用盔甲 / 物品时（龙亡灵、克雷尔）、只能用魔法盔甲时（黑龙）不能用
         const plate = p.objects.find((o) => kindOf(o.id) === 'full_plate');
-        if (result === 'lose' && !psychic && plate && !banned(foeRule(vs), 'armour') && REG.hooks.every((h) => h.armourOk?.(g, p, plate) ?? true)) {
+        if (result === 'lose' && !psychic && plate && !noArmourChar(p) && !banned(foeRule(vs), 'armour') && REG.hooks.every((h) => h.armourOk?.(g, p, plate) ?? true)) {
           const [d] = yield* g.roll(p, 1, '全身板甲', { rate: (x) => (x[0] >= 4 ? 1 : -1) });
           if (d >= 4) {
             g.log('全身板甲顶住了，这次算平手', { seat: p.seat });

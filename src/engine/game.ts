@@ -3,7 +3,7 @@
 import { CARD, CARDS, CATACLYSM_FROM_BASE, CATACLYSM_SPACES, CHARACTER, CHARACTERS, SPACE, SPACES } from '../data';
 import { nextRandom, randInt, shuffle } from './rng';
 import {
-  alive, bound, canOwn, capacity, charDef, darkFate, fateBlocked, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, isTalismanId, kindOf, lifeValue, magicUsable, spaceAt, spellLimit, strength,
+  alive, bound, canOwn, capacity, charDef, darkFate, fateBlocked, lightFate, spendLight, spendDark, destiniesOf, objectLoad, protectedObj, craft, fateValue, hasAmulet, hasFol, isChar, isCursed, isTalismanId, kindOf, lifeValue, magicUsable, noArmourChar, spaceAt, spellLimit, strength,
 } from './stats';
 import type { CardInst, Choice, Decision, DecisionTag, GameSetup, GameState, LogEntry, Option, Player, RespondIn } from './types';
 import { ALIGN_ZH, DEFAULT_OPTIONS, type Alignment } from './types';
@@ -843,7 +843,7 @@ export class Game {
     for (let i = 0; i < n && alive(p); i++) {
       // 每次失去生命只能用一件盔甲掷骰
       let armourTried = false;
-      if (opts.armour && n === 1 && !isChar(p, 'monk') && !isChar(p, 'minotaur')) {
+      if (opts.armour && n === 1 && !noArmourChar(p)) {
         const best = bestArmour(this, p);
         if (best) {
           armourTried = true;
@@ -859,7 +859,7 @@ export class Game {
         }
       }
       // 护法头盔（6）/ 镜盾（5–6）：灵能战斗失败时的“盔甲”
-      if (opts.psychic && n === 1) {
+      if (opts.psychic && n === 1 && !noArmourChar(p)) {
         const ps = p.objects.find((o) => kindOf(o.id) === 'mirror_shield') ?? p.objects.find((o) => o.id === 'helm_of_warding');
         if (ps) {
           armourTried = true;
@@ -881,7 +881,7 @@ export class Game {
       }
       // 信仰之盾（盔甲）：战斗或灵能战斗落败要失去生命时掷 5–6 免伤；这次已用别的盔甲掷过骰就不能再用
       const faith = p.objects.find((o) => o.id === 'shield_of_faith');
-      if (opts.fight && !armourTried && faith && magicUsable(this.s, {}, p) && !noObj && !opts.rule?.noArmour && REG.hooks.every((h) => h.armourOk?.(this, p, faith) ?? true)) {
+      if (opts.fight && !armourTried && faith && !noArmourChar(p) && magicUsable(this.s, {}, p) && !noObj && !opts.rule?.noArmour && REG.hooks.every((h) => h.armourOk?.(this, p, faith) ?? true)) {
         const plus = (isChar(p, 'gladiator') ? 1 : 0) + (p.objects.some((o) => o.id === 'anointed_robe') ? 1 : 0);
         const [d] = yield* this.roll(p, 1, `信仰之盾抵挡${plus ? `（+${plus}）` : ''}`, { rate: (x) => (x[0] + plus >= 5 ? 1 : -1) });
         if (d + plus >= 5) {
@@ -1387,7 +1387,7 @@ export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 
 function bestArmour(g: Game, p: Player): CardInst | null {
   let best: CardInst | null = null;
-  if (isChar(p, 'ancient_oak')) return null;
+  if (noArmourChar(p)) return null;
   // 工匠的自动随从：盔甲照常可用
   for (const o of [...p.objects, ...p.followers.filter((f) => f.auto)]) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))
     // 扩展：这件盔甲此刻不能用（黑龙：只能用魔法盔甲）

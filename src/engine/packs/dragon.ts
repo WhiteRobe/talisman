@@ -211,7 +211,7 @@ function* placeBoardScale(g: Game, p: Player, sp: string, l: LordId): Gen<boolea
   return true;
 }
 /** 龙怒：瓦斯拉克斯弃随从、卡多鲁斯弃物品、格里利普斯弃法术，没有就失去 1 条生命；可弃 1 枚匹配的龙鳞抵消 */
-function* dragonRage(g: Game, p: Player, l: LordId): Gen {
+export function* dragonRage(g: Game, p: Player, l: LordId): Gen {
   if (!alive(p)) return;
   if (isChar(p, 'dragon_priestess')) return void g.log(`${p.name} 不受龙怒影响`, { seat: p.seat });
   const L = LORD[l];
