@@ -70,6 +70,12 @@ export function Pips({ n, max, kind, dark = 0 }: { n: number; max: number; kind:
 
 /** 悬停预览卡牌：鼠标停在物品 / 法术 / 日志里的牌名上就浮出卡面（Board 里渲染 HoverCard） */
 export const hoverCard = signal<{ id: string; x: number; y: number; char?: boolean; space?: boolean; figure?: boolean; tip?: string; list?: string[]; title?: string } | null>(null);
+const ALIGN_TIP: Record<string, string> = {
+  good: '😇 善良\n礼拜堂：免费补满生命或祈祷；墓地：失去 1 条生命。有些物品、随从、地点只对善良角色有用。',
+  neutral: '☯ 中立\n礼拜堂花金币治疗，墓地花金币补命运。有些牌只对中立角色生效。',
+  evil: '😈 邪恶\n墓地：免费补满命运或祈祷；礼拜堂：失去 1 条生命。有些物品、随从、地点只对邪恶角色有用。',
+};
+
 /** 属性被物品、随从、状态调整过：数字右下角标出 +x / -x */
 function Mod({ n }: { n: number }) {
   return n ? <sub class={`pm-mod ${n > 0 ? 'up' : 'down'}`}>{n > 0 ? `+${n}` : n}</sub> : null;
@@ -250,13 +256,14 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
         {c && hasCharArt(c.id) ? <img decoding="async" src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
         {p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}
       </div>
+      {/* 阵营：挂在头像左上角，悬停看是哪个阵营、影响什么 */}
+      {c && <i class={`pm-al pm-al-badge al-${p.align}`} {...hoverTipProps(`al${p.seat}`, ALIGN_TIP[p.align as string] ?? '')}><Icon name={ALIGN_ICON[p.align as string] ?? 'neutral'} /></i>}
       {/* 状态（路途、战利品等）：挂在头像左下角，右边那排图标放不下 */}
       {c && flags.length > 0 && <span class={`pm-ic pm-flags ${bad ? 'bad' : ''}`} {...hoverTipProps(`fl${p.seat}`, `⚑ 状态\n${flags.join('\n')}`)}><Icon name="turn" /><b>{flags.length}</b></span>}
       <div class="pm-body">
         <div class="pm-name">
           <b>{p.name}</b>
           <TitleTag k={look.title} />
-          {c && <i class={`pm-al al-${p.align}`} title={{ good: '善良', neutral: '中立', evil: '邪恶' }[p.align as string]}><Icon name={ALIGN_ICON[p.align as string] ?? 'neutral'} /></i>}
           {c && where && <span class="pm-at" title={`在 ${where}`}>{where}</span>}
         </div>
         {c ? (

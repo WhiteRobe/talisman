@@ -1198,7 +1198,7 @@ select option { background: #241710; color: var(--parch); }
 .pm-ava img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .pm-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .pm-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.pm-name b { font: 700 12.5px var(--serif); color: var(--parch); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 0 auto; max-width: 45%; }
+.pm-name b { font: 700 12.5px var(--serif); color: var(--parch); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; flex-shrink: 1; min-width: 2.5em; }
 .pm-al { flex: none; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 9px; }
 .pm-al.al-good { background: radial-gradient(circle, #fffbe0, #f5c842); color: #8a5a00; box-shadow: 0 0 5px #ffd84a; }
 .pm-al.al-neutral { background: #6a7a7a; color: #fff; border-radius: 3px; transform: rotate(45deg); }
@@ -3121,3 +3121,8 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 .herald .fh-cta kbd { display: none; }
 .fx-hold.anchored { position: fixed; bottom: auto; transform: translateX(-50%); z-index: 50; }
 .pm-at { margin-left: auto; min-width: 0; flex: 0 1 auto; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
+/* 名字一行放不下时：先缩地名，再缩称号，最后才轮到名字 */
+.pm-name .pm-at { flex-shrink: 20; }
+.pm-name .ttl { flex-shrink: 8; }
+.pm-al-badge { position: absolute; left: 4px; top: 4px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #1a110ae0; box-shadow: 0 1px 4px #000a; cursor: help; }
+.pm-al-badge .tl-ic { width: 14px; height: 14px; }
