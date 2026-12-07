@@ -145,16 +145,18 @@ export function StaticDie({ skin, size = 46 }: { skin: string; size?: number }) 
 }
 
 /** 版图上的掷骰：从 from（掷骰角色的棋子）抛出，滚到版图中央停下；prev 是命运重掷前的点数 */
-export function DiceRoll({ dice, prev, from, color, label, amp, skin }: { dice: number[]; prev?: number[]; from: V3; color: string; label: string; amp?: number; skin?: string }) {
+/** bowl：骰子丢进桌子中间的木碗里滚几圈停下（格子、卡牌的掷骰表；版图上方一眼就能看到） */
+export function DiceRoll({ dice, prev, from, color, label, amp, skin, bowl }: { dice: number[]; prev?: number[]; from: V3; color: string; label: string; amp?: number; skin?: string; bowl?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => scaleCss(root.current, fxK()), []);
   const a = amp ?? fxLevel('dice');
   const n = dice.length;
   const re = !!prev && prev.length === n;
   return (
-    <div class="tdice-layer" ref={root}>
+    <div class={`tdice-layer ${bowl ? 'in-bowl' : ''}`} ref={root} style={{ '--land': `${(re ? REROLL_MS : 0) + THROW_MS * LAND}ms` } as Record<string, string>}>
+      {bowl && <div class="tdice-bowl" aria-hidden="true"><i class="tb-rim" /><i class="tb-well" /><i class="tb-shine" /></div>}
       {dice.map((v, i) => (
-        <Die key={i} value={v} prev={re ? prev![i] : undefined} from={from} to={[50 + (i - (n - 1) / 2) * 10, 50 + (i % 2) * 4]} delay={i * 90} amp={a} skin={skin} />
+        <Die key={i} value={v} prev={re ? prev![i] : undefined} from={from} to={bowl ? [50 + (i - (n - 1) / 2) * 6, 48 + (i % 2) * 3] : [50 + (i - (n - 1) / 2) * 10, 50 + (i % 2) * 4]} delay={i * 90} amp={a} skin={skin} size={bowl ? 70 : undefined} />
       ))}
       <div class="tdice-label" style={{ color, animationDelay: `${(re ? REROLL_MS : 0) + THROW_MS * 0.86 + n * 90}ms` }}>{label}</div>
     </div>

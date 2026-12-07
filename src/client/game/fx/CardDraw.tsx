@@ -88,7 +88,7 @@ export function CardDraw({ e, color }: { e: LogEntry; color: string }) {
       <div class={`tfx-deck ${CARD[id]?.deck === 'spell' ? 'spell' : ''}`} ref={deck}><i /><i /><i /></div>
       <div class={`tfx-ring ${cast ? 'cast' : ''}`} ref={ring} />
       <div class="tfx-draw" ref={box}>
-        <div class="tfx-who" ref={who} style={{ color }}>{e.t}</div>
+        <div class="tfx-who" ref={who} style={{ "--seat": color } as Record<string, string>}><i class="tfx-dot" />{e.t}</div>
         <div class="tfx-flip" ref={flip}>
           <div class="tfx-face"><CardView id={id} size="md" /></div>
           {/* 卡背主题（成就奖励）：装备了就换成主题卡背，经典的保持原样 */}

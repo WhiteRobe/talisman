@@ -90,6 +90,13 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const [fx, setFx] = useState<Fx | null>(null);
+  // 动画队列停下 260ms 后才算“稳了”（中间有下一段动画就继续等）
+  const [settled, setSettled] = useState(true);
+  useEffect(() => {
+    if (fx) { setSettled(false); return; }
+    const t = setTimeout(() => setSettled(true), 260);
+    return () => clearTimeout(t);
+  }, [fx]);
   const [manual, setManual] = useState<string | null>(null);
   // 点术语：打开对局里的手册（已经打开着就由手册自己翻页）
   useManualHandler((id) => setManual(id));
@@ -557,7 +564,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
 
   // 操作面板贴在版图下沿（选角色那种大面板仍放在右栏）
   // 停在与你有关的结算上时不弹托盘（免得点击穿透到新选项上），点继续之后再出来
-  const docked = !!d && d.tag !== 'pickChar' && !auto && !held;
+  // 动画播完、再停一小会儿才亮出操作面板：一串动画之间不会闪来闪去
+  const docked = !!d && d.tag !== 'pickChar' && !auto && !held && settled;
   // 选角色：铺满屏幕的翻牌仪式（CharPick），不占右栏
   const picking = !!d && d.tag === 'pickChar' && !auto;
   // 右栏收起时只留一条竖边；要在右栏做选择时强制展开
@@ -688,7 +696,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
             {view.options.packs.includes('city') && (shownBoard === 'city' || shownBoard === 'main') && <WantedBoard view={view} onCard={(id) => setPeek({ card: id })} />}
           </>}>
             {(cam, setLock) => <>
-              <BoardMap view={view} onSpace={onSpace} onInspect={(id) => setPeek({ space: id })} hover={hover} setHover={setHover} tipMark={mark} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
+              <BoardMap view={view} onSpace={onSpace} onInspect={(id) => setPeek({ space: id })} hover={fx ? null : hover} setHover={setHover} tipMark={fx ? null : mark} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
             {fx && <FxLayer fx={fx} names={names} held={held && !held.herald ? <HoldMark key={held.id} mode={held.mode} session={session} /> : null} leaving={leaving} onClick={() => (hold.current ? resume() : next())} from={(() => {
               // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
               const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
@@ -812,7 +820,7 @@ function FxLayer({ fx, names, onClick, from, held, leaving }: { fx: Fx; names: s
     <div class={`fx ${held ? 'held' : ''} ${leaving ? 'fx-out' : ''}`} onClick={onClick} title={held ? HOLD_TITLE : undefined}>
       {held}
       {fx.kind === 'dice' && (
-        <DiceRoll key={fx.e.t + String(fx.e.dice)} dice={e.dice!} prev={fx.prev} from={from} color={color} label={`${who} ${e.t.replace(/^.*?(掷骰|重掷)/, '$1')}`} />
+        <DiceRoll key={fx.e.t + String(fx.e.dice)} bowl dice={e.dice!} prev={fx.prev} from={from} color={color} label={`${who} ${e.t.replace(/^.*?(掷骰|重掷)/, '$1')}`} />
       )}
       {fx.kind === 'card' && <CardDraw key={e.t + e.card} e={e} color={color} />}
       {fx.kind === 'fight' && (() => {
