@@ -47,7 +47,7 @@ export const TIPS: Tip[] = [
   { id: 'take', pack: 'base', title: '拿物品', manual: 'stats', when: (v) => tag(v) === 'take',
     text: '身上最多带 4 件物品（有骡子能多带），随从不占位置。鼠标放到名字上能看它有什么用。' },
   { id: 'trophy', pack: 'base', title: '战利品换属性', manual: 'combat', when: (v) => /战利品/.test(v.decision?.prompt ?? ''),
-    text: '打死的敌人会攒成战利品，力量和智力分开算，攒够点数就能换 1 点属性。属性越高，越敢往中间闯。' },
+    text: '打死的敌人不会扔掉，留在你面前当战利品。普通敌人看力量，灵体看智力，分开攒：力量加起来够 7 点，就能交掉这些敌人换 1 点力量；灵体的智力够 7 点换 1 点智力。多出来的不找零，所以可以先攒着，凑得刚好再换。' },
   { id: 'middle', pack: 'base', title: '你到了中域', manual: 'regions', when: (v) => myRegion(v) === 'middle',
     text: '这里的敌人比外域强得多，沙漠会让你失去生命。想拿护符，可以去神殿碰碰运气，或者去术士洞穴接任务。' },
   { id: 'portal', pack: 'base', title: '威能之门', manual: 'regions', when: (v) => hasOpt(v, /^portal$|威能之门/),

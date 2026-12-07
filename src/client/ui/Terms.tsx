@@ -12,6 +12,8 @@ const ManualModal = lazy(() => import('../game/Manual').then((m) => m.ManualModa
 
 /** 当前悬停的术语（TermHost 画浮层） */
 export const termHover = signal<{ term: Term; x: number; y: number; el?: Element } | null>(null);
+/** 钉住的术语说明（悬停时按 X）：留在原地，点里面的“翻到手册”或 ✕ / X / Esc 收起 */
+const termPinned = signal<{ term: Term; x: number; y: number } | null>(null);
 
 /** 设置 → 界面 → 术语解释（缺省开） */
 export const termsOn = () => prefs.value.terms !== false;
@@ -108,6 +110,19 @@ export function TermHost() {
   // 保险：悬停的元素已经不在页面上了（整块被替换）就不画
   const h = h0 && (!h0.el || h0.el.isConnected) ? h0 : null;
   useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'Escape' && termPinned.value) { termPinned.value = null; return; }
+      if (e.key !== 'x' && e.key !== 'X') return;
+      const h = termHover.value;
+      if (h) { e.preventDefault(); termPinned.value = { term: h.term, x: h.x, y: h.y }; termHover.value = null; }
+      else if (termPinned.value) { e.preventDefault(); termPinned.value = null; }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  useEffect(() => {
     const off = () => { if (termHover.value) termHover.value = null; };
     window.addEventListener('hashchange', off);
     window.addEventListener('wheel', off, { passive: true });
@@ -123,9 +138,20 @@ export function TermHost() {
         <div class="term-tip" role="tooltip" style={{ left: `${Math.min(h.x + 14, window.innerWidth - 300)}px`, top: `${Math.min(h.y + 16, window.innerHeight - 110)}px` }}>
           <b>{h.term.term}</b>
           <span>{h.term.tip}</span>
-          <small>点一下翻到手册</small>
+          <small>点一下翻到手册 · 按 X 钉住</small>
         </div>
       )}
+      {termPinned.value && (() => {
+        const p = termPinned.value!;
+        return (
+          <div class="term-tip pinned" role="dialog" style={{ left: `${Math.min(p.x + 14, window.innerWidth - 300)}px`, top: `${Math.min(p.y + 16, window.innerHeight - 110)}px` }}>
+            <button type="button" class="term-pin-x" title="收起（X 或 Esc）" onClick={() => (termPinned.value = null)}>✕</button>
+            <b>📌 {p.term.term}</b>
+            <span>{termify(p.term.tip, new Set([p.term.term]))}</span>
+            <button type="button" class="term-pin-go" onClick={() => { termPinned.value = null; openManualAt(p.term.manual); }}>📖 翻到手册</button>
+          </div>
+        );
+      })()}
       {id && <ManualModal start={id} onClose={() => (loose.value = null)} />}
     </>
   );

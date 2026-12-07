@@ -11,7 +11,7 @@ import { prefetchGameArt } from './prefetch';
 import { BoardMap, CORNERS, ROTATABLE, boardGeometry, boardOf, panoOf, type BoardId } from './BoardMap';
 import { CardView, CharacterCard } from './CardView';
 import { DeckShelf } from './DeckRail';
-import { DIE, DecisionPanel, DecisionWheel, FIGURES, LogPanel, PlayerCard, PlayerMini, hoverCard } from './Panels';
+import { DIE, DecisionPanel, DecisionWheel, FIGURES, LogPanel, PlayerCard, PlayerMini, hoverCard, hoverCardProps, pinnedHover } from './Panels';
 import { camFit, camFollow, camFrom, camLockOf, useAnimatedCam, type Cam, type CamLock } from './camera';
 import { FightFx } from './FightFx';
 import { DiceRoll } from './fx/Dice';
@@ -77,6 +77,18 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   const [hover, setHover] = useState<string | null>(null);
   const [mark, setMark] = useState<string | null>(null);
   const [peek, setPeek] = useState<{ card?: string; char?: string; space?: string } | null>(null);
+  // 版图上悬停着某一格时按 X：摊开格子详情（移动选目的地时左键会直接走过去，右键也行）
+  const hoverRef = useRef(hover);
+  hoverRef.current = hover;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if ((e.key === 'x' || e.key === 'X') && !e.defaultPrevented && hoverRef.current) setPeek({ space: hoverRef.current });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const [fx, setFx] = useState<Fx | null>(null);
   const [manual, setManual] = useState<string | null>(null);
   // 点术语：打开对局里的手册（已经打开着就由手册自己翻页）
@@ -676,7 +688,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
             {view.options.packs.includes('city') && (shownBoard === 'city' || shownBoard === 'main') && <WantedBoard view={view} onCard={(id) => setPeek({ card: id })} />}
           </>}>
             {(cam, setLock) => <>
-              <BoardMap view={view} onSpace={onSpace} hover={hover} setHover={setHover} tipMark={mark} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
+              <BoardMap view={view} onSpace={onSpace} onInspect={(id) => setPeek({ space: id })} hover={hover} setHover={setHover} tipMark={mark} mark={mark ?? (aiPeek && aiPeek.pick !== null ? aiPeek.options[aiPeek.pick]?.v ?? null : null)} board={shownBoard} rot={rot} onBoard={anyBoard ? setBoardTab : undefined} cam={cam} onUserCam={setLock} inset={inset} />
             {fx && <FxLayer fx={fx} names={names} held={held && !held.herald ? <HoldMark key={held.id} mode={held.mode} session={session} /> : null} leaving={leaving} onClick={() => (hold.current ? resume() : next())} from={(() => {
               // 骰子从掷骰角色的棋子位置抛出（不在当前版图上就从下沿中间抛）
               const p = fx.e.seat !== undefined ? view.players[fx.e.seat] : null;
@@ -751,7 +763,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
         </div>
       )}
       {picking && <CharPick key={`${d!.seat}:${d!.options.map((o) => o.v).join()}`} view={view} d={d!} choose={pick} top={top} />}
-      <HoverCard view={view} />
+      <HoverCard view={view} onCard={(id) => setPeek({ card: id })} onSpace={(id) => setPeek({ space: id })} />
+      <PinnedHover view={view} onCard={(id) => setPeek({ card: id })} />
       {manual && <ManualModal packs={view.options.packs} start={manual} onClose={() => setManual(null)} />}
     </div>
   );
@@ -813,9 +826,27 @@ function FxLayer({ fx, names, onClick, from, held, leaving }: { fx: Fx; names: s
   );
 }
 
-/** 悬停预览的卡面（跟着鼠标，贴边时换到另一侧） */
-function HoverCard({ view }: { view: GameView }) {
+/** 悬停预览的卡面（跟着鼠标，贴边时换到另一侧）；按 X 把当前这张钉住（PinnedHover） */
+function HoverCard({ view, onCard, onSpace }: { view: GameView; onCard: (id: string) => void; onSpace: (id: string) => void }) {
   const cur = hoverCard.value;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (e.key === 'Escape' && pinnedHover.value) { e.stopPropagation(); pinnedHover.value = null; return; }
+      if (e.key !== 'x' && e.key !== 'X') return;
+      const h = hoverCard.value;
+      if (h || pinnedHover.value) e.preventDefault();
+      if (h) {
+        // 版图格子：直接摊开格子详情（能点格上的牌），其余钉在原地
+        if (h.space) onSpace(h.id);
+        else pinnedHover.value = h;
+        hoverCard.value = null;
+      } else if (pinnedHover.value) pinnedHover.value = null;
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
   // 移开时淡出：最后一张多留一会儿（纸张展开强度 0 时直接消失）
   const gone = useLinger(cur, 190);
   const h = cur ?? gone;
@@ -824,7 +855,37 @@ function HoverCard({ view }: { view: GameView }) {
   return hoverBody(h, view);
 }
 
-function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView) {
+/** 钉住浮层的收起按钮：贴在浮层右上角（和 hoverBody 里各种浮层的摆放算法一致） */
+function pinXAt(h: NonNullable<typeof hoverCard.value>) {
+  let left: number, top: number;
+  if (h.list) {
+    const lw = Math.min(4, Math.max(1, h.list.length)) * 104 + 24;
+    left = Math.min(h.x + 16, window.innerWidth - lw - 8) + lw;
+    top = Math.max(8, Math.min(h.y + 14, window.innerHeight - 260));
+  } else if (h.tip) {
+    left = Math.min(h.x + 16, window.innerWidth - 370) + 340;
+    top = Math.max(8, Math.min(h.y + 14, window.innerHeight - 240));
+  } else {
+    const w = h.char ? 320 : 250;
+    left = (h.x + 18 + w > window.innerWidth ? h.x - w - 14 : h.x + 18) + w;
+    top = Math.max(8, Math.min(h.y - 60, window.innerHeight - (h.char ? 640 : 420)));
+  }
+  return { left: `${Math.min(left, window.innerWidth - 24)}px`, top: `${top}px` };
+}
+
+/** 钉住的悬浮：能把鼠标移上去，里面的牌照常悬停预览、点开看大图 */
+function PinnedHover({ view, onCard }: { view: GameView; onCard: (id: string) => void }) {
+  const h = pinnedHover.value;
+  if (!h) return null;
+  return (
+    <div class="hover-pin" onClick={(e) => e.stopPropagation()}>
+      {hoverBody(h, view, onCard)}
+      <button type="button" class="hover-pin-x" title="收起（X 或 Esc）" style={pinXAt(h)} onClick={() => (pinnedHover.value = null)}>📌✕</button>
+    </div>
+  );
+}
+
+function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView, onCard?: (id: string) => void) {
   // 设置 → 画面 → 悬停卡牌放大：卡面按倍数放大，位置按放大后的尺寸贴边
   const z = Math.max(1, Math.min(1.8, prefs.value.hoverZoom ?? 1));
   const w = (h.char ? 320 : 250) * z;
@@ -836,7 +897,10 @@ function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView) {
     const lw = Math.min(4, Math.max(1, h.list.length)) * 104 + 24;
     return <div class="hover-card hc-list" style={{ left: `${Math.min(h.x + 16, window.innerWidth - lw - 8)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 260))}px`, width: `${lw}px` }}>
       <b>{h.title}</b>
-      {h.list.length ? <div class="hc-grid">{h.list.map((id) => <CardView id={id} size="sm" />)}</div> : <p>空</p>}
+      {h.list.length ? <div class="hc-grid">{h.list.map((id) => onCard
+        ? <span class="hc-pick" {...hoverCardProps(id)} onClick={() => { hoverCard.value = null; onCard(id); }}><CardView id={id} size="sm" /></span>
+        : <CardView id={id} size="sm" />)}</div> : <p>空</p>}
+      {!onCard && h.list.length > 0 && <small class="hc-pinhint">按 X 钉住</small>}
     </div>;
   }
   if (h.tip) {

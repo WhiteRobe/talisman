@@ -210,7 +210,7 @@ function computeGeometry(board: BoardId, rot: number, packs: string[], challenge
 export const panoOf = (b: BoardId | null, packs: string[]): BoardId | null =>
   (b && (((CORNERS as string[]).includes(b) && packs.includes(b)) || (b === 'deep' && packs.includes('dungeon') && packs.includes('city'))) ? 'main' : b);
 
-export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam, inset = 0 }: {
+export function BoardMap({ view, onSpace, onInspect, hover, setHover, mark, tipMark, board = 'main', rot = 0, onBoard, cam: camIn, onUserCam, inset = 0 }: {
   view: GameView;
   /** 镜头（版图坐标的视口）；不给就看整张 */
   cam?: Cam;
@@ -223,6 +223,8 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
   onSpace: (id: string) => void;
   hover: string | null;
   setHover: (id: string | null) => void;
+  /** 右键 / 长按看格子详情（移动选目的地时左键会直接走过去） */
+  onInspect?: (id: string) => void;
   /** 决策面板里鼠标悬停的选项对应的格子 */
   mark?: string | null;
   /** 玩家自己在托盘上悬停的目的地（移动时也弹出那一格的信息卡） */
@@ -493,6 +495,7 @@ export function BoardMap({ view, onSpace, hover, setHover, mark, tipMark, board 
             onClick: () => onSpace(id),
             onMouseEnter: () => setHover(id),
             onMouseLeave: () => setHover(null),
+            onContextMenu: (e: MouseEvent) => { if (onInspect) { e.preventDefault(); onInspect(id); } },
           };
           // 拐角格（带附加点击区）：主矩形和附加区画成一条并集轮廓，高亮 / 悬停 / 目的地 / 选中都只有一个框
           const xs = extraOf.get(id);
@@ -727,6 +730,7 @@ function SpaceTip({ id, view, rect: r, pctX, pctY, out }: { id: string; view: Ga
   return (
     <div class={`sp-tip ${up ? 'up' : ''} ${out ? 'lux-out' : ''}`} style={{ left: `clamp(166px, ${left}%, calc(100% - 166px))`, ...pos }}>
       <SpaceInfo id={id} view={view} />
+      <small class="sp-tip-hint">🖱 右键或按 X 摊开看详情</small>
     </div>
   );
 }

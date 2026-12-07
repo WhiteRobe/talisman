@@ -70,6 +70,8 @@ export function Pips({ n, max, kind, dark = 0 }: { n: number; max: number; kind:
 
 /** 悬停预览卡牌：鼠标停在物品 / 法术 / 日志里的牌名上就浮出卡面（Board 里渲染 HoverCard） */
 export const hoverCard = signal<{ id: string; x: number; y: number; char?: boolean; space?: boolean; figure?: boolean; tip?: string; list?: string[]; title?: string } | null>(null);
+/** 钉住的悬浮（悬停时按 X，或点背包）：留在原地、能把鼠标移上去，里面的牌还能再悬停、点开；X / Esc / ✕ 收起 */
+export const pinnedHover = signal<NonNullable<typeof hoverCard.value> | null>(null);
 export const hoverCardProps = (id: string) => ({
   onMouseEnter: (e: MouseEvent) => { if (CARD[id]) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
   onMouseMove: (e: MouseEvent) => { if (hoverCard.value?.id === id) hoverCard.value = { id, x: e.clientX, y: e.clientY }; },
@@ -177,7 +179,7 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
             {!!view.ext[`sage${p.seat}`] && <span class="flag" title={view.ext[`sage${p.seat}`] !== '?' ? CARD[view.ext[`sage${p.seat}`] as string]?.name : undefined}>扣着一张城市牌</span>}
             {Array.isArray(view.ext[`gifts${p.seat}`]) && (view.ext[`gifts${p.seat}`] as { id: string }[]).length > 0 && <span class="flag" title={(view.ext[`gifts${p.seat}`] as { id: string }[]).map((c) => CARD[c.id]?.name ?? '？').join('、')}>神赐 {(view.ext[`gifts${p.seat}`] as unknown[]).length}</span>}
             {view.ext.harbinger === p.space && <span class="flag bad">和先驱者在同一格</span>}
-            {(trophyStr > 0 || trophyCraft > 0) && <span class="flag">战利品 力{trophyStr} 技{trophyCraft}</span>}
+            {(trophyStr > 0 || trophyCraft > 0) && <span class="flag">战利品 力{trophyStr} 智{trophyCraft}</span>}
           </div>
           {(() => {
             const lim = limits(p, view);
@@ -225,7 +227,7 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
     ...(p.destinies ?? []).map((d) => `✧ 天命：${CARD[d]?.name}`),
     ...(p.rewards ?? []).map((r) => `🎁 奖励：${CARD[r]?.name}`),
     ...(p.tokens ? Object.entries(p.tokens).filter(([, n]) => n > 0).map(([k, n]) => `◆ ${TOKEN_ZH[k] ?? k} ×${n}`) : []),
-    (trophyStr > 0 || trophyCraft > 0) && `🏆 战利品：力量 ${trophyStr}、智力 ${trophyCraft}`,
+    (trophyStr > 0 || trophyCraft > 0) && `🏆 战利品：力量 ${trophyStr} / ${view.options.trophy}、智力 ${trophyCraft} / ${view.options.trophy}（够 ${view.options.trophy} 点换 1 点属性）`,
     view.ext.harbinger === p.space && '👁 和先驱者在同一格',
   ].filter(Boolean) as string[];
   const bad = p.toad > 0 || p.miss > 0 || p.enslaved || !!view.ext[`lycan${p.seat}`];
@@ -243,6 +245,8 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
         {c && hasCharArt(c.id) ? <img decoding="async" src={seatCharArt(p.seat, c.id, true)} alt="" onError={hideOnError} /> : <span class="pc-ava-fb">{c ? c.name.slice(0, 1) : '？'}</span>}
         {p.toad > 0 && <span class="pc-toad"><Icon name="toad" /></span>}
       </div>
+      {/* 状态（路途、战利品等）：挂在头像左下角，右边那排图标放不下 */}
+      {c && flags.length > 0 && <span class={`pm-ic pm-flags ${bad ? 'bad' : ''}`} {...hoverTipProps(`fl${p.seat}`, `⚑ 状态\n${flags.join('\n')}`)}><Icon name="turn" /><b>{flags.length}</b></span>}
       <div class="pm-body">
         <div class="pm-name">
           <b>{p.name}</b>
@@ -265,11 +269,10 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
               </span>
             </div>
             <div class="pm-icons">
-              <span class={`pm-ic pm-bag ${bag.length ? '' : 'empty'} ${lim.load > lim.cap ? 'over' : ''}`} data-stat="objects" data-seat={p.seat} title={`携带物品 ${lim.load} / ${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? `，随从 ${p.followers.length}` : ''}`} {...hoverListProps(`bag${p.seat}`, `🎒 ${p.name}的背包：物品 ${lim.load}/${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? ` · 随从 ${p.followers.length}` : ''}`, bag)} onClick={() => bag[0] && onCard(bag[0])}>
+              <span class={`pm-ic pm-bag ${bag.length ? '' : 'empty'} ${lim.load > lim.cap ? 'over' : ''}`} data-stat="objects" data-seat={p.seat} title={`携带物品 ${lim.load} / ${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? `，随从 ${p.followers.length}` : ''}`} {...hoverListProps(`bag${p.seat}`, `🎒 ${p.name}的背包：物品 ${lim.load}/${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? ` · 随从 ${p.followers.length}` : ''}`, bag)} onClick={(e) => { hoverCard.value = null; pinnedHover.value = { id: `bag${p.seat}`, x: e.clientX, y: e.clientY, list: bag, title: `🎒 ${p.name}的背包：物品 ${lim.load}/${lim.cap > 12 ? '不限' : lim.cap}${p.followers.length ? ` · 随从 ${p.followers.length}` : ''}` }; }}>
                 <Icon name="bag" />{lim.cap > 12 ? <b>{lim.load}</b> : <Pips n={lim.load} max={lim.cap} kind="bag" />}{p.followers.length > 0 && <b class="pm-fol">♞{p.followers.length}</b>}
               </span>
               <span class={`pm-ic ${p.spellCount ? '' : 'empty'}`} data-stat="spells" data-seat={p.seat} {...(p.spells.length ? hoverListProps(`sp${p.seat}`, `📜 ${p.name}的法术`, p.spells.map((x) => x.id)) : hoverTipProps(`sp${p.seat}`, `📜 法术 ${p.spellCount} 个\n${p.spellCount ? '别人的法术扣着放，看不到内容。' : '还没有法术。'}`))}><Icon name="spell" /><b>{p.spellCount}<small>/{lim.spells}</small></b></span>
-              {flags.length > 0 && <span class={`pm-ic ${bad ? 'bad' : ''}`} {...hoverTipProps(`fl${p.seat}`, `⚑ 状态\n${flags.join('\n')}`)}><Icon name="turn" /><b>{flags.length}</b></span>}
               <span class="pm-where" title={where}><Icon name="location" />{where}</span>
             </div>
           </>
