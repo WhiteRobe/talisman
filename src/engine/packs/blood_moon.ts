@@ -1385,7 +1385,8 @@ register({
           g.s.adventure.splice(g.s.adventure.length - top.length, top.length);
           const rest = [...top];
           if (pick !== 'none') rest.splice(rest.indexOf(pick), 1);
-          g.s.advDiscard.push(...rest);
+          // 盗墓贼弃掉的冒险牌一律放到弃牌堆底
+          g.s.advDiscard.unshift(...rest);
           if (pick !== 'none') yield* g.give(p, g.inst(pick));
         }
         if ((kind === 'chapel' || kind === 'graveyard') && p.followers.some((f) => f.id === 'lost_soul') && (yield* g.yesNo(p.seat, '迷失之魂：要不要让它安息，换 1 点力量 / 智力 / 生命 / 命运或 1 个法术？', '让它安息', '留着', [0.5, 0], { resp: { src: 'lost_soul' } }))) {
