@@ -13,7 +13,7 @@ import { register, REG } from '../registry';
 import { banned, characterBattle, enemyValue, foeRule, type Foe } from '../combat';
 import { acceptQuest, drawCards, fightGroup, itemValue, keepTrophy, pickup, resolveCards, spaceEffect, type EncCtx } from '../encounter';
 import { missTurn, resolveEvent, resolvePlace, resolveStranger } from '../effects';
-import { destinations, pickSpace, regionSpaces } from '../turn';
+import { barriers, destinations, mustStop, pickSpace, regionSpaces, type Dest } from '../turn';
 import { nullifyEffect, randomEffect } from '../spells';
 import { shuffle } from '../rng';
 import { noteAdd } from '../tally';
@@ -1487,6 +1487,15 @@ register({
         }
         return true;
       },
+      // 酒馆女侍：移入有角色的格子，可以在那里结束移动（再给他们倒酒）
+      moreDests(g, p, steps) {
+        if (!isChar(p, 'tavern_maid') || steps <= 1) return [];
+        const out: Dest[] = [];
+        for (let k = 1; k < steps; k++) {
+          for (const d of destinations(p.space, k, false, barriers(g), g.s.options.packs, undefined, false, mustStop(g, p))) if (!d.portal && g.others(p).some((q) => q.space === d.space)) out.push(d);
+        }
+        return out;
+      },
       *moveRoll(g, p, steps, first) {
         if (first && inCity(p.space) && hasFol(p, 'urchin') && (yield* g.yesNo(p.seat, `街头顽童：要不要再掷 1 颗骰，加到 ${steps} 上？`, '再掷 1 颗', '不用', [0.2, 0], { resp: { src: 'urchin', stakes: 'blind' } }))) {
           const d = g.d6();
@@ -1660,7 +1669,13 @@ register({
             return true;
           }
           case 'ct:drink': {
-            for (const q of g.others(a).filter((x) => x.space === a.space)) yield* pourDrink(g, a, q);
+            // 有 2 名或以上角色时，由酒馆女侍决定先给谁倒
+            let left = g.others(a).filter((x) => x.space === a.space);
+            while (left.length) {
+              const q = left.length === 1 ? left[0] : g.p(Number(yield* g.ask(a.seat, 'target', '先给谁倒酒？', left.map((x) => ({ v: String(x.seat), label: x.name, rate: x.gold > 0 ? 0.2 : 0 })))));
+              left = left.filter((x) => x !== q);
+              yield* pourDrink(g, a, q);
+            }
             return true;
           }
         }

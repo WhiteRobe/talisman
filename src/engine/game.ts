@@ -1388,7 +1388,8 @@ export const armourNeed = (id: string) => ARMOUR_NEED[kindOf(id)] ?? 7;
 function bestArmour(g: Game, p: Player): CardInst | null {
   let best: CardInst | null = null;
   if (isChar(p, 'ancient_oak')) return null;
-  for (const o of p.objects) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))
+  // 工匠的自动随从：盔甲照常可用
+  for (const o of [...p.objects, ...p.followers.filter((f) => f.auto)]) if (ARMOUR_NEED[kindOf(o.id)] && (!best || armourNeed(o.id) < armourNeed(best.id))
     // 扩展：这件盔甲此刻不能用（黑龙：只能用魔法盔甲）
     && REG.hooks.every((h) => h.armourOk?.(g, p, o) ?? true)) best = o;
   return best;

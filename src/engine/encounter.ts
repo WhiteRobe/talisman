@@ -956,17 +956,38 @@ export function* thiefFreebie(g: Game, p: Player): Gen {
 export function* shop(g: Game, p: Player, list: [string, number][], who: string, thiefFree = true): Gen {
   const s = g.s;
   let freebie = thiefFree && isChar(p, 'thief');
+  // 飞贼：可以改为行窃（每次拜访一次）：骰 + 价格 ≤ 智力就免费拿走，否则失去下一回合并弃掉它
+  let burgle = isChar(p, 'cat_burglar');
   for (;;) {
     const opts: Option[] = [];
+    const cr = craft(s, p);
     for (const [id, price] of list) {
       if (!s.purchase[id]) continue;
       if (freebie) opts.push({ v: 'free:' + id, label: `免费拿【${cardName(id)}】（盗贼）`, rate: itemValue(g, p, { uid: 0, id }) });
       if (p.gold >= price) opts.push({ v: id, label: `买【${cardName(id)}】（${price} 金币）`, rate: itemValue(g, p, { uid: 0, id }) - price * 0.15 });
+      if (burgle && canOwn(p, id)) opts.push({ v: 'steal:' + id, label: `行窃【${cardName(id)}】（骰 + ${price} ≤ 智力 ${cr}）`, rate: (cr - price - 3.5) / 3 });
     }
     if (!opts.length) return;
     opts.push({ v: 'done', label: '不买了', rate: 0 });
     const v = yield* g.ask(p.seat, 'buy', `${who}`, opts);
     if (v === 'done') return;
+    if (v.startsWith('steal:')) {
+      burgle = false;
+      const id = v.slice(6);
+      const price = list.find((x) => x[0] === id)![1];
+      const [d] = yield* g.roll(p, 1, `行窃【${cardName(id)}】（价格 ${price}）`, { rate: (x) => (x[0] + price <= cr ? 1 : -1) });
+      const c = g.takePurchase(id);
+      if (!c) continue;
+      if (d + price <= cr) {
+        g.log(`${p.name} 神不知鬼不觉地偷走了【${cardName(id)}】`, { kind: 'gain', seat: p.seat });
+        yield* g.give(p, c);
+        continue;
+      }
+      g.log(`${p.name} 行窃失手，失去下一回合`, { kind: 'loss', seat: p.seat });
+      g.discard(c);
+      p.miss++;
+      throw new EndTurn('行窃失手');
+    }
     const free = v.startsWith('free:');
     const id = free ? v.slice(5) : v;
     const c = g.takePurchase(id);
