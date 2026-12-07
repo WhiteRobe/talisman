@@ -70,6 +70,11 @@ export function Pips({ n, max, kind, dark = 0 }: { n: number; max: number; kind:
 
 /** 悬停预览卡牌：鼠标停在物品 / 法术 / 日志里的牌名上就浮出卡面（Board 里渲染 HoverCard） */
 export const hoverCard = signal<{ id: string; x: number; y: number; char?: boolean; space?: boolean; figure?: boolean; tip?: string; list?: string[]; title?: string } | null>(null);
+/** 属性被物品、随从、状态调整过：数字右下角标出 +x / -x */
+function Mod({ n }: { n: number }) {
+  return n ? <sub class={`pm-mod ${n > 0 ? 'up' : 'down'}`}>{n > 0 ? `+${n}` : n}</sub> : null;
+}
+
 /** 钉住的悬浮（悬停时按 X，或点背包）：留在原地、能把鼠标移上去，里面的牌还能再悬停、点开；X / Esc / ✕ 收起 */
 export const pinnedHover = signal<NonNullable<typeof hoverCard.value> | null>(null);
 export const hoverCardProps = (id: string) => ({
@@ -143,8 +148,8 @@ export function PlayerCard({ p, view, onCard, onChar }: { p: PlayerView; view: G
       {c && (
         <>
           <div class="pc-stats2">
-            <div class="stat s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从的加成。\n普通战斗时掷骰加上力量。`)}><i><Icon name="str" /></i><b>{st.str}</b><small>力量</small></div>
-            <div class="stat s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 智力 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比智力；智力越高能带的法术越多。`)}><i><Icon name="craft" /></i><b>{st.craft}</b><small>智力</small></div>
+            <div class="stat s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从的加成。\n普通战斗时掷骰加上力量。`)}><i><Icon name="str" /></i><b>{st.str}</b><Mod n={st.str - (p.toad ? 1 + p.tStr : c.str + p.str)} /><small>力量</small></div>
+            <div class="stat s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 智力 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从的加成。\n和灵体打（灵能战斗）时比智力；智力越高能带的法术越多。`)}><i><Icon name="craft" /></i><b>{st.craft}</b><Mod n={st.craft - (p.toad ? 1 + p.tCraft : c.craft + p.craft)} /><small>智力</small></div>
             <div class="stat s-fate" data-stat="fate" data-seat={p.seat} {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate}\n花 1 点可以重掷一次自己的骰子。开局 ${c.fate} 点。${view.options.packs.includes('woodland') ? '\n林地扩展：☀ 光明命运和 ☾ 黑暗命运分开计，有的效果只能花其中一种。' : ''}`)}>
               <i><Icon name="fate" /></i>
               {view.options.packs.includes('woodland')
@@ -256,8 +261,8 @@ export function PlayerMini({ p, view, onCard, onChar }: { p: PlayerView; view: G
         {c ? (
           <>
             <div class="pm-stats">
-              <span class="pm-s s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从。\n普通战斗时掷骰加上力量。`)}>{st.str}</span>
-              <span class="pm-s s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 智力 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从。\n灵能战斗比智力；智力越高能带的法术越多。`)}>{st.craft}</span>
+              <span class="pm-s s-str" data-stat="str" data-seat={p.seat} {...hoverTipProps(`str${p.seat}`, `⚔ 力量 ${st.str}\n角色本来 ${c.str}，后来攒了 ${p.toad ? p.tStr : p.str}，其余来自物品、随从。\n普通战斗时掷骰加上力量。`)}>{st.str}<Mod n={st.str - (p.toad ? 1 + p.tStr : c.str + p.str)} /></span>
+              <span class="pm-s s-craft" data-stat="craft" data-seat={p.seat} {...hoverTipProps(`craft${p.seat}`, `✦ 智力 ${st.craft}\n角色本来 ${c.craft}，后来攒了 ${p.toad ? p.tCraft : p.craft}，其余来自物品、随从。\n灵能战斗比智力；智力越高能带的法术越多。`)}>{st.craft}<Mod n={st.craft - (p.toad ? 1 + p.tCraft : c.craft + p.craft)} /></span>
               <span class={`pm-s s-fate ${woods && dark ? 'has-dark' : ''}`} data-stat="fate" data-seat={p.seat} {...hoverTipProps(`fate${p.seat}`, `★ 命运 ${p.fate} / ${lim.fate}${woods ? `\n☀ 光明 ${p.fate - dark} · ☾ 黑暗 ${dark}` : ''}\n花 1 点可以重掷一次自己的骰子。`)}>
                 {p.fate}<small>/{lim.fate}</small>
                 <Pips n={p.fate} max={lim.fate} kind="fate" dark={dark} />

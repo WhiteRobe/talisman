@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { CARDS, CHARACTERS, PACKS } from '../../data';
+import { CARD as CARD_BY_ID, CARDS, CHARACTERS, PACKS } from '../../data';
 import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
 import { GROUPS, SHORT } from './Options';
 import { Icon, TYPE_ICON_NAME } from '../icons';
 import { PACK_LOOK, PackEmblem } from '../pack-look';
 import { REWARDS, sourceText } from '../../shared/rewards';
-import { charArtV, hasVariantArt, hideOnError } from '../art';
+import { artId, charArtV, hasVariantArt, hideOnError } from '../art';
 import { myEquip, myUnlocked } from '../cosmetics/store';
 import { hasUi, uiArtIf } from '../ui-art';
 
@@ -103,7 +103,7 @@ export function Cards() {
             </div>
           ))}
       </div>
-      {open && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpen(null)}><div class="modal-card"><CardView id={open} size="lg" /></div></div>}
+      {open && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpen(null)}><CardZoom id={open} /></div>}
       {openChar && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpenChar(null)}><CharZoom id={openChar} /></div>}
     </div>
   );
@@ -135,6 +135,22 @@ function CharZoom({ id }: { id: string }) {
       <div class="modal-card"><CharacterCard id={id} art={charArtV(id, cur || undefined)} /></div>
       {std && (
         <figure class="cx-std" key={std} title="版图上的立牌">
+          <img decoding="async" src={std} alt="" onError={hideOnError} />
+          <i class="cx-std-base" aria-hidden="true" />
+        </figure>
+      )}
+    </div>
+  );
+}
+
+/** 牌的大图：敌人旁边站着它的立牌（战斗动画里出场的那个；没画好就只有卡） */
+function CardZoom({ id }: { id: string }) {
+  const std = CARD_BY_ID[id]?.type === 'enemy' ? uiArtIf('monsters', artId(id)) : null;
+  return (
+    <div class="cx-zoom" onClick={(e) => e.stopPropagation()}>
+      <div class="modal-card"><CardView id={id} size="lg" /></div>
+      {std && (
+        <figure class="cx-std" key={std} title="战斗里出场的立牌">
           <img decoding="async" src={std} alt="" onError={hideOnError} />
           <i class="cx-std-base" aria-hidden="true" />
         </figure>
