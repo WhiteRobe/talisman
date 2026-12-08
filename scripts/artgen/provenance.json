@@ -8695,6 +8695,10 @@
   "by": "codex",
   "at": "2026-12-07T10:20:05.037Z"
  },
+ "ui/monsters/bone_giant": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:24.508Z"
+ },
  "ui/monsters/bravo": {
   "by": "codex",
   "at": "2026-12-07T07:04:40.249Z"
@@ -8702,6 +8706,10 @@
  "ui/monsters/breeze_sylph": {
   "by": "codex",
   "at": "2026-12-07T10:19:58.272Z"
+ },
+ "ui/monsters/brimstone_wyvern": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:21.254Z"
  },
  "ui/monsters/bronze_dragon": {
   "by": "codex",
@@ -8795,6 +8803,10 @@
   "by": "codex",
   "at": "2026-12-07T07:03:43.453Z"
  },
+ "ui/monsters/crypt_horror": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:02.064Z"
+ },
  "ui/monsters/crypt_keeper": {
   "by": "codex",
   "at": "2026-12-07T06:17:01.656Z"
@@ -8802,6 +8814,10 @@
  "ui/monsters/crypt_wyvern": {
   "by": "codex",
   "at": "2026-12-07T10:23:42.506Z"
+ },
+ "ui/monsters/cultist_of_flame": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:22.165Z"
  },
  "ui/monsters/dark_acolyte": {
   "by": "codex",
@@ -8819,9 +8835,25 @@
   "by": "codex",
   "at": "2026-12-07T06:15:18.636Z"
  },
+ "ui/monsters/demon_of_gluttony": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:13.530Z"
+ },
+ "ui/monsters/demon_of_pride": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:28.156Z"
+ },
+ "ui/monsters/demon_of_sloth": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:35.760Z"
+ },
  "ui/monsters/direwolf": {
   "by": "codex",
   "at": "2026-12-07T10:22:46.020Z"
+ },
+ "ui/monsters/doomsday_prophet": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:39.748Z"
  },
  "ui/monsters/dragon": {
   "by": "codex",
@@ -8855,9 +8887,17 @@
   "by": "codex",
   "at": "2026-12-07T06:16:15.137Z"
  },
+ "ui/monsters/essence_eater": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:05.999Z"
+ },
  "ui/monsters/eventide_invoker": {
   "by": "codex",
   "at": "2026-12-07T10:23:34.771Z"
+ },
+ "ui/monsters/exalted_dragon": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:17.217Z"
  },
  "ui/monsters/eyrie_outrider": {
   "by": "codex",
@@ -9027,9 +9067,25 @@
   "by": "codex",
   "at": "2026-12-07T10:22:19.919Z"
  },
+ "ui/monsters/herald_of_death": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:32.008Z"
+ },
+ "ui/monsters/herald_of_disease": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:48.991Z"
+ },
+ "ui/monsters/herald_of_famine": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:54.000Z"
+ },
  "ui/monsters/herald_of_the_dawn": {
   "by": "codex",
   "at": "2026-12-07T10:22:56.377Z"
+ },
+ "ui/monsters/herald_of_war": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:16.531Z"
  },
  "ui/monsters/heretic_priest": {
   "by": "codex",
@@ -9042,6 +9098,22 @@
  "ui/monsters/hobgoblin": {
   "by": "codex",
   "at": "2026-12-07T06:15:11.315Z"
+ },
+ "ui/monsters/horseman_of_death": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:40.645Z"
+ },
+ "ui/monsters/horseman_of_disease": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:31.491Z"
+ },
+ "ui/monsters/horseman_of_famine": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:36.444Z"
+ },
+ "ui/monsters/horseman_of_war": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:26.810Z"
  },
  "ui/monsters/hydra": {
   "by": "codex",
@@ -9067,6 +9139,14 @@
   "by": "codex",
   "at": "2026-12-07T13:08:38.551Z"
  },
+ "ui/monsters/ifrit_invader": {
+  "by": "codex",
+  "at": "2026-12-08T03:20:42.189Z"
+ },
+ "ui/monsters/ifrit_raider": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:18.159Z"
+ },
  "ui/monsters/ifrit_shapeshifter": {
   "by": "codex",
   "at": "2026-12-07T13:08:29.498Z"
@@ -9087,9 +9167,17 @@
   "by": "codex",
   "at": "2026-12-07T13:08:17.274Z"
  },
+ "ui/monsters/infernal_corruptor": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:57.088Z"
+ },
  "ui/monsters/infernal_legion": {
   "by": "codex",
   "at": "2026-12-07T10:21:51.069Z"
+ },
+ "ui/monsters/insane_elemental": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:10.429Z"
  },
  "ui/monsters/ivory_sentinel": {
   "by": "codex",
@@ -9199,6 +9287,10 @@
   "by": "codex",
   "at": "2026-12-07T10:21:28.697Z"
  },
+ "ui/monsters/nephilim": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:20.703Z"
+ },
  "ui/monsters/night_gaunt": {
   "by": "codex",
   "at": "2026-12-07T10:19:10.268Z"
@@ -9243,9 +9335,17 @@
   "by": "codex",
   "at": "2026-12-07T10:23:24.131Z"
  },
+ "ui/monsters/possessed_cultist": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:08.291Z"
+ },
  "ui/monsters/puca": {
   "by": "codex",
   "at": "2026-12-07T10:19:54.193Z"
+ },
+ "ui/monsters/putrid_zombie": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:12.178Z"
  },
  "ui/monsters/raging_bull": {
   "by": "codex",
@@ -9254,6 +9354,10 @@
  "ui/monsters/red_cap": {
   "by": "codex",
   "at": "2026-12-07T10:20:12.006Z"
+ },
+ "ui/monsters/red_dragon": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:25.188Z"
  },
  "ui/monsters/revenant": {
   "by": "codex",
@@ -9286,6 +9390,10 @@
  "ui/monsters/scarecrow": {
   "by": "codex",
   "at": "2026-12-07T10:23:00.302Z"
+ },
+ "ui/monsters/scavenging_beasts": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:03.505Z"
  },
  "ui/monsters/scythian_unicorn": {
   "by": "codex",
@@ -9330,6 +9438,14 @@
  "ui/monsters/sidhe": {
   "by": "codex",
   "at": "2026-12-07T10:21:21.104Z"
+ },
+ "ui/monsters/skeleton": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:49.010Z"
+ },
+ "ui/monsters/skeleton_king": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:59.518Z"
  },
  "ui/monsters/sky_screecher": {
   "by": "codex",
@@ -9399,9 +9515,17 @@
   "by": "codex",
   "at": "2026-12-07T10:22:28.249Z"
  },
+ "ui/monsters/swarm_of_flies": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:55.639Z"
+ },
  "ui/monsters/talon_mage": {
   "by": "codex",
   "at": "2026-12-07T10:19:28.618Z"
+ },
+ "ui/monsters/the_beast": {
+  "by": "codex",
+  "at": "2026-12-08T04:11:44.571Z"
  },
  "ui/monsters/thieving_piskies": {
   "by": "codex",
@@ -9435,6 +9559,10 @@
   "by": "codex",
   "at": "2026-12-07T07:05:43.710Z"
  },
+ "ui/monsters/two_headed_dragon": {
+  "by": "codex",
+  "at": "2026-12-08T04:13:29.141Z"
+ },
  "ui/monsters/umbra_spider": {
   "by": "codex",
   "at": "2026-12-07T06:17:40.547Z"
@@ -9462,6 +9590,10 @@
  "ui/monsters/vassal_of_mab": {
   "by": "codex",
   "at": "2026-12-07T10:20:48.255Z"
+ },
+ "ui/monsters/vengeful_ghosts": {
+  "by": "codex",
+  "at": "2026-12-08T04:12:44.717Z"
  },
  "ui/monsters/verdandi": {
   "by": "codex",
