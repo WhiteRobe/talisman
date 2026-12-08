@@ -8675,6 +8675,10 @@
   "by": "codex",
   "at": "2026-12-07T10:20:32.150Z"
  },
+ "ui/monsters/black_dragon": {
+  "by": "codex",
+  "at": "2026-12-08T04:55:44.714Z"
+ },
  "ui/monsters/black_elf": {
   "by": "codex",
   "at": "2026-12-07T06:18:00.894Z"
@@ -8858,6 +8862,14 @@
  "ui/monsters/dragon": {
   "by": "codex",
   "at": "2026-12-07T06:14:55.831Z"
+ },
+ "ui/monsters/dragon_matriarch": {
+  "by": "codex",
+  "at": "2026-12-08T04:55:29.619Z"
+ },
+ "ui/monsters/dragon_whelp": {
+  "by": "codex",
+  "at": "2026-12-08T04:55:33.462Z"
  },
  "ui/monsters/dungeon_nightmare": {
   "by": "codex",
@@ -9375,6 +9387,10 @@
   "by": "codex",
   "at": "2026-12-07T10:18:52.215Z"
  },
+ "ui/monsters/ruby_dragon": {
+  "by": "codex",
+  "at": "2026-12-08T04:55:41.085Z"
+ },
  "ui/monsters/rune_dancer": {
   "by": "codex",
   "at": "2026-12-07T06:19:23.312Z"
@@ -9518,6 +9534,10 @@
  "ui/monsters/swarm_of_flies": {
   "by": "codex",
   "at": "2026-12-08T04:11:55.639Z"
+ },
+ "ui/monsters/swordscale_dragon": {
+  "by": "codex",
+  "at": "2026-12-08T04:55:37.167Z"
  },
  "ui/monsters/talon_mage": {
   "by": "codex",
