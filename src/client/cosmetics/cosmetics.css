@@ -241,7 +241,7 @@
 .vault-board.vb-warm { background: linear-gradient(170deg, #ffe2a0, #c8903a 45%, #4a3010); }
 .vault-board.vb-autumn { background: linear-gradient(170deg, #f0c070, #b85a24 45%, #3a1a0a); }
 .vault-title { font: 700 14px var(--serif); color: var(--parch); }
-.vault-fin { width: 130px; height: 74px; border-radius: 10px; overflow: hidden; position: relative; background: radial-gradient(ellipse at 50% 60%, #2a1808, #060301); border: 1px solid #5a4024; }
+.vault-fin { width: min(130px, calc(100% - 12px)); height: 74px; border-radius: 10px; overflow: hidden; position: relative; background: radial-gradient(ellipse at 50% 60%, #2a1808, #060301); border: 1px solid #5a4024; }
 .vault-fin i { position: absolute; border-radius: 50%; }
 .vault-fin.f-gold i { width: 5px; height: 5px; background: radial-gradient(circle, #fff8d8, #ffcf5a 50%, transparent 72%); animation: vf-up 2.4s linear infinite; }
 .vault-fin.f-fire { background: radial-gradient(ellipse at 50% 100%, #ff6a1a88, #2a0802 60%, #060100); }
