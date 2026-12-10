@@ -7803,6 +7803,122 @@
   "by": "codex",
   "at": "2026-12-05T17:41:26.702Z"
  },
+ "ui/figures/academy_tutor": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:07.189Z"
+ },
+ "ui/figures/apothecary": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:06.543Z"
+ },
+ "ui/figures/armourer": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:05.295Z"
+ },
+ "ui/figures/blacksmith": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:08.465Z"
+ },
+ "ui/figures/blightwood_zealot": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:01.521Z"
+ },
+ "ui/figures/blood_moon_werewolf": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:04.218Z"
+ },
+ "ui/figures/carrion_eater": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:01.200Z"
+ },
+ "ui/figures/castle_physician": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:07.476Z"
+ },
+ "ui/figures/demon_lord": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:03.953Z"
+ },
+ "ui/figures/dragon_hatchling": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:04.474Z"
+ },
+ "ui/figures/dungeon_guard": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:03.110Z"
+ },
+ "ui/figures/eagle_king": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:03.408Z"
+ },
+ "ui/figures/emporium_merchant": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:05.599Z"
+ },
+ "ui/figures/faerie": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:08.223Z"
+ },
+ "ui/figures/guildmaster": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:06.863Z"
+ },
+ "ui/figures/ice_queen": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:03.691Z"
+ },
+ "ui/figures/lord_of_darkness": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:02.841Z"
+ },
+ "ui/figures/menagerie_keeper": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:06.207Z"
+ },
+ "ui/figures/mutant_beast": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:04.746Z"
+ },
+ "ui/figures/prisoner": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:07.957Z"
+ },
+ "ui/figures/rat_queen": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:02.167Z"
+ },
+ "ui/figures/royal_guard": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:00.898Z"
+ },
+ "ui/figures/sentinel": {
+  "by": "codex",
+  "at": "2026-12-10T17:01:59.938Z"
+ },
+ "ui/figures/snow_beast": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:01.853Z"
+ },
+ "ui/figures/soothsayer": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:05.014Z"
+ },
+ "ui/figures/spirit": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:00.594Z"
+ },
+ "ui/figures/stable_master": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:05.906Z"
+ },
+ "ui/figures/torturer": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:07.714Z"
+ },
+ "ui/figures/wraith_lord": {
+  "by": "codex",
+  "at": "2026-12-10T17:02:02.538Z"
+ },
  "ui/finales/command": {
   "by": "codex",
   "at": "2026-12-05T11:02:30.533Z"
@@ -8743,9 +8859,17 @@
   "by": "codex",
   "at": "2026-12-10T10:47:16.930Z"
  },
+ "ui/monsters/blightwood_zealot": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:35.346Z"
+ },
  "ui/monsters/blink": {
   "by": "codex",
   "at": "2026-12-10T10:45:32.453Z"
+ },
+ "ui/monsters/blood_moon_werewolf": {
+  "by": "codex",
+  "at": "2026-12-10T17:26:10.381Z"
  },
  "ui/monsters/bloodroot": {
   "by": "codex",
@@ -8806,6 +8930,10 @@
  "ui/monsters/carrion_drake": {
   "by": "codex",
   "at": "2026-12-10T10:44:20.253Z"
+ },
+ "ui/monsters/carrion_eater": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:31.431Z"
  },
  "ui/monsters/cave_goblin": {
   "by": "codex",
@@ -8935,6 +9063,10 @@
   "by": "codex",
   "at": "2026-12-07T06:15:18.636Z"
  },
+ "ui/monsters/demon_lord": {
+  "by": "codex",
+  "at": "2026-12-10T17:26:06.078Z"
+ },
  "ui/monsters/demon_of_decay": {
   "by": "codex",
   "at": "2026-12-10T10:47:52.760Z"
@@ -8975,6 +9107,10 @@
   "by": "codex",
   "at": "2026-12-07T06:14:55.831Z"
  },
+ "ui/monsters/dragon_hatchling": {
+  "by": "codex",
+  "at": "2026-12-10T17:26:14.901Z"
+ },
  "ui/monsters/dragon_matriarch": {
   "by": "codex",
   "at": "2026-12-08T04:55:29.619Z"
@@ -8995,6 +9131,10 @@
   "by": "codex",
   "at": "2026-12-10T10:41:56.061Z"
  },
+ "ui/monsters/dungeon_guard": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:54.022Z"
+ },
  "ui/monsters/dungeon_nightmare": {
   "by": "codex",
   "at": "2026-12-07T06:19:14.587Z"
@@ -9002,6 +9142,10 @@
  "ui/monsters/duskwood_wraith": {
   "by": "codex",
   "at": "2026-12-07T10:23:55.246Z"
+ },
+ "ui/monsters/eagle_king": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:57.769Z"
  },
  "ui/monsters/earth_elemental": {
   "by": "codex",
@@ -9315,6 +9459,10 @@
   "by": "codex",
   "at": "2026-12-07T07:04:03.174Z"
  },
+ "ui/monsters/ice_queen": {
+  "by": "codex",
+  "at": "2026-12-10T17:26:02.325Z"
+ },
  "ui/monsters/icecap_elk": {
   "by": "codex",
   "at": "2026-12-07T06:19:57.200Z"
@@ -9431,6 +9579,10 @@
   "by": "codex",
   "at": "2026-12-06T04:51:11.398Z"
  },
+ "ui/monsters/lord_of_darkness": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:50.068Z"
+ },
  "ui/monsters/lord_of_the_pit": {
   "by": "codex",
   "at": "2026-12-07T06:16:34.479Z"
@@ -9498,6 +9650,10 @@
  "ui/monsters/mummy_king": {
   "by": "codex",
   "at": "2026-12-07T10:24:03.036Z"
+ },
+ "ui/monsters/mutant_beast": {
+  "by": "codex",
+  "at": "2026-12-10T17:26:18.928Z"
  },
  "ui/monsters/naiad": {
   "by": "codex",
@@ -9619,6 +9775,10 @@
   "by": "codex",
   "at": "2026-12-10T10:46:19.408Z"
  },
+ "ui/monsters/rat_queen": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:42.469Z"
+ },
  "ui/monsters/ravenous_wraith": {
   "by": "codex",
   "at": "2026-12-10T10:47:57.933Z"
@@ -9646,6 +9806,10 @@
  "ui/monsters/rock_mauler": {
   "by": "codex",
   "at": "2026-12-07T10:18:52.215Z"
+ },
+ "ui/monsters/royal_guard": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:27.631Z"
  },
  "ui/monsters/ruby_dragon": {
   "by": "codex",
@@ -9678,6 +9842,10 @@
  "ui/monsters/scythian_unicorn": {
   "by": "codex",
   "at": "2026-12-07T10:21:32.872Z"
+ },
+ "ui/monsters/sentinel": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:17.954Z"
  },
  "ui/monsters/sepulchre_spectre": {
   "by": "codex",
@@ -9755,6 +9923,10 @@
   "by": "codex",
   "at": "2026-12-07T07:05:00.906Z"
  },
+ "ui/monsters/snow_beast": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:39.263Z"
+ },
  "ui/monsters/snow_goblin": {
   "by": "codex",
   "at": "2026-12-07T06:20:33.846Z"
@@ -9770,6 +9942,10 @@
  "ui/monsters/spectre": {
   "by": "codex",
   "at": "2026-12-07T06:15:34.739Z"
+ },
+ "ui/monsters/spirit": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:23.522Z"
  },
  "ui/monsters/spirit_of_vengeance": {
   "by": "codex",
@@ -10018,6 +10194,10 @@
  "ui/monsters/wraith": {
   "by": "codex",
   "at": "2026-12-07T06:15:38.708Z"
+ },
+ "ui/monsters/wraith_lord": {
+  "by": "codex",
+  "at": "2026-12-10T17:25:46.498Z"
  },
  "ui/monsters/wrathborn_acolyte": {
   "by": "codex",

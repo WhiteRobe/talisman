@@ -231,7 +231,7 @@ D1 表：`users`、`match_results(id, room, players_json, winner, reason, rounds
 - [x] 重绘主版图修补 15 张（见 `docs/BOARD-REDRAW.md` 第 9 节）：四角角块 12 张（村庄 / 礼拜堂 / 城市 / 酒馆各带相邻三格，三档画风）+ 哨兵的桥 3 张（桥完整跨过风暴河）。画好自动贴，没画好照旧。（2026-12-06 已画完上线）
   命令：`npx tsx scripts/artgen/codex-gen.ts --manifest scripts/artgen/board-assets.json --board main --only overlay --spot corner,bridge`
 - [x] 第三批替换立绘对应的立牌 69 个（2026-12-07 画完上线）
-- [ ] 地图事件对手与格子人物的形象（2026-12-11 起）：引擎给非冒险牌对手加 `Foe.art`、给格子人物的询问加 `Decision.npc` / `Option.npc`（`Game.meet`），界面按 figures/<id> → 同名卡牌插画 → 角色立绘找图（`figureArt` / `figureStandee`）。
+- [x] 地图事件对手与格子人物的形象（2026-12-11 画完上线）：引擎给非冒险牌对手加 `Foe.art`、给格子人物的询问加 `Decision.npc` / `Option.npc`（`Game.meet`），界面按 figures/<id> → 同名卡牌插画 → 角色立绘找图（`figureArt` / `figureStandee`）。
   已接：43 处非卡牌战斗（哨兵、坑魔、农夫、山贼、鹰王、结局 Boss……）、村庄 / 城市 / 城堡 / 黑骑士 / 术士、城市扩展各店铺、地下城守卫室 / 刑讯室 / 牢房、妖精环。
   新画 45 张：`npx tsx scripts/artgen/figures.ts` 登记，`--only figures`（29 张形象）再 `--only monsters`（16 张对手立牌），都要 `--batch 1`。
   未接：只写日志不弹询问的格子人物（酒馆里的巫师 / 船夫、峭壁 / 森林里带路的蛮族战士）、神殿、礼拜堂、墓地。
