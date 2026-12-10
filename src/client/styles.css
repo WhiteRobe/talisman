@@ -3209,3 +3209,27 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
   .hud-speed, .hud-undo { display: none; }
   .tray { padding-right: 56px; max-height: 60vh; overflow-y: auto; }
 }
+
+/* 图鉴大图：手机竖屏时立绘条横排在卡上方，立牌站在卡的右下角（不再并排挤宽）；整体再按屏幕缩放（Cards.tsx 的 useFit） */
+@media (max-width: 760px) and (orientation: portrait) {
+  .cx-zoom { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'arts std' 'card card'; align-items: end; gap: 6px 8px; width: min(340px, 94vw); }
+  .cx-arts { grid-area: arts; flex-direction: row; max-height: none; overflow-x: auto; gap: 6px; padding: 2px; }
+  .cx-arts .cx-art { flex: none; width: 58px; }
+  .cx-zoom > .modal-card { grid-area: card; justify-self: center; }
+  .cx-std { grid-area: std; width: 84px; margin: 0; align-self: end; }
+  .cx-std img { max-height: 112px; }
+  .cx-std-base { height: 14px; margin-top: -8px; }
+}
+/* 手机横屏（矮屏）：卡面横过来排，插画在左、名字属性和文字在右，字不用跟着缩小 */
+@media (max-height: 500px) {
+  .cx-zoom .card-lg { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: auto minmax(240px, 1fr); column-gap: 12px; width: auto; max-width: 80vw; }
+  .cx-zoom .card-lg > .card-head { grid-column: 2; grid-row: 1; }
+  .cx-zoom .card-lg > .card-art { grid-column: 1; grid-row: 1 / span 3; height: calc(88vh - 24px); width: auto; }
+  .cx-zoom .card-lg > .card-art:not(.tall) { align-self: center; height: auto; width: min(42vw, calc((88vh - 24px) * 4 / 3)); }
+  .cx-zoom .card-lg > :not(.card-head):not(.card-art):not(.lux-sheen) { grid-column: 2; }
+  .cx-zoom .card-lg > .card-text { overflow-y: auto; max-height: calc(88vh - 110px); }
+  .cx-std img { max-height: 70vh; }
+  .cx-std { width: 150px; margin-bottom: 4vh; }
+  .cx-arts { max-height: 90vh; }
+  .cx-arts .cx-art { width: 58px; }
+}
