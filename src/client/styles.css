@@ -3149,7 +3149,8 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 @media (max-width: 760px) {
   .game, .game.side-closed, .game.compact, .game.side-drawer, .game.compact.side-drawer,
   .uiz .game, .uiz .game.side-closed, .uiz .game.compact, .uiz .game.side-drawer, .uiz .game.compact.side-drawer {
-    display: flex; flex-direction: column; height: 100vh; height: 100dvh; gap: 4px; padding: 4px 4px 0; overflow: hidden; }
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh; gap: 4px; overflow: hidden;
+    padding: calc(4px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) 0 calc(4px + env(safe-area-inset-left)); }
   .g-left { display: flex !important; flex: none; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 0 0 2px; scrollbar-width: none; }
   .g-left::-webkit-scrollbar { display: none; }
   .g-left-head { flex-direction: column; justify-content: center; gap: 4px; padding: 0 2px; }
@@ -3163,7 +3164,8 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
   .g-center { flex: 1 1 0; min-height: 0; padding-top: 0; }
   .board-wrap { padding-left: 0; }
   .bookmarks { top: 40px; left: 2px; }
-  .drawer-handle { position: fixed; right: 0; top: 42%; z-index: 30; margin: 0; }
+  .drawer-handle { position: fixed; right: env(safe-area-inset-right); top: 42%; z-index: 30; margin: 0; }
+  .side-drawer .g-right { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .side-drawer .g-right { width: min(360px, 90vw); }
   .tray { width: 100%; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 6px; max-height: 52vh; overflow-y: auto; }
   .tray-plaque { width: 100%; }
@@ -3189,13 +3191,13 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
   .tray-opts, .tray-opts.n7, .tray-opts.n8, .tray-opts.n9 { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px 8px; overflow: visible; margin: 0; padding: 8px 0 2px; }
   .tray-opts .tile { min-width: 0 !important; max-width: none; }
   /* 手牌：横排角色条下方左上角一枚小签，点开往下铺一层（盖在版图上） */
-  .g-left .hand { position: fixed; left: 6px; top: var(--strip-h, 92px); z-index: 25; min-width: 0; max-width: calc(100vw - 60px); }
+  .g-left .hand { position: fixed; left: calc(6px + env(safe-area-inset-left)); top: calc(var(--strip-h, 92px) + env(safe-area-inset-top)); z-index: 25; min-width: 0; max-width: calc(100vw - 60px); }
   .g-left .hand-row { max-height: 46vh; overflow-y: auto; }
   .g-left .hand-menu { bottom: auto; top: calc(100% + 6px); }
   .g-right .turn-crystal { display: none; }
   .game:has(.coach:not(.lux-out)) .g-left .hand { visibility: hidden; }
   .coach { left: 6px; right: 6px; top: 6px; width: auto; position: absolute; margin: 0; }
-  .hud { right: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); transform: scale(.75); transform-origin: right bottom; }
+  .hud { right: calc(6px + env(safe-area-inset-right)); bottom: calc(6px + env(safe-area-inset-bottom)); transform: scale(.75); transform-origin: right bottom; }
   .hud-speed, .hud-undo { display: none; }
   .tray { padding-right: 56px; }
 }
@@ -3213,7 +3215,9 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 
 /* 手机横屏（矮屏）：右下角只留齿轮（倍速、悔棋在齿轮菜单里），托盘给它让位 */
 @media (max-height: 500px) {
-  .hud { right: 6px; bottom: 6px; transform: scale(.75); transform-origin: right bottom; }
+  .hud { right: calc(6px + env(safe-area-inset-right)); bottom: calc(6px + env(safe-area-inset-bottom)); transform: scale(.75); transform-origin: right bottom; }
+  /* 横着拿手机：刘海在左右两侧，对局两边让出来 */
+  .game { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
   .hud-speed, .hud-undo { display: none; }
   .tray { padding-right: 56px; max-height: 60vh; overflow-y: auto; }
 }
@@ -3240,4 +3244,10 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
   .cx-std { width: 150px; margin-bottom: 4vh; }
   .cx-arts { max-height: 90vh; }
   .cx-arts .cx-art { width: 58px; }
+}
+
+/* 刘海屏：普通页面（首页、图鉴、我的……）顶部和两侧让出安全区；对局页自己处理（见上面手机竖屏一节） */
+@supports (padding: env(safe-area-inset-top)) {
+  .page { padding-top: calc(16px + env(safe-area-inset-top)); padding-left: calc(20px + env(safe-area-inset-left)); padding-right: calc(20px + env(safe-area-inset-right)); }
+  .title-in { padding-top: calc(var(--pad-y) + env(safe-area-inset-top)); padding-left: calc(var(--pad-x) + env(safe-area-inset-left)); padding-right: calc(var(--pad-x) + env(safe-area-inset-right)); padding-bottom: calc(clamp(10px, 1.8vh, 18px) + env(safe-area-inset-bottom)); }
 }

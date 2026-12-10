@@ -196,7 +196,7 @@ export function Coach({ session, chapter, onFinish, onRestart, onNext, onMenu }:
   const act = boxes.find((b) => b.act);
   const nudging = nudge > 0;
   const n = STEPS.length;
-  const text = typeof step.text === 'function' ? step.text(view) : step.text;
+  const text = step.phone && matchMedia('(max-width: 760px)').matches ? step.phone : typeof step.text === 'function' ? step.text(view) : step.text;
   const skip = () => go('/');
   return (
     <div class="tt-layer">

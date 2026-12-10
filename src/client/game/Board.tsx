@@ -685,7 +685,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           {tip && (
             <div class="coach" key={tip.id}>
               <h3>{tip.title}</h3>
-              <p>{TOUCH && tip.touch ? tip.touch : tip.text}</p>
+              <p>{tip.phone && matchMedia('(max-width: 760px)').matches ? tip.phone : TOUCH && tip.touch ? tip.touch : tip.text}</p>
               {tip.list && <ul class="coach-list">{tip.list(view).map((x) => <li><b>{x.title}</b>：{x.text}</li>)}</ul>}
               <div class="coach-btns">
                 <button class="btn primary" onClick={() => dismissTip(tip.id)}>知道了</button>

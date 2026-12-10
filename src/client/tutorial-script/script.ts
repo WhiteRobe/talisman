@@ -76,6 +76,8 @@ export interface TutStep {
   id: string;
   title: string;
   text: string | ((v: GameView) => string);
+  /** 手机竖屏（角色在上方横排、日志在右边抽屉、没有鼠标）上换用的说法 */
+  phone?: string;
   /**
    * 这一步要玩家点的选项（托盘上的值；是格子时版图上的格子也能点）。
    * 返回 null 表示这一步不用操作，点“下一步”推进
@@ -126,6 +128,7 @@ const JOURNEY: TutStep[] = [
   {
     id: 'ui', title: '欢迎来到圣符国度', center: true,
     text: '先认一下桌面：左边是你的角色和手牌，中间是版图，要你选择时，选项会出现在版图下方的托盘里，右边是发生过的事。跟着亮起来的地方点就行。',
+    phone: '先认一下桌面：最上面一排是各位角色，中间是版图，左上角的小签是你的手牌；要你选择时，选项会出现在下方的托盘里；发生过的事在右边的“日志”抽屉里。跟着亮起来的地方点就行。',
     spots: () => [
       { sel: '.g-left', label: '你的角色', at: 'center' },
       { sel: '.board-wrap', label: '版图' },
@@ -172,6 +175,7 @@ const JOURNEY: TutStep[] = [
   {
     id: 'bag', title: '背包',
     text: '剑放进了背包，战斗时力量 +1。身上最多带 4 件物品，左下角的“手牌”里都能看到，鼠标放上去能看效果。',
+    phone: '剑放进了背包，战斗时力量 +1。身上最多带 4 件物品，点左上角的“手牌”就能看到，再点一下牌看效果。',
     spots: () => [mine('objects'), OBJ],
   },
   {
