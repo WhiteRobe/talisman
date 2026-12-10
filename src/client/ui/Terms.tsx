@@ -139,7 +139,7 @@ export function TermHost() {
         <div class="term-tip" role="tooltip" style={{ left: `${Math.min(h.x + 14, window.innerWidth - 300)}px`, top: `${Math.min(h.y + 16, window.innerHeight - 110)}px` }}>
           <b>{h.term.term}</b>
           <span>{h.term.tip}</span>
-          <small>点一下翻到手册 · 按 X 钉住</small>
+          <small>点一下翻到手册<span class="desk-only"> · 按 X 钉住</span></small>
         </div>
       )}
       {pins.value.map((p, i) => p.kind === 'term' && (

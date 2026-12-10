@@ -362,22 +362,62 @@ export function BoardMap({ view, onSpace, onInspect, hover, setHover, mark, tipM
       el.removeEventListener('gesturechange', onGesture);
     };
   }, []);
+  // 触屏：两指捏合缩放（以两指中点为中心）；一指按住不动约半秒 = 长按，摊开那一格的详情（等同右键）
+  const touches = useRef(new Map<number, [number, number]>());
+  const pinch = useRef<{ d: number } | null>(null);
+  const press = useRef<number | undefined>(undefined);
+  const twoDist = () => { const [a, b] = [...touches.current.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
   const onDown = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+      clearTimeout(press.current);
+      if (touches.current.size === 2) {
+        pinch.current = { d: twoDist() };
+        if (drag.current) drag.current.moved = true;
+        return;
+      }
+      const sp = (e.target as Element).closest?.('[data-sp]')?.getAttribute('data-sp');
+      if (sp && onInspect) press.current = window.setTimeout(() => {
+        if (drag.current && !drag.current.moved) {
+          drag.current.moved = true;
+          navigator.vibrate?.(12);
+          onInspect(sp);
+        }
+      }, 480);
+    }
     if (!onUserCam || e.button !== 0) return;
     drag.current = { x: e.clientX, y: e.clientY, cam: pend.current?.cam ?? cam, moved: false };
   };
   const onMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch.current && touches.current.size === 2 && onUserCam) {
+        const d = twoDist();
+        const [a, b] = [...touches.current.values()];
+        if (pinch.current.d > 0) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch.current.d);
+        pinch.current.d = d;
+        return;
+      }
+    }
     const g = drag.current;
-    if (!g || !onUserCam) return;
+    if (!g || !onUserCam || pinch.current) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.moved && Math.hypot(dx, dy) < 6) return;
+    clearTimeout(press.current);
     if (!g.moved) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     g.moved = true;
     const { s } = screenOf(g.cam);
     const c = g.cam;
     commit(camFrom(BOARD_W, BOARD_H, baseW / c.w, c.x + c.w / 2 - dx / s, c.y + c.h / 2 - dy / s, c.w / c.h, inset));
   };
-  const onUp = () => {
+  const onUp = (e: PointerEvent) => {
+    clearTimeout(press.current);
+    touches.current.delete(e.pointerId);
+    if (pinch.current) {
+      // 捏合结束：剩下那根手指不接着拖，等全部抬起再重新开始
+      if (touches.current.size === 0) pinch.current = null;
+      if (drag.current) drag.current.moved = true;
+    }
     // 拖动过就吞掉这次点击，免得误点格子
     if (drag.current?.moved) setTimeout(() => (drag.current = null));
     else drag.current = null;
@@ -730,7 +770,7 @@ function SpaceTip({ id, view, rect: r, pctX, pctY, out }: { id: string; view: Ga
   return (
     <div class={`sp-tip ${up ? 'up' : ''} ${out ? 'lux-out' : ''}`} style={{ left: `clamp(166px, ${left}%, calc(100% - 166px))`, ...pos }}>
       <SpaceInfo id={id} view={view} />
-      <small class="sp-tip-hint">🖱 右键或按 X 摊开看详情</small>
+      <small class="sp-tip-hint"><span class="desk-only">🖱 右键或按 X 摊开看详情</span><span class="touch-only">👆 长按格子摊开看详情</span></small>
     </div>
   );
 }

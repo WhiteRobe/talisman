@@ -87,7 +87,8 @@ const MIN_KEY = 'tl.hand.min';
 
 /** 左栏玩家列表下面：我手里的物品 / 随从 / 法术 / 战利品，可直接点的小卡（可收起；不盖在版图上） */
 export function Hand({ view, pick, onCard }: { view: GameView; pick: (v: string) => void; onCard: (id: string) => void }) {
-  const [min, setMin] = useState(() => localStorage.getItem(MIN_KEY) === '1');
+  // 手机竖屏上手牌展开会盖住版图：每次进对局默认收起
+  const [min, setMin] = useState(() => localStorage.getItem(MIN_KEY) === '1' || matchMedia('(max-width: 760px)').matches);
   const [menu, setMenu] = useState<number | null>(null);
   const me = view.me !== null ? view.players[view.me] : null;
   if (!me || !me.char || me.out || view.phase === 'over') return null;

@@ -743,7 +743,7 @@
 .vault-char h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 15px var(--serif); color: var(--parch); }
 .vault-char h3 small { font: 600 11.5px var(--sans); color: var(--muted); }
 .vault-char-ava { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; border: 1.5px solid #c9a050; }
-.vault-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.vault-chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 12px; }
 .vault-chars .vault-char { margin: 0; padding: 10px 12px 12px; border-radius: 12px; background: #1d140b; border: 1px solid #4a3420; }
 .vault-chars .vault-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
 .vault-chars .vault-card p { display: none; }

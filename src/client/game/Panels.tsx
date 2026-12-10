@@ -694,7 +694,7 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
           {/* 引擎的问句是对选择者说的（“你的回合”“你 6 对 10”）；看 AI 选择时把开头的“你”换成它的名字 */}
           <b>{peek && who ? d.prompt.replace(/^你的回合/, `${who} 的回合`).replace(/^你(?=[ ：:，])/, who) : termify(d.prompt)}</b>
           {mine?.odds && <OddsLine o={mine.odds} />}
-          {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}><Icon name="location" /> {here.name}（悬停看规则）</small>}
+          {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}><Icon name="location" /> {here.name}<span class="desk-only">（悬停看规则）</span></small>}
         </div>
         {card && CARD[card] && <div class="tray-card" onClick={(e) => { e.stopPropagation(); onCard(card); }} {...hoverCardProps(card)}><CardView id={card} size="sm" /></div>}
       </div>

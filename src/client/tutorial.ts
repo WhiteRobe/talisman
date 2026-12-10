@@ -9,6 +9,8 @@ export interface Tip {
   pack: string;
   title: string;
   text: string;
+  /** 触屏（没有鼠标悬停）上换用的说法 */
+  touch?: string;
   /** 附带的条目（扩展总览用）；随局面算出 */
   list?: (v: GameView) => { title: string; text: string }[];
   /** 对应的手册章节（“查看手册”跳过去） */
@@ -39,13 +41,15 @@ export const TIPS: Tip[] = [
   { id: 'turn', pack: 'base', title: '轮到你了', manual: 'turn', when: (v) => tag(v) === 'turnMenu',
     text: '一般直接点“掷骰移动”。如果你有能在回合开始用的法术或物品，也会出现在这里。' },
   { id: 'move', pack: 'base', title: '选个地方停下', manual: 'turn', when: (v) => tag(v) === 'move',
-    text: '发光的格子都能去，直接点它就行。鼠标放在格子上，能看到格子上写了什么、放着哪些牌。' },
+    text: '发光的格子都能去，直接点它就行。鼠标放在格子上，能看到格子上写了什么、放着哪些牌。',
+    touch: '发光的格子都能去，直接点它就行。长按格子，能看到格子上写了什么、放着哪些牌。' },
   { id: 'fight', pack: 'base', title: '要开打了', manual: 'combat', when: (v) => tag(v) === 'fight' || /战斗|对决/.test(v.decision?.prompt ?? ''),
     text: brief('combat') + '输了失去 1 条生命，平手不失去生命，但输了或平手这回合都会直接结束。觉得打不过，看看有没有“回避”的选项。' },
   { id: 'reroll', pack: 'base', title: '不满意可以重掷', manual: 'combat', when: (v) => tag(v) === 'reroll' || hasOpt(v, /重掷/),
     text: '花 1 点命运，就能把自己的骰子重掷一次。命运不多，留到关键时刻再用。' },
   { id: 'take', pack: 'base', title: '拿物品', manual: 'stats', when: (v) => tag(v) === 'take',
-    text: '身上最多带 4 件物品（有骡子能多带），随从不占位置。鼠标放到名字上能看它有什么用。' },
+    text: '身上最多带 4 件物品（有骡子能多带），随从不占位置。鼠标放到名字上能看它有什么用。',
+    touch: '身上最多带 4 件物品（有骡子能多带），随从不占位置。点一下牌就能看它有什么用。' },
   { id: 'trophy', pack: 'base', title: '战利品换属性', manual: 'combat', when: (v) => /战利品/.test(v.decision?.prompt ?? ''),
     text: '打死的敌人不会扔掉，留在你面前当战利品。普通敌人看力量，灵体看智力，分开攒：力量加起来够 7 点，就能交掉这些敌人换 1 点力量；灵体的智力够 7 点换 1 点智力。多出来的不找零，所以可以先攒着，凑得刚好再换。' },
   { id: 'middle', pack: 'base', title: '你到了中域', manual: 'regions', when: (v) => myRegion(v) === 'middle',

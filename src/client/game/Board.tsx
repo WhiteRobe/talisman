@@ -45,7 +45,9 @@ import { Seg } from '../ui/controls';
 import { useManualHandler } from '../ui/Terms';
 
 /** 右栏改成抽屉的宽度范围：约 1100 宽以下（760 以下是手机竖排布局，右栏排在版图下面，不用抽屉） */
-const DRAWER_MQ = '(max-width: 1100px) and (min-width: 761px)';
+const DRAWER_MQ = '(max-width: 1100px)';
+/** 触屏设备（没有鼠标悬停）：提示文案换成“点 / 长按”的说法 */
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches;
 
 /** 媒体查询当前是否命中，窗口尺寸变化时跟着更新 */
 function useMedia(q: string): boolean {
@@ -682,7 +684,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           {tip && (
             <div class="coach" key={tip.id}>
               <h3>{tip.title}</h3>
-              <p>{tip.text}</p>
+              <p>{TOUCH && tip.touch ? tip.touch : tip.text}</p>
               {tip.list && <ul class="coach-list">{tip.list(view).map((x) => <li><b>{x.title}</b>：{x.text}</li>)}</ul>}
               <div class="coach-btns">
                 <button class="btn primary" onClick={() => dismissTip(tip.id)}>知道了</button>
@@ -929,7 +931,7 @@ function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView, onCar
       {h.list.length ? <div class="hc-grid">{h.list.map((id) => onCard
         ? <span class="hc-pick" {...hoverCardProps(id)} onClick={() => { hoverCard.value = null; onCard(id); }}><CardView id={id} size="sm" /></span>
         : <CardView id={id} size="sm" />)}</div> : <p>空</p>}
-      {!onCard && h.list.length > 0 && <small class="hc-pinhint">按 X 钉住</small>}
+      {!onCard && h.list.length > 0 && <small class="hc-pinhint desk-only">按 X 钉住</small>}
     </div>;
   }
   if (h.tip) {

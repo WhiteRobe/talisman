@@ -1668,7 +1668,6 @@ select option { background: #241710; color: var(--parch); }
   background: linear-gradient(#f6e8c4, #e6cf98); border: 2px solid #8a5a1c; box-shadow: 0 10px 24px #000c; }
 .hand-menu button { text-align: left; padding: 4px 8px; border-radius: 6px; border: 1px solid #b8964a; background: #fff8e6; color: #3a2410; font: 700 12px var(--serif); white-space: nowrap; }
 .hand-menu button:hover { background: #ffe08a; }
-@media (max-width: 760px) { .hand { display: none; } }
 
 /* ---------- 格子信息卡 ---------- */
 .spk { display: flex; flex-direction: column; gap: 6px; text-align: left; }
@@ -3137,3 +3136,76 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 .pm-al-badge.al-neutral { background: radial-gradient(circle at 40% 35%, #e6dcc4, #a89c84) !important; border-color: #c9b890 !important; box-shadow: 0 0 0 1px #3a2410, 0 1px 4px #000a !important; }
 .pm-al-badge .tl-ic { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
 .pm-al-badge.al-evil .tl-ic { filter: drop-shadow(0 0 1px #fff8) drop-shadow(0 0 2px #c090ff88); }
+
+/* =================== 手机竖屏（≤760 宽）：上面一条横排角色，中间版图占满，日志从右边抽屉滑出，操作托盘贴底 =================== */
+@media (max-width: 760px) {
+  .game, .game.side-closed, .game.compact, .game.side-drawer, .game.compact.side-drawer,
+  .uiz .game, .uiz .game.side-closed, .uiz .game.compact, .uiz .game.side-drawer, .uiz .game.compact.side-drawer {
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh; gap: 4px; padding: 4px 4px 0; overflow: hidden; }
+  .g-left { display: flex !important; flex: none; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 0 0 2px; scrollbar-width: none; }
+  .g-left::-webkit-scrollbar { display: none; }
+  .g-left-head { flex-direction: column; justify-content: center; gap: 4px; padding: 0 2px; }
+  .g-left-head .pm-toggle { display: none; }
+  .g-left-head .g-round { font-size: 11px; white-space: nowrap; }
+  .g-left-head .g-round b { font-size: 15px; }
+  .g-players { display: flex; flex-direction: row; gap: 6px; }
+  .g-players .pmini { width: 168px; padding: 5px 6px 5px 9px; gap: 6px; }
+  .g-players .pmini .pm-ava { width: 36px; height: 36px; }
+  .g-players .pcard { width: 240px; max-height: 30vh; overflow-y: auto; }
+  .g-center { flex: 1 1 0; min-height: 0; padding-top: 0; }
+  .board-wrap { padding-left: 0; }
+  .bookmarks { top: 40px; left: 2px; }
+  .drawer-handle { position: fixed; right: 0; top: 42%; z-index: 30; margin: 0; }
+  .side-drawer .g-right { width: min(360px, 90vw); }
+  .tray { width: 100%; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 6px; max-height: 52vh; overflow-y: auto; }
+  .tray-plaque { width: 100%; }
+  .me-tabs { gap: 2px; }
+  /* 设置：书签横排在上，一页在下 */
+  .set-book { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); width: 96vw; height: 92vh; height: 92dvh; padding: 8px; }
+  .set-spine { display: none; }
+  .set-tabs { flex-direction: row; gap: 4px; padding: 6px 50px 6px 6px; overflow-x: auto; border-radius: 8px 8px 2px 2px; scrollbar-width: none; }
+  .set-tabs-h { display: none; }
+  .set-tab { flex: none; margin: 0; transform: none !important; padding: 7px 10px; font-size: 14px; letter-spacing: 1px; gap: 5px; border-radius: 6px; }
+  .set-tab::after { display: none; }
+  .set-page { border-radius: 2px 2px 8px 8px; }
+  .set-head { padding: 12px 52px 8px 14px; }
+  .set-title h2 { font-size: 22px; }
+  .set-body { padding: 4px 12px 12px; }
+  .set-foot { padding: 8px 12px 10px; flex-wrap: wrap; }
+  .set-ribbon { right: 14px; }
+  .st-row2 { grid-template-columns: minmax(0, 1fr); }
+  .home-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .home-grid > * { min-width: 0; }
+  .me-tab { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 8px 2px 7px; font-size: 13px; letter-spacing: 0; white-space: nowrap; }
+  .me-tab em { position: absolute; top: 3px; right: 6px; font-size: 10px; }
+  .tray-opts, .tray-opts.n7, .tray-opts.n8, .tray-opts.n9 { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px 8px; overflow: visible; margin: 0; padding: 8px 0 2px; }
+  .tray-opts .tile { min-width: 0 !important; max-width: none; }
+  /* 手牌：横排角色条下方左上角一枚小签，点开往下铺一层（盖在版图上） */
+  .g-left .hand { position: fixed; left: 6px; top: var(--strip-h, 92px); z-index: 25; min-width: 0; max-width: calc(100vw - 60px); }
+  .g-left .hand-row { max-height: 46vh; overflow-y: auto; }
+  .g-left .hand-menu { bottom: auto; top: calc(100% + 6px); }
+  .g-right .turn-crystal { display: none; }
+  .game:has(.coach:not(.lux-out)) .g-left .hand { visibility: hidden; }
+  .coach { left: 6px; right: 6px; top: 6px; width: auto; position: absolute; margin: 0; }
+  .hud { right: 6px; bottom: calc(6px + env(safe-area-inset-bottom)); transform: scale(.75); transform-origin: right bottom; }
+  .hud-speed, .hud-undo { display: none; }
+  .tray { padding-right: 56px; }
+}
+
+/* 触屏（没有悬停）：只在电脑上有意义的提示藏起来，换成触屏的说法 */
+.touch-only { display: none; }
+@media (hover: none) {
+  .desk-only { display: none !important; }
+  .touch-only { display: inline; }
+  /* 格子悬浮卡：点格子会直接走过去 / 打开详情，长按摊开详情，不再留一张悬浮卡挡版图 */
+  .sp-tip { display: none; }
+  /* 键盘提示（空格继续之类）在触屏上没用 */
+  .fh-cta kbd { display: none; }
+}
+
+/* 手机横屏（矮屏）：右下角只留齿轮（倍速、悔棋在齿轮菜单里），托盘给它让位 */
+@media (max-height: 500px) {
+  .hud { right: 6px; bottom: 6px; transform: scale(.75); transform-origin: right bottom; }
+  .hud-speed, .hud-undo { display: none; }
+  .tray { padding-right: 56px; max-height: 60vh; overflow-y: auto; }
+}
