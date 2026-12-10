@@ -57,4 +57,12 @@ describe('形象', () => {
     expect(e?.fight?.b.art).toBe('sentinel');
     expect(e?.fight?.b.card).toBeUndefined();
   });
+  it('礼拜堂（善良）的询问带牧师形象', () => {
+    const g = newGame();
+    const p = g.cur;
+    Object.assign(p, { space: 'o6', align: 'good', lives: 2 });
+    const { asked } = drive(g, spaceEffect(g, p, 'chapel'));
+    expect(asked.filter((d) => d.seat === p.seat).every((d) => d.npc === 'priest')).toBe(true);
+    expect(asked.length).toBeGreaterThan(0);
+  });
 });

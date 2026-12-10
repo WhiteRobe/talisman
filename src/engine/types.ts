@@ -332,6 +332,8 @@ export interface LogEntry {
   fight?: FightInfo;
   /** 获得 / 失去的来源卡（正在结算的那张牌；界面悬停看卡） */
   src?: string;
+  /** 这条事件里登场的格子人物（带路的蛮族战士、酒馆里的巫师……）的形象 id：界面亮一条带头像的缎带 */
+  npc?: string;
 }
 
 /** 攻击点数的一项来源（战斗明细） */

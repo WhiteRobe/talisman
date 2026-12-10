@@ -111,7 +111,7 @@ export function stingsFor(entries: LogEntry[], me: number | null, herald: boolea
     if (e.kind === 'end') return e.seat === me || me === null ? 'victory' : 'defeat';
     if (!herald) {
       const k = heraldFor(e, names)?.kind;
-      if (k) return k;
+      if (k && k !== 'npc') return k;
     }
   }
   if (entries.some((e) => e.kind === 'gain' && /力量|智力/.test(e.t) && e.seat !== undefined && (e.seat === me || me === null))) return 'levelup';

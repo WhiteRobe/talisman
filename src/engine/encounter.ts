@@ -675,7 +675,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       }
       return;
     }
-    case 'chapel': {
+    case 'chapel': return yield* g.meet(p, 'priest', (function* () {
       yield* druidShift(g, p, '礼拜堂', (a) => (a === 'good' ? 0.1 + (lifeValue(p) - p.lives) / 3 : a === 'evil' ? (hasObj(p, 'cross') && magicUsable(s, {}, p) ? 0 : -0.6) : 0));
       if (p.align === 'evil') {
         if (hasObj(p, 'cross') && magicUsable(s, {}, p)) g.log(`【十字架】保护了 ${p.name}`);
@@ -689,8 +689,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         if (v === 'heal') g.heal(p);
         else yield* pray(g, p, 'chapel');
       }
-      return;
-    }
+    })());
     case 'crags': {
       if (mayNotRoll(p, 'crags') && !(yield* g.yesNo(p.seat, '峭壁：要不要掷骰？（你可以不掷）', '掷骰', '不掷（安全）', [-0.2, 0.1]))) return;
       const [d] = yield* g.roll(p, 1, '峭壁', { rate: (x) => [0, -0.6, -0.8, -0.8, 0.1, 0.1, 0.8][x[0]] });
@@ -701,7 +700,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         g.log(`${p.name} 迷路了，失去下一回合`, { seat: p.seat });
         p.miss++;
       } else if (d === 6) {
-        g.log(`一名蛮族战士领 ${p.name} 走出峭壁`);
+        g.log(`一名蛮族战士领 ${p.name} 走出峭壁`, { seat: p.seat, npc: 'barbarian' });
         g.gainStr(p, 1);
       } else g.log('平安无事');
       return;
@@ -716,7 +715,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         g.log(`${p.name} 迷路了，失去下一回合`, { seat: p.seat });
         p.miss++;
       } else if (d === 6) {
-        g.log(`一名游侠领 ${p.name} 走出森林`);
+        g.log(`一名游侠领 ${p.name} 走出森林`, { seat: p.seat, npc: 'ranger' });
         yield* g.gainCraft(p, 1);
       } else g.log('平安无事');
       return;
@@ -732,7 +731,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         g.log(`${p.name} 喝得烂醉，失去一回合`, { seat: p.seat });
         p.miss++;
       } else if (d === 2) {
-        g.log(`${p.name} 喝醉了，和一个农夫打了起来`);
+        g.log(`${p.name} 喝醉了，和一个农夫打了起来`, { seat: p.seat, npc: 'dz_farmer' });
         const r = yield* fightCreature(g, p, { name: '农夫', value: 3, psychic: false, art: 'dz_farmer' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d === 3) {
@@ -743,10 +742,10 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         g.gainGold(p, 1);
       } else if (d === 5) {
         p.next = 'teleport';
-        g.log(`一位巫师答应下回合把 ${p.name} 传送到本区域任意一格`);
+        g.log(`一位巫师答应下回合把 ${p.name} 传送到本区域任意一格`, { seat: p.seat, npc: 'dz_old_wizard' });
       } else {
         p.next = 'ferry';
-        g.log(`一位船夫答应下回合送 ${p.name} 去神殿`);
+        g.log(`一位船夫答应下回合送 ${p.name} 去神殿`, { seat: p.seat, npc: 'dz_boatman' });
       }
       return;
     }
@@ -786,7 +785,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
     case 'warlock': return yield* g.meet(p, 'warlock', warlock(g, p));
     case 'temple':
       markVisit(p, 'temple');
-      return yield* pray(g, p, 'temple');
+      return yield* g.meet(p, 'dz_temple_priest', pray(g, p, 'temple'));
     case 'castle': return yield* g.meet(p, 'castle_physician', (function* () {
       const royal = p.followers.find((f) => kindOf(f.id) === 'prince' || kindOf(f.id) === 'princess');
       if (royal && p.lives < lifeValue(p)) g.heal(p, 2);

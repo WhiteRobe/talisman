@@ -1,4 +1,5 @@
 // 结算“为什么”：把引擎记下的战斗明细、掷骰表命中、关键事件翻成给人看的文字。纯函数，不碰状态。
+import { figureArt } from '../ui-art';
 import { CARD, SPACE } from '../../data';
 import type { FightInfo, FightPart, FightSideInfo, LogEntry } from '../../engine/types';
 import { kindOf } from '../../engine/stats';
@@ -126,7 +127,9 @@ export interface Herald {
   tone: 'gold' | 'dark' | 'green' | 'red';
   seat?: number;
   /** 哪一种关键事件（亮出时配的短乐句） */
-  kind?: 'talisman' | 'death' | 'out' | 'toad' | 'reveal' | 'crown';
+  kind?: 'talisman' | 'death' | 'out' | 'toad' | 'reveal' | 'crown' | 'npc';
+  /** 人物登场：圆章里画这个人物（形象 id，见 figureArt） */
+  npc?: string;
 }
 
 export function heraldFor(e: LogEntry, names: string[]): Herald | null {
@@ -145,6 +148,8 @@ export function heraldFor(e: LogEntry, names: string[]): Herald | null {
     const m = t.match(/【(.+?)】——?(.*)$/);
     return { icon: '📜', title: `结局揭晓：${m?.[1] ?? ''}`, sub: m?.[2]?.slice(0, 60), tone: 'gold', kind: 'reveal' };
   }
+  // 格子人物登场（带路的蛮族战士、酒馆里的巫师……）：亮一条带头像的缎带，不停住
+  if (e.npc && figureArt(e.npc)) return { icon: '', npc: e.npc, title: e.t, tone: 'gold', seat: e.seat, kind: 'npc' };
   if (e.kind === 'move' && e.space === 'crown') return { icon: '♛', title: `${who} 登上了谕令王冠`, sub: '从现在起，任何人阵亡都直接出局', tone: 'gold', seat: e.seat, kind: 'crown' };
   return null;
 }

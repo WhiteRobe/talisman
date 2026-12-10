@@ -1479,6 +1479,8 @@ select option { background: #241710; color: var(--parch); }
   background: linear-gradient(90deg, transparent, #1b130cf2 10%, #2e1f12f8 50%, #1b130cf2 90%, transparent);
   border-block: 1px solid #e8c87088; animation: herald-in 2.8s ease both; }
 .herald::before { content: ''; position: absolute; left: 10%; right: 10%; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--seat, #e8c870), transparent); }
+.hd-icon.hd-npc { overflow: hidden; padding: 0; width: 58px; height: 58px; }
+.hd-icon.hd-npc img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
 .hd-icon { font-style: normal; flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 26px;
   background: radial-gradient(circle at 35% 30%, #5a3a10, #1b130c); border: 2px solid #e8c870; box-shadow: 0 0 14px #e8b83088; }
 .hd-text { display: flex; flex-direction: column; min-width: 0; }

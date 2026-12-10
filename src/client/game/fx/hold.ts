@@ -53,7 +53,7 @@ export function holdsFx(f: Fx, names: string[], mine: (seat: number) => boolean)
 
 /** 关键事件缎带：是你的（获得护符、阵亡、出局、变蟾蜍、登上王冠）才停；结局揭晓没有座位，照常 */
 export function holdsHerald(h: Herald, mine: (seat: number) => boolean): boolean {
-  return h.seat !== undefined && mine(h.seat);
+  return h.kind !== 'npc' && h.seat !== undefined && mine(h.seat);
 }
 
 /** 继续后的淡出（×1） */

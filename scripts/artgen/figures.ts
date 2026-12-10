@@ -66,6 +66,7 @@ const NPCS: [string, string][] = [
   ['torturer', 'A dungeon torturer: a hulking hooded executioner in a leather apron, holding pincers, a brazier of hot irons in a dark torture chamber.'],
   ['prisoner', 'A ragged prisoner in a dungeon cell: a gaunt chained captive with a long beard looking up hopefully through iron bars.'],
   ['faerie', 'Woodland faeries: a mischievous little winged faerie with gossamer wings and a flower crown, glowing among toadstools in a moonlit faerie ring.'],
+  ['ranger', 'A forest ranger guide: a lean hooded woodsman in green and brown leathers with a longbow and a lantern, beckoning the way along a misty forest path.'],
   ['blacksmith', 'A village blacksmith: a strong smith with a hammer at a glowing anvil in a forge, sparks flying, tools on the wall.'],
 ];
 for (const [id, p] of NPCS) add('figures', id, p);

@@ -6,6 +6,7 @@ import { winnersOf, type LogEntry } from '../../engine/types';
 import type { GameView } from '../../engine/view';
 import { alive } from '../../engine/stats';
 import { SEAT_COLORS } from '../art';
+import { figureArt } from '../ui-art';
 import { go, prefs, setPrefs, toast } from '../store';
 import { AUTO_SCALE, setOnAutoFx } from '../autofx';
 import { prefetchGameArt } from './prefetch';
@@ -367,7 +368,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     // 你自己的关键事件（获得护符、阵亡……）：和自己的结算一样停住；动画排着时先放动画
     if (h && !queue.current.length && canHold() && holdsHerald(h, mineSeat)) {
       setHerald(h);
-      if (h.kind) stinger(h.kind);
+      if (h.kind && h.kind !== 'npc') stinger(h.kind);
       enterHold([], undefined, true);
       // 入场放完、停在亮着的那一刻（缎带和黑边的 CSS 动画按倍速播，16%–85% 之间是静止的）
       const sp = prefs.value.speed || 1;
@@ -387,7 +388,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
       return release();
     }
     setHerald(h);
-    if (h?.kind) stinger(h.kind);
+    if (h?.kind && h.kind !== 'npc') stinger(h.kind);
     release();
     // 后面还排着别的提示时放快一点，免得拖
     if (h) heraldTimer.current = setTimeout(nextHerald, heralds.current.length ? 1800 : 2800);
@@ -669,7 +670,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           {herald && big(herald) && <div key={'cine' + herald.id} class="cine-bars" style={{ '--cine': String(fxLevel('cinematic')) } as Record<string, string>}><i /><i /></div>}
           {herald && (
             <div key={herald.id} class={`herald h-${herald.tone} ${fxLevel('herald') < 0.5 ? 'h-lite' : ''} ${big(herald) ? 'h-big' : ''} ${held?.herald ? 'h-held' : ''}`} style={herald.seat !== undefined ? { '--seat': SEAT_COLORS[herald.seat] } as Record<string, string> : undefined} onClick={nextHerald} title={held?.herald ? HOLD_TITLE : '点击跳过'}>
-              <i class="hd-icon">{herald.icon}</i>
+              <i class={`hd-icon ${herald.npc ? 'hd-npc' : ''}`}>{herald.npc ? <img decoding="async" src={figureArt(herald.npc, true)!} alt="" /> : herald.icon}</i>
               <div class="hd-text"><b>{herald.title}</b>{herald.sub && <small>{herald.sub}</small>}</div>
               {held?.herald && <HoldMark key={held.id} mode={held.mode} session={session} />}
             </div>
