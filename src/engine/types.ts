@@ -90,6 +90,8 @@ export interface Option {
   uses?: 'object' | 'weapon' | 'follower' | 'spell';
   /** 选了这一项之后的战斗胜率（开打、攻击某角色、重掷……）：只给界面看，引擎和 AI 不读它 */
   odds?: OddsBrief;
+  /** 这一项要去见的人物的形象 id（“拜访谁”这类菜单）：只给界面看 */
+  npc?: string;
 }
 
 /** 胜 / 平 / 负的概率 */
@@ -176,6 +178,8 @@ export interface Decision {
   resp?: Respond;
   /** 战斗胜率（战斗前、重掷攻击骰时）：只给界面看，引擎和 AI 不读它，决策序列不受影响 */
   odds?: OddsInfo;
+  /** 在格子上打交道的人物（神秘人、铁匠、商人……）的形象 id：托盘上画出这个人。只给界面看 */
+  npc?: string;
 }
 
 export interface CardInst {
@@ -352,6 +356,8 @@ export interface FightSideInfo {
   /** 立绘：角色 id 或卡牌 id（界面动画用） */
   char?: string;
   card?: string;
+  /** 不是冒险牌的对手的形象 id（见 Foe.art） */
+  art?: string;
 }
 
 export interface FightInfo {

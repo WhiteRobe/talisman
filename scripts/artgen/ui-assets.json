@@ -129,7 +129,8 @@
     "art-src/cards/{id}.trim.png",
     "art-src/cards/{id}.png",
     "art-src/cards/{id}.jpg",
-    "public/art/cards/{id}.webp"
+    "public/art/cards/{id}.webp",
+    "public/art/ui/figures/{id}.webp"
    ],
    "refNote": "Attached image {1} is this creature's card illustration. Paint the SAME creature as in that image: same species, anatomy, colours, markings, armour, clothing and weapons. If the card shows several creatures, paint the single most prominent one. Only change the pose to a full-body standing or prowling pose and replace the background with flat pure white; keep the painterly style; do not copy its background, scenery or any text.",
    "batch": 3,
@@ -143,6 +144,16 @@
    "fit": "tile",
    "quality": 80,
    "style": "Seamless tileable top-down texture of a game table surface, photographed straight from above under soft even warm lamplight, realistic material detail with a subtle hand-painted quality in the mood of classic 1990s Games Workshop fantasy board games. The pattern must tile perfectly on all four edges with no visible seams, no vignette, no central focal object, no perspective, no shadows of objects, no text. Medium-dark overall tone so a colourful game board placed on top stands out. Surface:"
+  },
+  "figures": {
+   "aspect": "3:4",
+   "width": 480,
+   "thumb": 200,
+   "alpha": false,
+   "fit": "card",
+   "quality": 76,
+   "refNote": "Attached image {1} shows this same character in another scene. Paint the SAME character: same face, species, body, colours, costume, armour and weapons. Use the new composition described here; do not copy its background or any text.",
+   "style": "Classic 1990s high fantasy board game card illustration, hand-painted oil and gouache on illustration board, in the style of Games Workshop era fantasy art. A character portrait for the board game Talisman: the figure is clearly the subject, seen from about the knees or waist up, face well lit and readable even as a small round thumbnail, head in the upper third. Rich warm earthy palette, dramatic lighting, visible brushstrokes, painterly, no text, no border, no watermark. Subject:"
   }
  },
  "items": [
@@ -5392,6 +5403,235 @@
    "kind": "tables",
    "id": "starry",
    "prompt": "deep midnight-blue silk embroidered with golden constellations and tiny silver stars, faint shimmer, celestial lines connecting stars."
+  },
+  {
+   "kind": "figures",
+   "id": "sentinel",
+   "prompt": "The Sentinel: a towering ancient armoured guardian standing watch at a stone bridge over a storm-swept river, great halberd and tower shield, visor glowing faintly, weathered bronze and steel plate, implacable."
+  },
+  {
+   "kind": "monsters",
+   "id": "sentinel",
+   "prompt": "The Sentinel: a towering ancient armoured guardian standing watch, great halberd and tower shield, visor glowing faintly, weathered bronze and steel plate, implacable."
+  },
+  {
+   "kind": "figures",
+   "id": "spirit",
+   "prompt": "A restless spirit of the crags: a pale translucent ghostly figure with streaming hair and hollow glowing eyes, wisps of mist for a lower body, reaching out with long fingers among windswept rocks."
+  },
+  {
+   "kind": "monsters",
+   "id": "spirit",
+   "prompt": "A restless spirit of the crags: a pale translucent ghostly figure with streaming hair and hollow glowing eyes, wisps of mist for a lower body, reaching out with long fingers."
+  },
+  {
+   "kind": "figures",
+   "id": "royal_guard",
+   "prompt": "A royal bodyguard of a noble envoy: a stern veteran soldier in polished half-plate with a royal tabard, plumed helm, drawn longsword, protective stance."
+  },
+  {
+   "kind": "monsters",
+   "id": "royal_guard",
+   "prompt": "A royal bodyguard of a noble envoy: a stern veteran soldier, plumed helm, drawn longsword, protective stance."
+  },
+  {
+   "kind": "figures",
+   "id": "carrion_eater",
+   "prompt": "A carrion eater of the cataclysm crags: a gaunt hunched ghoulish scavenger creature with grey mottled skin, long clawed hands and a vulture-like hooded cloak of feathers, eyes glowing with hunger."
+  },
+  {
+   "kind": "monsters",
+   "id": "carrion_eater",
+   "prompt": "A carrion eater of the cataclysm crags: a gaunt hunched ghoulish scavenger creature with grey mottled skin, long clawed hands and a vulture-like hooded cloak of feathers, eyes glowing with hunger."
+  },
+  {
+   "kind": "figures",
+   "id": "blightwood_zealot",
+   "prompt": "A Blightwood zealot: a wild-eyed fanatic cultist from a cursed forest, robes overgrown with black thorns and fungus, a crude sickle and a bone fetish, crown of twisted twigs."
+  },
+  {
+   "kind": "monsters",
+   "id": "blightwood_zealot",
+   "prompt": "A Blightwood zealot: a wild-eyed fanatic cultist from a cursed forest, robes overgrown with black thorns and fungus, a crude sickle and a bone fetish, crown of twisted twigs."
+  },
+  {
+   "kind": "figures",
+   "id": "snow_beast",
+   "prompt": "A snow beast lurking in a frozen pit: a huge shaggy white-furred ape-like monster with icy blue eyes, frost on its claws, roaring."
+  },
+  {
+   "kind": "monsters",
+   "id": "snow_beast",
+   "prompt": "A snow beast lurking, frost, roaring."
+  },
+  {
+   "kind": "figures",
+   "id": "rat_queen",
+   "prompt": "The Rat Queen of the deep realms: a monstrous bloated rat-woman ruler on a throne of junk and stolen treasure, crude crown, swarms of rats around her, cunning red eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "rat_queen",
+   "prompt": "The Rat Queen of the deep realms: a monstrous bloated rat-woman ruler, crude crown, swarms of rats around her, cunning red eyes."
+  },
+  {
+   "kind": "figures",
+   "id": "wraith_lord",
+   "prompt": "The Wraith Lord of the deep realms: a towering spectral king in ancient black armour and tattered royal robes, a crown of cold blue fire, a ghostly greatsword, empty dark face with glowing eyes."
+  },
+  {
+   "kind": "monsters",
+   "id": "wraith_lord",
+   "prompt": "The Wraith Lord of the deep realms: a towering spectral king, a crown of cold blue fire, a ghostly greatsword, empty dark face with glowing eyes."
+  },
+  {
+   "kind": "figures",
+   "id": "lord_of_darkness",
+   "prompt": "The Lord of Darkness of the dungeon: a terrifying dark sorcerer-king in black spiked armour and a horned crown on a throne in a treasure chamber, crackling with purple dark magic."
+  },
+  {
+   "kind": "monsters",
+   "id": "lord_of_darkness",
+   "prompt": "The Lord of Darkness of the dungeon: a terrifying dark sorcerer-king, crackling with purple dark magic."
+  },
+  {
+   "kind": "figures",
+   "id": "dungeon_guard",
+   "prompt": "A dungeon guard: a brutish jailor-soldier in battered chainmail and an iron helm, a heavy cudgel and a ring of keys, torchlit stone corridor."
+  },
+  {
+   "kind": "monsters",
+   "id": "dungeon_guard",
+   "prompt": "A dungeon guard: a brutish jailor-soldier, a heavy cudgel and a ring of keys, torchlit stone corridor."
+  },
+  {
+   "kind": "figures",
+   "id": "eagle_king",
+   "prompt": "The Eagle King: a gigantic majestic golden eagle with a crown of feathers, wings spread wide on a mountain eyrie, fierce intelligent eyes.",
+   "ref": "public/art/ui/finales/end_eagle_king.webp"
+  },
+  {
+   "kind": "monsters",
+   "id": "eagle_king",
+   "prompt": "The Eagle King: a gigantic majestic golden eagle with a crown of feathers, wings spread wide, fierce intelligent eyes."
+  },
+  {
+   "kind": "figures",
+   "id": "ice_queen",
+   "prompt": "The Ice Queen: a beautiful cold sorceress queen in a gown of frost and a crown of ice crystals, pale blue skin, a staff of ice, snowflakes swirling.",
+   "ref": "public/art/ui/finales/end_ice_queen.webp"
+  },
+  {
+   "kind": "monsters",
+   "id": "ice_queen",
+   "prompt": "The Ice Queen: a beautiful cold sorceress queen, pale blue skin, a staff of ice, snowflakes swirling."
+  },
+  {
+   "kind": "figures",
+   "id": "demon_lord",
+   "prompt": "The Demon Lord: an immense horned demon prince with burning eyes, bat wings and molten cracks in his dark skin, wreathed in hellfire.",
+   "ref": "public/art/ui/finales/end_demon_lord.webp"
+  },
+  {
+   "kind": "monsters",
+   "id": "demon_lord",
+   "prompt": "The Demon Lord: an immense horned demon prince with burning eyes, bat wings and molten cracks, wreathed."
+  },
+  {
+   "kind": "figures",
+   "id": "blood_moon_werewolf",
+   "prompt": "The Blood Moon Werewolf: a gigantic savage werewolf alpha howling under a huge blood-red full moon, matted black fur, glowing red eyes, blood-stained claws.",
+   "ref": "public/art/ui/finales/end_blood_moon_werewolf.webp"
+  },
+  {
+   "kind": "monsters",
+   "id": "blood_moon_werewolf",
+   "prompt": "The Blood Moon Werewolf: a gigantic savage werewolf alpha howling, matted black fur, glowing red eyes, blood-stained claws."
+  },
+  {
+   "kind": "figures",
+   "id": "dragon_hatchling",
+   "prompt": "A newly hatched dragon in a dragon hatchery: a small fierce dragon whelp crawling out of a cracked glowing egg, wet scales, spread little wings, hissing."
+  },
+  {
+   "kind": "monsters",
+   "id": "dragon_hatchling",
+   "prompt": "A newly hatched dragon, wet scales, spread little wings, hissing."
+  },
+  {
+   "kind": "figures",
+   "id": "mutant_beast",
+   "prompt": "A mutant from the mutants den: a twisted grotesque mutated humanoid with mismatched limbs, extra eyes and chitin growths, bathed in sickly green light."
+  },
+  {
+   "kind": "monsters",
+   "id": "mutant_beast",
+   "prompt": "A mutant from the mutants den: a twisted grotesque mutated humanoid with mismatched limbs, extra eyes and chitin growths, bathed."
+  },
+  {
+   "kind": "figures",
+   "id": "soothsayer",
+   "prompt": "A city soothsayer: an old fortune teller woman with a headscarf and jangling coins, peering into a glowing crystal ball in a candlelit tent."
+  },
+  {
+   "kind": "figures",
+   "id": "armourer",
+   "prompt": "A city armourer: a burly bearded smith-merchant in a leather apron standing proudly among racks of swords, shields and suits of armour."
+  },
+  {
+   "kind": "figures",
+   "id": "emporium_merchant",
+   "prompt": "A magic emporium merchant: a sly elegant wizard-shopkeeper with spectacles and a long embroidered coat, showing a glowing enchanted amulet, shelves of magical curios behind."
+  },
+  {
+   "kind": "figures",
+   "id": "stable_master",
+   "prompt": "A city stable master: a weathered friendly horse trader in riding boots and a wide hat, holding the reins of a fine saddled horse."
+  },
+  {
+   "kind": "figures",
+   "id": "menagerie_keeper",
+   "prompt": "A menagerie keeper: an eccentric animal trainer in a colourful coat with a whip and a key ring, a caged exotic beast and a parrot on the shoulder."
+  },
+  {
+   "kind": "figures",
+   "id": "apothecary",
+   "prompt": "A city apothecary: a thin bespectacled herbalist with a mortar and pestle, shelves of coloured potion bottles and hanging dried herbs."
+  },
+  {
+   "kind": "figures",
+   "id": "guildmaster",
+   "prompt": "The guildmaster of the rogues guild: a charming dangerous rogue in a dark hooded coat, a dagger and a purse of coins, smirking in a shadowy back room."
+  },
+  {
+   "kind": "figures",
+   "id": "academy_tutor",
+   "prompt": "An academy tutor: a stern scholarly master in academic robes and a square cap, holding a big tome and a pointer, scrolls and a globe behind."
+  },
+  {
+   "kind": "figures",
+   "id": "castle_physician",
+   "prompt": "The royal physician of the castle: a kindly grey-bearded court healer in rich robes with a satchel of remedies, in a castle hall with banners."
+  },
+  {
+   "kind": "figures",
+   "id": "torturer",
+   "prompt": "A dungeon torturer: a hulking hooded executioner in a leather apron, holding pincers, a brazier of hot irons in a dark torture chamber."
+  },
+  {
+   "kind": "figures",
+   "id": "prisoner",
+   "prompt": "A ragged prisoner in a dungeon cell: a gaunt chained captive with a long beard looking up hopefully through iron bars."
+  },
+  {
+   "kind": "figures",
+   "id": "faerie",
+   "prompt": "Woodland faeries: a mischievous little winged faerie with gossamer wings and a flower crown, glowing among toadstools in a moonlit faerie ring."
+  },
+  {
+   "kind": "figures",
+   "id": "blacksmith",
+   "prompt": "A village blacksmith: a strong smith with a hammer at a glowing anvil in a forge, sparks flying, tools on the wall."
   }
  ]
 }

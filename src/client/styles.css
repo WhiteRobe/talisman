@@ -1287,6 +1287,12 @@ select option { background: #241710; color: var(--parch); }
 .tray-text b { font: 700 14px/1.35 var(--serif); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tray-who { font: 700 11px var(--sans); color: var(--who); }
 .tray-here { font-size: 11px; color: #6a4a28; cursor: help; }
+.tray-npc { flex: none; align-self: center; width: 66px; height: 66px; border-radius: 50%; overflow: hidden; border: 2px solid #c9a050; box-shadow: 0 0 0 2px #2a1a0c, 0 4px 12px #0009; background: #1a120a;
+  animation: tray-npc-in 0.4s cubic-bezier(.2,1.4,.4,1) both; }
+.tray-npc img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+@keyframes tray-npc-in { from { transform: scale(.6) rotate(-8deg); opacity: 0; } }
+.tile-ic.tile-npc { overflow: hidden; padding: 0; border: 1.5px solid #b8964a; }
+.tile-ic.tile-npc img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
 .tray-card { flex: none; width: 58px; cursor: zoom-in; transform: rotate(-4deg); filter: drop-shadow(0 3px 6px #0009); }
 .tray-card .card { width: 58px; }
 .tray-card .card .card-head, .tray-card .card .card-type { display: none; }

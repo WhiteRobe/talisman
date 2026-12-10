@@ -316,6 +316,8 @@ export class Game {
     // -0 的估值经 JSON 往返会变成 0（存档 / 联机同步后决策对不上），统一成 0
     for (const o of options) if (Object.is(o.rate, -0)) o.rate = 0;
     const d: Decision = { seat, tag, prompt, options, ...rest };
+    // 正在和格子上的人物打交道（见 meet）：这名玩家的询问都带上人物形象，托盘上画出这个人
+    if (this.npc && this.npc.seat === seat && d.npc === undefined) d.npc = this.npc.id;
     if (resp) {
       const def = resp.def ?? (tag === 'yesno' ? 'no' : undefined);
       if (def !== undefined && options.some((o) => o.v === def)) d.resp = { ...resp, def };
@@ -323,6 +325,20 @@ export class Game {
     }
     const [v] = yield [d];
     return v;
+  }
+
+  /** 当前在和哪个格子人物打交道（只给界面看，不进存档；重放时随生成器重新设置） */
+  npc: { id: string; seat: number } | null = null;
+
+  /** 和格子上的人物（神秘人、铁匠、商人……）打交道：期间问这名玩家的话都带上这个人物的形象 */
+  *meet<T>(p: Player, id: string, body: Gen<T>): Gen<T> {
+    const prev = this.npc;
+    this.npc = { id, seat: p.seat };
+    try {
+      return yield* body;
+    } finally {
+      this.npc = prev;
+    }
   }
 
   /** 测试用：响应标记的默认项对不上时报错（正式运行时只丢掉标记） */

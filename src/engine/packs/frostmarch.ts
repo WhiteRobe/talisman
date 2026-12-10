@@ -792,7 +792,7 @@ function* iceQueenBattle(g: Game, p: Player): Gen {
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 12) / 6 },
       { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - 12) / 6 },
     ])) === 'craft';
-    const r = yield* fightCreature(g, p, { name: '冰雪女王', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
+    const r = yield* fightCreature(g, p, { name: '冰雪女王', value: 12, psychic, inner: true, art: 'ice_queen' }, { noEvade: true, noProxy: true });
     if (!alive(p)) return;
     if (r === 'win') {
       const left = lives - 1;

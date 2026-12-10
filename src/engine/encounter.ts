@@ -129,7 +129,7 @@ export function* encounterSpace(g: Game, p: Player): Gen {
   if (sp.draw) yield* drawCards(g, p, sp.draw);
   yield* resolveCards(g, p, ctx);
   if (!sp.draw) {
-    if (REG.space[sp.kind]) yield* REG.space[sp.kind](g, p, sp.kind);
+    if (REG.space[sp.kind]) yield* meetAt(g, p, sp.kind, REG.space[sp.kind](g, p, sp.kind));
     else yield* spaceEffect(g, p, sp.kind);
   }
   if (ctx.glade) yield* g.fixSpells(p);
@@ -695,7 +695,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       if (mayNotRoll(p, 'crags') && !(yield* g.yesNo(p.seat, '峭壁：要不要掷骰？（你可以不掷）', '掷骰', '不掷（安全）', [-0.2, 0.1]))) return;
       const [d] = yield* g.roll(p, 1, '峭壁', { rate: (x) => [0, -0.6, -0.8, -0.8, 0.1, 0.1, 0.8][x[0]] });
       if (d === 1) {
-        const r = yield* fightCreature(g, p, { name: '灵体', value: 4, psychic: true }, {});
+        const r = yield* fightCreature(g, p, { name: '灵体', value: 4, psychic: true, art: 'spirit' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d <= 3) {
         g.log(`${p.name} 迷路了，失去下一回合`, { seat: p.seat });
@@ -710,7 +710,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       if (mayNotRoll(p, 'forest') && !(yield* g.yesNo(p.seat, '森林：要不要掷骰？（你可以不掷）', '掷骰', '不掷（安全）', [-0.2, 0.1]))) return;
       const [d] = yield* g.roll(p, 1, '森林', { rate: (x) => [0, -0.5, -0.8, -0.8, 0.1, 0.1, 0.8][x[0]] });
       if (d === 1) {
-        const r = yield* fightCreature(g, p, { name: '山贼', value: 4, psychic: false }, {});
+        const r = yield* fightCreature(g, p, { name: '山贼', value: 4, psychic: false, art: 'brigand|bandit' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d <= 3) {
         g.log(`${p.name} 迷路了，失去下一回合`, { seat: p.seat });
@@ -733,7 +733,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
         p.miss++;
       } else if (d === 2) {
         g.log(`${p.name} 喝醉了，和一个农夫打了起来`);
-        const r = yield* fightCreature(g, p, { name: '农夫', value: 3, psychic: false }, {});
+        const r = yield* fightCreature(g, p, { name: '农夫', value: 3, psychic: false, art: 'dz_farmer' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d === 3) {
         g.log(`${p.name} 赌钱输了`);
@@ -754,7 +754,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       markVisit(p, 'black_knight');
       const opts: Option[] = [{ v: 'life', label: '失去 1 条生命', rate: -0.6 }];
       if (p.gold > 0) opts.unshift({ v: 'gold', label: '付 1 金币', rate: -0.2 });
-      const v = opts.length > 1 ? yield* g.ask(p.seat, 'choice', '黑骑士：选一项惩罚', opts) : 'life';
+      const v = opts.length > 1 ? yield* g.ask(p.seat, 'choice', '黑骑士：选一项惩罚', opts, { npc: 'black_knight' }) : 'life';
       if (v === 'gold') g.loseGold(p, 1);
       else yield* g.loseLife(p, 1, '黑骑士');
       return;
@@ -783,11 +783,11 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
       yield* g.fixSpells(p);
       return;
     }
-    case 'warlock': return yield* warlock(g, p);
+    case 'warlock': return yield* g.meet(p, 'warlock', warlock(g, p));
     case 'temple':
       markVisit(p, 'temple');
       return yield* pray(g, p, 'temple');
-    case 'castle': {
+    case 'castle': return yield* g.meet(p, 'castle_physician', (function* () {
       const royal = p.followers.find((f) => kindOf(f.id) === 'prince' || kindOf(f.id) === 'princess');
       if (royal && p.lives < lifeValue(p)) g.heal(p, 2);
       if (p.lives < lifeValue(p)) yield* payRestore(g, p, 'life');
@@ -797,8 +797,7 @@ export function* spaceEffect(g: Game, p: Player, kind: string): Gen {
           g.gainGold(p, 3);
         }
       }
-      return;
-    }
+    })());
   }
 }
 
@@ -913,13 +912,13 @@ function* village(g: Game, p: Player): Gen {
   const canSmith = BLACKSMITH.some(([id, price]) => s.purchase[id] > 0 && p.gold >= price);
   const canHeal = p.gold >= 1 && p.lives < lifeValue(p);
   const opts: Option[] = [];
-  if (canSmith) opts.push({ v: 'smith', label: '找铁匠买装备', rate: 0.4 });
-  if (canHeal) opts.push({ v: 'healer', label: '治疗师：1 金币治疗 1 条生命', rate: (lifeValue(p) - p.lives) / 3 });
-  opts.push({ v: 'mystic', label: '神秘人（掷 1 颗骰）', rate: 0.15 });
+  if (canSmith) opts.push({ v: 'smith', label: '找铁匠买装备', rate: 0.4, npc: 'blacksmith|dz_blacksmith' });
+  if (canHeal) opts.push({ v: 'healer', label: '治疗师：1 金币治疗 1 条生命', rate: (lifeValue(p) - p.lives) / 3, npc: 'healer' });
+  opts.push({ v: 'mystic', label: '神秘人（掷 1 颗骰）', rate: 0.15, npc: 'dz_village_mystic' });
   const v = opts.length > 1 ? yield* g.ask(p.seat, 'choice', '村庄：拜访谁？', opts) : 'mystic';
-  if (v === 'smith') yield* shop(g, p, BLACKSMITH, '铁匠', false);
-  else if (v === 'healer') yield* payRestore(g, p, 'life');
-  else {
+  if (v === 'smith') yield* g.meet(p, 'blacksmith|dz_blacksmith', shop(g, p, BLACKSMITH, '铁匠', false));
+  else if (v === 'healer') yield* g.meet(p, 'healer', payRestore(g, p, 'life'));
+  else yield* g.meet(p, 'dz_village_mystic', (function* () {
     markVisit(p, 'mystic');
     const hag = p.followers.find((f) => f.id === 'cursed_by_a_hag');
     const d = yield* rogueRoll(g, p, '神秘人', (x) => [0, p.align === 'evil' ? 0 : -0.4, 0, 0, p.align === 'good' ? 0 : 0.1, 0.6, 0.6][x]);
@@ -934,7 +933,7 @@ function* village(g: Game, p: Player): Gen {
       yield* g.loseFollower(p, hag, '神秘人');
       g.log(`${p.name} 甩掉了老妖婆`, { seat: p.seat });
     }
-  }
+  })());
   // 盗贼：拜访村庄（不管找谁）都可以从整个购买牌堆免费拿 1 张
   if (isChar(p, 'thief')) yield* thiefFreebie(g, p);
 }
@@ -1006,15 +1005,15 @@ function* city(g: Game, p: Player): Gen {
   const canDoc = p.gold >= 1 && p.lives < lifeValue(p);
   const canAlch = p.objects.length > 0;
   const opts: Option[] = [];
-  if (canDoc) opts.push({ v: 'doctor', label: '医生：1 金币治疗 1 条生命（最多 2 条）', rate: (lifeValue(p) - p.lives) / 3 });
-  if (canAlch) opts.push({ v: 'alchemist', label: '炼金师：把物品换成金币', rate: -0.2 });
-  opts.push({ v: 'enchantress', label: '女魔法师（掷 1 颗骰）', rate: 0.1 });
+  if (canDoc) opts.push({ v: 'doctor', label: '医生：1 金币治疗 1 条生命（最多 2 条）', rate: (lifeValue(p) - p.lives) / 3, npc: 'dz_doctor' });
+  if (canAlch) opts.push({ v: 'alchemist', label: '炼金师：把物品换成金币', rate: -0.2, npc: 'dz_alchemist' });
+  opts.push({ v: 'enchantress', label: '女魔法师（掷 1 颗骰）', rate: 0.1, npc: 'dz_enchantress' });
   const v = opts.length > 1 ? yield* g.ask(p.seat, 'choice', '城市：拜访谁？', opts) : 'enchantress';
-  if (v === 'doctor') yield* payRestore(g, p, 'life', 2);
+  if (v === 'doctor') yield* g.meet(p, 'dz_doctor', payRestore(g, p, 'life', 2));
   else if (v === 'alchemist') {
     markVisit(p, 'alchemist');
-    yield* sellObjects(g, p, '炼金师', true);
-  } else {
+    yield* g.meet(p, 'dz_alchemist', sellObjects(g, p, '炼金师', true));
+  } else yield* g.meet(p, 'dz_enchantress', (function* () {
     markVisit(p, 'enchantress');
     const d = yield* rogueRoll(g, p, '女魔法师', (x) => [0, -1, -0.3, -0.3, 0.5, 0.5, 0.6][x]);
     if (d === 1) g.toadify(p);
@@ -1023,7 +1022,7 @@ function* city(g: Game, p: Player): Gen {
     else if (d === 4) yield* g.gainCraft(p, 1);
     else if (d === 5) g.gainStr(p, 1);
     else yield* g.gainSpell(p, 1);
-  }
+  })());
 }
 
 // ---------- 术士任务 ----------
@@ -1269,13 +1268,21 @@ export function* questCheck(g: Game, p: Player): Gen {
 // 内域
 // =====================================================================
 
+/** 扩展版图上有人坐镇的格子：在这里打交道时托盘上画出这个人（形象 id，见 Decision.npc；“|”后是没画好时借用的卡牌插画） */
+const SPACE_NPC: Record<string, string> = {
+  soothsayer: 'soothsayer', armoury: 'armourer', magic_emporium: 'emporium_merchant', stables: 'stable_master', menagerie: 'menagerie_keeper',
+  apothecary: 'apothecary', wharf: 'dz_boatman', rogues_guild: 'guildmaster', sorcerer: 'sorcerer', academy: 'academy_tutor', high_temple: 'dz_temple_priest',
+  guard_room: 'dungeon_guard|night_guard', torture_chamber: 'torturer', cell: 'prisoner', faerie_ring: 'faerie', faerie_village: 'faerie',
+};
+const meetAt = (g: Game, p: Player, kind: string, body: Gen): Gen => (SPACE_NPC[kind] ? g.meet(p, SPACE_NPC[kind], body) : body);
+
 export function* innerSpace(g: Game, p: Player, kind: string): Gen {
   const s = g.s;
   const st = p.inner ?? (p.inner = { done: false });
   const hermit = s.spaces[p.space].cards.find((c) => c.id === 'hermit');
   if (hermit) yield* hermitVisit(g, p, hermit);
   // 覆盖板（龙之国度）的内域格子
-  if (REG.space[kind]) return yield* REG.space[kind](g, p, kind);
+  if (REG.space[kind]) return yield* meetAt(g, p, kind, REG.space[kind](g, p, kind));
   switch (kind) {
     case 'plain_of_peril':
     case 'valley_of_fire':
@@ -1340,7 +1347,7 @@ export function* innerSpace(g: Game, p: Player, kind: string): Gen {
         g.log(`深坑里爬出 ${d} 只坑魔`, { seat: p.seat });
       }
       while (st.pits > 0) {
-        const r = yield* fightCreature(g, p, { name: `坑魔（剩 ${st.pits} 只）`, value: 4, psychic: false, inner: true }, { noEvade: true });
+        const r = yield* fightCreature(g, p, { name: `坑魔（剩 ${st.pits} 只）`, value: 4, psychic: false, inner: true, art: 'pit_fiend' }, { noEvade: true });
         if (r !== 'win') throw new EndTurn();
         st.pits--;
       }
@@ -1353,7 +1360,7 @@ export function* innerSpace(g: Game, p: Player, kind: string): Gen {
         st.werewolf = dice[0] + dice[1];
         g.log(`狼人的力量是 ${st.werewolf}`, { seat: p.seat });
       }
-      const r = yield* fightCreature(g, p, { name: `狼人（力量 ${st.werewolf}）`, value: st.werewolf, psychic: false, inner: true }, { noEvade: true });
+      const r = yield* fightCreature(g, p, { name: `狼人（力量 ${st.werewolf}）`, value: st.werewolf, psychic: false, inner: true, art: 'werewolf_lair|werewolf' }, { noEvade: true });
       if (r === 'win') st.done = true;
       return;
     }

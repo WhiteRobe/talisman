@@ -338,7 +338,7 @@ const WHAT_ZH = { fate: '点命运', gold: '金币', life: '条生命' };
 function* demonLord(g: Game, p: Player): Gen {
   let lives = (g.s.ext.demonLives as number | undefined) ?? 4;
   while (lives > 0 && alive(p)) {
-    const r = yield* fightCreature(g, p, { name: '恶魔领主', value: 12, psychic: true, inner: true }, { noEvade: true, noProxy: true });
+    const r = yield* fightCreature(g, p, { name: '恶魔领主', value: 12, psychic: true, inner: true, art: 'demon_lord' }, { noEvade: true, noProxy: true });
     if (!alive(p)) return;
     if (r !== 'win') {
       g.s.ext.demonLives = lives;
@@ -486,7 +486,7 @@ register({
       // 生魂替身：这名随从反目（战斗后离开）整个免掉
       if (yield* g.fetchSave(p, `【${cardName(f.id)}】受煽动反目离开`, cardWorth(f))) return;
       g.log(`【${cardName(f.id)}】受到煽动，向 ${p.name} 发起攻击`, { kind: 'warn', seat: p.seat });
-      yield* fightCreature(g, p, { name: cardName(f.id), value: 3, psychic: true }, { noEvade: true });
+      yield* fightCreature(g, p, { name: cardName(f.id), value: 3, psychic: true, art: f.id }, { noEvade: true });
       if (p.followers.includes(f)) yield* g.loseFollower(p, f, '仇恨煽动者');
     },
     *portent(g) {

@@ -411,7 +411,7 @@ function* placeBody(g: Game, p: Player, c: CardInst): Gen {
       let d = d0;
       if (dwarf && d < 6 && (yield* g.yesNo(p.seat, `洞穴：掷出 ${d}：矮人可以 +1，要不要加？`, `+1（${d + 1}）`, `保持 ${d}`, [val(d + 1), val(d)], { resp: { src: 'char:dwarf' } }))) d++;
       if (d === 1 || d === 2) {
-        const r = yield* fightCreature(g, p, d === 1 ? { name: '洞穴里的龙', value: 7, psychic: false, dragon: true } : { name: '洞穴里的哥布林', value: 2, psychic: false }, {});
+        const r = yield* fightCreature(g, p, d === 1 ? { name: '洞穴里的龙', value: 7, psychic: false, dragon: true, art: 'dragon' } : { name: '洞穴里的哥布林', value: 2, psychic: false, art: 'cave_goblin|goblin' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d === 3) {
         const rest = s.spaces[p.space].cards.some((x) => x !== c && CARD[x.id].type === 'place');

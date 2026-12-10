@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FightInfo, FightSideInfo } from '../../engine/types';
 import { artId, cardArt, charArt, hideOnError } from '../art';
-import { hasUi, uiArt } from '../ui-art';
+import { figureArt, figureStandee, hasUi, uiArt } from '../ui-art';
 import { Die, scaleCss } from './fx/Dice';
 import { emitFightHit, shakeBoard } from './fx/core';
 import { FIGHT_STD, FIGHT_T, fightTimes } from './fx/timing';
@@ -65,7 +65,9 @@ function figOf(s: FightSideInfo, seat: number): string | null {
     return hasUi('standees', id) ? uiArt('standees', id) : null;
   }
   const id = s.card ? artId(s.card) : '';
-  return id && hasUi('monsters', id) ? uiArt('monsters', id) : null;
+  if (id) return hasUi('monsters', id) ? uiArt('monsters', id) : null;
+  // 不是冒险牌的对手（哨兵、坑魔、结局 Boss……）：专属形象的立牌，没画好时借同名敌人牌的
+  return figureStandee(s.art);
 }
 
 /**
@@ -73,7 +75,7 @@ function figOf(s: FightSideInfo, seat: number): string | null {
  * seat：这一方是角色时的座位（立绘用这位玩家选的替换立绘）
  */
 function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards = true, kfx = 'shatter', hfx = 'sparks', seat = -1 }: { s: FightSideInfo; side: 'l' | 'r'; outcome: 'win' | 'lose' | 'tie'; color?: string; k: number; psychic: boolean; at: number; kill?: boolean; pRef?: preact.Ref<HTMLDivElement>; shards?: boolean; kfx?: string; hfx?: string; seat?: number }) {
-  const art = s.char ? (seat >= 0 ? seatCharArt(seat, s.char) : charArt(s.char)) : s.card ? cardArt(s.card) : null;
+  const art = s.char ? (seat >= 0 ? seatCharArt(seat, s.char) : charArt(s.char)) : s.card ? cardArt(s.card) : figureArt(s.art);
   const kx = kill && kfx !== 'shatter' ? kfx : '';
   const hx = outcome === 'lose' && !kill && hfx !== 'sparks' ? hfx : '';
   const fig = figOf(s, seat);

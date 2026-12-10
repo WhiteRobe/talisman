@@ -25,6 +25,8 @@ export interface Foe {
   rule?: EnemyRule;
   /** 内域生物：不能回避，也不受法术影响 */
   inner?: boolean;
+  /** 形象（界面用）：不是冒险牌的对手（哨兵、坑魔、结局 Boss……）画在 figures/<id>；没画好时依次借用同名的卡牌 / 角色插画。多个候选用“|”隔开 */
+  art?: string;
 }
 
 export interface FightCtx {
@@ -738,7 +740,7 @@ export function* fightCreature(g: Game, p: Player, foe: Foe, ctx: FightCtx, extr
   const info: FightInfo = {
     psychic: foe.psychic,
     a: { name: prep.proxy !== undefined ? '召唤物' : p.name, base, roll: dice[0] ? dice : [], total, ...(prep.proxy === undefined && p.char ? { char: p.char } : {}), ...sideExtras(base, baseParts, dice[0] ? pens : [], post) },
-    b: { name: foe.name, base: foeBase, roll: foeRoll, total: foeTotal, ...(foe.cards?.[0] ? { card: foe.cards[0].id } : {}), ...sideExtras(foeBase, foeParts, [], []) },
+    b: { name: foe.name, base: foeBase, roll: foeRoll, total: foeTotal, ...(foe.cards?.[0] ? { card: foe.cards[0].id } : foe.art ? { art: foe.art } : {}), ...sideExtras(foeBase, foeParts, [], []) },
     result: result as FightInfo['result'],
   };
   g.log(result === 'win' ? `${p.name} 击败了${foe.name}` : result === 'lose' ? `${p.name} 被${foe.name}击败` : `${p.name} 与${foe.name}打成平手`, { kind: 'fight', seat: p.seat, fight: info });

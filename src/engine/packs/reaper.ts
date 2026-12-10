@@ -87,7 +87,7 @@ function* tavernTable(g: Game, p: Player, who: string): Gen {
     g.log(`${p.name} 喝醉了，失去下一回合`);
     p.miss++;
   } else if (d === 2) {
-    const r = yield* fightCreature(g, p, { name: '农夫', value: 3, psychic: false }, {});
+    const r = yield* fightCreature(g, p, { name: '农夫', value: 3, psychic: false, art: 'dz_farmer' }, {});
     if (r === 'lose' || r === 'tie') throw new EndTurn();
   } else if (d === 3) g.loseGold(p, 1);
   else if (d === 4) g.gainGold(p, 1);
@@ -291,7 +291,7 @@ register({
       if (yield* g.fetchSave(p, `失去【${cardName(best!.id)}】并和狼人战斗`, cardWorth(best!))) return;
       yield* g.loseFollower(p, best!, '狼人');
       yield* g.fixObjects(p);
-      const r = yield* fightCreature(g, p, { name: '狼人', value: 3, psychic: false }, {});
+      const r = yield* fightCreature(g, p, { name: '狼人', value: 3, psychic: false, art: 'werewolf' }, {});
       if (r === 'lose' || r === 'tie') throw new EndTurn();
     },
     *whirlwind(g, p) {
@@ -428,7 +428,7 @@ register({
     *tomb(g, p) {
       const [d] = yield* g.roll(p, 1, '古墓', { rate: (x) => [0, -1, -0.4, 0, 0, 0.5, 1][x[0]] });
       if (d <= 3) {
-        const foe = [{ name: '恶魔', value: 10 }, { name: '尸妖', value: 4 }, { name: '暗影', value: 2 }][d - 1];
+        const foe = [{ name: '恶魔', value: 10, art: 'demon' }, { name: '尸妖', value: 4, art: 'wight' }, { name: '暗影', value: 2, art: 'shadow' }][d - 1];
         const r = yield* fightCreature(g, p, { ...foe, psychic: true, spirit: true }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d === 5) g.gainGold(p, 3);

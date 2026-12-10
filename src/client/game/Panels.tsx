@@ -10,6 +10,7 @@ import { AlignBadge, EffectLine } from './Glyphs';
 import { capacity, fateValue, lifeValue, objectLoad, spaceAt, spellLimit } from '../../engine/stats';
 import type { Player } from '../../engine/types';
 import { SEAT_COLORS, cardArt, charArt, hasCardArt, hideOnError, hasCharArt } from '../art';
+import { figureArt } from '../ui-art';
 import { questText } from '../../engine/encounter';
 import { CardView } from './CardView';
 import { ALIGN_ICON, DieFace, Icon, TAG_ICON_NAME, optIconName } from '../icons';
@@ -671,6 +672,8 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
 }) {
   const d = peek ? { prompt: peek.prompt, options: peek.options, card: peek.card, tag: 'choice' as const } : view.decision!;
   const card = d.card ?? (peek ? undefined : view.focus);
+  // 正在和格子上的人物打交道（神秘人、铁匠、商人……）：托盘右边画出这个人
+  const npcArt = figureArt('npc' in d ? d.npc : undefined, true);
   const me = view.me !== null ? view.players[view.me] : null;
   const here = !peek && me && spaceAt(view as unknown as GameState, me.space);
   const pick = peek?.pick ?? null;
@@ -696,6 +699,7 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
           {mine?.odds && <OddsLine o={mine.odds} />}
           {here && CONTEXT_TAGS.has(d.tag) && !card && <small class="tray-here" title={here.text}><Icon name="location" /> {here.name}<span class="desk-only">（悬停看规则）</span></small>}
         </div>
+        {!card && npcArt && <div class="tray-npc" aria-hidden="true"><img decoding="async" src={npcArt} alt="" onError={hideOnError} /></div>}
         {card && CARD[card] && <div class="tray-card" onClick={(e) => { e.stopPropagation(); onCard(card); }} {...hoverCardProps(card)}><CardView id={card} size="sm" /></div>}
       </div>
       {shown && (
@@ -726,7 +730,9 @@ export function DecisionWheel({ view, choose, onHoverOpt, hoverSpace, open, setO
                 onPointerCancel={() => { if (press.current) clearTimeout(press.current.t); press.current = null; }}
                 disabled={!!peek} tabIndex={peek ? -1 : undefined}>
                 {i < 9 && !peek && <kbd>{i + 1}</kbd>}
-                <i class="tile-ic"><Icon name={optIcon(o.label, String(o.v), d.tag)} /></i>
+                {'npc' in o && figureArt(o.npc, true)
+                  ? <i class="tile-ic tile-npc"><img decoding="async" src={figureArt(o.npc, true)!} alt="" onError={hideOnError} /></i>
+                  : <i class="tile-ic"><Icon name={optIcon(o.label, String(o.v), d.tag)} /></i>}
                 <span class="tile-label">{o.label}</span>
                 {o.hint && <small class="tile-hint">{o.hint}</small>}
                 {mine && optOdds(mine, o) && <small class={`tile-odds ${oddsTone(optOdds(mine, o)!)}`}>{oddsShort(optOdds(mine, o)!)}</small>}

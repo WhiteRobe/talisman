@@ -642,7 +642,7 @@ export function* rollMove(g: Game, p: Player): Gen<boolean> {
         { v: 'psychic', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - 8) / 4 },
       ], { spaces: [BRIDGE.outer] })) === 'psychic';
     }
-    const r = yield* fightCreature(g, p, { name: '哨兵', value: g.s.options.packs.includes('cataclysm') ? 8 : 9, psychic: cxPsy }, {});
+    const r = yield* fightCreature(g, p, { name: '哨兵', value: g.s.options.packs.includes('cataclysm') ? 8 : 9, psychic: cxPsy, art: 'sentinel' }, {});
     if (r === 'lose' || r === 'tie') {
       g.log(`${p.name} 没能通过哨兵，停在桥头`, { seat: p.seat });
       throw new EndTurn('哨兵');

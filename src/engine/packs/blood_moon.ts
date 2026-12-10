@@ -133,7 +133,7 @@ function* werewolfChart(g: Game, q: Player, depth = 0): Gen {
     return;
   }
   if (d === 4) {
-    yield* fightCreature(g, q, { name: '狼人', value: WEREWOLF_STR, psychic: false }, { noEvade: true });
+    yield* fightCreature(g, q, { name: '狼人', value: WEREWOLF_STR, psychic: false, art: 'werewolf_npc' }, { noEvade: true });
     return;
   }
   if (d === 5) {
@@ -325,7 +325,7 @@ function* crownWerewolf(g: Game, p: Player): Gen {
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: st / 12 },
       { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: cr / 12 },
     ])) === 'craft';
-    const r = yield* fightCreature(g, p, { name: '血月狼人', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
+    const r = yield* fightCreature(g, p, { name: '血月狼人', value: 12, psychic, inner: true, art: 'blood_moon_werewolf|werewolf_npc' }, { noEvade: true, noProxy: true });
     if (!alive(p)) return;
     if (r !== 'win') {
       g.s.ext.bloodWolfLives = lives;
@@ -675,7 +675,7 @@ register({
     },
     *fallen_adventurer(g, p, c) {
       if (dn(g, c.id, 'night')) {
-        const r = yield* fightCreature(g, p, { name: '复活的冒险者', value: 4, psychic: false }, {});
+        const r = yield* fightCreature(g, p, { name: '复活的冒险者', value: 4, psychic: false, art: 'fallen_adventurer' }, {});
         if (r === 'win') discardHere(g, p, c);
         else if (r === 'lose' || r === 'tie') throw new EndTurn();
         return;
@@ -783,7 +783,7 @@ register({
       const dice = yield* g.roll(p, n, '暗影之城', {});
       const r = dice.reduce((a, b) => a + b, 0);
       if (r <= 2) {
-        const res = yield* fightCreature(g, p, { name: '吸血鬼亲王', value: 9, psychic: true }, {});
+        const res = yield* fightCreature(g, p, { name: '吸血鬼亲王', value: 9, psychic: true, art: 'vampire_prince_blood_moon' }, {});
         if (res === 'lose' || res === 'tie') throw new EndTurn();
       } else if (r <= 5) yield* werewolfChart(g, p);
       else if (r <= 8) yield* g.gainSpell(p, 1);

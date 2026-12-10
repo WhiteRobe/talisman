@@ -361,7 +361,7 @@ const DENIZEN: Record<string, DFx> = {
       if (fields.length) g.moveTo(p, yield* pickSpace(g, p, fields, '去哪处田野帮忙？'), '去农场帮忙，来');
       p.miss += 2;
     } else if (d === 2) {
-      const r = yield* fightCreature(g, p, { name: '农夫', value: 3, psychic: false }, {});
+      const r = yield* fightCreature(g, p, { name: '农夫', value: 3, psychic: false, art: 'dz_farmer' }, {});
       if (r === 'lose') throw new EndTurn('农夫');
     } else if ((d === 4 || d === 5) && p.gold >= 1 && p.lives < lifeValue(p) && (yield* g.yesNo(p.seat, '要不要花 1 金币买农产品，恢复 1 条生命？', '买', '不买', [0.4, 0]))) {
       g.loseGold(p, 1);
@@ -492,7 +492,7 @@ const DENIZEN: Record<string, DFx> = {
   *dz_royal_emissary(g, p) {
     const d = yield* d6(g, p, '王室女使', [0, -0.5, -0.3, 0, 0.4, 0.4, 0.5]);
     if (d === 1) {
-      const r = yield* fightCreature(g, p, { name: '贴身卫兵', value: 5, psychic: false }, {});
+      const r = yield* fightCreature(g, p, { name: '贴身卫兵', value: 5, psychic: false, art: 'royal_guard|city_watch' }, {});
       if (r === 'lose') throw new EndTurn('卫兵');
     } else if (d === 2) {
       // 献礼：失去 1 金币或 1 回合（由自己选）
@@ -1304,7 +1304,7 @@ register({
         if (!p.objects.length || !(yield* g.yesNo(p.seat, '迷路了：弃掉 1 件物品，还是失去下一回合？', '弃物品', '失去回合', [-0.3, -0.4]))) p.miss++;
         else yield* dropOne(g, p, ['object'], '弃掉哪件物品？');
       } else if (d >= 5) {
-        const r = yield* fightCreature(g, p, { name: '食腐者', value: 6, psychic: true }, {});
+        const r = yield* fightCreature(g, p, { name: '食腐者', value: 6, psychic: true, art: 'carrion_eater' }, {});
         if (r === 'win') g.gainStr(p, 1);
         else if (r === 'lose') throw new EndTurn('食腐者');
       }
@@ -1315,7 +1315,7 @@ register({
         if (!p.followers.length || !(yield* g.yesNo(p.seat, '迷路了：弃掉 1 名随从，还是失去下一回合？', '弃随从', '失去回合', [-0.3, -0.4]))) p.miss++;
         else yield* dropOne(g, p, ['follower'], '弃掉哪名随从？');
       } else if (d >= 5) {
-        const r = yield* fightCreature(g, p, { name: '荒木林狂信徒', value: 6, psychic: false }, {});
+        const r = yield* fightCreature(g, p, { name: '荒木林狂信徒', value: 6, psychic: false, art: 'blightwood_zealot' }, {});
         if (r === 'win') yield* g.gainCraft(p, 1);
         else if (r === 'lose') throw new EndTurn('荒木林狂信徒');
       }
@@ -1362,7 +1362,7 @@ register({
     },
     *cx_pits(g, p) {
       const st = p.inner ?? (p.inner = { done: false });
-      const r = yield* fightCreature(g, p, { name: '雪兽', value: strength(g.s, p, { battle: true }), psychic: false, inner: true, rule: { noEvade: true } }, { noEvade: true });
+      const r = yield* fightCreature(g, p, { name: '雪兽', value: strength(g.s, p, { battle: true }), psychic: false, inner: true, rule: { noEvade: true }, art: 'snow_beast' }, { noEvade: true });
       if (r === 'win') st.done = true;
       else throw new EndTurn('雪兽');
     },
@@ -1370,7 +1370,7 @@ register({
       const st = p.inner ?? (p.inner = { done: false });
       const v = g.d6() + g.d6() + g.d6();
       g.log(`变异者的力量：${v}`, { seat: p.seat });
-      const r = yield* fightCreature(g, p, { name: '变异者', value: v, psychic: false, inner: true, rule: { noEvade: true } }, { noEvade: true });
+      const r = yield* fightCreature(g, p, { name: '变异者', value: v, psychic: false, inner: true, rule: { noEvade: true }, art: 'mutant_beast|mutant' }, { noEvade: true });
       if (r === 'win') st.done = true;
       else throw new EndTurn('变异者');
     },

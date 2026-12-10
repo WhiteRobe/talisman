@@ -385,7 +385,7 @@ function* fightEndingKing(g: Game, p: Player): Gen<'win' | 'lose' | 'tie' | 'eva
     { v: 'str', label: `比力量（你 ${strength(g.s, p, { battle: true })}，它 ${K.str}）`, rate: (strength(g.s, p, { battle: true }) - K.str) / 10 },
     { v: 'craft', label: `比智力（你 ${craft(g.s, p, { psychic: true })}，它 ${K.craft}）`, rate: (craft(g.s, p, { psychic: true }) - K.craft) / 10 },
   ])) === 'craft';
-  const foe: Foe = { name: '龙王', value: ps ? K.craft : K.str, psychic: ps, inner: true, rule: { noEvade: true, noTrophy: true } };
+  const foe: Foe = { name: '龙王', value: ps ? K.craft : K.str, psychic: ps, inner: true, rule: { noEvade: true, noTrophy: true }, art: `lord_${king(g)}|dragon_king` };
   return yield* fightCreature(g, p, foe, { noEvade: true });
 }
 const endKingLives = (g: Game) => (g.s.ext.endKingLives as number | undefined) ?? DRAGON_KING_ENDING_STATS.lives;
@@ -1173,7 +1173,7 @@ register({
       const val = DRAGON_HATCHLING_CRAFT + totalLordScales(g);
       for (let i = 0; i < d; i++) {
         g.log(`第 ${i + 1} / ${d} 只幼龙（智力 ${val}）`, { seat: p.seat });
-        const r = yield* fightCreature(g, p, { name: '幼龙', value: val, psychic: true, inner: true, rule: { noEvade: true } }, { noEvade: true });
+        const r = yield* fightCreature(g, p, { name: '幼龙', value: val, psychic: true, inner: true, rule: { noEvade: true }, art: 'dragon_hatchling|dragon_whelp' }, { noEvade: true });
         if (r !== 'win') throw new EndTurn('龙巢');
       }
       st.done = true;
@@ -1184,7 +1184,7 @@ register({
         const dice = yield* g.roll(p, 2, '九头蛇龙的力量', { rate: (x) => -(x[0] + x[1]) / 12 });
         st.hydra = dice[0] + dice[1] + totalLordScales(g);
       }
-      const r = yield* fightCreature(g, p, { name: '九头蛇龙', value: st.hydra, psychic: false, inner: true, rule: { noEvade: true } }, { noEvade: true });
+      const r = yield* fightCreature(g, p, { name: '九头蛇龙', value: st.hydra, psychic: false, inner: true, rule: { noEvade: true }, art: 'hydra_dragon' }, { noEvade: true });
       if (r !== 'win') throw new EndTurn('九头蛇龙');
       st.hydra = undefined;
       st.done = true;

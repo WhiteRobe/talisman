@@ -121,7 +121,7 @@ function* eagleKing(g: Game, p: Player): Gen {
     { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - 8) / 6 },
     { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - 8) / 6 },
   ])) === 'craft';
-  const r = yield* fightCreature(g, p, { name: '鹰王', value: 8, psychic, inner: true }, { noEvade: true, noProxy: true });
+  const r = yield* fightCreature(g, p, { name: '鹰王', value: 8, psychic, inner: true, art: 'eagle_king' }, { noEvade: true, noProxy: true });
   if (!alive(p)) return;
   if (r !== 'win') {
     g.log(`${p.name} 被逐出了高地`, { seat: p.seat });
@@ -277,7 +277,7 @@ register({
           g.loseGold(p, p.gold);
           return;
         }
-        const r = yield* fightCreature(g, p, { name: '强盗', value: 6, psychic: false }, {});
+        const r = yield* fightCreature(g, p, { name: '强盗', value: 6, psychic: false, art: 'bandit' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d <= 3) yield* g.loseLife(p, 1, '落石');
       else if (d === 6) g.gainGold(p, 1);
@@ -285,7 +285,7 @@ register({
     *ruined_mine(g, p) {
       const [d] = yield* g.roll(p, 1, '废弃矿井', { rate: (x) => [0, -0.6, -0.5, -0.4, 0.3, 0.5, 0.7][x[0]] });
       if (d === 1 || d === 2) {
-        const foe: Foe = d === 1 ? { name: '洞穴巨魔', value: 6, psychic: false } : { name: '亡灵', value: 5, psychic: true, spirit: true };
+        const foe: Foe = d === 1 ? { name: '洞穴巨魔', value: 6, psychic: false, art: 'cave_troll' } : { name: '亡灵', value: 5, psychic: true, spirit: true, art: 'wraith' };
         const r = yield* fightCreature(g, p, foe, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d === 3) yield* missTurn(g, p, false);
@@ -694,7 +694,7 @@ register({
         discardHere(g, p, c);
         yield* g.loseLife(p, 1, '塌方');
       } else if (d === 2) {
-        const r = yield* fightCreature(g, p, { name: '洞穴巨魔', value: 6, psychic: false }, {});
+        const r = yield* fightCreature(g, p, { name: '洞穴巨魔', value: 6, psychic: false, art: 'cave_troll' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d === 3) yield* missTurn(g, p, false);
       else g.gainGold(p, d - 3);
@@ -1362,7 +1362,7 @@ function* crownEagle(g: Game, p: Player): Gen {
       { v: 'str', label: `战斗（你的力量 ${st}）`, rate: st / 12 },
       { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: cr / 12 },
     ])) === 'craft';
-    const r = yield* fightCreature(g, p, { name: '鹰王', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
+    const r = yield* fightCreature(g, p, { name: '鹰王', value: 12, psychic, inner: true, art: 'eagle_king' }, { noEvade: true, noProxy: true });
     if (!alive(p)) return;
     if (r !== 'win') {
       g.s.ext.eagleLives = lives;

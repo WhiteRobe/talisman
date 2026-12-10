@@ -178,6 +178,9 @@ function* loseDestiny(g: Game, p: Player, chooser = p): Gen {
   g.log(`${p.name} 失去天命【${cardName(v)}】`, { kind: 'loss', seat: p.seat });
 }
 
+/** 妖精王族的形象：借用他们怪客牌的插画 */
+const ROYAL_ART: Record<string, string> = { 奥伯龙: 'oberon', 奥伯龙王: 'oberon', 提泰妮娅: 'titania', 提泰妮娅女王: 'titania', 玛布女王: 'queen_mab' };
+
 /** 与妖精王族交战（不能回避，不受法术影响） */
 function* royalFight(g: Game, p: Player, name: string, value: number, psychic: boolean | 'choose'): Gen<boolean> {
   let ps = psychic === true;
@@ -189,7 +192,7 @@ function* royalFight(g: Game, p: Player, name: string, value: number, psychic: b
       { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - value) / 6 },
     ])) === 'craft';
   }
-  const r = yield* fightCreature(g, p, { name, value, psychic: ps, inner: true }, { noEvade: true, noProxy: true });
+  const r = yield* fightCreature(g, p, { name, value, psychic: ps, inner: true, art: ROYAL_ART[name] }, { noEvade: true, noProxy: true });
   return r === 'win';
 }
 
@@ -688,7 +691,7 @@ register({
         { v: 'str', label: `战斗（你的力量 ${st}）`, rate: (st - QUEEN_MAB.str - n * 3) / 6 },
         { v: 'craft', label: `灵能战斗（你的智力 ${cr}）`, rate: (cr - QUEEN_MAB.craft - n * 3) / 6 },
       ])) === 'craft';
-      const r = yield* fightCreature(g, p, { name: '玛布女王', value: (psychic ? QUEEN_MAB.craft : QUEEN_MAB.str) + n * QUEEN_MAB.perDestiny, psychic, inner: true }, { noEvade: true, noProxy: true });
+      const r = yield* fightCreature(g, p, { name: '玛布女王', value: (psychic ? QUEEN_MAB.craft : QUEEN_MAB.str) + n * QUEEN_MAB.perDestiny, psychic, inner: true, art: 'queen_mab' }, { noEvade: true, noProxy: true });
       if (r === 'win') yield* gainDestiny(g, p);
       else if (r === 'lose' || r === 'tie') throw new EndTurn();
     },

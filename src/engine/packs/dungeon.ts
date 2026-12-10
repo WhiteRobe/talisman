@@ -29,7 +29,7 @@ function* lordOfDarkness(g: Game, p: Player): Gen {
   ])) === 'craft';
   // 上一场战斗的点数不能带进来（不经攻击就分出结果时按 0 查表）
   delete g.s.ext.lastFight;
-  const r = yield* fightCreature(g, p, { name: '黑暗领主', value: 12, psychic, inner: true }, { noEvade: true, noProxy: true });
+  const r = yield* fightCreature(g, p, { name: '黑暗领主', value: 12, psychic, inner: true, art: 'lord_of_darkness' }, { noEvade: true, noProxy: true });
   if (!alive(p)) return;
   const lf = g.s.ext.lastFight as { me: number; foe: number } | undefined;
   // 独行矮人：宝藏室结果 +2
@@ -120,7 +120,7 @@ register({
         g.loseGold(p, 2);
         return;
       }
-      const r = yield* fightCreature(g, p, { name: '守卫', value: 5, psychic: false }, {});
+      const r = yield* fightCreature(g, p, { name: '守卫', value: 5, psychic: false, art: 'dungeon_guard|night_guard' }, {});
       if (r === 'lose' || r === 'tie') throw new EndTurn();
     },
     *cell(g, p, kind) {
@@ -377,7 +377,7 @@ register({
     *lone_dwarf(g, p, c) {
       const [d] = yield* g.roll(p, 1, '独行矮人', { rate: (x) => [0, -0.8, -0.3, -0.3, 0.3, 0.3, 0.8][x[0]] });
       if (d === 1) {
-        const r = yield* fightCreature(g, p, { name: '独行矮人', value: 4, psychic: false }, {});
+        const r = yield* fightCreature(g, p, { name: '独行矮人', value: 4, psychic: false, art: 'lone_dwarf' }, {});
         if (r === 'lose' || r === 'tie') throw new EndTurn();
       } else if (d === 2) yield* dungeonMove(g, p, -2, '后退 2 格，来');
       else if (d === 3) g.loseGold(p, 1);

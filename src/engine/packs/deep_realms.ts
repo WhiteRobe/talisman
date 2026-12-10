@@ -124,7 +124,7 @@ function* rulerFight(g: Game, p: Player): Gen {
   const r = DEEP_REALMS_RULERS.find((x) => x.space === p.space)!;
   const st = g.s.spaces[p.space];
   const loot = st.cards.filter((c) => (r.perCard === 'object' ? ['object', 'magic'].includes(CARD[c.id]?.type) : CARD[c.id]?.deck === 'treasure'));
-  const foe: Foe = { name: r.name, value: r.base + loot.length, psychic: r.stat === 'craft', inner: true, rule: { noEvade: true } };
+  const foe: Foe = { name: r.name, value: r.base + loot.length, psychic: r.stat === 'craft', inner: true, rule: { noEvade: true }, art: r.id };
   // 不能回避；随从、法术、物品都不能代替角色作战
   const res = yield* fightCreature(g, p, foe, { noEvade: true, noProxy: true });
   if (res === 'win') {
