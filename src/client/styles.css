@@ -3102,7 +3102,8 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 .stat { position: relative; }
 
 /* 掷骰的木碗：骰子丢进桌子中间的碗里滚几圈停下 */
-.tdice-bowl { position: absolute; left: 50%; top: 50%; width: min(300px, 34vmin); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+.tdice-layer { --bowl: min(300px, 34vmin); }
+.tdice-bowl { position: absolute; left: 50%; top: 50%; width: var(--bowl); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
   animation: tb-in .35s cubic-bezier(.3,1.4,.5,1) both, tb-hit .5s ease-out var(--land, 580ms) both; }
 .tdice-bowl i { position: absolute; border-radius: 50%; }
 .tb-rim { inset: 0; background: radial-gradient(circle at 50% 42%, #c8884a 0 58%, #8a5426 63%, #5a3216 70%, #3a1e0c 76%, #000 77%, transparent 79%);
@@ -3110,7 +3111,7 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
 .tb-rim::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: repeating-radial-gradient(circle at 46% 40%, #0000 0 7px, #5a321622 8px 9px); }
 .tb-well { inset: 13%; background: radial-gradient(circle at 50% 38%, #9a6232, #6a3c1a 55%, #3a1e0c 100%); box-shadow: inset 0 14px 22px #000c, inset 0 -4px 8px #c8884a55; }
 .tb-shine { inset: 6% 20% auto 20%; height: 14%; background: linear-gradient(#fff6, #fff0); filter: blur(2px); opacity: .5; }
-.in-bowl .tdice-label { top: calc(50% + min(170px, 19vmin)); }
+.in-bowl .tdice-label { top: calc(50% + var(--bowl) * 0.57); }
 @keyframes tb-in { from { opacity: 0; scale: .6; } }
 @keyframes tb-hit { 0% { rotate: 0deg; } 20% { rotate: -4deg; scale: 1.03; } 45% { rotate: 3deg; } 70% { rotate: -1.5deg; } 100% { rotate: 0deg; scale: 1; } }
 /* 抽牌说明：亮金字 + 实心深底 + 座位色描边和小圆点，任何背景上都看得清 */
@@ -3220,6 +3221,8 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
   .game { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
   .hud-speed, .hud-undo { display: none; }
   .tray { padding-right: 56px; max-height: 60vh; overflow-y: auto; }
+  /* 横着拿的手机：抽屉里也给出“角色”页（完整角色卡） */
+  .side-tabs .mobile-only { display: block; }
 }
 
 /* 图鉴大图：手机竖屏时立绘条横排在卡上方，立牌站在卡的右下角（不再并排挤宽）；整体再按屏幕缩放（Cards.tsx 的 useFit） */
@@ -3251,3 +3254,28 @@ img.art-swap { animation: art-swap 0.32s ease-out; }
   .page { padding-top: calc(16px + env(safe-area-inset-top)); padding-left: calc(20px + env(safe-area-inset-left)); padding-right: calc(20px + env(safe-area-inset-right)); }
   .title-in { padding-top: calc(var(--pad-y) + env(safe-area-inset-top)); padding-left: calc(var(--pad-x) + env(safe-area-inset-left)); padding-right: calc(var(--pad-x) + env(safe-area-inset-right)); padding-bottom: calc(clamp(10px, 1.8vh, 18px) + env(safe-area-inset-bottom)); }
 }
+
+/* 触屏的说明卡（术语、属性说明、背包、格子）：贴在屏幕底部，宽度跟屏幕，点别处收起（ui/touch.ts） */
+.hover-card.hc-sheet, .term-tip.sheet { position: fixed !important; left: calc(8px + env(safe-area-inset-left)) !important; right: calc(8px + env(safe-area-inset-right)) !important; top: auto !important;
+  bottom: calc(10px + env(safe-area-inset-bottom)) !important; width: auto !important; max-width: 520px; margin: 0 auto; max-height: 55vh; overflow-y: auto; z-index: 420; pointer-events: auto;
+  animation: sheet-up 0.22s cubic-bezier(.2,1,.3,1) both; }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+.term-tip.sheet { display: flex; flex-direction: column; gap: 6px; }
+.term-tip.sheet .term-pin-go { align-self: flex-start; }
+.hover-card.hc-sheet.hc-list .hc-grid { flex-wrap: wrap; }
+
+/* 手机：木碗按屏宽放大一些（碗里的骰子跟着碗的大小走，见 Dice.tsx）；战斗结果字条上移，下面接“点一下继续” */
+@media (max-width: 760px) {
+  .tdice-layer { --bowl: min(260px, 56vmin); }
+  .ff-result { bottom: 24%; font-size: 17px; }
+}
+/* 触屏设备（多半是手机）：3D 骰子每个面的滤镜、内阴影和战斗时整块版图的虚化很吃性能，掉帧明显，去掉 */
+@media (hover: none) {
+  .tdie-face { box-shadow: none !important; filter: none !important; }
+  .tdie.red .tdie-face { box-shadow: none !important; }
+  .tdie-face span.pip::after { box-shadow: none; }
+  .ff-focus::before, .ff-focus::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+
+/* 战斗立牌：图片没加载出来之前先按 3:4 占好位置，底座不会先贴在上面再往下跳；加载失败换兜底立牌（FightFx 的 figError） */
+.ff-fig img { aspect-ratio: 3 / 4; height: auto; }

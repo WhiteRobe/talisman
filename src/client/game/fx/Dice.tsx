@@ -64,7 +64,7 @@ function throwFrames(v: number, o: V3, h: number, spin: [number, number]) {
  */
 /** k：时间倍率（缺省取当前倍速）；amp：抛起高度、翻滚圈数的幅度 0–1（缺省 1）；
  *  skin：骰子材质（成就奖励，缺省用自己装备的；骰子皮肤只影响自己看到的画面，红色的对手骰不换） */
-export function Die({ value, prev, from, to, delay, red, size = 58, k: kk, amp = 1, skin }: { value: number; prev?: number; from: V3; to: V3; delay: number; red?: boolean; size?: number; k?: number; amp?: number; skin?: string }) {
+export function Die({ value, prev, from, to, delay, red, size = 58, k: kk, amp = 1, skin }: { value: number; prev?: number; from: V3; to: V3; delay: number; red?: boolean; size?: number | string; k?: number; amp?: number; skin?: string }) {
   const wrap = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const cube = useRef<HTMLDivElement>(null);
@@ -105,7 +105,7 @@ export function Die({ value, prev, from, to, delay, red, size = 58, k: kk, amp =
     return () => anims.forEach((a) => a.cancel());
   }, []);
   return (
-    <div class={`tdie ${red ? 'red' : `skin-${skin ?? myEquip.value.dice}`}`} ref={wrap} style={{ left: `${to[0]}%`, top: `${to[1]}%`, '--ds': `${size}px` } as Record<string, string>}>
+    <div class={`tdie ${red ? 'red' : `skin-${skin ?? myEquip.value.dice}`}`} ref={wrap} style={{ left: `${to[0]}%`, top: `${to[1]}%`, '--ds': typeof size === 'number' ? `${size}px` : size } as Record<string, string>}>
       <div class="tdie-shadow" ref={shadow} />
       <div class="tdie-body" ref={body}>
         <div class="tdie-cube" ref={cube}>
@@ -156,7 +156,7 @@ export function DiceRoll({ dice, prev, from, color, label, amp, skin, bowl }: { 
     <div class={`tdice-layer ${bowl ? 'in-bowl' : ''}`} ref={root} style={{ '--land': `${(re ? REROLL_MS : 0) + THROW_MS * LAND}ms` } as Record<string, string>}>
       {bowl && <div class="tdice-bowl" aria-hidden="true"><i class="tb-rim" /><i class="tb-well" /><i class="tb-shine" /></div>}
       {dice.map((v, i) => (
-        <Die key={i} value={v} prev={re ? prev![i] : undefined} from={from} to={bowl ? [50 + (i - (n - 1) / 2) * 6, 48 + (i % 2) * 3] : [50 + (i - (n - 1) / 2) * 10, 50 + (i % 2) * 4]} delay={i * 90} amp={a} skin={skin} size={bowl ? 70 : undefined} />
+        <Die key={i} value={v} prev={re ? prev![i] : undefined} from={from} to={bowl ? [50 + (i - (n - 1) / 2) * 6, 48 + (i % 2) * 3] : [50 + (i - (n - 1) / 2) * 10, 50 + (i % 2) * 4]} delay={i * 90} amp={a} skin={skin} size={bowl ? 'calc(var(--bowl) * 0.23)' : undefined} />
       ))}
       <div class="tdice-label" style={{ color, animationDelay: `${(re ? REROLL_MS : 0) + THROW_MS * 0.86 + n * 90}ms` }}>{label}</div>
     </div>

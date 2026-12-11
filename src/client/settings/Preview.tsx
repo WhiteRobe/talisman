@@ -78,7 +78,7 @@ export function FightPreview() {
     <div class="set-fight" onClick={() => setShown(0)}>
       {why
         ? <div class="set-fight-off">{why}</div>
-        : <div class="fx"><FightFx key={shown} f={f} text="你 击败了 巨魔" colorA="#d9483b" k={sp} tier={tier === "off" ? "cinema" : tier} /></div>}
+        : <div class="fx"><FightFx key={shown} f={f} text="你 击败了 巨魔" colorA="#d9483b" k={sp} tier={tier === "off" ? "cinema" : tier} pre={tier === "simple" ? undefined : [5]} /></div>}
       {prefs.value.turbo && !why && <div class="set-fight-note">提示：倍速是 ♾️ 超级快进，AI 之间的战斗会被跳过，只播你自己的</div>}
     </div>
   );

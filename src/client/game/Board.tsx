@@ -7,6 +7,8 @@ import type { GameView } from '../../engine/view';
 import { alive } from '../../engine/stats';
 import { SEAT_COLORS } from '../art';
 import { figureArt } from '../ui-art';
+import { onTouchOutside, touchMode } from '../ui/touch';
+import { useFit } from '../ui/fit';
 import { go, prefs, setPrefs, toast } from '../store';
 import { AUTO_SCALE, setOnAutoFx } from '../autofx';
 import { prefetchGameArt } from './prefetch';
@@ -124,6 +126,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   const [sideTab, setSideTab] = useState<'log' | 'state' | 'players'>('log');
   // 窄屏：右栏改成从右边滑出的抽屉，平时只在右边缘留一个把手（显示新日志数）；抽屉盖在版图上，不改变版图尺寸，镜头不受影响
   const narrow = useMedia(DRAWER_MQ);
+  // 手机（竖屏，或横着拿的矮屏）：放不下完整角色卡，角色条固定用紧凑样式，完整信息在日志抽屉的“角色”页
+  const phone = useMedia('(max-width: 760px), (max-height: 500px)');
   const [drawer, setDrawer] = useState(false);
   // 抽屉合着时没看过的日志从哪一条开始（抽屉开着、宽屏时一直跟到最新）
   const [logMark, setLogMark] = useState(-1);
@@ -578,7 +582,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
   const unread = narrow && !drawer && logMark >= 0 ? Math.max(0, log.length - logMark) : 0;
   // 抽屉滑入滑出的时长：受“纸张展开”控制，强度 0 或无动画时直接出现 / 消失，倍速下跟着缩短
   const drawerMs = fxLevel('paper') > 0 ? Math.round(280 * (prefs.value.speed || 1)) : 0;
-  const compact = prefs.value.compactPlayers !== false;
+  const compact = phone || prefs.value.compactPlayers !== false;
   const active = view.players[view.active];
   const tab: BoardId = anyBoard ? boardTab : 'main';
   const pano = CORNERS.some((b) => view.options.packs.includes(b));
@@ -618,7 +622,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
           <span class="g-round">第 <b>{view.round}</b> 轮</span>
           {view.crownReached && <span class="flag bad" title="有人登上了王冠：现在死了就直接出局">👑</span>}
           <button class="pm-toggle" title="快捷键与日志说明（?）" aria-label="快捷键与日志说明" onClick={() => setManual('keys')}>?</button>
-          <button class="pm-toggle" title={compact ? '展开成完整角色卡' : '收成紧凑角色条，给版图更多空间'} aria-label={compact ? '展开角色卡' : '收起角色卡'} onClick={() => setPrefs({ compactPlayers: !compact })}>{compact ? '▦' : '▤'}</button>
+          {!phone && <button class="pm-toggle" title={compact ? '展开成完整角色卡' : '收成紧凑角色条，给版图更多空间'} aria-label={compact ? '展开角色卡' : '收起角色卡'} onClick={() => setPrefs({ compactPlayers: !compact })}>{compact ? '▦' : '▤'}</button>}
         </div>
         <div class="g-players">
           {view.players.map((p) => compact
@@ -767,11 +771,11 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
       )}
       {peek && (
         <div class="modal" onClick={() => setPeek(null)}>
-          <div class="modal-card" onClick={(e) => e.stopPropagation()}>
+          <PeekCard>
             {peek.card && <CardView id={peek.card} size="lg" />}
             {peek.char && <CharacterCard id={peek.char} />}
             {peek.space && <div class="space-detail"><SpaceInfo id={peek.space} view={view} full onCard={(id) => setPeek({ card: id })} /></div>}
-          </div>
+          </PeekCard>
         </div>
       )}
       {picking && <CharPick key={`${d!.seat}:${d!.options.map((o) => o.v).join()}`} view={view} d={d!} choose={pick} top={top} />}
@@ -799,7 +803,7 @@ function HoldMark({ mode, session }: { mode: HoldMine; session: GameSession }) {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
     const place = () => {
-      const el = document.querySelector('.tfx-layer .tfx-draw') ?? document.querySelector('.fx .tdice-label') ?? document.querySelector('.fx .tfx-draw');
+      const el = document.querySelector('.tfx-layer .tfx-draw') ?? document.querySelector('.fx .tdice-label') ?? document.querySelector('.fx .ff-result') ?? document.querySelector('.fx .tfx-draw');
       const r = el?.getBoundingClientRect();
       if (!r || !r.width) return setAt(null);
       setAt({ left: r.left + r.width / 2, top: Math.min(r.bottom + 14, window.innerHeight - 56) });
@@ -859,6 +863,7 @@ function FxLayer({ fx, names, onClick, from, held, leaving }: { fx: Fx; names: s
 function HoverCard({ view, onCard, onSpace }: { view: GameView; onCard: (id: string) => void; onSpace: (id: string) => void }) {
   const cur = hoverCard.value;
   useEffect(() => {
+    const offTouch = onTouchOutside(() => { hoverCard.value = null; });
     cardHover.active = () => !!hoverCard.value;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -873,14 +878,17 @@ function HoverCard({ view, onCard, onSpace }: { view: GameView; onCard: (id: str
       hoverCard.value = null;
     };
     window.addEventListener('keydown', onKey, true);
-    return () => { cardHover.active = () => false; window.removeEventListener('keydown', onKey, true); };
+    return () => { offTouch(); cardHover.active = () => false; window.removeEventListener('keydown', onKey, true); };
   }, []);
   // 移开时淡出：最后一张多留一会儿（纸张展开强度 0 时直接消失）
   const gone = useLinger(cur, 190);
   const h = cur ?? gone;
   if (!h) return null;
-  if (!cur) return <div class="hover-out">{hoverBody(h, view)}</div>;
-  return hoverBody(h, view);
+  // 触屏：点牌 / 头像会直接打开大图，不再叠一张悬浮卡；说明、背包、格子改成贴底的说明卡（点牌照样能打开）
+  const sheet = touchMode();
+  if (sheet && !h.tip && !h.list && !h.space && !h.figure) return null;
+  if (!cur) return <div class="hover-out">{hoverBody(h, view, sheet ? onCard : undefined, sheet)}</div>;
+  return hoverBody(h, view, sheet ? onCard : undefined, sheet);
 }
 
 /** 钉住浮层的收起按钮：贴在浮层右上角（和 hoverBody 里各种浮层的摆放算法一致） */
@@ -917,7 +925,10 @@ function PinnedHover({ view, onCard }: { view: GameView; onCard: (id: string) =>
   );
 }
 
-function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView, onCard?: (id: string) => void) {
+function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView, onCard?: (id: string) => void, sheet = false) {
+  // 贴底说明卡：不按鼠标位置摆，样式见 .hc-sheet
+  const at = (st: Record<string, string>) => (sheet ? undefined : st);
+  const sh = sheet ? ' hc-sheet' : '';
   // 设置 → 画面 → 悬停卡牌放大：卡面按倍数放大，位置按放大后的尺寸贴边
   const z = Math.max(1, Math.min(1.8, prefs.value.hoverZoom ?? 1));
   const w = (h.char ? 320 : 250) * z;
@@ -927,7 +938,7 @@ function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView, onCar
   const top = Math.max(8, Math.min(h.y - 60, window.innerHeight - hh));
   if (h.list) {
     const lw = Math.min(4, Math.max(1, h.list.length)) * 104 + 24;
-    return <div class="hover-card hc-list" style={{ left: `${Math.min(h.x + 16, window.innerWidth - lw - 8)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 260))}px`, width: `${lw}px` }}>
+    return <div class={`hover-card hc-list${sh}`} style={at({ left: `${Math.min(h.x + 16, window.innerWidth - lw - 8)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 260))}px`, width: `${lw}px` })}>
       <b>{h.title}</b>
       {h.list.length ? <div class="hc-grid">{h.list.map((id) => onCard
         ? <span class="hc-pick" {...hoverCardProps(id)} onClick={() => { hoverCard.value = null; onCard(id); }}><CardView id={id} size="sm" /></span>
@@ -936,18 +947,24 @@ function hoverBody(h: NonNullable<typeof hoverCard.value>, view: GameView, onCar
     </div>;
   }
   if (h.tip) {
-    return <div class="hover-card hc-tip" style={{ left: `${Math.min(h.x + 16, window.innerWidth - 370)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 240))}px` }}>{h.tip}</div>;
+    return <div class={`hover-card hc-tip${sh}`} style={at({ left: `${Math.min(h.x + 16, window.innerWidth - 370)}px`, top: `${Math.max(8, Math.min(h.y + 14, window.innerHeight - 240))}px` })}>{h.tip}</div>;
   }
   if (h.figure) {
     const f = FIGURES[h.id];
-    return <div class="hover-card hc-space" style={{ left: `${Math.min(left, window.innerWidth - 280)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 220))}px` }}><b>{f?.icon} {f?.name}</b><p>{f?.text}</p></div>;
+    return <div class={`hover-card hc-space${sh}`} style={at({ left: `${Math.min(left, window.innerWidth - 280)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 220))}px` })}><b>{f?.icon} {f?.name}</b><p>{f?.text}</p></div>;
   }
   if (h.space) {
     // 和版图悬停同一张格子信息卡
     const sl = h.x + 18 + 320 > window.innerWidth ? h.x - 334 : h.x + 18;
-    return <div class="hover-card hc-spk" style={{ left: `${Math.max(8, sl)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 340))}px` }}><SpaceInfo id={h.id} view={view} /></div>;
+    return <div class={`hover-card hc-spk${sh}`} style={at({ left: `${Math.max(8, sl)}px`, top: `${Math.max(8, Math.min(h.y - 20, window.innerHeight - 340))}px` })}><SpaceInfo id={h.id} view={view} /></div>;
   }
   return <div class={`hover-card ${h.char ? 'hc-char' : ''}`} style={{ left: `${Math.max(4, left)}px`, top: `${top}px`, ...(z > 1 ? { scale: String(z), transformOrigin: 'left top' } : {}) }}>{h.char ? <CharacterCard id={h.id} /> : <CardView id={h.id} size="md" />}</div>;
+}
+
+/** 点开的大图（卡、角色、格子）：整体按屏幕缩到能完整看到（手机上角色卡比屏幕还高） */
+function PeekCard({ children }: { children: preact.ComponentChildren }) {
+  const [ref, style] = useFit<HTMLDivElement>([]);
+  return <div class="modal-card" ref={ref} style={style} onClick={(e) => e.stopPropagation()}>{children}</div>;
 }
 
 /** 版图切换栏上每块版图的徽记 */

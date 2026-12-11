@@ -7,12 +7,15 @@ import { TERM_BY_WORD, TERM_RE, type Term } from '../terms';
 import { prefs } from '../store';
 import { cardHover, dropPin, pins, popPin, pushPin } from './pins';
 import { lazy } from '../lazy';
+import { onTouchOutside, touchMode, touchRecent } from './touch';
 
 // 手册按需加载（首页不带手册正文和图鉴数据）
 const ManualModal = lazy(() => import('../game/Manual').then((m) => m.ManualModal));
 
 /** 当前悬停的术语（TermHost 画浮层） */
 export const termHover = signal<{ term: Term; x: number; y: number; el?: Element } | null>(null);
+// 触屏：点在说明卡外面就收起
+onTouchOutside(() => { if (termHover.value) termHover.value = null; });
 
 
 /** 设置 → 界面 → 术语解释（缺省开） */
@@ -55,7 +58,12 @@ function TermSpan({ w, term, inManual }: { w: string; term: Term; inManual?: boo
       onMouseEnter={(e) => (termHover.value = { term, x: e.clientX, y: e.clientY, el: ref.current ?? undefined })}
       onMouseMove={(e) => { if (termHover.value?.el === ref.current) termHover.value = { term, x: e.clientX, y: e.clientY, el: ref.current ?? undefined }; }}
       onMouseLeave={() => { if (termHover.value?.el === ref.current) termHover.value = null; }}
-      onClick={(e) => { e.stopPropagation(); openManualAt(term.manual); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        // 触屏：第一下只摊开说明卡（卡上有“翻到手册”），不直接跳走
+        if (touchRecent()) { termHover.value = { term, x: e.clientX, y: e.clientY, el: ref.current ?? undefined }; return; }
+        openManualAt(term.manual);
+      }}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); openManualAt(term.manual); } }}
       data-manual={inManual ? term.manual : undefined}>{w}</span>
   );
@@ -70,7 +78,7 @@ export function TermTip({ term, cls, children }: { term: Term; cls?: string; chi
     <span ref={ref} class={cls} role="button" tabIndex={0} aria-label={`${term.term}：${term.tip}`}
       onMouseEnter={show} onMouseMove={(e) => { if (termHover.value?.el === ref.current) show(e); }}
       onMouseLeave={() => { if (termHover.value?.el === ref.current) termHover.value = null; }}
-      onClick={(e) => { e.stopPropagation(); openManualAt(term.manual); }}>{children}</span>
+      onClick={(e) => { e.stopPropagation(); if (touchRecent()) { show(e); return; } openManualAt(term.manual); }}>{children}</span>
   );
 }
 
@@ -135,13 +143,20 @@ export function TermHost() {
   const id = loose.value;
   return (
     <>
-      {h && (
+      {h && (touchMode() ? (
+        // 触屏：贴底的说明卡，点别处收起
+        <div class="term-tip sheet" role="dialog">
+          <b>{h.term.term}</b>
+          <span>{termify(h.term.tip, new Set([h.term.term]))}</span>
+          <button type="button" class="term-pin-go" onClick={() => openManualAt(h.term.manual)}>📖 翻到手册</button>
+        </div>
+      ) : (
         <div class="term-tip" role="tooltip" style={{ left: `${Math.min(h.x + 14, window.innerWidth - 300)}px`, top: `${Math.min(h.y + 16, window.innerHeight - 110)}px` }}>
           <b>{h.term.term}</b>
           <span>{h.term.tip}</span>
           <small>点一下翻到手册<span class="desk-only"> · 按 X 钉住</span></small>
         </div>
-      )}
+      ))}
       {pins.value.map((p, i) => p.kind === 'term' && (
         <div key={p.seq} class="term-tip pinned" role="dialog" style={{ zIndex: 380 + i, left: `${Math.min(p.x + 14, window.innerWidth - 300)}px`, top: `${Math.min(p.y + 16, window.innerHeight - 110)}px` }}>
           <button type="button" class="term-pin-x" title="收起（X 或 Esc）" onClick={() => dropPin(p.seq)}>✕</button>

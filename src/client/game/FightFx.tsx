@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FightInfo, FightSideInfo } from '../../engine/types';
 import { artId, cardArt, charArt, hideOnError } from '../art';
-import { figureArt, figureStandee, hasUi, uiArt } from '../ui-art';
+import { figureArt, figureStandee, hasUi, uiArt, uiArtIf } from '../ui-art';
 import { Die, scaleCss } from './fx/Dice';
 import { emitFightHit, shakeBoard } from './fx/core';
 import { FIGHT_STD, FIGHT_T, fightTimes } from './fx/timing';
@@ -57,6 +57,9 @@ function Calc({ s, psychic }: { s: FightSideInfo; psychic: boolean }) {
   );
 }
 
+/** 手机竖屏：战斗画面窄，骰子缩小、落点上移，给下面的结果字条和“继续”留出位置 */
+const PHONE = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
+
 /** 这一方的全身立牌：角色用这位玩家选的替换立绘对应的立牌（没画就用原版），敌人用 monsters/<插画 id>；都没有时不出立牌 */
 function figOf(s: FightSideInfo, seat: number): string | null {
   if (s.char) {
@@ -65,10 +68,19 @@ function figOf(s: FightSideInfo, seat: number): string | null {
     return hasUi('standees', id) ? uiArt('standees', id) : null;
   }
   const id = s.card ? artId(s.card) : '';
-  if (id) return hasUi('monsters', id) ? uiArt('monsters', id) : null;
-  // 不是冒险牌的对手（哨兵、坑魔、结局 Boss……）：专属形象的立牌，没画好时借同名敌人牌的
-  return figureStandee(s.art);
+  if (id && hasUi('monsters', id)) return uiArt('monsters', id);
+  // 不是冒险牌的对手（哨兵、坑魔、结局 Boss……）：专属形象的立牌，没画好时借同名敌人牌的；都没有就站兜底的暗影立牌
+  return (!id && figureStandee(s.art)) || STANDEE_FALLBACK;
 }
+
+/** 兜底立牌：没画好、没加载出来的对手都站这一个（兜帽暗影） */
+const STANDEE_FALLBACK = uiArtIf('monsters', 'unknown_foe');
+/** 立牌图片加载失败：换成兜底立牌（再失败就藏起来，底座照样站在原位） */
+const figError = (e: Event) => {
+  const img = e.currentTarget as HTMLImageElement;
+  if (STANDEE_FALLBACK && !img.src.endsWith(STANDEE_FALLBACK)) img.src = STANDEE_FALLBACK;
+  else img.style.visibility = 'hidden';
+};
 
 /**
  * kfx / hfx：击杀、受击特效（成就奖励；只在你是攻击方或受击方时用你的装备，否则默认的碎裂、火花）。
@@ -122,7 +134,7 @@ function Fighter({ s, side, outcome, color, k, psychic, at, kill, pRef, shards =
         {Array.from({ length: 12 }, (_, i) => <i class="ff-ember" style={{ '--a': `${i * 30 + (i % 3) * 7}deg`, '--d': `${60 + (i * 37) % 70}px` } as Record<string, string>} />)}
       </div>}
       {/* 立牌站在头像前面靠中间：冲撞时扑上去，赢了跳一下，输了被击退，被击杀时向后倒下 */}
-      {fig && <div class="ff-fig" aria-hidden="true"><img src={fig} alt="" onError={hideOnError} /><i class="ff-fig-base" /></div>}
+      {fig && <div class="ff-fig" aria-hidden="true"><img src={fig} alt="" onError={figError} /><i class="ff-fig-base" /></div>}
       <div class="ff-name">{s.name}</div>
       <Count from={s.base} to={s.total} at={at} k={k} />
       <Calc s={s} psychic={psychic} />
@@ -179,7 +191,7 @@ function FightFull({ f, text, colorA, colorB, k = 1, seatA = -1, seatB = -1, pre
   // 骰子皮肤：自己的骰子穿自己的皮肤；你是受击方时你那边不再是红骰，攻击方换回默认象牙骰
   const meB = isMySeat(seatB);
   const dice = (roll: number[], x: number, dx: number, red: boolean, prev?: number[], skin?: string) => roll.map((v, i) => (
-    <Die key={`${x}-${i}`} value={v} prev={prev?.[i]} red={red} skin={skin} size={60} from={[x, 42]} to={[x + dx + i * dx * 0.55, 66 + (i % 2) * 5]} delay={FIGHT_T.dice + i * 90} k={kk} amp={std ? 0.7 : 1} />
+    <Die key={`${x}-${i}`} value={v} prev={prev?.[i]} red={red} skin={skin} size={PHONE() ? 40 : 60} from={[x, 42]} to={[x + dx + i * dx * 0.55, (PHONE() ? 55 : 66) + (i % 2) * 5]} delay={FIGHT_T.dice + i * 90} k={kk} amp={std ? 0.7 : 1} />
   ));
   // 打赢了生物（不是角色）：敌人卡牌碎裂燃尽（标准档只淡出）
   const kill = outB === 'lose' && !f.b.char && seatB < 0;

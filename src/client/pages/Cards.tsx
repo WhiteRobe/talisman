@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { useFit } from '../ui/fit';
 import { CARD as CARD_BY_ID, CARDS, CHARACTERS, PACKS } from '../../data';
 import { CardView, CharacterCard, TYPE_ZH } from '../game/CardView';
 import { go } from '../store';
@@ -107,31 +108,6 @@ export function Cards() {
       {openChar && <div class="modal" title="点空白处或按 Esc 关闭" onClick={() => setOpenChar(null)}><CharZoom id={openChar} /></div>}
     </div>
   );
-}
-
-/** 大图整体按屏幕缩放：手机横屏只有三四百像素高，整张卡（连同立绘条、立牌）缩到能完整看到为止，不放大 */
-function useFit<T extends HTMLElement>(deps: unknown[]) {
-  const ref = useRef<T>(null);
-  const [z, setZ] = useState(1);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let cur = 1;
-    const fit = () => {
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const w = r.width / cur, h = r.height / cur;
-      const n = Math.min(1, (innerWidth * 0.96) / w, (innerHeight * 0.94) / h);
-      if (Math.abs(n - cur) > 0.01) { cur = n; setZ(n); }
-    };
-    fit();
-    // 卡面插画、立牌图片加载完高度会变
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    addEventListener('resize', fit);
-    return () => { ro.disconnect(); removeEventListener('resize', fit); };
-  }, deps);
-  return [ref, z < 1 ? { zoom: z } : undefined] as const;
 }
 
 /** 角色大图：右边是版图上的立牌；左边一列立绘缩略图，原画 + 这个角色的替换立绘；解锁了的点一下就换着看，没解锁的蒙着锁（悬停看怎么解锁），✓ 是正在用的那套 */

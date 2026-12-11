@@ -71,5 +71,8 @@ const NPCS: [string, string][] = [
 ];
 for (const [id, p] of NPCS) add('figures', id, p);
 
+// 兜底立牌：哪个对手的立牌没画好 / 没加载出来，战斗动画里就站这一个
+add('monsters', 'unknown_foe', 'A mysterious generic foe for any unknown enemy: a tall hooded shadowy figure in a ragged dark cloak, face hidden in darkness with two faintly glowing amber eyes, a crooked blade in one hand, menacing stance.');
+
 writeFileSync(FILE, JSON.stringify(d, null, 1) + '\n');
 console.log(`新增 ${n} 条`);

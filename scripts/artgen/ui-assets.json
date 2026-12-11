@@ -5637,6 +5637,11 @@
    "kind": "figures",
    "id": "ranger",
    "prompt": "A forest ranger guide: a lean hooded woodsman in green and brown leathers with a longbow and a lantern, beckoning the way along a misty forest path."
+  },
+  {
+   "kind": "monsters",
+   "id": "unknown_foe",
+   "prompt": "A mysterious generic foe for any unknown enemy: a tall hooded shadowy figure in a ragged dark cloak, face hidden in darkness with two faintly glowing amber eyes, a crooked blade in one hand, menacing stance."
   }
  ]
 }

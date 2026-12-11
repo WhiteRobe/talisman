@@ -1,7 +1,8 @@
 // 阵营徽章、能力 / 效果段落前的类型图标
 import type { Alignment } from '../../engine/types';
 import { ALIGN_ICON, Icon } from '../icons';
-import { termify } from '../ui/Terms';
+import { TermTip, termify } from '../ui/Terms';
+import { TERM_BY_WORD } from '../terms';
 
 const ALIGN: Record<string, { icon: string; name: string }> = {
   good: { icon: '✦', name: '善良' },
@@ -12,7 +13,11 @@ const ALIGN: Record<string, { icon: string; name: string }> = {
 /** 阵营徽章：善良金色光环、中立银色天平、邪恶暗红骷髅 */
 export function AlignBadge({ a, small }: { a: Alignment | string; small?: boolean }) {
   const x = ALIGN[a] ?? { icon: '?', name: String(a) };
-  return <span class={`align-badge al-${a}${small ? ' sm' : ''}`} title={`阵营：${x.name}`}><i><Icon name={ALIGN_ICON[a] ?? 'neutral'} /></i>{x.name}</span>;
+  const body = <><i><Icon name={ALIGN_ICON[a] ?? 'neutral'} /></i>{x.name}</>;
+  const cls = `align-badge al-${a}${small ? ' sm' : ''}`;
+  // 和卡面上的术语一样：悬停 / 点一下看阵营说明（手机上是贴底的说明卡）
+  const t = TERM_BY_WORD.get(x.name);
+  return t ? <TermTip term={t} cls={cls}>{body}</TermTip> : <span class={cls} title={`阵营：${x.name}`}>{body}</span>;
 }
 
 /** 按关键词判断一段效果属于哪一类（顺序即优先级）；第二项是图标名（../icons） */
