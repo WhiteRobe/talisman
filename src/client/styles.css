@@ -1531,6 +1531,26 @@ select option { background: #241710; color: var(--parch); }
 .sum-m p { margin: 1px 0 0; font-size: 12.5px; line-height: 1.5; }
 .sum-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
 .sum-btns .btn.ghost { color: #6a4a28; }
+.sum-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+/* 手机（竖屏 / 横屏矮屏）：头部收小、表格横着滑（玩家一列钉在左边）、按钮钉在底部随时点得到 */
+@media (max-width: 760px), (max-height: 500px) {
+  .summary { width: 96vw; max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 14px 12px 0; }
+  .sum-head { gap: 12px; padding-right: 30px; }
+  .sum-art { width: 72px; height: 90px; border-width: 2px; }
+  .sum-title h2 { font-size: 22px; letter-spacing: 1px; }
+  .sum-title p { font-size: 13px; }
+  .sum-table { width: max-content; min-width: 100%; }
+  .sum-table th, .sum-table td { padding: 4px 8px; }
+  .sum-table td { font-size: 14px; }
+  .summary .sum-table th:first-child, .summary .sum-table td.sum-who { position: sticky; left: 0; z-index: 2; background-color: #f3e3bd; filter: drop-shadow(3px 0 3px #0003); }
+  .summary .sum-table tr.win td.sum-who { background-color: #f1dca8; }
+  .summary .sum-table tr.out td.sum-who { opacity: 1; color: #3a2a1899; }
+  .sum-more { display: none; }
+  .sum-mgrid { grid-template-columns: 1fr; }
+  .sum-btns { position: sticky; bottom: 0; z-index: 3; margin: 10px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(#f3e3bd00, #f3e3bd 30%); }
+  .sum-btns .btn { flex: 1 1 40%; }
+}
+@media (max-height: 500px) { .sum-btns .btn { flex: 1 1 20%; } .sum-btns { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); } }
 .sum-reopen { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 20; padding: 6px 20px; border-radius: 999px; border: 1px solid #f3d27a;
   background: linear-gradient(#ffe28a, #e8b830); color: #2a1a08; font: 700 14px var(--serif); letter-spacing: 1px; box-shadow: 0 6px 16px #000c; }
 .pm-toggle + .pm-toggle { margin-left: 0; }

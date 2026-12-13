@@ -112,7 +112,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
             <p class="muted">共 {view.round} 轮 · {turns} 个回合</p>
           </div>
         </div>
-        <table class="sum-table">
+        <div class="sum-scroll"><table class="sum-table">
           <thead>
             <tr><th>玩家</th>{cols.map((c) => <th {...hoverTipProps(`sumc-${c.key}`, `${c.label}\n${c.tip}`)}>{c.label}</th>)}</tr>
           </thead>
@@ -133,7 +133,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
               );
             })}
           </tbody>
-        </table>
+        </table></div>
         {ms.length > 0 && (
           <div class="sum-moments">
             <h3>高光时刻</h3>
@@ -153,7 +153,7 @@ export function Summary({ view, log, onClose, onReplay, onRematch, onHome, settl
         {!achAccount.value && <p class="sum-ach-hint">登录正式账号后可以记录成就、赚金冠币、解锁外观 · <a onClick={() => go('/achievements')}>去登录</a></p>}
         <div class="sum-btns">
           {onReplay && <button class="btn" onClick={onReplay}>📜 查看回放</button>}
-          {onRematch && <button class="btn primary" onClick={onRematch}>⟳ 再来一局（同样设置）</button>}
+          {onRematch && <button class="btn primary" onClick={onRematch}>⟳ 再来一局<span class="sum-more">（同样设置）</span></button>}
           <button class="btn" onClick={onClose}>看看版图</button>
           <button class="btn ghost" onClick={onHome}>回到首页</button>
         </div>
