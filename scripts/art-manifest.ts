@@ -6,7 +6,8 @@
 // ART_LOW：版图大图（重绘风景 / 覆盖图、经典扫描图，宽 ≥ 1000 像素）的低清预览 <id>.s.webp（宽 1/4），键是原图的网址路径。
 // 没有或比原图旧就用 cwebp 重新生成；渲染层先铺低清图、大图解码好了再换上（game/LowFirst.tsx）。没装 cwebp 时跳过，清单里只列已有的。
 import { execFileSync } from 'node:child_process';
-import { existsSync, openSync, readSync, closeSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, openSync, readSync, closeSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 
 const webps = (dir: string) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.webp') && !f.endsWith('.t.webp') && !f.endsWith('.s.webp')).map((f) => f.slice(0, -5)).sort() : []);
 const list = (kind: string) => webps(`public/art/${kind}`);
@@ -52,4 +53,16 @@ for (const key of [...board.map((k) => `board-redraw/${k}`), ...classic]) {
 }
 const out = `// 由 scripts/art-manifest.ts 生成，勿手改\nexport const ART_CARDS = new Set<string>(${JSON.stringify(list('cards'))});\nexport const ART_CHARS = new Set<string>(${JSON.stringify(list('characters'))});\nexport const ART_UI = new Set<string>(${JSON.stringify(ui)});\nexport const ART_BOARD = new Set<string>(${JSON.stringify(board)});\nexport const ART_LOW = new Set<string>(${JSON.stringify(low)});\n`;
 writeFileSync('src/client/art-manifest.ts', out);
+// 插画版本表 public/art-rev.json：public/art 下每个文件（相对路径）→ 内容哈希前 8 位。
+// 离线缓存（public/sw.js）每次打开页面取一次，哈希变了的插画从缓存里删掉——重画的图沿用原文件名，不这样会一直显示缓存里的旧图。
+const rev: Record<string, string> = {};
+const walk = (dir: string) => {
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    const f = `${dir}/${d.name}`;
+    if (d.isDirectory()) walk(f);
+    else if (/\.(webp|png|jpg|svg)$/.test(d.name)) rev[f.slice('public/art/'.length)] = createHash('md5').update(readFileSync(f)).digest('hex').slice(0, 8);
+  }
+};
+if (existsSync('public/art')) walk('public/art');
+writeFileSync('public/art-rev.json', JSON.stringify(Object.fromEntries(Object.keys(rev).sort().map((k) => [k, rev[k]]))));
 console.log(`插画清单：卡牌 ${list('cards').length}，角色 ${list('characters').length}，界面素材 ${ui.length}，版图重绘 ${board.length}（低清预览 ${low.length}，本次生成 ${made}）`);
