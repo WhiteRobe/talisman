@@ -6,6 +6,7 @@ import { kindOf } from '../../../engine/stats';
 import { prefs } from '../../store';
 import { attackStyle, spellFxOf, type AttackStyle, type SpellFxKind } from './spell-types';
 import { fxOn, type VfxKey } from '../../fxlevel';
+import { pushWorld } from './WorldFx';
 
 /** 特效指向：某名角色（跟着棋子），或某个格子（badge：格上的牌 / 敌人那一角） */
 export type VfxTarget = { seat: number } | { space: string; badge?: boolean };
@@ -60,6 +61,7 @@ function targetOf(fresh: LogEntry[], i: number, caster: number, kind: SpellFxKin
 /** 把一批新日志翻成特效（动画关闭时什么也不做） */
 export function pushVfx(fresh: LogEntry[]) {
   if (!prefs.value.speed || !fresh.length) return;
+  pushWorld(fresh);
   // 一批太多（快进、AI 连续行动）：只看最后一段，免得叠成一团
   const list = fresh.length > 40 ? fresh.slice(-40) : fresh;
   let n = 0;

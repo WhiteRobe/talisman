@@ -21,7 +21,7 @@ import { FightFx } from './FightFx';
 import { DiceRoll } from './fx/Dice';
 import { CardDraw } from './fx/CardDraw';
 import { TableFx } from './fx/TableFx';
-import { fxHold, setQueueBusy, turbo } from './fx/core';
+import { fxBusy as fxQueueBusy, fxHold, setQueueBusy, turbo } from './fx/core';
 import { CARD_MS, fightTimes, planFx, type Fx } from './fx/timing';
 import { HOLD_DEADLINE_MS, holdMode, holdPoint, holdsFx, holdsHerald, type HoldMine } from './fx/hold';
 import type { GameSession } from './session';
@@ -255,6 +255,15 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
     if (!fx && !hold.current) next();
     if (!herald && heralds.current.length) nextHerald();
   }, [log.length]);
+  // 镜头跟着的座位：换人时上一位的动画（移动、掷骰、战斗、抽牌、关键事件缎带）还没放完，镜头先留在他身上，放完再转到下一位。
+  // 放在日志效果之后：同一次提交里日志先排进动画队列（队列忙碌立刻为真），这里读到的就是放没放完
+  const qBusy = fxQueueBusy.value || !!herald;
+  const [camSeat, setCamSeat] = useState(view?.active ?? 0);
+  useEffect(() => {
+    if (view && view.active !== camSeat && !fxQueueBusy.peek() && !herald) setCamSeat(view.active);
+  }, [view?.active, qBusy]);
+  /** 镜头还停在上一位身上（他的动画没放完） */
+  const camLag = !!view && view.phase === 'play' && camSeat !== view.active && !!view.players[camSeat];
 
   /** 这一刻能不能停住：有动画、不是回放（会话知道哪些是本机真人座位）；在线限时快到了不停 */
   const canHold = () => !!prefs.value.speed && !!session.mine && !nearDeadline();
@@ -429,12 +438,12 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
 
   const myTurn = !!view?.decision;
   // 轮到的角色在哪块版图、或要选的格子在哪块版图，就切到哪块
-  const focusSpaces = view?.decision?.spaces?.length ? view.decision.spaces : view ? [view.players[view.active]?.space] : [];
+  const focusSpaces = camLag ? [view!.players[camSeat].space] : view?.decision?.spaces?.length ? view.decision.spaces : view ? [view.players[view.active]?.space] : [];
   const boards = new Set(focusSpaces.map((x) => panoOf(boardOf(x), view?.options.packs ?? [])));
   const want = boards.size === 1 ? [...boards][0] : null;
   useEffect(() => {
     if (anyBoard && want) setBoardTab(want);
-  }, [want, view?.active, view?.decision?.prompt]);
+  }, [want, camLag ? camSeat : view?.active, view?.decision?.prompt]);
   // 每来一个新选择，轮盘重新展开
   useEffect(() => setDockMin(false), [view?.decision?.prompt, view?.seq]);
   // 轮到你：自己的回合开始后第一次要你做决定时，播“轮到你”短乐句、屏幕四周泛起你的座位色光（窗口在后台时标签页标题闪烁）；
@@ -596,7 +605,8 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
 
   // 镜头对准正在操作的角色，连同他能选的格子
   const aiPeek = session.ai?.value ?? null;
-  const focus = [...new Set([...(active && alive(active) ? [active.space] : []), ...(d?.spaces ?? []), ...(aiPeek?.spaces ?? [])])].map((id) => geo.rects[id]).filter(Boolean);
+  const camP = camLag ? view.players[camSeat] : active;
+  const focus = (camLag ? [camP.space] : [...new Set([...(active && alive(active) ? [active.space] : []), ...(d?.spaces ?? []), ...(aiPeek?.spaces ?? [])])]).map((id) => geo.rects[id]).filter(Boolean);
 
   const onSpace = (id: string) => {
     if (d && (d.tag === 'move' || d.tag === 'target')) {
@@ -698,7 +708,7 @@ export function Board({ session, extra, top, leave = LEAVE_OFFLINE, tutorial = f
               </div>
             </div>
           )}
-          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? view.active : -1} extra={<>
+          <CamView geo={geo} focus={focus} frame={frame} aspect={aspect} inset={inset} camKey={`${tab}:${rot}`} turn={view.phase === 'play' ? (camLag ? camSeat : view.active) : -1} extra={<>
             {ROTATABLE.includes(shownBoard) && <button title="顺时针旋转版图 90°" aria-label="旋转版图" onClick={() => setRot(rot + 1)}>⟳</button>}
             {/* 城门通缉榜：挂在镜头按钮下面，不压版图格子 */}
             {view.options.packs.includes('city') && (shownBoard === 'city' || shownBoard === 'main') && <WantedBoard view={view} onCard={(id) => setPeek({ card: id })} />}

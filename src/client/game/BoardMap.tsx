@@ -1,3 +1,4 @@
+import { WorldFx } from './vfx/WorldFx';
 import { hasUi, uiArt } from '../ui-art';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -743,6 +744,7 @@ export function BoardMap({ view, onSpace, onInspect, hover, setHover, mark, tipM
         </Frozen>
       </svg>
       <VfxLayer view={view} rects={RECTS} cam={cam} board={board} />
+      <WorldFx />
       <LuxBoard view={view} rects={RECTS} cam={cam} board={board} />
       {/* 悬停托盘上的目的地选项时，也弹出那一格的信息卡（含落点风险预览） */}
       <SpaceTipHost id={hover && RECTS[hover] ? hover : tipMark && RECTS[tipMark] && targets.has(tipMark) && d?.tag === 'move' ? tipMark : null} view={view} rects={RECTS} pctX={pctX} pctY={pctY} />

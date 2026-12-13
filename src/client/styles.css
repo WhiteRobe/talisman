@@ -1280,6 +1280,8 @@ select option { background: #241710; color: var(--parch); }
 .tray-plaque { flex: 0 0 auto; width: 230px; display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; cursor: pointer;
   background: linear-gradient(#f6e8c4, #e3cd96); color: #3a2410; border: 1px solid #8a5a1c; box-shadow: inset 0 0 12px #a07a3a55; }
 .tray.closed .tray-plaque { width: auto; max-width: 360px; }
+/* 问句牌带卡牌 / 人物头像 / 胜率时文字被挤成一条窄缝、托盘被撑高，选项格跟着拉成又高又空：这时问句牌放宽 */
+@media (min-width: 761px) { .tray:not(.closed) .tray-plaque:is(:has(.tray-card), :has(.tray-npc), :has(.tray-odds)) { width: 320px; } }
 .tray-tag { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 17px;
   background: radial-gradient(circle at 40% 35%, #5a3818, #2a1608); color: #ffe08a; box-shadow: 0 0 0 2px #c9962e; }
 .tray.ai .tray-tag { box-shadow: 0 0 0 2px var(--who); }
@@ -1300,7 +1302,7 @@ select option { background: #241710; color: var(--parch); }
 /* 选项横向滚动（overflow-x 会连带把纵向也裁掉）：上、左留够空间给数字徽章（-7px）+ 悬停抬起（-6px）+ 推荐角标，再用负外边距抵消，托盘高度不变 */
 .tray-opts { flex: 1 1 240px; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 14px 8px 2px; margin: -14px -6px 0 -8px; scrollbar-width: thin; }
 .tile { position: relative; flex: 1 1 0; min-width: 118px; max-width: 210px; padding: 8px 10px 7px; border-radius: 10px; cursor: pointer; text-align: left;
-  display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center;
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; align-content: center;
   background: linear-gradient(#fff6dc, #ead39e); color: #3a2410; border: 1px solid #8a5a1c; box-shadow: 0 3px 0 #6a4418, 0 6px 12px #0008;
   animation: tile-in 0.32s cubic-bezier(.2,1.3,.4,1) both; transition: transform 0.12s, box-shadow 0.12s, background 0.12s; }
 @keyframes tile-in { from { opacity: 0; transform: translateY(30px) rotate(-6deg) scale(0.9); } to { opacity: 1; transform: none; } }
@@ -1614,6 +1616,9 @@ select option { background: #241710; color: var(--parch); }
    版图特效（src/client/game/vfx）：环境氛围、血月夜色、法术光效、稀有时刻、棋子变身
    ============================================================ */
 .vfx-canvas { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 4; border-radius: 9px; }
+/* 世界事件的全图特效（vfx/WorldFx）：盖满版图区域，放完自己卸掉 */
+.world-fx { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; border-radius: 9px; animation: world-in .3s ease-out both; }
+@keyframes world-in { from { opacity: 0; } }
 /* 特效层自己画了夜色（棋子周围留暖光），原来的整体夜幕减淡，免得压得太黑 */
 .board-wrap:has(.vfx-canvas.night) .sky.night .sky-shade { opacity: 0.35; }
 
