@@ -102,6 +102,8 @@ export interface OverlaySpec {
   layout: string;
   /** patch：横条上的窗口；patch / corner：羽化 */
   window?: PatchWindow; blur?: number;
+  /** 左右拉长的淡入淡出（见 board-overlay.ts 的 OverlaySpot.fade） */
+  fade?: [number, number, number, number];
   /** 主版图中心图的几何（center 的蒙版；patch 要扣掉的中心图羽化带） */
   center: { rect: Rect; hole: Rect; feather: number };
 }
@@ -844,6 +846,7 @@ export function overlaySpecs(main: BoardSpec): Record<string, OverlaySpec> {
       ...(spot.kind === 'patch' ? { window: patchWindow(main.strip, area), blur: PATCH_BLUR } : {}),
       ...(spot.kind === 'corner' ? { rot: spot.rot ?? 0, blur: PATCH_BLUR } : {}),
       ...(spot.pack === 'base' ? { classic: overlayClassicRef(spot.id) } : {}),
+      ...(spot.fade ? { fade: spot.fade } : {}),
       center: { rect: main.center!.rect, hole: main.center!.hole, feather: main.center!.feather },
     }];
   }));

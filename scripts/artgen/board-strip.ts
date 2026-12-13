@@ -453,7 +453,7 @@ export type OverlayJob = { src: string; dst: string; quality: number } & (
    * 中圈 patch：src 是横条上 [u0, u0 + w) 那个窗口重画后的样子；贴回横条（闭合环两头都贴）、按 mesh 弯回 W × H，
    * 透明度 = 覆盖格（cells）的并集按 blur 羽化，再扣掉主版图中心图的羽化带（center：主版图本身那一圈是中心图的画面），裁出 rect
    */
-  | { mode: 'patch'; u0: number; w: number; h: number; len: number; mesh: string; W: number; H: number; rect: Rect; cells: Rect[]; blur: number; center: { rect: Rect; hole: Rect; feather: number } }
+  | { mode: 'patch'; u0: number; w: number; h: number; len: number; mesh: string; W: number; H: number; rect: Rect; cells: Rect[]; blur: number; center: { rect: Rect; hole: Rect; feather: number }; fade?: [number, number, number, number] }
   /**
    * 角块：src 是 rect 这块版图顺时针转 rot × 90° 后重画的样子；缩放到转过的尺寸、逆时针转回来，
    * 透明度同 patch（cells 的并集按 blur 羽化、扣掉中心图羽化带），输出 rect 大小
@@ -479,7 +479,17 @@ def cells_mask(J):
     m = Image.new('L', (J['W'], J['H']), 0)
     d = ImageDraw.Draw(m)
     for r in J['cells']: d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=255)
+    f = J.get('fade')
+    # 左右拉长的渐变：第一块蒙版先铺满 [x0, x3]，模糊后再乘一道横向的 0→1→0 线性渐变
+    if f: d.rectangle([f[0], J['cells'][0][1], f[3] - 1, J['cells'][0][3] - 1], fill=255)
     m = m.filter(ImageFilter.GaussianBlur(J['blur']))
+    if f:
+        g = Image.linear_gradient('L').rotate(90, expand=True)  # 左 0 → 右 255
+        ramp = Image.new('L', (J['W'], J['H']), 0)
+        ramp.paste(255, (f[1], 0, f[2], J['H']))
+        ramp.paste(g.resize((f[1] - f[0], J['H'])), (f[0], 0))
+        ramp.paste(g.transpose(Image.FLIP_LEFT_RIGHT).resize((f[3] - f[2], J['H'])), (f[2], 0))
+        m = ImageChops.multiply(m, ramp)
     c = J['center']
     cm = Image.new('L', (J['W'], J['H']), 0)
     cm.paste(center_mask(c['rect'], c['hole'], c['feather']), tuple(c['rect'][:2]))

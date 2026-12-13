@@ -6880,6 +6880,12 @@
    },
    "blur": 14,
    "classic": "art-src/board-ref/main/bridge-classic.png",
+   "fade": [
+    1395,
+    1465,
+    1765,
+    1828
+   ],
    "center": {
     "rect": [
      455,

@@ -78,7 +78,7 @@ export function overlayJob(m: BoardManifest, it: BoardItem, src: string, dst: st
   if (o.kind === 'corner') return { mode: 'corner', src, dst, quality, rect: o.rect, rot: o.rot ?? 0, W: main.w, H: main.h, cells: o.mask, blur: o.blur!, center: o.center };
   const mesh = join(tmpdir(), `board-bend-main-${process.pid}.json`);
   if (!existsSync(mesh)) writeFileSync(mesh, JSON.stringify(bendMesh(main.strip, main.w, main.h)));
-  return { mode: 'patch', src, dst, quality, u0: o.window!.u0, w: o.window!.w, h: o.window!.h, len: main.strip.len, mesh, W: main.w, H: main.h, rect: o.rect, cells: o.mask, blur: o.blur!, center: o.center };
+  return { mode: 'patch', src, dst, quality, u0: o.window!.u0, w: o.window!.w, h: o.window!.h, len: main.strip.len, mesh, W: main.w, H: main.h, rect: o.rect, cells: o.mask, blur: o.blur!, center: o.center, ...(o.fade ? { fade: o.fade } : {}) };
 }
 
 /** 覆盖风景开画前：主版图先拼好（要横条），patch 的窗口参考从横条上裁；底图（主版图那一档画风）还没有的条目跳过 */

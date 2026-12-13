@@ -54,6 +54,11 @@ export interface OverlaySpot {
   rect: Rect;
   /** corner：生成画布 = rect 这块版图顺时针转 rot × 90°（版图外角转到画面右下角） */
   rot?: number;
+  /**
+   * 左右两侧拉长的淡入淡出（版图 x）：[x0, x1] 透明 → 不透明、[x2, x3] 不透明 → 透明，蒙版先铺满 [x0, x3]。
+   * 桥：重画图和两边相邻格的河岸、土路高低对不齐，14 像素的羽化压在金线下面也看得出断口，拉长成 60–70 像素的渐变，两边慢慢融过去
+   */
+  fade?: [number, number, number, number];
 }
 /** patch 的贴图范围：几格的外接矩形外扩这么多（羽化在这段里走完） */
 export const PATCH_MARGIN = 48;
@@ -109,6 +114,8 @@ export function cornerCanvasPt(rect: Rect, rot: number, x: number, y: number): [
 /** 桥在对岸（中圈 m3）落脚的那一截：河岸 + 桥头接上中圈的路。只占 m3 靠河的上半，开大灾变时 m3 的树林大半还在 */
 export const BRIDGE_LANDING: Rect = [1520, 296, 1760, 410];
 /** 桥在示意图上的走向：哨兵格中心 → 过河 → m3 中心（中圈的路） */
+/** 桥那张图左右两侧的渐变范围（贴图 rect 是 o4 左右各外扩 48；桥身在 1490–1745 之间不碰渐变带；右边起点再往外，免得透出 scene-c 原来那座桥的影子） */
+export const BRIDGE_FADE: [number, number, number, number] = [RECTS.o4[0] - 42, RECTS.o4[0] + 28, RECTS.o4[2] - 17, RECTS.o4[2] + 46];
 export const BRIDGE_LINE: [[number, number], [number, number]] = [[1610, 165], [1649, 403]];
 
 /** 大灾变版图上地点真正变了的格子（英文名不同；同名格只改了规则文字，画面不用动） */
@@ -121,7 +128,7 @@ export const OVERLAY_SPOTS: OverlaySpot[] = [
   { id: 'cataclysm-m3', pack: 'cataclysm', kind: 'patch', cells: ['m3'], rect: patchRect(['m3']) },
   { id: 'cataclysm-left', pack: 'cataclysm', kind: 'patch', cells: ['m13', 'm15'], rect: patchRect(['m13', 'm15']) },
   // 桥在大灾变 m3 之后贴：桥头那一截盖在 m3 上
-  { id: 'bridge', pack: 'base', kind: 'patch', cells: ['o4'], area: [RECTS.o4, BRIDGE_LANDING], rect: areaRect([RECTS.o4, BRIDGE_LANDING]) },
+  { id: 'bridge', pack: 'base', kind: 'patch', cells: ['o4'], area: [RECTS.o4, BRIDGE_LANDING], rect: areaRect([RECTS.o4, BRIDGE_LANDING]), fade: BRIDGE_FADE },
   { id: 'cataclysm-center', pack: 'cataclysm', kind: 'center', cells: ['i2', 'i5', 'i6'], rect: MAIN_CENTER_RECT },
   { id: 'realm', pack: 'realm', kind: 'center', cells: DRAGON_REALM_SPACES.map((s) => s.id), rect: MAIN_CENTER_RECT },
 ];
