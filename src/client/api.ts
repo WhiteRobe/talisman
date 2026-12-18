@@ -6,7 +6,12 @@ import type { AchMine, AchReport } from '../shared/achievements';
 import type { CosmeticsMine, Equip } from '../shared/rewards';
 import type { CoinSettle, LedgerRow, ShopState } from '../shared/coins';
 
+/** 静态托管版（npm run build:share）只有前端、没有服务器：接口直接报错，不去请求托管站自己的接口 */
+const NO_SERVER = !!import.meta.env.VITE_NO_SERVER;
+const NO_SERVER_MSG = '这个版本没有连服务器，登录和在线对局要到正式版里玩';
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (NO_SERVER) throw new Error(NO_SERVER_MSG);
   const res = await fetch(path, {
     method,
     headers: body ? { 'content-type': 'application/json' } : undefined,

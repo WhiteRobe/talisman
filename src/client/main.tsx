@@ -102,6 +102,7 @@ function App() {
 
 render(<App />, document.getElementById('app')!);
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// 静态托管版（VITE_NO_SERVER）不带 sw.js：它按根路径写的，放在子目录里注册不上
+if ('serviceWorker' in navigator && import.meta.env.PROD && !import.meta.env.VITE_NO_SERVER) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }

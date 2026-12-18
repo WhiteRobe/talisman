@@ -5,6 +5,8 @@ import { execSync } from 'node:child_process';
 
 // TALISMAN_LOCAL=1：本地部署模式（src/local/server.ts），只构建前端，不需要 wrangler / Cloudflare
 const local = !!process.env.TALISMAN_LOCAL;
+// TALISMAN_BASE=./ + TALISMAN_OUT：静态托管版（scripts/build-share.ts），页面放在子目录里，构建产物的地址用相对路径
+const base = process.env.TALISMAN_BASE || '/';
 
 /** 版本号：提交数 + 短哈希，首页页脚显示。不在 git 仓库里构建时为 dev */
 const git = (cmd: string) => { try { return execSync(`git ${cmd}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } };
@@ -21,5 +23,6 @@ const minifyWorker: Plugin = {
 export default defineConfig({
   plugins: [preact(), ...(local ? [] : [cloudflare({ configPath: process.env.WRANGLER_CONFIG || './wrangler.jsonc' }), minifyWorker])],
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  build: { target: 'es2022', chunkSizeWarningLimit: 800, ...(local ? { outDir: 'dist/local', emptyOutDir: true } : {}) },
+  base,
+  build: { target: 'es2022', chunkSizeWarningLimit: 800, ...(local ? { outDir: process.env.TALISMAN_OUT || 'dist/local', emptyOutDir: true } : {}) },
 });
