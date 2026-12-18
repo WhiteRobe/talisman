@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { PageScene } from '../ui/PageScene';
 import { CHARACTER } from '../../data';
-import { api, matchWinnerNames, matchWon, type MatchRow, type MatchStatRow } from '../api';
+import { NO_SERVER, api, matchWinnerNames, matchWon, type MatchRow, type MatchStatRow } from '../api';
 import { deleteSave, listSaves } from '../game/offline';
 import { buildSaveFile, downloadJson, replayToSave, saveFileName } from '../game/saveio';
 import type { OfflineSave } from '../game/session';
@@ -95,7 +95,7 @@ export function Stats({ tab: routeTab }: { tab?: 'ach' | 'vault' | 'shop' | 'ran
         ) : <h1>我的</h1>}
         <span class="me-tools">
           {isAdmin.value && <DebugBar />}
-          {me.value && <button type="button" class="btn small ghost" title="退出登录" onClick={() => api.logout().finally(() => { me.value = null; go('/'); })}>🚪 退出</button>}
+          {me.value && !NO_SERVER && <button type="button" class="btn small ghost" title="退出登录" onClick={() => api.logout().finally(() => { me.value = null; go('/'); })}>🚪 退出</button>}
         </span>
       </header>
       <nav class="me-tabs" role="tablist" aria-label="我的">

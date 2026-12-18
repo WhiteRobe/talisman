@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { CHARACTER } from '../../data';
 import { DEFAULT_OPTIONS, type GameOptions } from '../../engine/types';
 import type { LobbyMsg, RoomSummary } from '../../shared/protocol';
-import { api, matchWinnerNames, type MatchRow } from '../api';
+import { NO_SERVER, api, matchWinnerNames, type MatchRow } from '../api';
 import { Conn } from '../net';
 import { go, me, toast } from '../store';
 import { OptionsForm, optionsSummary } from './Options';
@@ -34,11 +34,13 @@ export function Online() {
             {!u.guest && <AccAvatar look={publicLook(myEquip.value)} name={u.name} size={32} />}
             <NameText look={u.guest ? undefined : publicLook(myEquip.value)} name={u.name} />{u.guest && '（游客）'}
             {!u.guest && <TitleTag k={myEquip.value.title} />}
-            <button type="button" class="btn small" onClick={() => api.logout().then(() => (me.value = null))}>退出登录</button>
+            {!NO_SERVER && <button type="button" class="btn small" onClick={() => api.logout().then(() => (me.value = null))}>退出登录</button>}
           </div>
         )}
       </header>
-      {u === undefined ? <div class="empty-hint">加载中……</div> : u ? <LobbyBody /> : <Login />}
+      {NO_SERVER ? (
+        <div class="empty-hint">这个版本没有连服务器，开不了房间。在线对局请到正式版里玩。</div>
+      ) : u === undefined ? <div class="empty-hint">加载中……</div> : u ? <LobbyBody /> : <Login />}
     </div>
   );
 }
