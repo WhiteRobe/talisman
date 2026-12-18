@@ -21,7 +21,7 @@ export function artId(id: string) {
 export const hasCardArt = (id: string) => ART_CARDS.has(artId(id));
 export const cardArt = (id: string, thumb = false) => `/art/cards/${artId(id)}${thumb ? '.t' : ''}.webp`;
 /** 没有插画时的占位符号 */
-export const TYPE_ICON: Record<string, string> = { event: '✷', enemy: '⚔', stranger: '☺', object: '⚒', magic: '✧', follower: '♞', place: '⌂', spell: '✦' };
+export const TYPE_ICON: Record<string, string> = { event: '✷', enemy: '⚔', stranger: '☺', object: '⚒', magic: '✧', follower: '♞', place: '⌂', spell: '✦', denizen: '♜' };
 /** 角色立绘是否已经生成 */
 export const hasCharArt = (id: string) => ART_CHARS.has(id);
 export const charArt = (id: string, thumb = false) => `/art/characters/${id}${thumb ? '.t' : ''}.webp`;
